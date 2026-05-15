@@ -14,12 +14,12 @@
 #include <cstdint>
 
 namespace ge {
-#if(defined(HOST_VISIBILITY)) && (defined(__GNUC__))
+#if (defined(HOST_VISIBILITY)) && (defined(__GNUC__))
 #define GE_FUNC_HOST_VISIBILITY __attribute__((visibility("default")))
 #else
 #define GE_FUNC_HOST_VISIBILITY
 #endif
-#if(defined(DEV_VISIBILITY)) && (defined(__GNUC__))
+#if (defined(DEV_VISIBILITY)) && (defined(__GNUC__))
 #define GE_FUNC_DEV_VISIBILITY __attribute__((visibility("default")))
 #else
 #define GE_FUNC_DEV_VISIBILITY
@@ -63,6 +63,6 @@ const graphStatus GRAPH_MATH_CAL_FAILED = 50331429;
 const graphStatus GRAPH_ADD_OVERFLOW = 50331428;
 const graphStatus GRAPH_MUL_OVERFLOW = 50331427;
 const graphStatus GRAPH_RoundUp_Overflow = 50331426;
-}  // namespace ge
+} // namespace ge
 
-#endif  // INC_EXTERNAL_GRAPH_GE_ERROR_CODES_H_
+#endif // INC_EXTERNAL_GRAPH_GE_ERROR_CODES_H_

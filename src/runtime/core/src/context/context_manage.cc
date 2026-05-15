@@ -19,9 +19,9 @@
 namespace cce {
 namespace runtime {
 static std::mutex g_ctxManLock;
-static ContextDataManage &g_ctxMan = ContextDataManage::Instance();
+static ContextDataManage& g_ctxMan = ContextDataManage::Instance();
 
-bool ContextManage::CheckContextIsValid(Context *const curCtx, const bool inUseFlag)
+bool ContextManage::CheckContextIsValid(Context* const curCtx, const bool inUseFlag)
 {
     const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
     if (!g_ctxMan.ExistsSetValueWithoutLock(curCtx)) {
@@ -34,7 +34,7 @@ bool ContextManage::CheckContextIsValid(Context *const curCtx, const bool inUseF
     return true;
 }
 
-void ContextManage::InsertContext(Context *const insertCtx)
+void ContextManage::InsertContext(Context* const insertCtx)
 {
     if (unlikely(insertCtx == nullptr)) {
         return;
@@ -43,7 +43,7 @@ void ContextManage::InsertContext(Context *const insertCtx)
     return;
 }
 
-rtError_t ContextManage::EraseContextFromSet(Context *const eraseCtx)
+rtError_t ContextManage::EraseContextFromSet(Context* const eraseCtx)
 {
     if (!g_ctxMan.EraseSetValueWithLock(eraseCtx)) {
         return RT_ERROR_CONTEXT_NULL;
@@ -56,7 +56,7 @@ rtError_t ContextManage::EraseContextFromSet(Context *const eraseCtx)
 bool ContextManage::IsSupportDeviceAbort(const int32_t devId)
 {
     const ReadProtect wp(&g_ctxMan.GetSetRwLock());
-    for (Context *const ctx : g_ctxMan.GetSetObj()) {
+    for (Context* const ctx : g_ctxMan.GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
         if (!ctx->Device_()->CheckFeatureSupport(TS_FEATURE_TASK_ABORT)) {
             RT_LOG(RT_LOG_WARNING, "feature not support because tsch version too low");
@@ -71,7 +71,7 @@ rtError_t ContextManage::DeviceAbort(const int32_t devId)
     RT_LOG(RT_LOG_INFO, "DeviceAbort[%d] start", devId);
     rtError_t error = RT_ERROR_CONTEXT_NULL;
     const ReadProtect wp(&g_ctxMan.GetSetRwLock());
-    for (Context *const ctx : g_ctxMan.GetSetObj()) {
+    for (Context* const ctx : g_ctxMan.GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
         ctx->Device_()->SetDeviceStatus(RT_ERROR_DEVICE_TASK_ABORT);
         ctx->SetFailureError(RT_ERROR_DEVICE_TASK_ABORT);
@@ -88,7 +88,7 @@ rtError_t ContextManage::Devicekill(const int32_t devId)
     RT_LOG(RT_LOG_INFO, "Devicekill start");
     rtError_t error = RT_ERROR_CONTEXT_NULL;
     const ReadProtect wp(&g_ctxMan.GetSetRwLock());
-    for (Context *const ctx : g_ctxMan.GetSetObj()) {
+    for (Context* const ctx : g_ctxMan.GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
         error = ctx->StreamsKill();
         ERROR_RETURN(error, "ctx kill fail, retCode=%#x.", error);
@@ -104,8 +104,8 @@ rtError_t ContextManage::DeviceQuery(const int32_t devId, const uint32_t step, c
     RT_LOG(RT_LOG_INFO, "DeviceQuery[%d] start", devId);
     mmTimeval startTv = {};
     mmGetTimeOfDay(&startTv, nullptr);
-    const uint64_t startTime = (static_cast<uint64_t>(startTv.tv_sec) * RT_MS_PER_S) +
-                               (static_cast<uint64_t>(startTv.tv_usec) / RT_US_TO_MS);
+    const uint64_t startTime =
+        (static_cast<uint64_t>(startTv.tv_sec) * RT_MS_PER_S) + (static_cast<uint64_t>(startTv.tv_usec) / RT_US_TO_MS);
     rtError_t error = RT_ERROR_CONTEXT_NULL;
     const ReadProtect rp(&g_ctxMan.GetSetRwLock());
     COND_RETURN_WITH_NOLOG(g_ctxMan.GetSetObj().empty(), RT_ERROR_NONE);
@@ -113,7 +113,7 @@ rtError_t ContextManage::DeviceQuery(const int32_t devId, const uint32_t step, c
     while (flag) {
         uint32_t status;
         mmTimeval endTv = {};
-        for (Context *const ctx : g_ctxMan.GetSetObj()) {
+        for (Context* const ctx : g_ctxMan.GetSetObj()) {
             COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
             error = ctx->StreamsQuery(status);
             ERROR_RETURN(error, "ctx query fail, retCode=%#x.", error);
@@ -134,14 +134,14 @@ rtError_t ContextManage::DeviceQuery(const int32_t devId, const uint32_t step, c
     return error;
 }
 
-void ContextManage::QueryContextInUse(const int32_t devId, bool &isInUse)
+void ContextManage::QueryContextInUse(const int32_t devId, bool& isInUse)
 {
     uint32_t cnt = 0U;
     const ReadProtect wp(&g_ctxMan.GetSetRwLock());
-    for (Context *const ctx : g_ctxMan.GetSetObj()) {
+    for (Context* const ctx : g_ctxMan.GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
         cnt++;
-        break;  // 只统计一个即可
+        break; // 只统计一个即可
     }
     RT_LOG(RT_LOG_INFO, "QueryContextInUse[%d], cnt=%u", devId, cnt);
     isInUse = (cnt != 0U);
@@ -152,9 +152,9 @@ rtError_t ContextManage::DeviceClean(const int32_t devId)
 {
     RT_LOG(RT_LOG_INFO, "DeviceClean[%u] start", devId);
     rtError_t error = RT_ERROR_CONTEXT_NULL;
-    Device *dev = nullptr;
+    Device* dev = nullptr;
     const ReadProtect wp(&g_ctxMan.GetSetRwLock());
-    for (Context *const ctx : g_ctxMan.GetSetObj()) {
+    for (Context* const ctx : g_ctxMan.GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
         dev = ctx->Device_();
         error = ctx->StreamsTaskClean();
@@ -175,7 +175,7 @@ rtError_t ContextManage::DeviceClean(const int32_t devId)
         (void)Runtime::Instance()->SetWatchDogDevStatus(dev, RT_DEVICE_STATUS_NORMAL);
     }
 
-    for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
+    for (Context* const ctx : ContextDataManage::Instance().GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
         ctx->SetStreamsStatus(RT_ERROR_NONE);
         ctx->SetFailureError(RT_ERROR_NONE);
@@ -193,8 +193,8 @@ rtError_t ContextManage::DeviceTaskAbort(const int32_t devId, const uint32_t tim
     uint64_t startTime;
     uint64_t currentTime;
     uint32_t value = 0;
-    Runtime *const rtInstance = Runtime::Instance();
-    Device *dev = rtInstance->GetDevice(devId, 0U);
+    Runtime* const rtInstance = Runtime::Instance();
+    Device* dev = rtInstance->GetDevice(devId, 0U);
     mmGetTimeOfDay(&tv[index], nullptr);
     startTime = (tv[index].tv_sec * RT_MS_PER_S) + (tv[index].tv_usec / RT_US_TO_MS);
 
@@ -224,7 +224,8 @@ rtError_t ContextManage::DeviceTaskAbort(const int32_t devId, const uint32_t tim
 
     timeCost = ((tv[index].tv_sec * RT_MS_PER_S) + (tv[index].tv_usec / RT_US_TO_MS) - startTime);
     COND_GOTO_ERROR(((timeout != 0U) && (timeCost > timeout)), TIMEINFO, error, RT_ERROR_WAIT_TIMEOUT, "timeout.");
-    error = rtInstance->TaskAbortCallBack(devId, RT_DEVICE_ABORT_POST, (timeout != 0U) ? (timeout - timeCost) : timeout);
+    error =
+        rtInstance->TaskAbortCallBack(devId, RT_DEVICE_ABORT_POST, (timeout != 0U) ? (timeout - timeCost) : timeout);
     mmGetTimeOfDay(&tv[++index], nullptr);
     ERROR_GOTO_MSG_INNER(error, TIMEINFO, "abort post, retCode=%#x", static_cast<uint32_t>(error));
 
@@ -259,9 +260,10 @@ TIMEINFO:
             "DeviceQuery terminate finish: Query task execution status",
             "DeviceClean: Notify clean",
             "DeviceClean finish: Runtime-related resource cleanup completed",
-        };  
+        };
         const char* desc = (i < sizeof(stepDesc) / sizeof(stepDesc[0])) ? stepDesc[i] : "Unknown step";
-        RT_LOG(RT_LOG_EVENT, "device %d, step %u: %s, time cost: %llu us", devId, i, desc,
+        RT_LOG(
+            RT_LOG_EVENT, "device %d, step %u: %s, time cost: %llu us", devId, i, desc,
             (tv[i].tv_sec - tv[i - 1U].tv_sec) * RT_MS_PER_S * RT_US_TO_MS + tv[i].tv_usec - tv[i - 1U].tv_usec);
     }
 
@@ -272,7 +274,7 @@ void ContextManage::TryToRecycleCtxMdlPool()
 {
     RT_LOG(RT_LOG_INFO, "start recycle ctx pool");
     const ReadProtect rp(&g_ctxMan.GetSetRwLock());
-    for (Context *const ctx : g_ctxMan.GetSetObj()) {
+    for (Context* const ctx : g_ctxMan.GetSetObj()) {
         ctx->TryToRecycleModulePool();
     }
     RT_LOG(RT_LOG_INFO, "finish recycle ctx pool");
@@ -284,14 +286,14 @@ void ContextManage::SetGlobalErrToCtx(const rtError_t errCode)
     if (errCode == ACL_RT_SUCCESS) {
         return;
     }
-    Context *curCtx = InnerThreadLocalContainer::GetCurCtx();
+    Context* curCtx = InnerThreadLocalContainer::GetCurCtx();
     if (curCtx != nullptr) {
         if (ContextManage::CheckContextIsValid(curCtx, true)) {
             const ContextProtect tmpCtxCp(curCtx);
             curCtx->SetContextLastErr(errCode);
         }
     }
-    RefObject<Context *> *curRef = InnerThreadLocalContainer::GetCurRef();
+    RefObject<Context*>* curRef = InnerThreadLocalContainer::GetCurRef();
     if ((curRef != nullptr) && (curRef->GetVal() != nullptr)) {
         if (ContextManage::CheckContextIsValid(curRef->GetVal(), true)) {
             const ContextProtect tmpRefCp(curRef->GetVal());
@@ -307,7 +309,7 @@ void ContextManage::SetGlobalFailureErr(const uint32_t devId, const rtError_t er
     }
     RT_LOG(RT_LOG_ERROR, "SetGlobalFailureErr start, device_id=%u, errcode=%#X", devId, errCode);
     const ReadProtect wp(&g_ctxMan.GetSetRwLock());
-    for (Context *const ctx : g_ctxMan.GetSetObj()) {
+    for (Context* const ctx : g_ctxMan.GetSetObj()) {
         if (ctx != nullptr && ctx->Device_() != nullptr) {
             COND_PROC((ctx->Device_()->Id_() != devId), continue);
             ctx->SetFailureError(errCode);
@@ -323,7 +325,7 @@ void ContextManage::DeviceSetFaultType(const uint32_t devId, DeviceFaultType dev
 {
     RT_LOG(RT_LOG_ERROR, "SetDeviceFaultType start, device_id=%u", devId);
     const ReadProtect wp(&g_ctxMan.GetSetRwLock());
-    for (Context *const ctx : g_ctxMan.GetSetObj()) {
+    for (Context* const ctx : g_ctxMan.GetSetObj()) {
         if (ctx != nullptr && ctx->Device_() != nullptr) {
             COND_PROC((ctx->Device_()->Id_() != devId), continue);
             ctx->Device_()->SetDeviceFaultType(deviceFaultType);
@@ -338,7 +340,7 @@ bool ContextManage::DeviceSetFaultTypeIfNoError(const uint32_t devId, DeviceFaul
     RT_LOG(RT_LOG_EVENT, "DeviceSetFaultTypeIfNoError start, device_id=%u", devId);
     const ReadProtect wp(&g_ctxMan.GetSetRwLock());
     bool setFaultFlag = false;
-    for (Context *const ctx : g_ctxMan.GetSetObj()) {
+    for (Context* const ctx : g_ctxMan.GetSetObj()) {
         if (ctx != nullptr && ctx->Device_() != nullptr) {
             COND_PROC((ctx->Device_()->Id_() != devId), continue);
             if (ctx->Device_()->SetDeviceFaultTypeIfNoError(deviceFaultType)) {
@@ -349,33 +351,33 @@ bool ContextManage::DeviceSetFaultTypeIfNoError(const uint32_t devId, DeviceFaul
     return setFaultFlag;
 }
 
-void ContextManage::DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, StreamList_t *stmList)
+void ContextManage::DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, StreamList_t* stmList)
 {
     RT_LOG(RT_LOG_INFO, "start");
     const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
     stmList->stmNum = 0U;
-    for (Context *const ctx : g_ctxMan.GetSetObj()) {
+    for (Context* const ctx : g_ctxMan.GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
         ctx->GetStreamlist(type, stmList);
     }
 }
 
-void ContextManage::DeviceGetModelList(int32_t devId, ModelList_t *mdlList)
+void ContextManage::DeviceGetModelList(int32_t devId, ModelList_t* mdlList)
 {
     RT_LOG(RT_LOG_INFO, "start");
     const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
     mdlList->mdlNum = 0U;
-    for (Context *const ctx : g_ctxMan.GetSetObj()) {
+    for (Context* const ctx : g_ctxMan.GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
         ctx->GetModelList(mdlList);
     }
 }
 
-bool ContextManage::CheckStreamPtrIsValid(Stream * const stm)
+bool ContextManage::CheckStreamPtrIsValid(Stream* const stm)
 {
     RT_LOG(RT_LOG_INFO, "start");
     const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
-    for (Context * const ctx : g_ctxMan.GetSetObj()) {
+    for (Context* const ctx : g_ctxMan.GetSetObj()) {
         if (ctx->IsStreamInContext(stm)) {
             return true;
         }
@@ -387,7 +389,7 @@ rtError_t ContextManage::DeviceResourceClean(int32_t devId)
 {
     rtError_t error = RT_ERROR_DEVICE_NULL;
     const ReadProtect rp(&(g_ctxMan.GetSetRwLock()));
-    for (Context * const ctx : g_ctxMan.GetSetObj()) {
+    for (Context* const ctx : g_ctxMan.GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != static_cast<uint32_t>(devId)), continue);
         error = ctx->ResourceReset();
         break;
@@ -401,7 +403,7 @@ rtError_t ContextManage::SnapShotProcessBackup()
     ERROR_RETURN(ret, "PreProcessBackup failed, ret=%#x.", ret);
 
     for (uint32_t devId = 0; devId < static_cast<uint32_t>(RT_MAX_DEV_NUM); devId++) {
-        Device *dev = Runtime::Instance()->GetDevice(devId, 0U);
+        Device* dev = Runtime::Instance()->GetDevice(devId, 0U);
         if (dev == nullptr) {
             continue;
         }
@@ -416,10 +418,7 @@ rtError_t ContextManage::SnapShotProcessBackup()
     return NpuDriver::ProcessResBackup();
 }
 
-rtError_t ContextManage::AclGraphRestore(Device * const dev)
-{
-    return SnapShotAclGraphRestore(dev);
-}
+rtError_t ContextManage::AclGraphRestore(Device* const dev) { return SnapShotAclGraphRestore(dev); }
 
 rtError_t ContextManage::SnapShotProcessRestore()
 {
@@ -433,12 +432,12 @@ rtError_t ContextManage::SnapShotProcessRestore()
     ret = SnapShotResourceRestore(g_ctxMan);
     ERROR_RETURN(ret, "Resource Restore failed, ret=%#x.", ret);
     for (uint32_t devId = 0; devId < static_cast<uint32_t>(RT_MAX_DEV_NUM); devId++) {
-        Device *dev = Runtime::Instance()->GetDevice(devId, 0U);
+        Device* dev = Runtime::Instance()->GetDevice(devId, 0U);
         if (dev == nullptr) {
             continue;
         }
 
-        DeviceSnapshot *deviceSnapShot = dev->GetDeviceSnapShot();
+        DeviceSnapshot* deviceSnapShot = dev->GetDeviceSnapShot();
         NULL_PTR_RETURN_MSG(deviceSnapShot, RT_ERROR_MEMORY_ALLOCATION);
 
         ret = deviceSnapShot->OpMemoryRestore();
@@ -468,9 +467,9 @@ rtError_t ContextManage::SnapShotProcessRestore()
 
 rtError_t ContextManage::SinkTaskMemoryBackup(const int32_t devId)
 {
-    Device *dev = Runtime::Instance()->GetDevice(static_cast<uint32_t>(devId), 0U);
+    Device* dev = Runtime::Instance()->GetDevice(static_cast<uint32_t>(devId), 0U);
     COND_RETURN_ERROR((dev == nullptr), RT_ERROR_DEVICE_NULL, "Get dev nullptr, devId=%d", devId);
-    DeviceSnapshot *deviceSnapShot = dev->GetDeviceSnapShot();
+    DeviceSnapshot* deviceSnapShot = dev->GetDeviceSnapShot();
     NULL_PTR_RETURN_MSG(deviceSnapShot, RT_ERROR_MEMORY_ALLOCATION);
     const rtError_t error = deviceSnapShot->OpMemoryBackup();
     ERROR_RETURN(error, "memcpy back up failed, retCode=%#x.", error);
@@ -482,20 +481,19 @@ rtError_t ContextManage::ModelBackup(const int32_t devId)
     auto mdlList = std::make_unique<ModelList_t>();
     NULL_PTR_RETURN(mdlList, RT_ERROR_MEMORY_ALLOCATION);
     DeviceGetModelList(devId, mdlList.get());
-    COND_RETURN_DEBUG((mdlList->mdlNum == 0U),
-        RT_ERROR_NONE, "No model needs to be backed up, devId=%d.", devId);
+    COND_RETURN_DEBUG((mdlList->mdlNum == 0U), RT_ERROR_NONE, "No model needs to be backed up, devId=%d.", devId);
     for (uint32_t i = 0U; i < mdlList->mdlNum; i++) {
-        Model *mdl = RtPtrToPtr<Model *>(mdlList->mdls[i]);
-        COND_RETURN_WARN((mdl->GetModelExecutorType() != EXECUTOR_TS),
-            RT_ERROR_FEATURE_NOT_SUPPORT,
+        Model* mdl = RtPtrToPtr<Model*>(mdlList->mdls[i]);
+        COND_RETURN_WARN(
+            (mdl->GetModelExecutorType() != EXECUTOR_TS), RT_ERROR_FEATURE_NOT_SUPPORT,
             "Snapshots cannot be created for models with the AICPU execution type.");
         // 扩流场景model的sqe不做备份，sqe数据本身就在host中，非扩流场景为了确保恢复之后model能够删除成功，需要继续走备份流程
         if (IsSoftwareSqCaptureModel(mdl) || mdl->IsAutoSplitSq()) {
             continue;
         }
-        COND_RETURN_ERROR((!mdl->IsModelLoadComplete()),
-            RT_ERROR_SNAPSHOT_BACKUP_FAILED,
-            "The model is not complete, model_id=%u.", mdl->Id_());
+        COND_RETURN_ERROR(
+            (!mdl->IsModelLoadComplete()), RT_ERROR_SNAPSHOT_BACKUP_FAILED, "The model is not complete, model_id=%u.",
+            mdl->Id_());
         const rtError_t ret = mdl->SinkSqTasksBackup();
         ERROR_RETURN(ret, "Backup model tasks failed, ret=%#x, devId=%d.", static_cast<uint32_t>(ret), devId);
     }
@@ -511,12 +509,11 @@ rtError_t ContextManage::ModelRestore(const int32_t devId)
     auto mdlList = std::make_unique<ModelList_t>();
     NULL_PTR_RETURN(mdlList, RT_ERROR_MEMORY_ALLOCATION);
     DeviceGetModelList(devId, mdlList.get());
-    COND_RETURN_DEBUG((mdlList->mdlNum == 0U),
-        RT_ERROR_NONE, "No model needs to be restore, devId=%d.", devId);
+    COND_RETURN_DEBUG((mdlList->mdlNum == 0U), RT_ERROR_NONE, "No model needs to be restore, devId=%d.", devId);
     for (uint32_t i = 0; i < mdlList->mdlNum; i++) {
-        Model *mdl = RtPtrToPtr<Model *>(mdlList->mdls[i]);
-        COND_RETURN_WARN((mdl->GetModelExecutorType() != EXECUTOR_TS),
-            RT_ERROR_FEATURE_NOT_SUPPORT,
+        Model* mdl = RtPtrToPtr<Model*>(mdlList->mdls[i]);
+        COND_RETURN_WARN(
+            (mdl->GetModelExecutorType() != EXECUTOR_TS), RT_ERROR_FEATURE_NOT_SUPPORT,
             "Models with the AICPU executor type cannot be restored.");
         // 只恢复非扩流场景的mode
         if (IsSoftwareSqCaptureModel(mdl) || mdl->IsAutoSplitSq()) {
@@ -527,5 +524,5 @@ rtError_t ContextManage::ModelRestore(const int32_t devId)
     }
     return RT_ERROR_NONE;
 }
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

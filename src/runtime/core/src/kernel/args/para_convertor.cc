@@ -19,8 +19,9 @@ using namespace cce::runtime;
 
 namespace cce {
 namespace runtime {
-rtError_t ConvertArgsByArgsHandle(rtArgsEx_t &oldArgs, const RtArgsHandle *const argsHandle,
-    rtHostInputInfo_t specialArgsInfos[], const uint8_t arrayArgsNum)
+rtError_t ConvertArgsByArgsHandle(
+    rtArgsEx_t& oldArgs, const RtArgsHandle* const argsHandle, rtHostInputInfo_t specialArgsInfos[],
+    const uint8_t arrayArgsNum)
 {
     oldArgs.args = argsHandle->buffer;
     oldArgs.argsSize = static_cast<uint32_t>(argsHandle->argsSize);
@@ -35,9 +36,12 @@ rtError_t ConvertArgsByArgsHandle(rtArgsEx_t &oldArgs, const RtArgsHandle *const
         if (argsHandle->para[idx].type == 0U) { // 0 is Common param, 1 is place holder param
             continue;
         }
-        COND_RETURN_AND_MSG_OUTER(phIndex >= arrayArgsNum, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017,
-            "Launch kernel", "argsWithType->args.argHandle", "The number (" + std::to_string(phIndex) +
-            ") of parameters whose para.type is place holder in argHandle must be less than " + std::to_string(arrayArgsNum));
+        COND_RETURN_AND_MSG_OUTER(
+            phIndex >= arrayArgsNum, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017, "Launch kernel",
+            "argsWithType->args.argHandle",
+            "The number (" + std::to_string(phIndex) +
+                ") of parameters whose para.type is place holder in argHandle must be less than " +
+                std::to_string(arrayArgsNum));
         specialArgsInfos[phIndex].dataOffset = static_cast<uint32_t>(argsHandle->para[idx].dataOffset);
         specialArgsInfos[phIndex].addrOffset = argsHandle->para[idx].paraOffset;
         phIndex++;
@@ -48,10 +52,11 @@ rtError_t ConvertArgsByArgsHandle(rtArgsEx_t &oldArgs, const RtArgsHandle *const
     return RT_ERROR_NONE;
 }
 
-rtError_t ConvertCpuArgsByArgsHandle(rtCpuKernelArgs_t &oldArgs, const RtArgsHandle *const argsHandle,
-    rtHostInputInfo_t specialArgsInfos[], const uint8_t arrayArgsNum)
+rtError_t ConvertCpuArgsByArgsHandle(
+    rtCpuKernelArgs_t& oldArgs, const RtArgsHandle* const argsHandle, rtHostInputInfo_t specialArgsInfos[],
+    const uint8_t arrayArgsNum)
 {
-    rtAicpuArgsEx_t &cpuKernelArgs = oldArgs.baseArgs;
+    rtAicpuArgsEx_t& cpuKernelArgs = oldArgs.baseArgs;
     cpuKernelArgs.args = argsHandle->buffer;
     cpuKernelArgs.argsSize = argsHandle->argsSize;
     cpuKernelArgs.isNoNeedH2DCopy = false;
@@ -66,7 +71,9 @@ rtError_t ConvertCpuArgsByArgsHandle(rtCpuKernelArgs_t &oldArgs, const RtArgsHan
     cpuKernelArgs.soNameAddrOffset = cpuInfo.soNameOffset;
     const size_t headOffset = cpuInfo.soNameOffset + cpuInfo.soNameSize;
     oldArgs.cpuParamHeadOffset = headOffset;
-    RT_LOG(RT_LOG_DEBUG, "cpuParamHeadOffset=%zu, soNameOffset=%zu, soNameSize=%zu", headOffset, cpuInfo.soNameOffset, cpuInfo.soNameSize);
+    RT_LOG(
+        RT_LOG_DEBUG, "cpuParamHeadOffset=%zu, soNameOffset=%zu, soNameSize=%zu", headOffset, cpuInfo.soNameOffset,
+        cpuInfo.soNameSize);
 
     COND_RETURN_WITH_NOLOG(argsHandle->placeHolderNum == 0U, RT_ERROR_NONE);
 
@@ -75,9 +82,12 @@ rtError_t ConvertCpuArgsByArgsHandle(rtCpuKernelArgs_t &oldArgs, const RtArgsHan
         if (argsHandle->para[idx].type == 0U) { // 0 is Common param, 1 is place holder param
             continue;
         }
-        COND_RETURN_AND_MSG_OUTER(phIndex >= arrayArgsNum, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017,
-            "Launch kernel", "argsWithType->args.argHandle", "The number (" + std::to_string(phIndex) +
-            ") of parameters whose para.type is place holder in argHandle must be less than " + std::to_string(arrayArgsNum));
+        COND_RETURN_AND_MSG_OUTER(
+            phIndex >= arrayArgsNum, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017, "Launch kernel",
+            "argsWithType->args.argHandle",
+            "The number (" + std::to_string(phIndex) +
+                ") of parameters whose para.type is place holder in argHandle must be less than " +
+                std::to_string(arrayArgsNum));
         specialArgsInfos[phIndex].dataOffset = argsHandle->para[idx].dataOffset;
         specialArgsInfos[phIndex].addrOffset = argsHandle->para[idx].paraOffset;
         phIndex++;
@@ -89,18 +99,19 @@ rtError_t ConvertCpuArgsByArgsHandle(rtCpuKernelArgs_t &oldArgs, const RtArgsHan
     return RT_ERROR_NONE;
 }
 
-rtError_t ConvertArgsArrayToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel, void **argsArray)
+rtError_t ConvertArgsArrayToArgsEx(rtArgsEx_t& argsEx, const Kernel* kernel, void** argsArray)
 {
     uint64_t paramTotalSize = kernel->GetParamTotalSize();
 
-    void *argsBuffer = nullptr;
+    void* argsBuffer = nullptr;
     if (paramTotalSize > 0ULL) {
         argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(paramTotalSize);
         NULL_PTR_RETURN_MSG(argsBuffer, RT_ERROR_MEMORY_ALLOCATION);
 
         rtError_t error = CopyKernelParamsToBuffer(kernel, argsArray, argsBuffer);
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-                          "CopyKernelParamsToBuffer failed, retCode=%#x.", static_cast<uint32_t>(error));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "CopyKernelParamsToBuffer failed, retCode=%#x.",
+            static_cast<uint32_t>(error));
     }
 
     argsEx.args = argsBuffer;
@@ -130,8 +141,7 @@ static inline bool IsCpuKernelSupportTimeout(const uint32_t flag)
     return ((flag & RT_KERNEL_USE_SPECIAL_TIMEOUT) != 0U);
 }
 
-uint64_t ConvertAicpuTimeout(const rtAicpuArgsEx_t * const argsInfo, const TaskCfg *taskCfg,
-    const uint32_t flag)
+uint64_t ConvertAicpuTimeout(const rtAicpuArgsEx_t* const argsInfo, const TaskCfg* taskCfg, const uint32_t flag)
 {
     if ((taskCfg != nullptr) && (taskCfg->isExtendValid == 1U) && (taskCfg->extend.timeout != 0U)) {
         return taskCfg->extend.timeout;
@@ -147,7 +157,7 @@ uint64_t ConvertAicpuTimeout(const rtAicpuArgsEx_t * const argsInfo, const TaskC
     return 0UL;
 }
 
-rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg &taskCfg, const rtKernelLaunchCfg_t* const cfg)
+rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg& taskCfg, const rtKernelLaunchCfg_t* const cfg)
 {
     uint64_t timeoutUs;
     taskCfg.isBaseValid = 1U;
@@ -173,30 +183,30 @@ rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg &taskCfg, const rtKernelLaunchCfg_t*
                 taskCfg.base.blockDimOffset = cfg->attrs[idx].value.blockDimOffset;
                 break;
             case RT_LAUNCH_KERNEL_ATTR_BLOCK_TASK_PREFETCH:
-                taskCfg.extend.blockTaskPrefetch =
-                    (cfg->attrs[idx].value.isBlockTaskPrefetch == BLOCK_PREFETCH_ENABLE);
+                taskCfg.extend.blockTaskPrefetch = (cfg->attrs[idx].value.isBlockTaskPrefetch == BLOCK_PREFETCH_ENABLE);
                 break;
             case RT_LAUNCH_KERNEL_ATTR_DATA_DUMP:
-                taskCfg.base.dumpflag = (cfg->attrs[idx].value.isDataDump == DATA_DUMP_ENABLE) ?
-                    RT_KERNEL_DUMPFLAG : RT_KERNEL_DEFAULT;
+                taskCfg.base.dumpflag =
+                    (cfg->attrs[idx].value.isDataDump == DATA_DUMP_ENABLE) ? RT_KERNEL_DUMPFLAG : RT_KERNEL_DEFAULT;
                 break;
             case RT_LAUNCH_KERNEL_ATTR_TIMEOUT:
-                taskCfg.extend.timeout = ConvertTimeoutToInner(
-                        static_cast<uint64_t>(cfg->attrs[idx].value.timeout) * RT_TIMEOUT_S_TO_US);
+                taskCfg.extend.timeout =
+                    ConvertTimeoutToInner(static_cast<uint64_t>(cfg->attrs[idx].value.timeout) * RT_TIMEOUT_S_TO_US);
                 break;
             case RT_LAUNCH_KERNEL_ATTR_TIMEOUT_US:
                 timeoutUs = static_cast<uint64_t>(cfg->attrs[idx].value.timeoutUs.timeoutHigh) << 32U |
-                    static_cast<uint64_t>(cfg->attrs[idx].value.timeoutUs.timeoutLow);
+                            static_cast<uint64_t>(cfg->attrs[idx].value.timeoutUs.timeoutLow);
                 taskCfg.extend.timeout = ConvertTimeoutToInner(timeoutUs);
                 break;
             default:
-                RT_LOG(RT_LOG_ERROR, "Launch kernel attr type[%u] is invalid, should be [1, %u)",
-                    cfg->attrs[idx].id, RT_LAUNCH_KERNEL_ATTR_MAX);
+                RT_LOG(
+                    RT_LOG_ERROR, "Launch kernel attr type[%u] is invalid, should be [1, %u)", cfg->attrs[idx].id,
+                    RT_LAUNCH_KERNEL_ATTR_MAX);
                 return RT_ERROR_INVALID_VALUE;
         }
     }
 
     return RT_ERROR_NONE;
 }
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

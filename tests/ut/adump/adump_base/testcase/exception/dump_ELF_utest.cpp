@@ -16,12 +16,11 @@ using namespace Adx;
 class DUMP_ELF_UTEST : public testing::Test {
 protected:
     virtual void SetUp() {}
-    virtual void TearDown() {
-        GlobalMockObject::verify();
-    }
+    virtual void TearDown() { GlobalMockObject::verify(); }
 };
 
-TEST_F(DUMP_ELF_UTEST, TEST_ELF_CREATE_AND_SAVE) {
+TEST_F(DUMP_ELF_UTEST, TEST_ELF_CREATE_AND_SAVE)
+{
     ELF::DumpELF coreFile;
     ELF::SectionPtr sec = coreFile.AddSection(ASCEND_SHTYPE_GLOBAL, std::string("test"));
     std::string data("test");

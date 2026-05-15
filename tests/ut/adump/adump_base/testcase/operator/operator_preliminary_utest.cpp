@@ -18,13 +18,10 @@
 
 using namespace Adx;
 
-class OperatorPreliminaryUtest: public testing::Test {
+class OperatorPreliminaryUtest : public testing::Test {
 protected:
     virtual void SetUp() {}
-    virtual void TearDown()
-    {
-        GlobalMockObject::verify();
-    }
+    virtual void TearDown() { GlobalMockObject::verify(); }
 };
 
 TEST_F(OperatorPreliminaryUtest, Test_Operator_Init_Success)

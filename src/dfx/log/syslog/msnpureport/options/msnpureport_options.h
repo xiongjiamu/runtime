@@ -17,7 +17,7 @@
 extern "C" {
 #endif
 
-int32_t MsnOptions(int32_t argc, char **argv);
+int32_t MsnOptions(int32_t argc, char** argv);
 
 #ifdef __cplusplus
 }

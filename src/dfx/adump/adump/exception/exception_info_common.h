@@ -15,8 +15,9 @@
 namespace Adx {
 class ExceptionInfoCommon {
 public:
-    static int32_t GetExceptionInfo(const rtExceptionInfo &exception, rtExceptionExpandType_t exceptionTaskType,
-        rtExceptionArgsInfo_t &exceptionArgsInfo);
+    static int32_t GetExceptionInfo(
+        const rtExceptionInfo& exception, rtExceptionExpandType_t exceptionTaskType,
+        rtExceptionArgsInfo_t& exceptionArgsInfo);
 };
-}  // namespace Adx
+} // namespace Adx
 #endif

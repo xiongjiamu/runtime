@@ -58,4 +58,4 @@ bool AddToCgroup(const uint32_t deviceId, const uint32_t vfId)
     aicpusd_run_info("Add to cgroup finished, cmd:[%s]", command.c_str());
     return true;
 }
-}
+} // namespace aicpu

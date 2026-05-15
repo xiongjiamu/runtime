@@ -44,8 +44,8 @@ TEST_F(OperatorKernelSetUpdateRespTest, ModelSetUpdateResponse_Success)
         .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf *>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf *>(placeHolder1);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder1);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);
@@ -91,8 +91,8 @@ TEST_F(OperatorKernelSetUpdateRespTest, ModelSetUpdateResponse_Failed_MissingCom
         .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf *>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf *>(placeHolder1);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder1);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);
@@ -102,7 +102,7 @@ TEST_F(OperatorKernelSetUpdateRespTest, ModelSetUpdateResponse_Failed_MissingCom
     AicpuTaskInfo taskT;
     taskT.paraBase = (uint64_t)&param;
 
-    HcclComm *comm = nullptr;
+    HcclComm* comm = nullptr;
     MOCKER_CPP(&AicpuModelManager::GetHcclComm).stubs().will(returnValue(comm));
     EXPECT_NE(kernel_.Compute(taskT, runContextT), AICPU_SCHEDULE_OK);
 }
@@ -122,8 +122,8 @@ TEST_F(OperatorKernelSetUpdateRespTest, ModelSetUpdateResponse_Failed_StubHddsIs
         .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf *>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf *>(placeHolder1);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder1);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);

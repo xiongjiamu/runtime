@@ -20,9 +20,7 @@
 #include "aicpusd_model_execute.h"
 #include "operator_kernel_stub.h"
 
-
 using namespace AicpuSchedule;
-
 
 class OperatorKernelGetUpdateReqTest : public OperatorKernelTest {
 protected:
@@ -39,13 +37,15 @@ TEST_F(OperatorKernelGetUpdateReqTest, ModelGetUpdateRequest_Success)
     char placeHolder[1500] = {0};
     char placeHolder1[1500] = {};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf*>(placeHolder1);
-    Mbuf *mbufP2 = reinterpret_cast<Mbuf*>(placeHolder1);
-    Mbuf *mbufP3 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP2 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP3 = reinterpret_cast<Mbuf*>(placeHolder1);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);
@@ -74,13 +74,15 @@ TEST_F(OperatorKernelGetUpdateReqTest, ModelGetUpdateRequest_FOUR_INPUT_Failed)
     char placeHolder[1500] = {0};
     char placeHolder1[1500] = {};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf*>(placeHolder1);
-    Mbuf *mbufP2 = reinterpret_cast<Mbuf*>(placeHolder1);
-    Mbuf *mbufP3 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP2 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP3 = reinterpret_cast<Mbuf*>(placeHolder1);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);
@@ -109,12 +111,14 @@ TEST_F(OperatorKernelGetUpdateReqTest, ModelGetUpdateRequest_THREE_INPUT_Failed)
     char placeHolder[1500] = {0};
     char placeHolder1[1500] = {};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf*>(placeHolder1);
-    Mbuf *mbufP2 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP2 = reinterpret_cast<Mbuf*>(placeHolder1);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);
@@ -158,13 +162,15 @@ TEST_F(OperatorKernelGetUpdateReqTest, ModelGetUpdateRequest_Failed_MissingComm)
     char placeHolder[1500] = {0};
     char placeHolder1[1500] = {};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf*>(placeHolder1);
-    Mbuf *mbufP2 = reinterpret_cast<Mbuf*>(placeHolder1);
-    Mbuf *mbufP3 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP2 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP3 = reinterpret_cast<Mbuf*>(placeHolder1);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);
@@ -191,13 +197,15 @@ TEST_F(OperatorKernelGetUpdateReqTest, ModelGetUpdateRequest_Failed_StubHddsColl
     char placeHolder[1500] = {0};
     char placeHolder1[1500] = {};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf*>(placeHolder1);
-    Mbuf *mbufP2 = reinterpret_cast<Mbuf*>(placeHolder1);
-    Mbuf *mbufP3 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP2 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP3 = reinterpret_cast<Mbuf*>(placeHolder1);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);
@@ -225,13 +233,15 @@ TEST_F(OperatorKernelGetUpdateReqTest, ModelGetUpdateRequest_Failed_halMbufGetPr
     char placeHolder[1500] = {0};
     char placeHolder1[1500] = {};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf*>(placeHolder1);
-    Mbuf *mbufP2 = reinterpret_cast<Mbuf*>(placeHolder1);
-    Mbuf *mbufP3 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP2 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP3 = reinterpret_cast<Mbuf*>(placeHolder1);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);

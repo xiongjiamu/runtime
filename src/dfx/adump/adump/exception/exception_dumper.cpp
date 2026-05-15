@@ -24,11 +24,11 @@ namespace {
 constexpr char DEFAULT_DUMP_PATH[] = "./";
 constexpr char EXTRA_DUMP_PATH[] = "/extra-info/data-dump/";
 constexpr size_t MAX_DUMP_OP_NUM = (2048U * 2048U) / 20U;
-}  // namespace
+} // namespace
 
 // AdumpGetDFXInfoAddr chunk
-uint64_t *g_dynamicChunk = nullptr;
-uint64_t *g_staticChunk = nullptr;
+uint64_t* g_dynamicChunk = nullptr;
+uint64_t* g_staticChunk = nullptr;
 
 ExceptionDumper::~ExceptionDumper()
 {
@@ -62,10 +62,9 @@ bool ExceptionDumper::InitArgsExceptionMemory() const
     return true;
 }
 
-bool ExceptionDumper::IsRepeatEnableException(DumpType type, const DumpConfig &dumpConfig)
+bool ExceptionDumper::IsRepeatEnableException(DumpType type, const DumpConfig& dumpConfig)
 {
-    if (type == DumpType::ARGS_EXCEPTION || type == DumpType:: EXCEPTION ||
-        type == DumpType::AIC_ERR_DETAIL_DUMP) {
+    if (type == DumpType::ARGS_EXCEPTION || type == DumpType::EXCEPTION || type == DumpType::AIC_ERR_DETAIL_DUMP) {
         std::string dumpStatus = dumpConfig.dumpStatus;
         std::transform(dumpStatus.begin(), dumpStatus.end(), dumpStatus.begin(), ::tolower);
         if (dumpStatus != "on") {
@@ -76,7 +75,7 @@ bool ExceptionDumper::IsRepeatEnableException(DumpType type, const DumpConfig &d
     return false;
 }
 
-int32_t ExceptionDumper::ExceptionDumperInit(DumpType dumpType, const DumpConfig &dumpConfig)
+int32_t ExceptionDumper::ExceptionDumperInit(DumpType dumpType, const DumpConfig& dumpConfig)
 {
     bool status = false;
     if (!setting_.InitDumpStatus(dumpConfig.dumpStatus, status)) {
@@ -92,8 +91,8 @@ int32_t ExceptionDumper::ExceptionDumperInit(DumpType dumpType, const DumpConfig
         IDE_CTRL_VALUE_WARN(status || argsExceptionStatus_, return ADUMP_SUCCESS, "dump type %d not start.", dumpType);
         IDE_CTRL_VALUE_FAILED(InitArgsExceptionMemory(), return ADUMP_FAILED, "Init args exception memory failed.");
         if (status && !argsExceptionStatus_) {
-            IDE_CTRL_VALUE_WARN(LoadTensorPluginLib() == ADUMP_SUCCESS, return ADUMP_FAILED,
-                "Load tersor custom plugin failed.");
+            IDE_CTRL_VALUE_WARN(
+                LoadTensorPluginLib() == ADUMP_SUCCESS, return ADUMP_FAILED, "Load tersor custom plugin failed.");
         }
         argsExceptionStatus_ = status;
     } else {
@@ -115,7 +114,7 @@ int32_t ExceptionDumper::ExceptionDumperInit(DumpType dumpType, const DumpConfig
     return ADUMP_SUCCESS;
 }
 
-int32_t ExceptionDumper::DumpException(const rtExceptionInfo &exception)
+int32_t ExceptionDumper::DumpException(const rtExceptionInfo& exception)
 {
     IDE_CTRL_VALUE_FAILED(!destructionFlag_, return ADUMP_FAILED, "ExceptionDumper has been destructed.");
     std::string dumpPath = CreateDeviceDumpPath(exception.deviceid);
@@ -136,20 +135,20 @@ int32_t ExceptionDumper::DumpException(const rtExceptionInfo &exception)
     return ADUMP_SUCCESS;
 }
 
-void ExceptionDumper::SetDumpPath(const std::string &dumpPath)
+void ExceptionDumper::SetDumpPath(const std::string& dumpPath)
 {
     dumpPath_ = dumpPath.empty() ? DEFAULT_DUMP_PATH : dumpPath;
     IDE_LOGI("Update exception dump path: %s", dumpPath_.c_str());
 }
 
-void ExceptionDumper::AddDumpOperator(const OperatorInfo &opInfo)
+void ExceptionDumper::AddDumpOperator(const OperatorInfo& opInfo)
 {
     OperatorInfoV2 dumpOperator = {};
     DumpManager::Instance().ConvertOperatorInfo(opInfo, dumpOperator);
     AddDumpOperatorV2(dumpOperator);
 }
 
-void ExceptionDumper::AddDumpOperatorV2(const OperatorInfoV2 &opInfo)
+void ExceptionDumper::AddDumpOperatorV2(const OperatorInfoV2& opInfo)
 {
     const std::lock_guard<std::mutex> lock(mutex_);
     if (opInfo.agingFlag) {
@@ -161,7 +160,7 @@ void ExceptionDumper::AddDumpOperatorV2(const OperatorInfoV2 &opInfo)
         uint32_t maxStreamCount = 0;
         uint32_t maxTaskCount = 0;
         rtGetMaxStreamAndTask(0, &maxStreamCount, &maxTaskCount);
-        auto &taskDeque = residentOperators_[opInfo.deviceId][opInfo.streamId];
+        auto& taskDeque = residentOperators_[opInfo.deviceId][opInfo.streamId];
         taskDeque.emplace_back(opInfo);
         if (taskDeque.size() > maxTaskCount) {
             taskDeque.pop_front();
@@ -183,12 +182,12 @@ int32_t ExceptionDumper::DelDumpOperator(uint32_t deviceId, uint32_t streamId)
     return ADUMP_SUCCESS;
 }
 
-std::string ExceptionDumper::CreateDumpPath(Path &dumpPath) const
+std::string ExceptionDumper::CreateDumpPath(Path& dumpPath) const
 {
-    IDE_CTRL_VALUE_FAILED(dumpPath.CreateDirectory(true), return "", "Create path[%s] failed",
-        dumpPath.GetCString());
-    IDE_CTRL_VALUE_FAILED(dumpPath.RealPath(), return "", "Get RealPath of [%s] failed, strerr=%s",
-        dumpPath.GetCString(), strerror(errno));
+    IDE_CTRL_VALUE_FAILED(dumpPath.CreateDirectory(true), return "", "Create path[%s] failed", dumpPath.GetCString());
+    IDE_CTRL_VALUE_FAILED(
+        dumpPath.RealPath(), return "", "Get RealPath of [%s] failed, strerr=%s", dumpPath.GetCString(),
+        strerror(errno));
     return dumpPath.GetString();
 }
 
@@ -216,7 +215,7 @@ const char* ExceptionDumper::GetExtraDumpCPath() const
     return extraDumpPath_.empty() ? nullptr : extraDumpPath_.c_str();
 }
 
-bool ExceptionDumper::FindExceptionOperator(const rtExceptionInfo &exception, DumpOperator &excOp)
+bool ExceptionDumper::FindExceptionOperator(const rtExceptionInfo& exception, DumpOperator& excOp)
 {
     OpIdentity excOpIdentiy(exception.deviceid, exception.taskid, exception.streamid);
     if (exception.expandInfo.type == RT_EXCEPTION_FFTS_PLUS) {
@@ -227,9 +226,10 @@ bool ExceptionDumper::FindExceptionOperator(const rtExceptionInfo &exception, Du
     }
 
     const std::lock_guard<std::mutex> lock(mutex_);
-    IDE_LOGI("Dump op size, aging:%zu, resident:%zu, target: %s", agingOperators_.size(), residentOperators_.size(),
-             excOpIdentiy.GetString().c_str());
-    for (const auto &op : agingOperators_) {
+    IDE_LOGI(
+        "Dump op size, aging:%zu, resident:%zu, target: %s", agingOperators_.size(), residentOperators_.size(),
+        excOpIdentiy.GetString().c_str());
+    for (const auto& op : agingOperators_) {
         if (op.IsBelongTo(excOpIdentiy)) {
             IDE_LOGI("Find exception op in aging list: %s", excOpIdentiy.GetString().c_str());
             excOp = op;
@@ -238,10 +238,10 @@ bool ExceptionDumper::FindExceptionOperator(const rtExceptionInfo &exception, Du
     }
 
     if (residentOperators_.find(excOpIdentiy.deviceId) != residentOperators_.end()) {
-        auto &streamMap = residentOperators_[excOpIdentiy.deviceId];
+        auto& streamMap = residentOperators_[excOpIdentiy.deviceId];
         if (streamMap.find(excOpIdentiy.streamId) != streamMap.end()) {
-            auto &taskDeque = streamMap[excOpIdentiy.streamId];
-            for (const auto &op : taskDeque) {
+            auto& taskDeque = streamMap[excOpIdentiy.streamId];
+            for (const auto& op : taskDeque) {
                 if (op.IsBelongTo(excOpIdentiy)) {
                     IDE_LOGI("Find exception op in resident list: %s", excOpIdentiy.GetString().c_str());
                     excOp = op;
@@ -255,7 +255,7 @@ bool ExceptionDumper::FindExceptionOperator(const rtExceptionInfo &exception, Du
     return false;
 }
 
-int32_t ExceptionDumper::DumpNormalException(const rtExceptionInfo &exception, const std::string &dumpPath)
+int32_t ExceptionDumper::DumpNormalException(const rtExceptionInfo& exception, const std::string& dumpPath)
 {
     // L1 Exception Dump
     DumpOperator excOp;
@@ -282,7 +282,7 @@ int32_t ExceptionDumper::DumpNormalException(const rtExceptionInfo &exception, c
     return ADUMP_SUCCESS;
 }
 
-int32_t ExceptionDumper::DumpArgsExceptionInner(const rtExceptionInfo &exception, const std::string &dumpPath) const
+int32_t ExceptionDumper::DumpArgsExceptionInner(const rtExceptionInfo& exception, const std::string& dumpPath) const
 {
     // L0 Exception Dump
     DumpArgs args;
@@ -297,10 +297,7 @@ int32_t ExceptionDumper::DumpArgsExceptionInner(const rtExceptionInfo &exception
     return ADUMP_SUCCESS;
 }
 
-void ExceptionDumper::ExceptionModeDowngrade()
-{
-    coredumpEnableComplete_ = false;
-}
+void ExceptionDumper::ExceptionModeDowngrade() { coredumpEnableComplete_ = false; }
 
 void ExceptionDumper::Exit() const
 {
@@ -323,4 +320,4 @@ void ExceptionDumper::Reset()
     coredumpEnableComplete_ = true;
 }
 #endif
-}  // namespace Adx
+} // namespace Adx

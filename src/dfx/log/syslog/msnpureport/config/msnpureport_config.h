@@ -16,7 +16,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-int32_t MsnConfig(const ArgInfo *argInfo);
+int32_t MsnConfig(const ArgInfo* argInfo);
 #ifdef __cplusplus
 }
 #endif

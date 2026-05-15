@@ -69,15 +69,9 @@ typedef enum tagModelTaskType {
     RT_MODEL_TASK_FUSION_KERNEL
 } rtModelTaskType_t;
 
-typedef enum tagModelStreamType {
-    RT_MODEL_HEAD_STREAM = 0,
-    RT_MODEL_WAIT_ACTIVE_STREAM = 1
-} rtModelStreamType_t;
+typedef enum tagModelStreamType { RT_MODEL_HEAD_STREAM = 0, RT_MODEL_WAIT_ACTIVE_STREAM = 1 } rtModelStreamType_t;
 
-typedef enum tagModelQueueFlag {
-    RT_MODEL_INPUT_QUEUE = 0,
-    RT_MODEL_OUTPUT_QUEUE = 1
-} rtModelQueueFlag_t;
+typedef enum tagModelQueueFlag { RT_MODEL_INPUT_QUEUE = 0, RT_MODEL_OUTPUT_QUEUE = 1 } rtModelQueueFlag_t;
 
 #define EXECUTOR_NONE (0x0U)
 #define EXECUTOR_TS (0x01U)
@@ -138,10 +132,10 @@ typedef struct tagKernelTaskInfo {
     uint16_t argsCount;
     uint16_t argsSize;
     uint16_t reserved;
-    const char_t *stubFunc;
-    uint8_t *smDesc;
-    const uint8_t *args;
-    uint16_t *argsOffset;
+    const char_t* stubFunc;
+    uint8_t* smDesc;
+    const uint8_t* args;
+    uint16_t* argsOffset;
 } rtKernelTaskInfo_t;
 
 typedef struct tagAllKernelTaskInfo {
@@ -150,16 +144,16 @@ typedef struct tagAllKernelTaskInfo {
     uint16_t argsSize;
     uint16_t reserved;
     uint64_t tilingKey;
-    void *handle;
-    uint8_t *smDesc;
-    const uint8_t *args;
-    uint16_t *argsOffset;
+    void* handle;
+    uint8_t* smDesc;
+    const uint8_t* args;
+    uint16_t* argsOffset;
 } rtAllKernelTaskInfo_t;
 
 typedef struct tagKernelTaskInfoEx {
     uint32_t flags;
     uint32_t argsSize;
-    const void *args;
+    const void* args;
     uint32_t reserved[6];
 } rtKernelTaskInfoEx_t;
 
@@ -221,16 +215,16 @@ typedef struct tagProfilerTraceExTaskInfo {
 } rtProfilerTraceEx_t;
 
 typedef struct tagrtMemcpyAsyncTaskInfo {
-    const void *dst;
+    const void* dst;
     uint64_t destMax;
-    const void *src;
+    const void* src;
     uint64_t count;
     uint32_t kind;
     uint32_t reserved;
 } rtMemcpyAsyncTaskInfo_t;
 
 typedef struct tagrtCmoAddrTaskInfo {
-    const void *src;
+    const void* src;
     uint32_t len_inner;
     uint16_t num_outer;
     uint16_t num_inner;
@@ -246,9 +240,9 @@ typedef struct tagrtNotifyTaskInfo {
 } rtNotifyTaskInfo_t;
 
 typedef struct tagrtReduceAsyncTaskInfo {
-    const void *dst;
+    const void* dst;
     uint64_t destMax;
-    const void *src;
+    const void* src;
     uint64_t count;
     uint32_t kind;
     uint32_t type;
@@ -277,7 +271,6 @@ typedef struct tagrtModelExitInfo {
     uint32_t streamId;
     uint32_t reserved[8];
 } rtModelExitTaskInfo_t;
-
 
 typedef struct tagrtStreamLabelSwitchByIndexTask_t {
     uint64_t indexPtr;
@@ -370,23 +363,23 @@ typedef struct tagLabelDevInfo_t {
         rtNodeInfo nodeInfo;
         rtHwtsInfo hwtsInfo;
         uint16_t reserved[5];
-    }u;
-}rtLabelDevInfo;
+    } u;
+} rtLabelDevInfo;
 
 typedef struct tagMdlLoad {
     uint8_t overflow_en;
     uint16_t totalTaskNum;
-    void *taskDescBaseAddr;
-    void *pcBaseAddr;
-    void *paramBaseAddr;
-    void *weightBaseAddr;
+    void* taskDescBaseAddr;
+    void* pcBaseAddr;
+    void* paramBaseAddr;
+    void* weightBaseAddr;
     uint8_t weightPrefetch;
 } rtMdlLoad_t;
 
 typedef struct tagMdlExecute {
-    void *ioaSrcAddr;
-    void *dynamicTaskPtr;
-    void *workPtr;
+    void* ioaSrcAddr;
+    void* dynamicTaskPtr;
+    void* workPtr;
     bool sync;
     uint16_t vld;
     uint16_t taskProf;
@@ -395,7 +388,7 @@ typedef struct tagMdlExecute {
     uint32_t sqid;
     uint8_t meType;
     uintptr_t cbFn;
-    void *cbData;
+    void* cbData;
     size_t mpamId;
     size_t aicQos;
     size_t aicOst;
@@ -403,13 +396,13 @@ typedef struct tagMdlExecute {
 } rtMdlExecute_t;
 
 typedef struct tagMdlTaskUpdateInfo {
-    uint64_t *tilingKeyAddr;
-    uint64_t *blockDimAddr;
-    void *hdl;
-    rtFftsPlusTaskInfo_t *fftsPlusTaskInfo;
+    uint64_t* tilingKeyAddr;
+    uint64_t* blockDimAddr;
+    void* hdl;
+    rtFftsPlusTaskInfo_t* fftsPlusTaskInfo;
 } rtMdlTaskUpdateInfo_t;
 
-typedef rtError_t (*rtTaskGenCallback)(rtModel_t mdl, rtTaskInfo_t *taskInfo);
+typedef rtError_t (*rtTaskGenCallback)(rtModel_t mdl, rtTaskInfo_t* taskInfo);
 
 /**
  * @ingroup rt_model
@@ -419,7 +412,7 @@ typedef rtError_t (*rtTaskGenCallback)(rtModel_t mdl, rtTaskInfo_t *taskInfo);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtNanoModelLoad(rtMdlLoad_t *modelLoad, uint32_t *phyModelId);
+RTS_API rtError_t rtNanoModelLoad(rtMdlLoad_t* modelLoad, uint32_t* phyModelId);
 
 /**
  * @ingroup rt_model
@@ -428,7 +421,7 @@ RTS_API rtError_t rtNanoModelLoad(rtMdlLoad_t *modelLoad, uint32_t *phyModelId);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtNanoModelExecute(rtMdlExecute_t *modelExec);
+RTS_API rtError_t rtNanoModelExecute(rtMdlExecute_t* modelExec);
 
 /**
  * @ingroup rtMsgSend
@@ -441,7 +434,7 @@ RTS_API rtError_t rtNanoModelExecute(rtMdlExecute_t *modelExec);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtMsgSend(uint32_t tId, uint32_t sendTid, int32_t timeout, void *sendInfo, uint32_t size);
+RTS_API rtError_t rtMsgSend(uint32_t tId, uint32_t sendTid, int32_t timeout, void* sendInfo, uint32_t size);
 
 /**
  * @ingroup rtSetTaskDescDumpFlag
@@ -452,7 +445,7 @@ RTS_API rtError_t rtMsgSend(uint32_t tId, uint32_t sendTid, int32_t timeout, voi
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtSetTaskDescDumpFlag(void *taskDescBaseAddr, size_t taskDescSize, uint32_t taskId);
+RTS_API rtError_t rtSetTaskDescDumpFlag(void* taskDescBaseAddr, size_t taskDescSize, uint32_t taskId);
 
 /**
  * @ingroup rt_dump_Init
@@ -485,7 +478,7 @@ RTS_API rtError_t rtNanoModelDestroy(uint32_t phyMdlId);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtModelCreate(rtModel_t *mdl, uint32_t flag);
+RTS_API rtError_t rtModelCreate(rtModel_t* mdl, uint32_t flag);
 
 /**
  * @ingroup rt_model
@@ -562,7 +555,7 @@ RTS_API rtError_t rtModelExecuteSync(rtModel_t mdl, rtStream_t stm, uint32_t fla
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtModelGetTaskId(rtModel_t mdl, uint32_t *taskId, uint32_t *streamId);
+RTS_API rtError_t rtModelGetTaskId(rtModel_t mdl, uint32_t* taskId, uint32_t* streamId);
 
 /**
  * @ingroup rt_model
@@ -633,7 +626,7 @@ RTS_API rtError_t rtModelBindQueue(rtModel_t mdl, uint32_t queueId, rtModelQueue
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtModelGetId(rtModel_t mdl, uint32_t *modelId);
+RTS_API rtError_t rtModelGetId(rtModel_t mdl, uint32_t* modelId);
 
 /*
  * @ingroup rt_model
@@ -644,8 +637,7 @@ RTS_API rtError_t rtModelGetId(rtModel_t mdl, uint32_t *modelId);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtDebugRegister(rtModel_t mdl, uint32_t flag, const void *addr,
-                                  uint32_t *streamId, uint32_t *taskId);
+RTS_API rtError_t rtDebugRegister(rtModel_t mdl, uint32_t flag, const void* addr, uint32_t* streamId, uint32_t* taskId);
 
 /*
  * @ingroup rt_model
@@ -694,8 +686,8 @@ RTS_API rtError_t rtSetStreamSqUnlock(rtStream_t stm);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtModelTaskUpdate(rtStream_t desStm, uint32_t desTaskId, rtStream_t sinkStm,
-                            rtMdlTaskUpdateInfo_t *para);
+RTS_API rtError_t
+rtModelTaskUpdate(rtStream_t desStm, uint32_t desTaskId, rtStream_t sinkStm, rtMdlTaskUpdateInfo_t* para);
 
 /**
  * @ingroup rt_model
@@ -714,7 +706,7 @@ RTS_API rtError_t rtNopTask(rtStream_t stm);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtSetModelName(rtModel_t mdl, const char_t *mdlName);
+RTS_API rtError_t rtSetModelName(rtModel_t mdl, const char_t* mdlName);
 
 /**
  * @ingroup rt_model
@@ -724,7 +716,7 @@ RTS_API rtError_t rtSetModelName(rtModel_t mdl, const char_t *mdlName);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtModelGetNodes(rtModel_t mdl, uint32_t * const num);
+RTS_API rtError_t rtModelGetNodes(rtModel_t mdl, uint32_t* const num);
 
 /**
  * @ingroup rt_model
@@ -744,11 +736,11 @@ RTS_API rtError_t rtModelDebugDotPrint(rtModel_t mdl);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtModelDebugJsonPrint(rtModel_t mdl, const char *path, uint32_t flags);
+RTS_API rtError_t rtModelDebugJsonPrint(rtModel_t mdl, const char* path, uint32_t flags);
 
 /**
  * @ingroup rt_model
- * @brief add stream task to model 
+ * @brief add stream task to model
  * @param [in] stm
  * @param [in] captureMdl
  * @return RT_ERROR_NONE for ok
@@ -760,4 +752,4 @@ RTS_API rtError_t rtStreamAddToModel(rtStream_t stm, rtModel_t captureMdl);
 }
 #endif
 
-#endif  // CCE_RUNTIME_RT_MODEL_H
+#endif // CCE_RUNTIME_RT_MODEL_H

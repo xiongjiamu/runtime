@@ -23,27 +23,30 @@
 #include "utils/data_type_utils.h"
 
 namespace {
-    constexpr int32_t DEVICE_UTILIZATION_NOT_SUPPORT = -1;
+constexpr int32_t DEVICE_UTILIZATION_NOT_SUPPORT = -1;
 
-    int32_t GetAllUtilizations(const int32_t deviceId, const rtTypeUtil_t utilType)
-    {
-        uint8_t utilRate = 0U;
-        const rtError_t rtErr = rtGetAllUtilizations(deviceId, utilType, &utilRate);
-        if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
-            ACL_LOG_WARN("rtGetAllUtilizations not to support this query, utilType = %d, runtime result = %d.",
-                         static_cast<int32_t>(utilType), static_cast<int32_t>(rtErr));
-            return DEVICE_UTILIZATION_NOT_SUPPORT;
-        }
-        if (rtErr != RT_ERROR_NONE) {
-            ACL_LOG_CALL_ERROR("rtGetAllUtilizations failed, utilType = %d, runtime result = %d.",
-                               static_cast<int32_t>(utilType), static_cast<int32_t>(rtErr));
-            return DEVICE_UTILIZATION_NOT_SUPPORT;
-        }
-        ACL_LOG_INFO("successfully execute rtGetAllUtilizations, utilType = %d, utilRate = %u.",
-                     static_cast<int32_t>(utilType), utilRate);
-        return static_cast<int32_t>(utilRate);
+int32_t GetAllUtilizations(const int32_t deviceId, const rtTypeUtil_t utilType)
+{
+    uint8_t utilRate = 0U;
+    const rtError_t rtErr = rtGetAllUtilizations(deviceId, utilType, &utilRate);
+    if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
+        ACL_LOG_WARN(
+            "rtGetAllUtilizations not to support this query, utilType = %d, runtime result = %d.",
+            static_cast<int32_t>(utilType), static_cast<int32_t>(rtErr));
+        return DEVICE_UTILIZATION_NOT_SUPPORT;
     }
+    if (rtErr != RT_ERROR_NONE) {
+        ACL_LOG_CALL_ERROR(
+            "rtGetAllUtilizations failed, utilType = %d, runtime result = %d.", static_cast<int32_t>(utilType),
+            static_cast<int32_t>(rtErr));
+        return DEVICE_UTILIZATION_NOT_SUPPORT;
+    }
+    ACL_LOG_INFO(
+        "successfully execute rtGetAllUtilizations, utilType = %d, utilRate = %u.", static_cast<int32_t>(utilType),
+        utilRate);
+    return static_cast<int32_t>(utilRate);
 }
+} // namespace
 
 aclError aclrtSetDeviceImpl(int32_t deviceId)
 {
@@ -70,10 +73,11 @@ aclError aclrtSetDeviceWithoutTsdVXXImpl(int32_t deviceId)
     ACL_PROFILING_REG(acl::AclProfType::AclrtSetDeviceWithoutTsdVXX);
     ACL_ADD_APPLY_TOTAL_COUNT(acl::ACL_STATISTICS_SET_RESET_DEVICE);
     ACL_LOG_INFO("start to execute aclrtSetDeviceWithoutTsdVXX, deviceId = %d.", deviceId);
-    const std::string &socVersion = acl::GetSocVersion();
+    const std::string& socVersion = acl::GetSocVersion();
     if (strncmp(socVersion.c_str(), "Ascend910", (sizeof("Ascend910") - 1UL)) != 0) {
         ACL_LOG_INFO("The soc version is not Ascend910, not support");
-        acl::AclErrorLogManager::ReportInputError(acl::UNSUPPORTED_SYSTEM_MSG, {"func"},
+        acl::AclErrorLogManager::ReportInputError(
+            acl::UNSUPPORTED_SYSTEM_MSG, {"func"},
             {"aclrtResetDeviceWithoutTsdVXX, only Ascend 910 chips are supported"});
         return ACL_ERROR_API_NOT_SUPPORT;
     }
@@ -122,10 +126,11 @@ aclError aclrtResetDeviceWithoutTsdVXXImpl(int32_t deviceId)
     ACL_PROFILING_REG(acl::AclProfType::AclrtResetDeviceWithoutTsdVXX);
     ACL_ADD_RELEASE_TOTAL_COUNT(acl::ACL_STATISTICS_SET_RESET_DEVICE);
     ACL_LOG_INFO("start to execute aclrtResetDeviceWithoutTsdVXX, deviceId = %d.", deviceId);
-    const std::string &socVersion = acl::GetSocVersion();
+    const std::string& socVersion = acl::GetSocVersion();
     if (strncmp(socVersion.c_str(), "Ascend910", (sizeof("Ascend910") - 1UL)) != 0) {
         ACL_LOG_ERROR("The soc version is not Ascend910, not support");
-        acl::AclErrorLogManager::ReportInputError(acl::UNSUPPORTED_SYSTEM_MSG, {"func"},
+        acl::AclErrorLogManager::ReportInputError(
+            acl::UNSUPPORTED_SYSTEM_MSG, {"func"},
             {"aclrtResetDeviceWithoutTsdVXX, only Ascend 910 chips are supported"});
         return ACL_ERROR_API_NOT_SUPPORT;
     }
@@ -139,7 +144,7 @@ aclError aclrtResetDeviceWithoutTsdVXXImpl(int32_t deviceId)
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetDeviceImpl(int32_t *deviceId)
+aclError aclrtGetDeviceImpl(int32_t* deviceId)
 {
     ACL_LOG_INFO("start to execute aclrtGetDevice");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(deviceId);
@@ -152,7 +157,7 @@ aclError aclrtGetDeviceImpl(int32_t *deviceId)
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetRunModeImpl(aclrtRunMode *runMode)
+aclError aclrtGetRunModeImpl(aclrtRunMode* runMode)
 {
     ACL_LOG_INFO("start to execute aclrtGetRunMode");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(runMode);
@@ -177,8 +182,8 @@ aclError aclrtSynchronizeDeviceImpl()
     ACL_LOG_INFO("start to execute aclrtSynchronizeDevice");
     const rtError_t rtErr = rtDeviceSynchronize();
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("wait for compute device to finish failed, runtime result = %d.",
-            static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR(
+            "wait for compute device to finish failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     ACL_LOG_INFO("device synchronize successfully.");
@@ -190,15 +195,16 @@ aclError aclrtSynchronizeDeviceWithTimeoutImpl(int32_t timeout)
     ACL_PROFILING_REG(acl::AclProfType::AclrtSynchronizeDeviceWithTimeout);
     ACL_LOG_INFO("start to execute aclrtSynchronizeDeviceWithTimeout, timeout %dms", timeout);
     constexpr int32_t defaultTimeout = -1;
-    ACL_CHECK_INVALID_VALUE_WITH_EXPECT_RET(timeout >= defaultTimeout, timeout, "[-1, INT_MAX]", ACL_ERROR_RT_PARAM_INVALID);
+    ACL_CHECK_INVALID_VALUE_WITH_EXPECT_RET(
+        timeout >= defaultTimeout, timeout, "[-1, INT_MAX]", ACL_ERROR_RT_PARAM_INVALID);
 
     const rtError_t rtErr = rtDeviceSynchronizeWithTimeout(timeout);
     if (rtErr == ACL_ERROR_RT_STREAM_SYNC_TIMEOUT) {
         ACL_LOG_CALL_ERROR("synchronize device timeout, timeout = %dms", timeout);
         return ACL_ERROR_RT_STREAM_SYNC_TIMEOUT;
     } else if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("wait for compute device to finish failed, runtime result = %d.",
-            static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR(
+            "wait for compute device to finish failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     ACL_LOG_INFO("device synchronize with timeout %dms successfully.", timeout);
@@ -210,9 +216,10 @@ aclError aclrtSetTsDeviceImpl(aclrtTsId tsId)
     ACL_PROFILING_REG(acl::AclProfType::AclrtSetTsDevice);
     ACL_LOG_INFO("start to execute aclrtSetTsDevice, tsId = %d.", static_cast<int32_t>(tsId));
     if ((tsId != ACL_TS_ID_AICORE) && (tsId != ACL_TS_ID_AIVECTOR)) {
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_VALUE_MSG,
-            std::vector<const char *>({"func", "value", "param", "expect"}),
-            std::vector<const char *>({__func__, acl::GetTsIdDesc(tsId), "tsId", "ACL_TS_ID_AICORE or ACL_TS_ID_AIVECTOR"}));
+        acl::AclErrorLogManager::ReportInputError(
+            acl::INVALID_VALUE_MSG, std::vector<const char*>({"func", "value", "param", "expect"}),
+            std::vector<const char*>(
+                {__func__, acl::GetTsIdDesc(tsId), "tsId", "ACL_TS_ID_AICORE or ACL_TS_ID_AIVECTOR"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     const rtError_t rtErr = rtSetTSDevice(static_cast<uint32_t>(tsId));
@@ -224,13 +231,14 @@ aclError aclrtSetTsDeviceImpl(aclrtTsId tsId)
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetDeviceUtilizationRateImpl(int32_t deviceId, aclrtUtilizationInfo *utilizationInfo)
+aclError aclrtGetDeviceUtilizationRateImpl(int32_t deviceId, aclrtUtilizationInfo* utilizationInfo)
 {
     ACL_LOG_INFO("start to execute aclrtGetDeviceUtilizationRate, device is %d.", deviceId);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(utilizationInfo);
-    aclrtUtilizationExtendInfo *utilizationExtend = utilizationInfo->utilizationExtend;
+    aclrtUtilizationExtendInfo* utilizationExtend = utilizationInfo->utilizationExtend;
 
-    ACL_CHECK_INVALID_PARAM_NO_VALUE(utilizationExtend == nullptr, "utilizationInfo->utilizationExtend",
+    ACL_CHECK_INVALID_PARAM_NO_VALUE(
+        utilizationExtend == nullptr, "utilizationInfo->utilizationExtend",
         "utilizationExtend is a reserved parameter and must be nullptr");
     utilizationInfo->cubeUtilization = GetAllUtilizations(deviceId, RT_UTIL_TYPE_AICORE);
     utilizationInfo->vectorUtilization = GetAllUtilizations(deviceId, RT_UTIL_TYPE_AIVECTOR);
@@ -241,13 +249,13 @@ aclError aclrtGetDeviceUtilizationRateImpl(int32_t deviceId, aclrtUtilizationInf
     return ACL_SUCCESS;
 };
 
-aclError aclrtGetDeviceCountImpl(uint32_t *count)
+aclError aclrtGetDeviceCountImpl(uint32_t* count)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetDeviceCount);
     ACL_LOG_INFO("start to execute aclrtGetDeviceCount");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(count);
 
-    const rtError_t rtErr = rtGetDeviceCount(reinterpret_cast<int32_t *>(count));
+    const rtError_t rtErr = rtGetDeviceCount(reinterpret_cast<int32_t*>(count));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("get device count failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
@@ -256,7 +264,7 @@ aclError aclrtGetDeviceCountImpl(uint32_t *count)
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetDeviceSatModeImpl(aclrtFloatOverflowMode *mode)
+aclError aclrtGetDeviceSatModeImpl(aclrtFloatOverflowMode* mode)
 {
     ACL_LOG_INFO("start to execute aclrtGetDeviceSatMode");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(mode);
@@ -283,7 +291,7 @@ aclError aclrtSetDeviceSatModeImpl(aclrtFloatOverflowMode mode)
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetOverflowStatusImpl(void *outputAddr, size_t outputSize, aclrtStream stream)
+aclError aclrtGetOverflowStatusImpl(void* outputAddr, size_t outputSize, aclrtStream stream)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetOverflowStatus);
     ACL_LOG_INFO("start to execute aclrtGetOverflowStatus, outputSize = %lu", outputSize);
@@ -310,7 +318,7 @@ aclError aclrtResetOverflowStatusImpl(aclrtStream stream)
     return ACL_SUCCESS;
 }
 
-aclError aclrtQueryDeviceStatusImpl(int32_t deviceId, aclrtDeviceStatus *deviceStatus)
+aclError aclrtQueryDeviceStatusImpl(int32_t deviceId, aclrtDeviceStatus* deviceStatus)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtQueryDeviceStatus);
     ACL_LOG_INFO("start to execute aclrtQueryDeviceStatus with device id:%d", deviceId);
@@ -332,14 +340,14 @@ aclError aclrtDeviceTaskAbortImpl(int32_t deviceId, uint32_t timeout)
     ACL_LOG_INFO("start to execute aclrtDeviceTaskAbort on device %d, timeout %ums", deviceId, timeout);
     const rtError_t rtErr = rtDeviceTaskAbort(deviceId, timeout);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_ERROR("rtDeviceTaskAbort for device %d, failed, runtime result = %d.",
-            deviceId, static_cast<int32_t>(rtErr));
+        ACL_LOG_ERROR(
+            "rtDeviceTaskAbort for device %d, failed, runtime result = %d.", deviceId, static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetDeviceInfoImpl(uint32_t deviceId, aclrtDevAttr attr, int64_t *value)
+aclError aclrtGetDeviceInfoImpl(uint32_t deviceId, aclrtDevAttr attr, int64_t* value)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetDeviceInfo);
     ACL_LOG_INFO("start to execute aclrtGetDeviceInfo");
@@ -355,15 +363,15 @@ aclError aclrtGetDeviceInfoImpl(uint32_t deviceId, aclrtDevAttr attr, int64_t *v
     return ACL_SUCCESS;
 }
 
-aclError aclrtDeviceGetStreamPriorityRangeImpl(int32_t *leastPriority, int32_t *greatestPriority)
+aclError aclrtDeviceGetStreamPriorityRangeImpl(int32_t* leastPriority, int32_t* greatestPriority)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtDeviceGetStreamPriorityRange);
     ACL_LOG_INFO("start to execute aclrtDeviceGetStreamPriorityRange");
 
     const rtError_t rtErr = rtsDeviceGetStreamPriorityRange(leastPriority, greatestPriority);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call rtsDeviceGetStreamPriorityRange failed, runtime result = %d.",
-            static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR(
+            "call rtsDeviceGetStreamPriorityRange failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
@@ -371,7 +379,7 @@ aclError aclrtDeviceGetStreamPriorityRangeImpl(int32_t *leastPriority, int32_t *
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetDeviceCapabilityImpl(int32_t deviceId, aclrtDevFeatureType devFeatureType, int32_t *value)
+aclError aclrtGetDeviceCapabilityImpl(int32_t deviceId, aclrtDevFeatureType devFeatureType, int32_t* value)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetDeviceCapability);
     ACL_LOG_INFO("start to execute aclrtGetDeviceCapability");
@@ -387,17 +395,18 @@ aclError aclrtGetDeviceCapabilityImpl(int32_t deviceId, aclrtDevFeatureType devF
     return ACL_SUCCESS;
 }
 
-aclError aclrtDeviceGetHostAtomicCapabilitiesImpl(uint32_t* capabilities, const aclrtAtomicOperation* operations,
-    const uint32_t count, int32_t deviceId)
+aclError aclrtDeviceGetHostAtomicCapabilitiesImpl(
+    uint32_t* capabilities, const aclrtAtomicOperation* operations, const uint32_t count, int32_t deviceId)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtDeviceGetHostAtomicCapabilities);
-    ACL_LOG_INFO("start to execute aclrtDeviceGetHostAtomicCapabilities, deviceId is [%u], count is [%u]",
-        deviceId, count);
+    ACL_LOG_INFO(
+        "start to execute aclrtDeviceGetHostAtomicCapabilities, deviceId is [%u], count is [%u]", deviceId, count);
 
-    const rtError_t rtErr = rtDeviceGetHostAtomicCapabilities(capabilities,
-        reinterpret_cast<const rtAtomicOperation*>(operations), count, deviceId);
+    const rtError_t rtErr = rtDeviceGetHostAtomicCapabilities(
+        capabilities, reinterpret_cast<const rtAtomicOperation*>(operations), count, deviceId);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call rtDeviceGetHostAtomicCapabilities failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR(
+            "call rtDeviceGetHostAtomicCapabilities failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
@@ -405,17 +414,21 @@ aclError aclrtDeviceGetHostAtomicCapabilitiesImpl(uint32_t* capabilities, const 
     return ACL_SUCCESS;
 }
 
-aclError aclrtDeviceGetP2PAtomicCapabilitiesImpl(uint32_t* capabilities, const aclrtAtomicOperation* operations,
-    const uint32_t count, int32_t srcDeviceId, int32_t dstDeviceId)
+aclError aclrtDeviceGetP2PAtomicCapabilitiesImpl(
+    uint32_t* capabilities, const aclrtAtomicOperation* operations, const uint32_t count, int32_t srcDeviceId,
+    int32_t dstDeviceId)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtDeviceGetP2PAtomicCapabilities);
-    ACL_LOG_INFO("start to execute aclrtDeviceGetP2PAtomicCapabilities, srcDeviceId is [%u], dstDeviceId is [%u], "
-        "count is [%u]", srcDeviceId, dstDeviceId, count);
+    ACL_LOG_INFO(
+        "start to execute aclrtDeviceGetP2PAtomicCapabilities, srcDeviceId is [%u], dstDeviceId is [%u], "
+        "count is [%u]",
+        srcDeviceId, dstDeviceId, count);
 
-    const rtError_t rtErr = rtDeviceGetP2PAtomicCapabilities(capabilities,
-        reinterpret_cast<const rtAtomicOperation*>(operations), count, srcDeviceId, dstDeviceId);
+    const rtError_t rtErr = rtDeviceGetP2PAtomicCapabilities(
+        capabilities, reinterpret_cast<const rtAtomicOperation*>(operations), count, srcDeviceId, dstDeviceId);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call rtDeviceGetP2PAtomicCapabilities failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR(
+            "call rtDeviceGetP2PAtomicCapabilities failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
@@ -423,7 +436,7 @@ aclError aclrtDeviceGetP2PAtomicCapabilitiesImpl(uint32_t* capabilities, const a
     return ACL_SUCCESS;
 }
 
-aclError aclrtDeviceGetUuidImpl(int32_t deviceId, aclrtUuid *uuid)
+aclError aclrtDeviceGetUuidImpl(int32_t deviceId, aclrtUuid* uuid)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtDeviceGetUuid);
     ACL_LOG_INFO("start to execute aclrtGetDeviceUuid, deviceId is [%d]", deviceId);
@@ -431,8 +444,8 @@ aclError aclrtDeviceGetUuidImpl(int32_t deviceId, aclrtUuid *uuid)
 
     const rtError_t rtErr = rtGetDeviceUuid(deviceId, reinterpret_cast<rtUuid_t*>(uuid));
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("get device uuid failed, deviceId = %d, runtime result = %d", 
-                          deviceId, static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR(
+            "get device uuid failed, deviceId = %d, runtime result = %d", deviceId, static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
@@ -440,10 +453,11 @@ aclError aclrtDeviceGetUuidImpl(int32_t deviceId, aclrtUuid *uuid)
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetDeviceResLimitImpl(int32_t deviceId, aclrtDevResLimitType type, uint32_t *value)
+aclError aclrtGetDeviceResLimitImpl(int32_t deviceId, aclrtDevResLimitType type, uint32_t* value)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetDeviceResLimit);
-    ACL_LOG_INFO("start to execute aclrtGetDeviceResLimit, deviceId is [%d], type is [%u]", deviceId,
+    ACL_LOG_INFO(
+        "start to execute aclrtGetDeviceResLimit, deviceId is [%d], type is [%u]", deviceId,
         static_cast<uint32_t>(type));
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(value);
 
@@ -460,7 +474,8 @@ aclError aclrtGetDeviceResLimitImpl(int32_t deviceId, aclrtDevResLimitType type,
 aclError aclrtSetDeviceResLimitImpl(int32_t deviceId, aclrtDevResLimitType type, uint32_t value)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtSetDeviceResLimit);
-    ACL_LOG_INFO("start to execute aclrtSetDeviceResLimit, deviceId is [%d], type is [%u], value is [%u]", deviceId,
+    ACL_LOG_INFO(
+        "start to execute aclrtSetDeviceResLimit, deviceId is [%d], type is [%u], value is [%u]", deviceId,
         static_cast<uint32_t>(type), value);
 
     const rtError_t rtErr = rtsSetDeviceResLimit(deviceId, static_cast<rtDevResLimitType_t>(type), value);
@@ -488,12 +503,13 @@ aclError aclrtResetDeviceResLimitImpl(int32_t deviceId)
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetStreamResLimitImpl(aclrtStream stream, aclrtDevResLimitType type, uint32_t *value)
+aclError aclrtGetStreamResLimitImpl(aclrtStream stream, aclrtDevResLimitType type, uint32_t* value)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetStreamResLimit);
     ACL_LOG_INFO("start to execute aclrtGetStreamResLimit, type is [%u]", static_cast<uint32_t>(type));
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(value);
-    const rtError_t rtErr = rtsGetStreamResLimit(static_cast<rtStream_t>(stream), static_cast<rtDevResLimitType_t>(type), value);
+    const rtError_t rtErr =
+        rtsGetStreamResLimit(static_cast<rtStream_t>(stream), static_cast<rtDevResLimitType_t>(type), value);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsGetStreamResLimit failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
@@ -506,8 +522,10 @@ aclError aclrtGetStreamResLimitImpl(aclrtStream stream, aclrtDevResLimitType typ
 aclError aclrtSetStreamResLimitImpl(aclrtStream stream, aclrtDevResLimitType type, uint32_t value)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtSetStreamResLimit);
-    ACL_LOG_INFO("start to execute aclrtSetStreamResLimit, type is [%u], value is [%u]", static_cast<uint32_t>(type), value);
-    const rtError_t rtErr = rtsSetStreamResLimit(static_cast<rtStream_t>(stream), static_cast<rtDevResLimitType_t>(type), value);
+    ACL_LOG_INFO(
+        "start to execute aclrtSetStreamResLimit, type is [%u], value is [%u]", static_cast<uint32_t>(type), value);
+    const rtError_t rtErr =
+        rtsSetStreamResLimit(static_cast<rtStream_t>(stream), static_cast<rtDevResLimitType_t>(type), value);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsSetStreamResLimit failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
@@ -537,7 +555,8 @@ aclError aclrtUseStreamResInCurrentThreadImpl(aclrtStream stream)
     ACL_LOG_INFO("start to execute aclrtUseStreamResInCurrentThread");
     const rtError_t rtErr = rtsUseStreamResInCurrentThread(static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call rtsUseStreamResInCurrentThread failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR(
+            "call rtsUseStreamResInCurrentThread failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
@@ -551,7 +570,8 @@ aclError aclrtUnuseStreamResInCurrentThreadImpl(aclrtStream stream)
     ACL_LOG_INFO("start to execute aclrtUnuseStreamResInCurrentThread");
     const rtError_t rtErr = rtsNotUseStreamResInCurrentThread(static_cast<rtStream_t>(stream));
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call rtsNotUseStreamResInCurrentThread failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR(
+            "call rtsNotUseStreamResInCurrentThread failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
@@ -559,7 +579,7 @@ aclError aclrtUnuseStreamResInCurrentThreadImpl(aclrtStream stream)
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetResInCurrentThreadImpl(aclrtDevResLimitType type, uint32_t *value)
+aclError aclrtGetResInCurrentThreadImpl(aclrtDevResLimitType type, uint32_t* value)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetResInCurrentThread);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(value);
@@ -572,15 +592,15 @@ aclError aclrtGetResInCurrentThreadImpl(aclrtDevResLimitType type, uint32_t *val
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetDevicesTopoImpl(uint32_t deviceId, uint32_t otherDeviceId, uint64_t *value)
+aclError aclrtGetDevicesTopoImpl(uint32_t deviceId, uint32_t otherDeviceId, uint64_t* value)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetDevicesTopo);
-    ACL_LOG_INFO("start to execute aclrtGetDevicesTopo, deviceId is [%u], otherDeviceId is [%u]",
-        deviceId, otherDeviceId);
+    ACL_LOG_INFO(
+        "start to execute aclrtGetDevicesTopo, deviceId is [%u], otherDeviceId is [%u]", deviceId, otherDeviceId);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(value);
 
-    const rtError_t rtErr = rtsGetPairDevicesInfo(deviceId, otherDeviceId,
-        static_cast<int32_t>(RT_DEVS_INFO_TYPE_TOPOLOGY), value);
+    const rtError_t rtErr =
+        rtsGetPairDevicesInfo(deviceId, otherDeviceId, static_cast<int32_t>(RT_DEVS_INFO_TYPE_TOPOLOGY), value);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsGetPairDevicesInfo failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
@@ -590,14 +610,15 @@ aclError aclrtGetDevicesTopoImpl(uint32_t deviceId, uint32_t otherDeviceId, uint
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetLogicDevIdByUserDevIdImpl(const int32_t userDevid, int32_t *const logicDevId)
+aclError aclrtGetLogicDevIdByUserDevIdImpl(const int32_t userDevid, int32_t* const logicDevId)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetLogicDevIdByUserDevId);
     ACL_LOG_INFO("start to execute aclrtGetLogicDevIdByUserDevId, userDevid is [%d]", userDevid);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(logicDevId);
     const rtError_t rtErr = rtsGetLogicDevIdByUserDevId(userDevid, logicDevId);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call rtsGetGetLogicDevIdByUserDevId failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR(
+            "call rtsGetGetLogicDevIdByUserDevId failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
@@ -605,14 +626,15 @@ aclError aclrtGetLogicDevIdByUserDevIdImpl(const int32_t userDevid, int32_t *con
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetUserDevIdByLogicDevIdImpl(const int32_t logicDevId, int32_t *const userDevid)
+aclError aclrtGetUserDevIdByLogicDevIdImpl(const int32_t logicDevId, int32_t* const userDevid)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetUserDevIdByLogicDevId);
     ACL_LOG_INFO("start to execute aclrtGetUserDevIdByLogicDevId, logicDevId is [%d]", logicDevId);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(userDevid);
     const rtError_t rtErr = rtsGetUserDevIdByLogicDevId(logicDevId, userDevid);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call rtsGetUserDevIdByLogicDevId failed, runtime result = %d.", static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR(
+            "call rtsGetUserDevIdByLogicDevId failed, runtime result = %d.", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
@@ -620,7 +642,7 @@ aclError aclrtGetUserDevIdByLogicDevIdImpl(const int32_t logicDevId, int32_t *co
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetLogicDevIdByPhyDevIdImpl(int32_t phyDevId, int32_t *const logicDevId)
+aclError aclrtGetLogicDevIdByPhyDevIdImpl(int32_t phyDevId, int32_t* const logicDevId)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetLogicDevIdByPhyDevId);
     ACL_LOG_INFO("start to execute aclrtGetLogicDevIdByPhyDevId, phyDevId is [%d]", phyDevId);
@@ -635,7 +657,7 @@ aclError aclrtGetLogicDevIdByPhyDevIdImpl(int32_t phyDevId, int32_t *const logic
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetPhyDevIdByLogicDevIdImpl(int32_t logicDevId, int32_t *const phyDevId)
+aclError aclrtGetPhyDevIdByLogicDevIdImpl(int32_t logicDevId, int32_t* const phyDevId)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetPhyDevIdByLogicDevId);
     ACL_LOG_INFO("start to execute aclrtGetPhyDevIdByLogicDevId, logicDevId is [%d]", logicDevId);
@@ -650,7 +672,7 @@ aclError aclrtGetPhyDevIdByLogicDevIdImpl(int32_t logicDevId, int32_t *const phy
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetOpExecuteTimeoutImpl(uint32_t *const timeoutMs)
+aclError aclrtGetOpExecuteTimeoutImpl(uint32_t* const timeoutMs)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetOpExecuteTimeout);
     ACL_LOG_INFO("start to execute aclrtGetOpExecuteTimeout");
@@ -664,7 +686,7 @@ aclError aclrtGetOpExecuteTimeoutImpl(uint32_t *const timeoutMs)
     return ACL_SUCCESS;
 }
 
-aclError aclrtCheckArchCompatibilityImpl(const char *socVersion, int32_t *canCompatible)
+aclError aclrtCheckArchCompatibilityImpl(const char* socVersion, int32_t* canCompatible)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCheckArchCompatibility);
     ACL_LOG_INFO("start to execute aclrtCheckArchCompatibility");

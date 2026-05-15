@@ -13,7 +13,7 @@
 #include "aicpusd_hal_interface_ref.h"
 #include "aicpusd_status.h"
 #include "aicpusd_common.h"
-#define AICPU_PLAT_GET_CHIP(type)           (((type) >> 8U) & 0xffU)
+#define AICPU_PLAT_GET_CHIP(type) (((type) >> 8U) & 0xffU)
 namespace AicpuSchedule {
 constexpr uint32_t SOC_VERSION_LEN = 50U;
 
@@ -53,80 +53,34 @@ void FeatureCtrl::Init(const int64_t hardwareVersion, const uint32_t deviceId)
     }
 }
 
-bool FeatureCtrl::IsAosCore()
-{
-    return false;
-}
+bool FeatureCtrl::IsAosCore() { return false; }
 
-bool FeatureCtrl::ShouldAddtocGroup()
-{
-    return aicpuFeatureAddToCGroup_;
-}
+bool FeatureCtrl::ShouldAddtocGroup() { return aicpuFeatureAddToCGroup_; }
 
-bool FeatureCtrl::ShouldSkipSupplyEvent()
-{
-    return false;
-}
+bool FeatureCtrl::ShouldSkipSupplyEvent() { return false; }
 
-bool FeatureCtrl::IsBindPidByHal()
-{
-    return aicpuFeatureBindPidByHal_;
-}
+bool FeatureCtrl::IsBindPidByHal() { return aicpuFeatureBindPidByHal_; }
 
-bool FeatureCtrl::IsHeterogeneousProduct()
-{
-    return false;
-}
+bool FeatureCtrl::IsHeterogeneousProduct() { return false; }
 
-bool FeatureCtrl::IsNoNeedDumpOpDebugProduct()
-{
-    return false;
-}
+bool FeatureCtrl::IsNoNeedDumpOpDebugProduct() { return false; }
 
-bool FeatureCtrl::IsDoubleDieProduct()
-{
-    return aicpuFeatureDoubleDieProduct_;
-}
+bool FeatureCtrl::IsDoubleDieProduct() { return aicpuFeatureDoubleDieProduct_; }
 
-bool FeatureCtrl::BindCpuOnlyOneDevice()
-{
-    return false;
-}
+bool FeatureCtrl::BindCpuOnlyOneDevice() { return false; }
 
-bool FeatureCtrl::IfCheckEventSender()
-{
-    return aicpuFeatureCheckEventSender_;
-}
+bool FeatureCtrl::IfCheckEventSender() { return aicpuFeatureCheckEventSender_; }
 
-bool FeatureCtrl::IsUseMsqV2()
-{
-    return aicpuFeatureUseMsqV2_;
-}
+bool FeatureCtrl::IsUseMsqV2() { return aicpuFeatureUseMsqV2_; }
 
-bool FeatureCtrl::ShouldInitDrvThread()
-{
-    return aicpuFeatureInitDrvScheModule_;
-}
+bool FeatureCtrl::ShouldInitDrvThread() { return aicpuFeatureInitDrvScheModule_; }
 
-bool FeatureCtrl::ShouldLoadExtendKernelSo()
-{
-    return aicpuFeatureLoadExtendKernelSo_;
-}
+bool FeatureCtrl::ShouldLoadExtendKernelSo() { return aicpuFeatureLoadExtendKernelSo_; }
 
-bool FeatureCtrl::ShouldSubmitTaskOneByOne()
-{
-    return aicpuFeatureSubmitTaskOneByOne_;
-}
+bool FeatureCtrl::ShouldSubmitTaskOneByOne() { return aicpuFeatureSubmitTaskOneByOne_; }
 
-bool FeatureCtrl::ShouldMonitorWork()
-{
-    return aicpuFeatureMonitorWork_;
-}
+bool FeatureCtrl::ShouldMonitorWork() { return aicpuFeatureMonitorWork_; }
 
-bool FeatureCtrl::ShouldSetModuleNullData()
-{
-    return aicpuFeatureSetModelNullData_;
-}
+bool FeatureCtrl::ShouldSetModuleNullData() { return aicpuFeatureSetModelNullData_; }
 
 } // namespace AicpuSchedule
-

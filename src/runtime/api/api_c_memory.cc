@@ -42,18 +42,18 @@ TIMESTAMP_EXTERN(rtMemAlloc);
 TIMESTAMP_EXTERN(rtsFree);
 TIMESTAMP_EXTERN(rtsMemReserveAddress);
 TIMESTAMP_EXTERN(rtsMemMallocPhysical);
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce
 
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
 
 VISIBILITY_DEFAULT
-rtError_t rtMalloc(void **devPtr, uint64_t size, rtMemType_t type, const uint16_t moduleId)
+rtError_t rtMalloc(void** devPtr, uint64_t size, rtMemType_t type, const uint16_t moduleId)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
 
     TIMESTAMP_BEGIN(rtMalloc);
@@ -67,7 +67,7 @@ rtError_t rtMalloc(void **devPtr, uint64_t size, rtMemType_t type, const uint16_
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemcpy2D(rtMemcpy2DParams_t *params, rtMemcpyConfig_t *config)
+rtError_t rtsMemcpy2D(rtMemcpy2DParams_t* params, rtMemcpyConfig_t* config)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(params, RT_ERROR_INVALID_VALUE);
@@ -77,22 +77,23 @@ rtError_t rtsMemcpy2D(rtMemcpy2DParams_t *params, rtMemcpyConfig_t *config)
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
     }
 
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    const rtError_t error = apiInstance->MemCopy2DSync(params->dst, params->dstPitch,
-        params->src, params->srcPitch, params->width, params->height, RT_MEMCPY_RESERVED, params->kind);
+    const rtError_t error = apiInstance->MemCopy2DSync(
+        params->dst, params->dstPitch, params->src, params->srcPitch, params->width, params->height, RT_MEMCPY_RESERVED,
+        params->kind);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMallocHost(void **hostPtr, uint64_t size, const rtMallocConfig_t *cfg)
+rtError_t rtsMallocHost(void** hostPtr, uint64_t size, const rtMallocConfig_t* cfg)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtsMallocHost);
 
@@ -103,10 +104,10 @@ rtError_t rtsMallocHost(void **hostPtr, uint64_t size, const rtMallocConfig_t *c
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtMallocHost(void **hostPtr, uint64_t size, const uint16_t moduleId)
+rtError_t rtMallocHost(void** hostPtr, uint64_t size, const uint16_t moduleId)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtMallocHost);
 
@@ -117,7 +118,7 @@ rtError_t rtMallocHost(void **hostPtr, uint64_t size, const uint16_t moduleId)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemcpy2DAsync(rtMemcpy2DParams_t *params, rtMemcpyConfig_t *config, rtStream_t stm)
+rtError_t rtsMemcpy2DAsync(rtMemcpy2DParams_t* params, rtMemcpyConfig_t* config, rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(params, RT_ERROR_INVALID_VALUE);
@@ -126,14 +127,15 @@ rtError_t rtsMemcpy2DAsync(rtMemcpy2DParams_t *params, rtMemcpyConfig_t *config,
         REPORT_FUNC_ERROR_REASON(RT_ERROR_INVALID_VALUE);
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INVALID_VALUE);
     }
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
 
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    const rtError_t error = apiInstance->MemCopy2DAsync(params->dst, params->dstPitch, params->src,
-        params->srcPitch, params->width, params->height, exeStream, RT_MEMCPY_RESERVED, params->kind);
+    const rtError_t error = apiInstance->MemCopy2DAsync(
+        params->dst, params->dstPitch, params->src, params->srcPitch, params->width, params->height, exeStream,
+        RT_MEMCPY_RESERVED, params->kind);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
@@ -141,16 +143,13 @@ rtError_t rtsMemcpy2DAsync(rtMemcpy2DParams_t *params, rtMemcpyConfig_t *config,
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsFreeHost(void *hostPtr)
-{
-    return rtFreeHost(hostPtr);
-}
+rtError_t rtsFreeHost(void* hostPtr) { return rtFreeHost(hostPtr); }
 
 VISIBILITY_DEFAULT
-rtError_t rtFreeHost(void *hostPtr)
+rtError_t rtFreeHost(void* hostPtr)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtFreeHost);
     const rtError_t error = apiInstance->HostFree(hostPtr);
@@ -160,45 +159,37 @@ rtError_t rtFreeHost(void *hostPtr)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtFreeWithDevSync(void *devPtr)
+rtError_t rtFreeWithDevSync(void* devPtr)
 {
     const rtError_t error = rtDeviceSynchronize();
     if (error != ACL_RT_SUCCESS) {
-        RT_LOG(RT_LOG_ERROR, "Device synchronize failed, result=%d",
-            static_cast<int32_t>(error));
+        RT_LOG(RT_LOG_ERROR, "Device synchronize failed, result=%d", static_cast<int32_t>(error));
         return error;
     }
     return rtFree(devPtr);
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtFreeHostWithDevSync(void *hostPtr)
+rtError_t rtFreeHostWithDevSync(void* hostPtr)
 {
     const rtError_t error = rtDeviceSynchronize();
     if (error != ACL_RT_SUCCESS) {
-        RT_LOG(RT_LOG_ERROR, "Device synchronize failed, result=%d",
-            static_cast<int32_t>(error));
+        RT_LOG(RT_LOG_ERROR, "Device synchronize failed, result=%d", static_cast<int32_t>(error));
         return error;
     }
     return rtFreeHost(hostPtr);
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemFlushCache(void *base, size_t len)
-{
-    return rtFlushCache(base, len);
-}
+rtError_t rtsMemFlushCache(void* base, size_t len) { return rtFlushCache(base, len); }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemInvalidCache(void *base, size_t len)
-{
-    return rtInvalidCache(base, len);
-}
+rtError_t rtsMemInvalidCache(void* base, size_t len) { return rtInvalidCache(base, len); }
 
 VISIBILITY_DEFAULT
-rtError_t rtFlushCache(void *base, size_t len)
+rtError_t rtFlushCache(void* base, size_t len)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtFlushCache);
     const rtError_t error = apiInstance->FlushCache(RtPtrToValue(base), len);
@@ -208,15 +199,15 @@ rtError_t rtFlushCache(void *base, size_t len)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemGetInfo(rtMemInfoType memInfoType, size_t *freeSize, size_t *totalSize)
+rtError_t rtsMemGetInfo(rtMemInfoType memInfoType, size_t* freeSize, size_t* totalSize)
 {
     return rtMemGetInfoEx(memInfoType, freeSize, totalSize);
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtInvalidCache(void *base, size_t len)
+rtError_t rtInvalidCache(void* base, size_t len)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtInvalidCache);
     const rtError_t error = apiInstance->InvalidCache(RtPtrToValue(base), len);
@@ -226,10 +217,10 @@ rtError_t rtInvalidCache(void *base, size_t len)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsHostRegister(void *ptr, uint64_t size, rtHostRegisterType type, void **devPtr)
+rtError_t rtsHostRegister(void* ptr, uint64_t size, rtHostRegisterType type, void** devPtr)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtsHostRegister);
     const rtError_t error = apiInstance->HostRegister(ptr, size, type, devPtr);
@@ -238,10 +229,10 @@ rtError_t rtsHostRegister(void *ptr, uint64_t size, rtHostRegisterType type, voi
     return ACL_RT_SUCCESS;
 }
 VISIBILITY_DEFAULT
-rtError_t rtHostMemMapCapabilities(uint32_t deviceId, rtHacType hacType, rtHostMemMapCapability *capabilities)
+rtError_t rtHostMemMapCapabilities(uint32_t deviceId, rtHacType hacType, rtHostMemMapCapability* capabilities)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtHostMemMapCapabilities);
     const rtError_t error = apiInstance->HostMemMapCapabilities(deviceId, hacType, capabilities);
@@ -252,10 +243,10 @@ rtError_t rtHostMemMapCapabilities(uint32_t deviceId, rtHacType hacType, rtHostM
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtHostRegisterV2(void *ptr, uint64_t size, uint32_t flag)
+rtError_t rtHostRegisterV2(void* ptr, uint64_t size, uint32_t flag)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtHostRegisterV2);
     const rtError_t error = apiInstance->HostRegisterV2(ptr, size, flag);
@@ -265,10 +256,10 @@ rtError_t rtHostRegisterV2(void *ptr, uint64_t size, uint32_t flag)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtHostGetDevicePointer(void *pHost, void **pDevice, uint32_t flag)
+rtError_t rtHostGetDevicePointer(void* pHost, void** pDevice, uint32_t flag)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtHostGetDevicePointer);
     const rtError_t error = apiInstance->HostGetDevicePointer(pHost, pDevice, flag);
@@ -278,10 +269,10 @@ rtError_t rtHostGetDevicePointer(void *pHost, void **pDevice, uint32_t flag)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsHostUnregister(void *ptr)
+rtError_t rtsHostUnregister(void* ptr)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtsHostUnregister);
     const rtError_t error = apiInstance->HostUnregister(ptr);
@@ -291,9 +282,9 @@ rtError_t rtsHostUnregister(void *ptr)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsPointerGetAttributes(const void *ptr, rtPtrAttributes_t *attributes)
+rtError_t rtsPointerGetAttributes(const void* ptr, rtPtrAttributes_t* attributes)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtsPointerGetAttributes);
     const rtError_t error = apiInstance->PtrGetAttributes(ptr, attributes);
@@ -303,11 +294,11 @@ rtError_t rtsPointerGetAttributes(const void *ptr, rtPtrAttributes_t *attributes
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemcpy(void *dst, uint64_t destMax, const void *src, uint64_t cnt,
-                    rtMemcpyKind kind, rtMemcpyConfig_t *config)
+rtError_t rtsMemcpy(
+    void* dst, uint64_t destMax, const void* src, uint64_t cnt, rtMemcpyKind kind, rtMemcpyConfig_t* config)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtsMemcpy);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
@@ -321,11 +312,12 @@ rtError_t rtsMemcpy(void *dst, uint64_t destMax, const void *src, uint64_t cnt,
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemcpyAsync(void *dst, uint64_t destMax, const void *src, uint64_t cnt, rtMemcpyKind kind,
-                        rtMemcpyConfig_t *config, rtStream_t stm)
+rtError_t rtsMemcpyAsync(
+    void* dst, uint64_t destMax, const void* src, uint64_t cnt, rtMemcpyKind kind, rtMemcpyConfig_t* config,
+    rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     TIMESTAMP_BEGIN(rtsMemcpyAsync);
@@ -340,12 +332,13 @@ rtError_t rtsMemcpyAsync(void *dst, uint64_t destMax, const void *src, uint64_t 
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsGetMemcpyDescSize(rtMemcpyKind kind, size_t *descSize)
+rtError_t rtsGetMemcpyDescSize(rtMemcpyKind kind, size_t* descSize)
 {
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     if (!rtInstance->ChipIsHaveStars()) {
-        RT_LOG(RT_LOG_WARNING, "chip type(%d) not support rtsGetMemcpyDescSize.",
+        RT_LOG(
+            RT_LOG_WARNING, "chip type(%d) not support rtsGetMemcpyDescSize.",
             static_cast<int32_t>(rtInstance->GetChipType()));
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
@@ -361,17 +354,18 @@ rtError_t rtsGetMemcpyDescSize(rtMemcpyKind kind, size_t *descSize)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsSetMemcpyDesc(rtMemcpyDesc_t desc, rtMemcpyKind kind, void *srcAddr, void *dstAddr,
-    size_t count, rtMemcpyConfig_t *config)
+rtError_t rtsSetMemcpyDesc(
+    rtMemcpyDesc_t desc, rtMemcpyKind kind, void* srcAddr, void* dstAddr, size_t count, rtMemcpyConfig_t* config)
 {
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     if (!rtInstance->ChipIsHaveStars()) {
-        RT_LOG(RT_LOG_WARNING, "chip type(%d) not support rtsSetMemcpyDesc.",
+        RT_LOG(
+            RT_LOG_WARNING, "chip type(%d) not support rtsSetMemcpyDesc.",
             static_cast<int32_t>(rtInstance->GetChipType()));
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
-    Api * const api = Api::Instance();
+    Api* const api = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(api);
     TIMESTAMP_BEGIN(rtsSetMemcpyDesc);
     rtError_t error = api->SetMemcpyDesc(desc, srcAddr, dstAddr, count, kind, config);
@@ -381,17 +375,18 @@ rtError_t rtsSetMemcpyDesc(rtMemcpyDesc_t desc, rtMemcpyKind kind, void *srcAddr
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemcpyAsyncWithDesc(rtMemcpyDesc_t desc, rtMemcpyKind kind, rtMemcpyConfig_t *config, rtStream_t stream)
+rtError_t rtsMemcpyAsyncWithDesc(rtMemcpyDesc_t desc, rtMemcpyKind kind, rtMemcpyConfig_t* config, rtStream_t stream)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     if (!rtInstance->ChipIsHaveStars()) {
-        RT_LOG(RT_LOG_WARNING, "chip type(%d) not support rtsMemcpyAsyncWithDesc.",
+        RT_LOG(
+            RT_LOG_WARNING, "chip type(%d) not support rtsMemcpyAsyncWithDesc.",
             static_cast<int32_t>(rtInstance->GetChipType()));
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
-    Api * const api = Api::Instance();
+    Api* const api = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(api);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stream, Stream, exeStream);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
@@ -405,10 +400,10 @@ rtError_t rtsMemcpyAsyncWithDesc(rtMemcpyDesc_t desc, rtMemcpyKind kind, rtMemcp
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtMemAlloc(void **devPtr, uint64_t size, rtMallocPolicy policy, rtMallocAdvise advise, rtMallocConfig_t *cfg)
+rtError_t rtMemAlloc(void** devPtr, uint64_t size, rtMallocPolicy policy, rtMallocAdvise advise, rtMallocConfig_t* cfg)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtMemAlloc);
     const rtError_t error = apiInstance->DevMalloc(devPtr, size, policy, advise, cfg);
@@ -420,16 +415,16 @@ rtError_t rtMemAlloc(void **devPtr, uint64_t size, rtMallocPolicy policy, rtMall
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMalloc(void **devPtr, uint64_t size, rtMallocPolicy policy, rtMallocAdvise advise, rtMallocConfig_t *cfg)
+rtError_t rtsMalloc(void** devPtr, uint64_t size, rtMallocPolicy policy, rtMallocAdvise advise, rtMallocConfig_t* cfg)
 {
     return rtMemAlloc(devPtr, size, policy, advise, cfg);
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsFree(void *devPtr)
+rtError_t rtsFree(void* devPtr)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtsFree);
     const rtError_t error = apiInstance->DevFree(devPtr);
@@ -439,8 +434,8 @@ rtError_t rtsFree(void *devPtr)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemExportToShareableHandle(rtDrvMemHandle handle, rtDrvMemHandleType handleType,
-    uint64_t flags, uint64_t *shareableHandle)
+rtError_t rtsMemExportToShareableHandle(
+    rtDrvMemHandle handle, rtDrvMemHandleType handleType, uint64_t flags, uint64_t* shareableHandle)
 {
     return rtMemExportToShareableHandle(handle, handleType, flags, shareableHandle);
 }
@@ -452,13 +447,12 @@ rtError_t rtsMemSetPidToShareableHandle(uint64_t shareableHandle, int pid[], uin
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemImportFromShareableHandle(uint64_t shareableHandle, int32_t devId, rtDrvMemHandle *handle)
+rtError_t rtsMemImportFromShareableHandle(uint64_t shareableHandle, int32_t devId, rtDrvMemHandle* handle)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api *apiInstance = Api::Instance();
+    Api* apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error =
-        apiInstance->ImportFromShareableHandle(shareableHandle, devId, handle);
+    const rtError_t error = apiInstance->ImportFromShareableHandle(shareableHandle, devId, handle);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
@@ -466,10 +460,10 @@ rtError_t rtsMemImportFromShareableHandle(uint64_t shareableHandle, int32_t devI
 
 VISIBILITY_DEFAULT
 rtError_t rtMemExportToShareableHandleV2(
-    rtDrvMemHandle handle, rtMemSharedHandleType handleType, uint64_t flags, void *shareableHandle)
+    rtDrvMemHandle handle, rtMemSharedHandleType handleType, uint64_t flags, void* shareableHandle)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api *apiInstance = Api::Instance();
+    Api* apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->ExportToShareableHandleV2(handle, handleType, flags, shareableHandle);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -478,11 +472,12 @@ rtError_t rtMemExportToShareableHandleV2(
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtMemImportFromShareableHandleV2(const void *shareableHandle, rtMemSharedHandleType handleType,
-    uint64_t flags, int32_t devId, rtDrvMemHandle *handle)
+rtError_t rtMemImportFromShareableHandleV2(
+    const void* shareableHandle, rtMemSharedHandleType handleType, uint64_t flags, int32_t devId,
+    rtDrvMemHandle* handle)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api *apiInstance = Api::Instance();
+    Api* apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->ImportFromShareableHandleV2(shareableHandle, handleType, flags, devId, handle);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -492,10 +487,10 @@ rtError_t rtMemImportFromShareableHandleV2(const void *shareableHandle, rtMemSha
 
 VISIBILITY_DEFAULT
 rtError_t rtMemSetPidToShareableHandleV2(
-    const void *shareableHandle, rtMemSharedHandleType handleType, int32_t pid[], uint32_t pidNum)
+    const void* shareableHandle, rtMemSharedHandleType handleType, int32_t pid[], uint32_t pidNum)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api *apiInstance = Api::Instance();
+    Api* apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->SetPidToShareableHandleV2(shareableHandle, handleType, pid, pidNum);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -504,19 +499,19 @@ rtError_t rtMemSetPidToShareableHandleV2(
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemGetAllocationGranularity(rtDrvMemProp_t *prop, rtDrvMemGranularityOptions option, size_t *granularity)
+rtError_t rtsMemGetAllocationGranularity(rtDrvMemProp_t* prop, rtDrvMemGranularityOptions option, size_t* granularity)
 {
     return rtMemGetAllocationGranularity(prop, option, granularity);
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemset(void *devPtr, uint64_t destMax, uint32_t val, uint64_t cnt)
+rtError_t rtsMemset(void* devPtr, uint64_t destMax, uint32_t val, uint64_t cnt)
 {
     return rtMemset(devPtr, destMax, val, cnt);
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemsetAsync(void *ptr, uint64_t destMax, uint32_t val, uint64_t cnt, rtStream_t stm)
+rtError_t rtsMemsetAsync(void* ptr, uint64_t destMax, uint32_t val, uint64_t cnt, rtStream_t stm)
 {
     return rtMemsetAsync(ptr, destMax, val, cnt, stm);
 }
@@ -528,22 +523,20 @@ rtError_t rtsEnableP2P(uint32_t devIdDes, uint32_t phyIdSrc, uint32_t flag)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsDisableP2P(uint32_t devIdDes, uint32_t phyIdSrc)
-{
-    return rtDisableP2P(devIdDes, phyIdSrc);
-}
+rtError_t rtsDisableP2P(uint32_t devIdDes, uint32_t phyIdSrc) { return rtDisableP2P(devIdDes, phyIdSrc); }
 
 VISIBILITY_DEFAULT
-rtError_t rtsDeviceCanAccessPeer(uint32_t devId, uint32_t peerDevice, int32_t *canAccessPeer)
+rtError_t rtsDeviceCanAccessPeer(uint32_t devId, uint32_t peerDevice, int32_t* canAccessPeer)
 {
     return rtDeviceCanAccessPeer(canAccessPeer, devId, peerDevice);
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemReserveAddress(void** virPtr, size_t size, rtMallocPolicy policy, void *expectAddr, rtMallocConfig_t *cfg)
+rtError_t rtsMemReserveAddress(
+    void** virPtr, size_t size, rtMallocPolicy policy, void* expectAddr, rtMallocConfig_t* cfg)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api *apiInstance = Api::Instance();
+    Api* apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtsMemReserveAddress);
     const rtError_t error = apiInstance->MemReserveAddress(virPtr, size, policy, expectAddr, cfg);
@@ -554,18 +547,17 @@ rtError_t rtsMemReserveAddress(void** virPtr, size_t size, rtMallocPolicy policy
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsValueWrite(const void * const devAddr, const uint64_t value, const uint32_t flag, rtStream_t stm)
+rtError_t rtsValueWrite(const void* const devAddr, const uint64_t value, const uint32_t flag, rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     if (!IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_TASK_VALUE_WAIT)) {
-        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support.",
-               static_cast<int32_t>(rtInstance->GetChipType()));
+        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support.", static_cast<int32_t>(rtInstance->GetChipType()));
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
 
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     const rtError_t error = apiInstance->MemWriteValue(devAddr, value, flag, exeStream);
@@ -574,18 +566,17 @@ rtError_t rtsValueWrite(const void * const devAddr, const uint64_t value, const 
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsValueWait(const void * const devAddr, const uint64_t value, const uint32_t flag, rtStream_t stm)
+rtError_t rtsValueWait(const void* const devAddr, const uint64_t value, const uint32_t flag, rtStream_t stm)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     if (!IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_TASK_VALUE_WAIT)) {
-        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support.",
-               static_cast<int32_t>(rtInstance->GetChipType()));
+        RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support.", static_cast<int32_t>(rtInstance->GetChipType()));
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
 
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     const rtError_t error = apiInstance->MemWaitValue(devAddr, value, flag, exeStream);
@@ -603,10 +594,10 @@ rtError_t rtsMemFreeAddress(void** virPtr)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemMallocPhysical(rtMemHandle* handle, size_t size, rtMallocPolicy policy, rtMallocConfig_t *cfg)
+rtError_t rtsMemMallocPhysical(rtMemHandle* handle, size_t size, rtMallocPolicy policy, rtMallocConfig_t* cfg)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api *apiInstance = Api::Instance();
+    Api* apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtsMemMallocPhysical);
     const rtError_t error = apiInstance->MemMallocPhysical(handle, size, policy, cfg);
@@ -632,15 +623,12 @@ rtError_t rtsMemMap(void* virPtr, size_t size, size_t offset, rtMemHandle handle
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemUnmap(void* virPtr)
-{
-    return rtUnmapMem(virPtr);
-}
+rtError_t rtsMemUnmap(void* virPtr) { return rtUnmapMem(virPtr); }
 
 VISIBILITY_DEFAULT
-rtError_t rtMemSetAccess(void *virPtr, size_t size, rtMemAccessDesc *desc, size_t count)
+rtError_t rtMemSetAccess(void* virPtr, size_t size, rtMemAccessDesc* desc, size_t count)
 {
-    Api *apiInstance = Api::Instance();
+    Api* apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->MemSetAccess(virPtr, size, desc, count);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -649,9 +637,9 @@ rtError_t rtMemSetAccess(void *virPtr, size_t size, rtMemAccessDesc *desc, size_
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtMemGetAccess(void *virPtr, rtMemLocation *location, uint64_t *flags)
+rtError_t rtMemGetAccess(void* virPtr, rtMemLocation* location, uint64_t* flags)
 {
-    Api *apiInstance = Api::Instance();
+    Api* apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->MemGetAccess(virPtr, location, flags);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -660,43 +648,45 @@ rtError_t rtMemGetAccess(void *virPtr, rtMemLocation *location, uint64_t *flags)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsCmoAsync(void *srcAddrPtr, size_t srcLen, rtCmoOpCode cmoType, rtStream_t stm)
+rtError_t rtsCmoAsync(void* srcAddrPtr, size_t srcLen, rtCmoOpCode cmoType, rtStream_t stm)
 {
     return rtCmoAsync(srcAddrPtr, srcLen, cmoType, stm);
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsCmoAsyncWithBarrier(void *srcAddrPtr, size_t srcLen, rtCmoOpCode cmoType, uint32_t logicId, rtStream_t stm)
-{    
-    const Runtime * const rtInstance = Runtime::Instance();
+rtError_t rtsCmoAsyncWithBarrier(void* srcAddrPtr, size_t srcLen, rtCmoOpCode cmoType, uint32_t logicId, rtStream_t stm)
+{
+    const Runtime* const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_TASK_ASYNC_CMO)) {
-        RT_LOG(RT_LOG_WARNING, "Chip type(%d) don't support this function.",
-               static_cast<int32_t>(chipType));
+        RT_LOG(RT_LOG_WARNING, "Chip type(%d) don't support this function.", static_cast<int32_t>(chipType));
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
-    
+
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(srcAddrPtr, RT_ERROR_INVALID_VALUE);
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(srcLen == 0, RT_ERROR_INVALID_VALUE, srcLen, "greater than 0");
-    
+
     // support prefetch, write back, invalid, flush
     // when invalid op, logicId must set >0, other ops logicId must set 0.
-    switch (cmoType){
+    switch (cmoType) {
         case RT_CMO_INVALID:
-            COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(logicId == 0, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011,
-                __func__, "0", "logicId", "If parameter cmoType is equal to RT_CMO_INVALID"
+            COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(
+                logicId == 0, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, __func__, "0", "logicId",
+                "If parameter cmoType is equal to RT_CMO_INVALID"
                 ", the value of parameter logicId cannot be 0");
             break;
         case RT_CMO_PREFETCH:
         case RT_CMO_WRITEBACK:
         case RT_CMO_FLUSH:
-            COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(logicId != 0, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011,
-                __func__, std::to_string(logicId), "If parameter cmoType is equal to" 
+            COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(
+                logicId != 0, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, __func__, std::to_string(logicId),
+                "If parameter cmoType is equal to"
                 " RT_CMO_PREFETCH, RT_CMO_WRITEBACK, or RT_CMO_FLUSH, the value of parameter logicId should be 0");
             break;
         default:
-            RT_LOG(RT_LOG_WARNING, "cmoType(%d) does not support, support[PREFETCH, WRITEBACK, INVALID, FLUSH]",
+            RT_LOG(
+                RT_LOG_WARNING, "cmoType(%d) does not support, support[PREFETCH, WRITEBACK, INVALID, FLUSH]",
                 static_cast<int32_t>(cmoType));
             return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
@@ -711,38 +701,41 @@ rtError_t rtsCmoAsyncWithBarrier(void *srcAddrPtr, size_t srcLen, rtCmoOpCode cm
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsLaunchBarrierTask(rtBarrierTaskInfo_t *taskInfo, rtStream_t stm, uint32_t flag)
+rtError_t rtsLaunchBarrierTask(rtBarrierTaskInfo_t* taskInfo, rtStream_t stm, uint32_t flag)
 {
     // only CHIP_MINI_V3, CHIP_AS31XM1 and cmoType=invalid support this function
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(taskInfo, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((taskInfo->logicIdNum > RT_CMO_MAX_BARRIER_NUM || taskInfo->logicIdNum == 0), 
-        RT_ERROR_INVALID_VALUE, taskInfo->logicIdNum, "[1, " + std::to_string(RT_CMO_MAX_BARRIER_NUM) + "]");
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(
+        (taskInfo->logicIdNum > RT_CMO_MAX_BARRIER_NUM || taskInfo->logicIdNum == 0), RT_ERROR_INVALID_VALUE,
+        taskInfo->logicIdNum, "[1, " + std::to_string(RT_CMO_MAX_BARRIER_NUM) + "]");
     // loop cmoInfo array to validate whether cmoType is 1(invalid) or not
     for (uint8_t i = 0; i < taskInfo->logicIdNum; i++) {
         auto cmoInfo = taskInfo->cmoInfo[i];
         // if cmoType!=invalid return error
-        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(cmoInfo.cmoType != RT_CMO_INVALID, RT_ERROR_INVALID_VALUE,
-            ErrorCode::EE1006, __func__, "taskInfo->cmoInfo[" + std::to_string(i) + "].cmoType=RT_CMO_INVALID");
-        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(cmoInfo.logicId == 0, RT_ERROR_INVALID_VALUE, cmoInfo.logicId, "not equal to 0");
+        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(
+            cmoInfo.cmoType != RT_CMO_INVALID, RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__,
+            "taskInfo->cmoInfo[" + std::to_string(i) + "].cmoType=RT_CMO_INVALID");
+        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(
+            cmoInfo.logicId == 0, RT_ERROR_INVALID_VALUE, cmoInfo.logicId, "not equal to 0");
     }
-    
+
     return rtBarrierTaskLaunch(taskInfo, stm, flag);
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemcpyBatch(void **dsts, void **srcs, size_t *sizes, size_t count,
-    rtMemcpyBatchAttr *attrs, size_t *attrsIdxs, size_t numAttrs, size_t *failIdx)
+rtError_t rtsMemcpyBatch(
+    void** dsts, void** srcs, size_t* sizes, size_t count, rtMemcpyBatchAttr* attrs, size_t* attrsIdxs, size_t numAttrs,
+    size_t* failIdx)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_TASK_MEMORY_BATCH_COPY)) {
-        RT_LOG(RT_LOG_WARNING, "Chip type(%d) does not support MemcpyBatch.",
-            chipType);
+        RT_LOG(RT_LOG_WARNING, "Chip type(%d) does not support MemcpyBatch.", chipType);
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtsMemcpyBatch);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
@@ -756,26 +749,26 @@ rtError_t rtsMemcpyBatch(void **dsts, void **srcs, size_t *sizes, size_t count,
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsMemcpyBatchAsync(void **dsts, size_t *destMaxs, void **srcs, size_t *sizes, size_t count,
-    rtMemcpyBatchAttr *attrs, size_t *attrsIdxs, size_t numAttrs, size_t *failIdx, rtStream_t stream)
+rtError_t rtsMemcpyBatchAsync(
+    void** dsts, size_t* destMaxs, void** srcs, size_t* sizes, size_t count, rtMemcpyBatchAttr* attrs,
+    size_t* attrsIdxs, size_t numAttrs, size_t* failIdx, rtStream_t stream)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_TASK_MEMORY_BATCH_COPY)) {
-        RT_LOG(RT_LOG_WARNING, "Chip type(%d) does not support MemcpyBatchAsync.",
-            chipType);
+        RT_LOG(RT_LOG_WARNING, "Chip type(%d) does not support MemcpyBatchAsync.", chipType);
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stream, Stream, streamPtr);
     TIMESTAMP_BEGIN(rtsMemcpyBatchAsync);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    const rtError_t error = 
-        apiInstance->MemcpyBatchAsync(dsts, destMaxs, srcs, sizes, count, attrs, attrsIdxs, numAttrs, failIdx, streamPtr);
+    const rtError_t error = apiInstance->MemcpyBatchAsync(
+        dsts, destMaxs, srcs, sizes, count, attrs, attrsIdxs, numAttrs, failIdx, streamPtr);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtsMemcpyBatchAsync);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_DRV_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -784,7 +777,7 @@ rtError_t rtsMemcpyBatchAsync(void **dsts, size_t *destMaxs, void **srcs, size_t
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsLaunchCmoTask(rtCmoTaskCfg_t *taskCfg, rtStream_t stm, const void *reserve)
+rtError_t rtsLaunchCmoTask(rtCmoTaskCfg_t* taskCfg, rtStream_t stm, const void* reserve)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(taskCfg, RT_ERROR_INVALID_VALUE);
@@ -822,10 +815,10 @@ rtError_t rtsLaunchCmoTask(rtCmoTaskCfg_t *taskCfg, rtStream_t stm, const void *
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsIpcMemGetExportKey(const void *ptr, size_t size, char_t *key, uint32_t len, uint64_t flags)
+rtError_t rtsIpcMemGetExportKey(const void* ptr, size_t size, char_t* key, uint32_t len, uint64_t flags)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->IpcSetMemoryName(ptr, static_cast<uint64_t>(size), key, len, flags);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -834,10 +827,10 @@ rtError_t rtsIpcMemGetExportKey(const void *ptr, size_t size, char_t *key, uint3
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsIpcMemClose(const char_t *key)
+rtError_t rtsIpcMemClose(const char_t* key)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Runtime * const rtInstance = Runtime::Instance();
+    Runtime* const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
 
     const rtChipType_t chipType = rtInstance->GetChipType();
@@ -846,7 +839,7 @@ rtError_t rtsIpcMemClose(const char_t *key)
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
     }
 
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->IpcCloseMemoryByName(key);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
@@ -854,10 +847,10 @@ rtError_t rtsIpcMemClose(const char_t *key)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsIpcMemImportByKey(void **ptr, const char_t *key, uint64_t flags)
+rtError_t rtsIpcMemImportByKey(void** ptr, const char_t* key, uint64_t flags)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->IpcOpenMemory(ptr, key, flags);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -866,15 +859,12 @@ rtError_t rtsIpcMemImportByKey(void **ptr, const char_t *key, uint64_t flags)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsIpcMemSetImportPid(const char_t *key, int32_t pid[], int num)
-{
-    return rtSetIpcMemPid(key, pid, num);
-}
+rtError_t rtsIpcMemSetImportPid(const char_t* key, int32_t pid[], int num) { return rtSetIpcMemPid(key, pid, num); }
 
 VISIBILITY_DEFAULT
-rtError_t rtsCheckMemType(void **addrs, uint32_t size, uint32_t memType, uint32_t *checkResult, uint32_t reserve)
+rtError_t rtsCheckMemType(void** addrs, uint32_t size, uint32_t memType, uint32_t* checkResult, uint32_t reserve)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->CheckMemType(addrs, size, memType, checkResult, reserve);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -883,9 +873,9 @@ rtError_t rtsCheckMemType(void **addrs, uint32_t size, uint32_t memType, uint32_
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtMemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)
+rtError_t rtMemRetainAllocationHandle(void* virPtr, rtDrvMemHandle* handle)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->MemRetainAllocationHandle(virPtr, handle);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -896,7 +886,7 @@ rtError_t rtMemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)
 VISIBILITY_DEFAULT
 rtError_t rtMemGetAllocationPropertiesFromHandle(rtDrvMemHandle handle, rtDrvMemProp_t* prop)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->MemGetAllocationPropertiesFromHandle(handle, prop);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -905,9 +895,9 @@ rtError_t rtMemGetAllocationPropertiesFromHandle(rtDrvMemHandle handle, rtDrvMem
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtGetMemUsageInfo(uint32_t deviceId, rtMemUsageInfo_t *memUsageInfo, size_t inputNum, size_t *outputNum)
+rtError_t rtGetMemUsageInfo(uint32_t deviceId, rtMemUsageInfo_t* memUsageInfo, size_t inputNum, size_t* outputNum)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->GetMemUsageInfo(deviceId, memUsageInfo, inputNum, outputNum);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -916,9 +906,9 @@ rtError_t rtGetMemUsageInfo(uint32_t deviceId, rtMemUsageInfo_t *memUsageInfo, s
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize)
+rtError_t rtMemGetAddressRange(void* ptr, void** pbase, size_t* psize)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->MemGetAddressRange(ptr, pbase, psize);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -927,9 +917,9 @@ rtError_t rtMemGetAddressRange(void *ptr, void **pbase, size_t *psize)
 }
 
 VISIBILITY_DEFAULT
-RTS_API rtError_t rtMemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx)
+RTS_API rtError_t rtMemMapSelectedLink(void* virPtrDst, size_t size, void* virPtrSrc, uint32_t linkIdx)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t error = apiInstance->MemMapSelectedLink(virPtrDst, size, virPtrSrc, linkIdx);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);

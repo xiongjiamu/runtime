@@ -13,29 +13,27 @@
 
 #include "operator_kernel.h"
 
-
 namespace AicpuSchedule {
 class OperatorKernelLookupReq {
 public:
     OperatorKernelLookupReq() = default;
     ~OperatorKernelLookupReq() = default;
-    int32_t ModelLookupRequest(const AicpuTaskInfo &kernelTaskInfo, const RunContext &taskContext, bool isInfer) const;
+    int32_t ModelLookupRequest(const AicpuTaskInfo& kernelTaskInfo, const RunContext& taskContext, bool isInfer) const;
 };
 
 class OperatorKernelGetLookupReq : public OperatorKernel, public OperatorKernelLookupReq {
 public:
     OperatorKernelGetLookupReq() = default;
     ~OperatorKernelGetLookupReq() = default;
-    int32_t Compute(const AicpuTaskInfo &kernelTaskInfo, const RunContext &taskContext) override;
+    int32_t Compute(const AicpuTaskInfo& kernelTaskInfo, const RunContext& taskContext) override;
 };
 
 class OperatorKernelCollRecvLookupReq : public OperatorKernel, public OperatorKernelLookupReq {
 public:
     OperatorKernelCollRecvLookupReq() = default;
     ~OperatorKernelCollRecvLookupReq() = default;
-    int32_t Compute(const AicpuTaskInfo &kernelTaskInfo, const RunContext &taskContext) override;
+    int32_t Compute(const AicpuTaskInfo& kernelTaskInfo, const RunContext& taskContext) override;
 };
 
-
-}  // namespace AicpuSchedule
-#endif  // OPERATOR_KERNEL_LOOKUP_REQ_H
+} // namespace AicpuSchedule
+#endif // OPERATOR_KERNEL_LOOKUP_REQ_H

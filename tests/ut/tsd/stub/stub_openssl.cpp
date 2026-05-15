@@ -9,17 +9,11 @@
  */
 #include "openssl/md5.h"
 #include <iostream>
-int MD5_Init(MD5_CTX *c)
-{
-    return 1;
-}
+int MD5_Init(MD5_CTX* c) { return 1; }
 
-int MD5_Update(MD5_CTX *c, const void *data, size_t len)
-{
-    return 1;
-}
+int MD5_Update(MD5_CTX* c, const void* data, size_t len) { return 1; }
 
-int MD5_Final(unsigned char *md, MD5_CTX *c)
+int MD5_Final(unsigned char* md, MD5_CTX* c)
 {
     if (md == nullptr) {
         return 0;
@@ -31,8 +25,8 @@ int MD5_Final(unsigned char *md, MD5_CTX *c)
     return 1;
 }
 
-void SHA256(const unsigned char *message, size_t message_len, unsigned char *hash)
+void SHA256(const unsigned char* message, size_t message_len, unsigned char* hash)
 {
-    std::cout<<"thi is fake SHA256" <<std::endl;
+    std::cout << "thi is fake SHA256" << std::endl;
     return;
 }

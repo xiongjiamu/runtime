@@ -13,68 +13,70 @@
 #include "aicpusd_model_execute.h"
 #include "operator_kernel_common.h"
 
-
 namespace AicpuSchedule {
 namespace {
 const std::string KERNEL_SET_UPDATE_RESP = "setUpdateResp";
-}  // namespace
+} // namespace
 
-int32_t OperatorKernelSetUpdateResp::Compute(const AicpuTaskInfo &kernelTaskInfo, const RunContext &taskContext)
+int32_t OperatorKernelSetUpdateResp::Compute(const AicpuTaskInfo& kernelTaskInfo, const RunContext& taskContext)
 {
-    aicpusd_info("Start set model update response. modelId=%u, streamId=%u, taskId=%u",
-                 taskContext.modelId, kernelTaskInfo.streamID, kernelTaskInfo.taskID);
+    aicpusd_info(
+        "Start set model update response. modelId=%u, streamId=%u, taskId=%u", taskContext.modelId,
+        kernelTaskInfo.streamID, kernelTaskInfo.taskID);
 
-    AicpuModel *const model = AicpuModelManager::GetInstance().GetModel(taskContext.modelId);
+    AicpuModel* const model = AicpuModelManager::GetInstance().GetModel(taskContext.modelId);
     if (model == nullptr) {
         aicpusd_err("cannot get model by modelId:[%u]!", taskContext.modelId);
         return AICPU_SCHEDULE_ERROR_INNER_ERROR;
     }
 
-    const SetRemoteRespTaskParam * const remoteRespInfo =
+    const SetRemoteRespTaskParam* const remoteRespInfo =
         PtrToPtr<void, SetRemoteRespTaskParam>(ValueToPtr(kernelTaskInfo.paraBase));
     if ((remoteRespInfo == nullptr) || (remoteRespInfo->inBuffPtr == 0U)) {
-        aicpusd_err("Model remote response info is nullptr. modelId=%u, streamId=%u, taskId=%u",
-                    taskContext.modelId, kernelTaskInfo.streamID, kernelTaskInfo.taskID);
+        aicpusd_err(
+            "Model remote response info is nullptr. modelId=%u, streamId=%u, taskId=%u", taskContext.modelId,
+            kernelTaskInfo.streamID, kernelTaskInfo.taskID);
         return AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID;
     }
 
-    uintptr_t *const inputPptrs = PtrToPtr<void, uintptr_t>(ValueToPtr(remoteRespInfo->inBuffPtr));
-    Mbuf *valueMbuf = *(reinterpret_cast<Mbuf **>(inputPptrs[0U]));
+    uintptr_t* const inputPptrs = PtrToPtr<void, uintptr_t>(ValueToPtr(remoteRespInfo->inBuffPtr));
+    Mbuf* valueMbuf = *(reinterpret_cast<Mbuf**>(inputPptrs[0U]));
 
     uint64_t dataLen = 0UL;
-    void *dataPtr = nullptr;
-    const auto bufInfoRet = OperatorKernelCommon::GetMbufAddrAndSize(valueMbuf, &dataPtr, &dataLen,
-                                                                     taskContext.modelId, false);
+    void* dataPtr = nullptr;
+    const auto bufInfoRet =
+        OperatorKernelCommon::GetMbufAddrAndSize(valueMbuf, &dataPtr, &dataLen, taskContext.modelId, false);
     if (bufInfoRet != AICPU_SCHEDULE_OK) {
         return static_cast<int32_t>(bufInfoRet);
     }
-    void *customBuf = nullptr;
+    void* customBuf = nullptr;
     uint32_t customBufSize = 0U;
     auto ret = halMbufGetPrivInfo(valueMbuf, &customBuf, &customBufSize);
-    if ((ret != static_cast<int32_t>(DRV_ERROR_NONE)) ||
-        (customBuf == nullptr) || (customBufSize < (sizeof(ServiceHandle) + sizeof(MbufHeadMsg)))) {
+    if ((ret != static_cast<int32_t>(DRV_ERROR_NONE)) || (customBuf == nullptr) ||
+        (customBufSize < (sizeof(ServiceHandle) + sizeof(MbufHeadMsg)))) {
         aicpusd_err("Failed to get customBuf in valueMbuf, ret[%d], bufSize[%u].", ret, customBufSize);
         return AICPU_SCHEDULE_ERROR_FROM_DRV;
     }
     ServiceHandle serviceHandle = *(PtrToPtr<void, ServiceHandle>(customBuf));
-    const MbufHeadMsg * const curHeadInfo =
+    const MbufHeadMsg* const curHeadInfo =
         PtrToPtr<char_t, MbufHeadMsg>(PtrToPtr<void, char_t>(customBuf) + customBufSize - sizeof(MbufHeadMsg));
     if (curHeadInfo->retCode != 0) {
         aicpusd_err("Actived model executed abnormally");
-        (void) StubHddsServiceCancel(serviceHandle);
+        (void)StubHddsServiceCancel(serviceHandle);
         return AICPU_SCHEDULE_ERROR_MODEL_EXIT_ERR;
     }
 
     HcclRequest request = nullptr;
-    HcclComm *commHandle = AicpuModelManager::GetInstance().GetHcclComm();
+    HcclComm* commHandle = AicpuModelManager::GetInstance().GetHcclComm();
     if (commHandle == nullptr) {
         aicpusd_err("null commHandle!");
         return AICPU_SCHEDULE_ERROR_INNER_ERROR;
     }
     const auto hcclRet = StubHddsIsendUpdateResponse(serviceHandle, *commHandle, &request);
     if (hcclRet != HCCL_SUCCESS) {
-        aicpusd_err("HddsIsendUpdateResponse fail, tag[%d], model[%u], ret is %d",
-                    model->GetTag(), taskContext.modelId, static_cast<int32_t>(hcclRet));
+        aicpusd_err(
+            "HddsIsendUpdateResponse fail, tag[%d], model[%u], ret is %d", model->GetTag(), taskContext.modelId,
+            static_cast<int32_t>(hcclRet));
         return AICPU_SCHEDULE_ERROR_DRV_ERR;
     }
 
@@ -84,18 +86,18 @@ int32_t OperatorKernelSetUpdateResp::Compute(const AicpuTaskInfo &kernelTaskInfo
     }
 
     for (uint32_t inputIndex = 0; inputIndex < remoteRespInfo->inBuffNum; ++inputIndex) {
-        (void)model->GetInputBufPool(inputIndex).
-            Free(*(reinterpret_cast<Mbuf **>(inputPptrs[static_cast<size_t>(inputIndex)])));
+        (void)model->GetInputBufPool(inputIndex)
+            .Free(*(reinterpret_cast<Mbuf**>(inputPptrs[static_cast<size_t>(inputIndex)])));
     }
 
     AICPUSubEventInfo subEventInfo = {};
     subEventInfo.modelId = taskContext.modelId;
-    (void)OperatorKernelCommon::SendAICPUSubEvent(PtrToPtr<AICPUSubEventInfo, char_t>(&subEventInfo),
-        static_cast<uint32_t>(sizeof(AICPUSubEventInfo)), AICPU_SUB_EVENT_PREPARE_MEM);
+    (void)OperatorKernelCommon::SendAICPUSubEvent(
+        PtrToPtr<AICPUSubEventInfo, char_t>(&subEventInfo), static_cast<uint32_t>(sizeof(AICPUSubEventInfo)),
+        AICPU_SUB_EVENT_PREPARE_MEM);
 
     return AICPU_SCHEDULE_OK;
 }
 
-
 REGISTER_OPERATOR_KERNEL(KERNEL_SET_UPDATE_RESP, OperatorKernelSetUpdateResp);
-}  // namespace AicpuSchedule
+} // namespace AicpuSchedule

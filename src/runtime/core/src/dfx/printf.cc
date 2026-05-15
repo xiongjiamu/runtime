@@ -44,7 +44,7 @@ constexpr uint32_t CORE_NUMBER_MAX = 1024U;
 bool IsDumpSimdBlockInfo[CORE_NUMBER_MAX]{false};
 bool IsDumpSimtBlockInfo = false;
 
-template<typename T>
+template <typename T>
 std::string ToHex(T num)
 {
     std::stringstream stream;
@@ -52,63 +52,29 @@ std::string ToHex(T num)
     return stream.str();
 }
 
-inline int32_t ConvertToStd(uint8_t data)
-{
-    return static_cast<int32_t>(data);
-}
- 
-inline int32_t ConvertToStd(int8_t data)
-{
-    return static_cast<int32_t>(data);
-}
- 
-template<typename T>
-inline T ConvertToStd(const T &data)
+inline int32_t ConvertToStd(uint8_t data) { return static_cast<int32_t>(data); }
+
+inline int32_t ConvertToStd(int8_t data) { return static_cast<int32_t>(data); }
+
+template <typename T>
+inline T ConvertToStd(const T& data)
 {
     return data;
 }
 
-inline float ConvertToStd(const cce::runtime::fp16_t &data)
-{
-    return data.toFloat();
-}
+inline float ConvertToStd(const cce::runtime::fp16_t& data) { return data.toFloat(); }
 
-inline float ConvertToStd(cce::runtime::BFloat16 data)
-{
-    return data.GetValue();
-}
- 
-inline float ConvertToStd(cce::runtime::HiFloat8 data)
-{
-    return data.GetValue();
-}
- 
-inline float ConvertToStd(cce::runtime::Fp8E5M2 data)
-{
-    return data.GetValue();
-}
- 
-inline float ConvertToStd(cce::runtime::Fp8E4M3 data)
-{
-    return data.GetValue();
-}
- 
-inline float ConvertToStd(cce::runtime::Fp8E8M0 data)
-{
-    return data.GetValue();
-}
+inline float ConvertToStd(cce::runtime::BFloat16 data) { return data.GetValue(); }
 
-enum class DumpTensorPosition : uint16_t {
-    GM = 0,
-    UB,
-    L1,
-    L0A,
-    L0B,
-    L0C,
-    BIAS,
-    FIXBUF,
-    MAX
-};
+inline float ConvertToStd(cce::runtime::HiFloat8 data) { return data.GetValue(); }
+
+inline float ConvertToStd(cce::runtime::Fp8E5M2 data) { return data.GetValue(); }
+
+inline float ConvertToStd(cce::runtime::Fp8E4M3 data) { return data.GetValue(); }
+
+inline float ConvertToStd(cce::runtime::Fp8E8M0 data) { return data.GetValue(); }
+
+enum class DumpTensorPosition : uint16_t { GM = 0, UB, L1, L0A, L0B, L0C, BIAS, FIXBUF, MAX };
 
 const std::unordered_map<uint16_t, std::string> POSITION_MAP = {
     {static_cast<uint16_t>(DumpTensorPosition::GM), "GM"},
@@ -121,7 +87,7 @@ const std::unordered_map<uint16_t, std::string> POSITION_MAP = {
     {static_cast<uint16_t>(DumpTensorPosition::FIXBUF), "FIXBUF"},
 };
 
-template<typename T>
+template <typename T>
 std::string ToUpperHex(T num)
 {
     std::stringstream stream;
@@ -129,69 +95,69 @@ std::string ToUpperHex(T num)
     return stream.str();
 }
 
-template<typename T>
-inline T ParseParam(const uint8_t *beginAddr, const uint32_t paramIndex)
+template <typename T>
+inline T ParseParam(const uint8_t* beginAddr, const uint32_t paramIndex)
 {
-    const T *paramAddr = RtPtrToPtr<const T *>(beginAddr + paramIndex * PRINT_ARG_LEN);
+    const T* paramAddr = RtPtrToPtr<const T*>(beginAddr + paramIndex * PRINT_ARG_LEN);
     return *paramAddr;
 }
 
-static void PrintFormatD(const uint8_t *paramBegin, std::string &printInfo, const uint32_t paramIndex)
+static void PrintFormatD(const uint8_t* paramBegin, std::string& printInfo, const uint32_t paramIndex)
 {
     const int64_t paramInfo = ParseParam<int64_t>(paramBegin, paramIndex);
     printInfo += std::to_string(paramInfo);
 }
 
-static void PrintFormatI(const uint8_t *paramBegin, std::string &printInfo, const uint32_t paramIndex)
+static void PrintFormatI(const uint8_t* paramBegin, std::string& printInfo, const uint32_t paramIndex)
 {
     const int64_t paramInfo = ParseParam<int64_t>(paramBegin, paramIndex);
     printInfo += std::to_string(paramInfo);
 }
 
-static void PrintFormatF(const uint8_t *paramBegin, std::string &printInfo, const uint32_t paramIndex)
+static void PrintFormatF(const uint8_t* paramBegin, std::string& printInfo, const uint32_t paramIndex)
 {
     const float paramInfo = ParseParam<float>(paramBegin, paramIndex);
     printInfo += std::to_string(paramInfo);
 }
 
-static void PrintFormatFUpper(const uint8_t *paramBegin, std::string &printInfo, const uint32_t paramIndex)
+static void PrintFormatFUpper(const uint8_t* paramBegin, std::string& printInfo, const uint32_t paramIndex)
 {
     const float paramInfo = ParseParam<float>(paramBegin, paramIndex);
     printInfo += std::to_string(paramInfo);
 }
 
-static void PrintFormatU(const uint8_t *paramBegin, std::string &printInfo, const uint32_t paramIndex)
+static void PrintFormatU(const uint8_t* paramBegin, std::string& printInfo, const uint32_t paramIndex)
 {
     const uint64_t paramInfo = ParseParam<uint64_t>(paramBegin, paramIndex);
     printInfo += std::to_string(paramInfo);
 }
 
-static void PrintFormatP(const uint8_t *paramBegin, std::string &printInfo, const uint32_t paramIndex)
+static void PrintFormatP(const uint8_t* paramBegin, std::string& printInfo, const uint32_t paramIndex)
 {
-    const void *paramInfo = ParseParam<void *>(paramBegin, paramIndex);
+    const void* paramInfo = ParseParam<void*>(paramBegin, paramIndex);
     std::stringstream stream;
     stream << paramInfo;
     printInfo += stream.str();
 }
 
-static void PrintFormatX(const uint8_t *paramBegin, std::string &printInfo, const uint32_t paramIndex)
+static void PrintFormatX(const uint8_t* paramBegin, std::string& printInfo, const uint32_t paramIndex)
 {
     const int64_t paramInfo = ParseParam<int64_t>(paramBegin, paramIndex);
     printInfo += ToHex(paramInfo);
 }
 
-static void PrintFormatXUpper(const uint8_t *paramBegin, std::string &printInfo, const uint32_t paramIndex)
+static void PrintFormatXUpper(const uint8_t* paramBegin, std::string& printInfo, const uint32_t paramIndex)
 {
     const int64_t paramInfo = ParseParam<int64_t>(paramBegin, paramIndex);
     printInfo += ToUpperHex(paramInfo);
 }
 
-static void PrintFormatS(const uint8_t *paramBegin, std::string &printInfo, const uint32_t paramIndex)
+static void PrintFormatS(const uint8_t* paramBegin, std::string& printInfo, const uint32_t paramIndex)
 {
-    const uint64_t *offsetAddr = RtPtrToPtr<const uint64_t *>(paramBegin + paramIndex * PRINT_ARG_LEN);
-    const char *data = (RtPtrToPtr<const char *>(offsetAddr)) + (*offsetAddr);
+    const uint64_t* offsetAddr = RtPtrToPtr<const uint64_t*>(paramBegin + paramIndex * PRINT_ARG_LEN);
+    const char* data = (RtPtrToPtr<const char*>(offsetAddr)) + (*offsetAddr);
     // DumpInfoHead 中infoMsg前面就是当前dump块的Len，占4字节,infoMsg前面是8字节的预留字段
-    const size_t maxLen = static_cast<size_t>(*(RtPtrToPtr<const uint32_t *>(paramBegin - PRINT_MSG_LEN_OFFSET)));
+    const size_t maxLen = static_cast<size_t>(*(RtPtrToPtr<const uint32_t*>(paramBegin - PRINT_MSG_LEN_OFFSET)));
     const size_t dataLen = strnlen(data, maxLen);
     RT_LOG(RT_LOG_DEBUG, "Get string param length[%zu bytes], max length[%zu bytes].", dataLen, maxLen);
     COND_RETURN_VOID(dataLen == maxLen, "String param length is greater than max length[%zu bytes]", maxLen);
@@ -201,12 +167,12 @@ static void PrintFormatS(const uint8_t *paramBegin, std::string &printInfo, cons
     printInfo += stream.str();
 }
 
-static void SimtPrintFormatS(const uint8_t *paramBegin, std::string &printInfo, const uint32_t paramIndex)
+static void SimtPrintFormatS(const uint8_t* paramBegin, std::string& printInfo, const uint32_t paramIndex)
 {
-    const uint64_t *offsetAddr = RtPtrToPtr<const uint64_t *>(paramBegin + paramIndex * PRINT_ARG_LEN);
-    const char *data = (RtPtrToPtr<const char *>(offsetAddr)) + (*offsetAddr);
+    const uint64_t* offsetAddr = RtPtrToPtr<const uint64_t*>(paramBegin + paramIndex * PRINT_ARG_LEN);
+    const char* data = (RtPtrToPtr<const char*>(offsetAddr)) + (*offsetAddr);
     // DumpInfoHead 中infoMsg前面就是当前dump块的Len，占4字节,infoMsg前面是40字节的预留字段
-    const size_t maxLen = static_cast<size_t>(*(RtPtrToPtr<const uint32_t *>(paramBegin - SIMT_PRINT_MSG_LEN_OFFSET)));
+    const size_t maxLen = static_cast<size_t>(*(RtPtrToPtr<const uint32_t*>(paramBegin - SIMT_PRINT_MSG_LEN_OFFSET)));
     const size_t dataLen = strnlen(data, maxLen);
     RT_LOG(RT_LOG_DEBUG, "Get string param length[%zu bytes], max length[%zu bytes].", dataLen, maxLen);
     COND_RETURN_VOID(dataLen == maxLen, "String param length is greater than max length[%zu bytes]", maxLen);
@@ -216,53 +182,23 @@ static void SimtPrintFormatS(const uint8_t *paramBegin, std::string &printInfo, 
     printInfo += stream.str();
 }
 
-const std::unordered_map<std::string,
-    std::function<void(const uint8_t *,std::string &, const uint32_t)>> SIMT_PRINT_FORMAT_CALLS {
-    {"d", &PrintFormatD},
-    {"ld", &PrintFormatD},
-    {"lld", &PrintFormatD},
-    {"i", &PrintFormatI},
-    {"li", &PrintFormatI},
-    {"lli", &PrintFormatI},
-    {"f", &PrintFormatF},
-    {"F", &PrintFormatFUpper},
-    {"u", &PrintFormatU},
-    {"lu", &PrintFormatU},
-    {"llu", &PrintFormatU},
-    {"p", &PrintFormatP},
-    {"x", &PrintFormatX},
-    {"lx", &PrintFormatX},
-    {"llx", &PrintFormatX},
-    {"X", &PrintFormatXUpper},
-    {"lX", &PrintFormatXUpper},
-    {"llX", &PrintFormatXUpper},
-    {"s", &SimtPrintFormatS}
-};
+const std::unordered_map<std::string, std::function<void(const uint8_t*, std::string&, const uint32_t)>>
+    SIMT_PRINT_FORMAT_CALLS{
+        {"d", &PrintFormatD},       {"ld", &PrintFormatD},       {"lld", &PrintFormatD},  {"i", &PrintFormatI},
+        {"li", &PrintFormatI},      {"lli", &PrintFormatI},      {"f", &PrintFormatF},    {"F", &PrintFormatFUpper},
+        {"u", &PrintFormatU},       {"lu", &PrintFormatU},       {"llu", &PrintFormatU},  {"p", &PrintFormatP},
+        {"x", &PrintFormatX},       {"lx", &PrintFormatX},       {"llx", &PrintFormatX},  {"X", &PrintFormatXUpper},
+        {"lX", &PrintFormatXUpper}, {"llX", &PrintFormatXUpper}, {"s", &SimtPrintFormatS}};
 
-const std::unordered_map<std::string,
-    std::function<void(const uint8_t *,std::string &, const uint32_t)>> SIMD_PRINT_FORMAT_CALLS {
-    {"d", &PrintFormatD},
-    {"ld", &PrintFormatD},
-    {"lld", &PrintFormatD},
-    {"i", &PrintFormatI},
-    {"li", &PrintFormatI},
-    {"lli", &PrintFormatI},
-    {"f", &PrintFormatF},
-    {"F", &PrintFormatFUpper},
-    {"u", &PrintFormatU},
-    {"lu", &PrintFormatU},
-    {"llu", &PrintFormatU},
-    {"p", &PrintFormatP},
-    {"x", &PrintFormatX},
-    {"lx", &PrintFormatX},
-    {"llx", &PrintFormatX},
-    {"X", &PrintFormatXUpper},
-    {"lX", &PrintFormatXUpper},
-    {"llX", &PrintFormatXUpper},
-    {"s", &PrintFormatS}
-};
+const std::unordered_map<std::string, std::function<void(const uint8_t*, std::string&, const uint32_t)>>
+    SIMD_PRINT_FORMAT_CALLS{
+        {"d", &PrintFormatD},       {"ld", &PrintFormatD},       {"lld", &PrintFormatD}, {"i", &PrintFormatI},
+        {"li", &PrintFormatI},      {"lli", &PrintFormatI},      {"f", &PrintFormatF},   {"F", &PrintFormatFUpper},
+        {"u", &PrintFormatU},       {"lu", &PrintFormatU},       {"llu", &PrintFormatU}, {"p", &PrintFormatP},
+        {"x", &PrintFormatX},       {"lx", &PrintFormatX},       {"llx", &PrintFormatX}, {"X", &PrintFormatXUpper},
+        {"lX", &PrintFormatXUpper}, {"llX", &PrintFormatXUpper}, {"s", &PrintFormatS}};
 
-std::string ParseFormat(const char *format)
+std::string ParseFormat(const char* format)
 {
     std::string temp;
     if ((*format) == 'l') {
@@ -286,7 +222,8 @@ std::string ParseFormat(const char *format)
     return temp;
 }
 
-void ParsePrintToLog(const char *format, const uint8_t *paramBegin, const uint32_t paramNum, const bool isAssert, uint32_t flag)
+void ParsePrintToLog(
+    const char* format, const uint8_t* paramBegin, const uint32_t paramNum, const bool isAssert, uint32_t flag)
 {
     const auto& formatMap = (flag == PRINT_SIMT) ? SIMT_PRINT_FORMAT_CALLS : SIMD_PRINT_FORMAT_CALLS;
     uint32_t paramIndex = 0U;
@@ -299,16 +236,16 @@ void ParsePrintToLog(const char *format, const uint8_t *paramBegin, const uint32
         }
 
         format++;
-        const std::string &tempFormat = ParseFormat(format);
-        const auto &iter = formatMap.find(tempFormat);
+        const std::string& tempFormat = ParseFormat(format);
+        const auto& iter = formatMap.find(tempFormat);
         if (iter == formatMap.end()) {
             printInfo += "%";
-            if (tempFormat[0] == '%') {  // 支持 %% 打印
+            if (tempFormat[0] == '%') { // 支持 %% 打印
                 format++;
                 continue;
             }
             RT_LOG(RT_LOG_ERROR, "Print fomat [%%%s] is illegal.", tempFormat.c_str());
-            if (tempFormat[0] != '\0') {  // 正文末尾不是%的处理
+            if (tempFormat[0] != '\0') { // 正文末尾不是%的处理
                 printInfo += tempFormat;
                 format += tempFormat.size();
             }
@@ -336,47 +273,42 @@ void ParsePrintToLog(const char *format, const uint8_t *paramBegin, const uint32
     }
 }
 
-void PrintDumpBase(const DumpInfoHead *dumpHead, uint32_t flag)
+void PrintDumpBase(const DumpInfoHead* dumpHead, uint32_t flag)
 {
     uint32_t resvOffset = (flag == PRINT_SIMT) ? RESV_LEN_SIMT : RESV_LEN;
     RT_LOG(RT_LOG_DEBUG, "Get dump print dataLen[%u bytes].", dumpHead->infoLen);
     // 预留8字节, strOffset占位8字节
-    COND_RETURN_VOID(dumpHead->infoLen < (PRINT_ARG_LEN + resvOffset),
-                     "dumpHead infoLen(%u) is too small", dumpHead->infoLen);
+    COND_RETURN_VOID(
+        dumpHead->infoLen < (PRINT_ARG_LEN + resvOffset), "dumpHead infoLen(%u) is too small", dumpHead->infoLen);
 
-    const uint64_t strOffset = *(RtPtrToPtr<const uint64_t *>(dumpHead->infoMsg + resvOffset));
+    const uint64_t strOffset = *(RtPtrToPtr<const uint64_t*>(dumpHead->infoMsg + resvOffset));
     // 第一个位置填的是offset，所以通过-1得到的实际参数个数
     const uint32_t argsNum = static_cast<uint32_t>(strOffset) / PRINT_ARG_LEN - 1U;
-    const char *str = RtPtrToPtr<const char *>(dumpHead->infoMsg + strOffset + resvOffset);
+    const char* str = RtPtrToPtr<const char*>(dumpHead->infoMsg + strOffset + resvOffset);
     const size_t strLen = strnlen(str, static_cast<size_t>(dumpHead->infoLen));
     RT_LOG(RT_LOG_DEBUG, "Get print str len[%zu bytes]", strLen);
     COND_RETURN_VOID(strLen == static_cast<size_t>(dumpHead->infoLen), "Print str len is greater than infoLen");
 
     const bool isAssert = (dumpHead->type == DumpType::DUMP_ASSERT || dumpHead->type == DumpType::DUMP_SIMT_ASSERT);
-    ParsePrintToLog(str, RtPtrToPtr<const uint8_t *>(dumpHead->infoMsg + resvOffset), argsNum, isAssert, flag);
+    ParsePrintToLog(str, RtPtrToPtr<const uint8_t*>(dumpHead->infoMsg + resvOffset), argsNum, isAssert, flag);
 }
 
-void PrintDump(const DumpInfoHead *dumpHead)
-{
-    PrintDumpBase(dumpHead, PRINT_SIMD);
-}
+void PrintDump(const DumpInfoHead* dumpHead) { PrintDumpBase(dumpHead, PRINT_SIMD); }
 
-void PrintSimtDump(const DumpInfoHead *dumpHead)
-{
-    PrintDumpBase(dumpHead, PRINT_SIMT);
-}
+void PrintSimtDump(const DumpInfoHead* dumpHead) { PrintDumpBase(dumpHead, PRINT_SIMT); }
 
-void PrintDumpTimestamp(const DumpInfoHead *dumpHead, const uint32_t blockId,
-    std::vector<MsprofAicTimeStampInfo> &timeStampInfo)
+void PrintDumpTimestamp(
+    const DumpInfoHead* dumpHead, const uint32_t blockId, std::vector<MsprofAicTimeStampInfo>& timeStampInfo)
 {
-    COND_RETURN_VOID((dumpHead->infoLen < sizeof(DumpTimeStampInfoMsg)),
-        "dumpHead infoLen(%u) is less than %u", dumpHead->infoLen, sizeof(MsprofAicTimeStampInfo));
-    
+    COND_RETURN_VOID(
+        (dumpHead->infoLen < sizeof(DumpTimeStampInfoMsg)), "dumpHead infoLen(%u) is less than %u", dumpHead->infoLen,
+        sizeof(MsprofAicTimeStampInfo));
+
     MsprofAicTimeStampInfo timeInfo;
 
-    const DumpTimeStampInfoMsg *dumpInfoMsg = RtPtrToPtr<const DumpTimeStampInfoMsg *>(dumpHead->infoMsg);
+    const DumpTimeStampInfoMsg* dumpInfoMsg = RtPtrToPtr<const DumpTimeStampInfoMsg*>(dumpHead->infoMsg);
     timeInfo.blockId = dumpInfoMsg->blockIdx;
-    timeInfo.blockId &= 0xFFFF; // 低16位记录逻辑block dim
+    timeInfo.blockId &= 0xFFFF;                          // 低16位记录逻辑block dim
     timeInfo.blockId |= ((blockId << 16U) & 0xFFFF0000); // 高16位记录物理block dim
     timeInfo.descId = dumpInfoMsg->descId;
     const uint32_t rsv = dumpInfoMsg->rsv;
@@ -384,33 +316,29 @@ void PrintDumpTimestamp(const DumpInfoHead *dumpHead, const uint32_t blockId,
     timeInfo.curPc = dumpInfoMsg->curPc;
     timeStampInfo.push_back(timeInfo);
 
-    const bool timeStampFlag = static_cast<bool>(ProfCtrlCallbackManager::Instance().GetSwitchData() & PROF_OP_TIMESTAMP_MASK);
+    const bool timeStampFlag =
+        static_cast<bool>(ProfCtrlCallbackManager::Instance().GetSwitchData() & PROF_OP_TIMESTAMP_MASK);
     if (!timeStampFlag) {
-        (void)printf("descId is %u, rsv is %u, timeStamp is %lu, pcPtr is %lu, entry is %lu.\n",
-            timeInfo.descId,
-            rsv,
-            timeInfo.syscyc,
-            timeInfo.curPc,
-            dumpInfoMsg->entry);
+        (void)printf(
+            "descId is %u, rsv is %u, timeStamp is %lu, pcPtr is %lu, entry is %lu.\n", timeInfo.descId, rsv,
+            timeInfo.syscyc, timeInfo.curPc, dumpInfoMsg->entry);
     }
-    RT_LOG(RT_LOG_INFO, "descId is %u, rsv is %u, timeStamp is %lu, pcPtr is %lu, entry is %lu.",
-        timeInfo.descId,
-        rsv,
-        timeInfo.syscyc,
-        timeInfo.curPc,
-        dumpInfoMsg->entry);
+    RT_LOG(
+        RT_LOG_INFO, "descId is %u, rsv is %u, timeStamp is %lu, pcPtr is %lu, entry is %lu.", timeInfo.descId, rsv,
+        timeInfo.syscyc, timeInfo.curPc, dumpInfoMsg->entry);
 }
 
-void ReportTimeStampInfo(const std::vector<MsprofAicTimeStampInfo> &timeStampInfo)
+void ReportTimeStampInfo(const std::vector<MsprofAicTimeStampInfo>& timeStampInfo)
 {
-    const bool timeStampFlag = static_cast<bool>(ProfCtrlCallbackManager::Instance().GetSwitchData() & PROF_OP_TIMESTAMP_MASK);
+    const bool timeStampFlag =
+        static_cast<bool>(ProfCtrlCallbackManager::Instance().GetSwitchData() & PROF_OP_TIMESTAMP_MASK);
     if (!timeStampFlag || timeStampInfo.empty()) {
         return;
     }
-    constexpr size_t batchSize = static_cast<size_t>MSPROF_ADDTIONAL_INFO_DATA_LENGTH / sizeof(MsprofAicTimeStampInfo);
+    constexpr size_t batchSize = static_cast<size_t> MSPROF_ADDTIONAL_INFO_DATA_LENGTH / sizeof(MsprofAicTimeStampInfo);
     const size_t timeStampInfoLen = timeStampInfo.size();
     for (size_t i = 0U; i < timeStampInfoLen; i += batchSize) {
-        const size_t batchEnd = std::min(i + batchSize, timeStampInfo.size()); // 防止越界
+        const size_t batchEnd = std::min(i + batchSize, timeStampInfo.size());     // 防止越界
         const size_t sizeToCopy = (batchEnd - i) * sizeof(MsprofAicTimeStampInfo); // 计算每次拷贝的字节数
         MsprofAdditionalInfo additionInfo{};
         const uint64_t timeStamp = MsprofSysCycleTime();
@@ -419,10 +347,12 @@ void ReportTimeStampInfo(const std::vector<MsprofAicTimeStampInfo> &timeStampInf
         additionInfo.threadId = static_cast<uint32_t>(mmGetTid());
         additionInfo.timeStamp = timeStamp;
         additionInfo.dataLen = static_cast<uint32_t>(sizeToCopy);
-        const errno_t err = memcpy_s(additionInfo.data, static_cast<size_t>MSPROF_ADDTIONAL_INFO_DATA_LENGTH,
-            &timeStampInfo[i], sizeToCopy);
+        const errno_t err = memcpy_s(
+            additionInfo.data, static_cast<size_t> MSPROF_ADDTIONAL_INFO_DATA_LENGTH, &timeStampInfo[i], sizeToCopy);
         if (err != EOK) {
-            RT_LOG(RT_LOG_ERROR, "Failed to memcpy timestamp additional info, data is %p, timeStampInfo is %p, dataLen is %u",
+            RT_LOG(
+                RT_LOG_ERROR,
+                "Failed to memcpy timestamp additional info, data is %p, timeStampInfo is %p, dataLen is %u",
                 additionInfo.data, &timeStampInfo[i], additionInfo.dataLen);
             return;
         }
@@ -432,18 +362,18 @@ void ReportTimeStampInfo(const std::vector<MsprofAicTimeStampInfo> &timeStampInf
     }
 }
 
-void PrintBoolTensor(const void *data, const size_t dataNum)
+void PrintBoolTensor(const void* data, const size_t dataNum)
 {
-    const uint8_t *nums = static_cast<const uint8_t *>(data);
+    const uint8_t* nums = static_cast<const uint8_t*>(data);
     std::cout << "[";
     std::string tensorData = "[";
     for (size_t i = 0U; i < dataNum; ++i) {
-        if(bool(nums[i])) {
+        if (bool(nums[i])) {
             std::cout << 1;
             tensorData += "1";
         } else {
             std::cout << 0;
-            tensorData += "0";            
+            tensorData += "0";
         }
         if (i == dataNum - 1U) { // dataNum一定满足>=1
             std::cout << "]" << std::endl;
@@ -460,11 +390,11 @@ void PrintBoolTensor(const void *data, const size_t dataNum)
         }
     }
 }
- 
-template<typename T>
-void PrintTensor(const void *data, const size_t dataNum)
+
+template <typename T>
+void PrintTensor(const void* data, const size_t dataNum)
 {
-    const T *nums = RtPtrToPtr<const T *>(data);
+    const T* nums = RtPtrToPtr<const T*>(data);
     std::cout << "[";
     std::string tensorData = "[";
     for (size_t i = 0U; i < dataNum; ++i) {
@@ -487,7 +417,7 @@ void PrintTensor(const void *data, const size_t dataNum)
     }
 }
 
-const std::unordered_map<uint32_t, std::function<void(const void *, const size_t)>> PRINT_TENSOR_CALLS{
+const std::unordered_map<uint32_t, std::function<void(const void*, const size_t)>> PRINT_TENSOR_CALLS{
     {ge::DT_UINT8, &PrintTensor<uint8_t>},
     {ge::DT_INT8, &PrintTensor<int8_t>},
     {ge::DT_INT16, &PrintTensor<int16_t>},
@@ -507,7 +437,7 @@ const std::unordered_map<uint32_t, std::function<void(const void *, const size_t
 };
 
 static void AppendBracketsAndNewlines(
-    std::string &tensorContent, const size_t cnt, const bool flag, const size_t index, const size_t dataNum)
+    std::string& tensorContent, const size_t cnt, const bool flag, const size_t index, const size_t dataNum)
 {
     tensorContent += std::string(cnt, ']');
     if (flag) {
@@ -522,7 +452,7 @@ static void AppendBracketsAndNewlines(
 }
 
 static void FormatTensorContent(
-    std::string &tensorContent, const size_t cnt, const bool flag, const size_t index, const size_t dataNum)
+    std::string& tensorContent, const size_t cnt, const bool flag, const size_t index, const size_t dataNum)
 {
     if (cnt > 0U) {
         AppendBracketsAndNewlines(tensorContent, cnt, flag, index, dataNum);
@@ -534,10 +464,11 @@ static void FormatTensorContent(
 }
 
 template <typename T>
-static size_t PrintValidTensorData(const void *data, const size_t dataNum, const std::vector<size_t> &tmpShape,
-    std::string &tensorContent, const bool flag)
+static size_t PrintValidTensorData(
+    const void* data, const size_t dataNum, const std::vector<size_t>& tmpShape, std::string& tensorContent,
+    const bool flag)
 {
-    const T *dumpTensor = static_cast<const T *>(data);
+    const T* dumpTensor = static_cast<const T*>(data);
     size_t cnt = 0U;
     for (size_t i = 0; i < dataNum; i++) {
         cnt = 0U;
@@ -552,10 +483,11 @@ static size_t PrintValidTensorData(const void *data, const size_t dataNum, const
     return cnt;
 }
 
-size_t PrintValidTensorBoolData(const void *data, const size_t dataNum, const std::vector<size_t> &tmpShape,
-                                   std::string &tensorContent, const bool flag)
+size_t PrintValidTensorBoolData(
+    const void* data, const size_t dataNum, const std::vector<size_t>& tmpShape, std::string& tensorContent,
+    const bool flag)
 {
-    const uint8_t *dumpTensor = static_cast<const uint8_t *>(data);
+    const uint8_t* dumpTensor = static_cast<const uint8_t*>(data);
     size_t cnt = 0U;
     for (size_t i = 0; i < dataNum; i++) {
         cnt = 0U;
@@ -570,8 +502,8 @@ size_t PrintValidTensorBoolData(const void *data, const size_t dataNum, const st
     }
     return cnt;
 }
- 
-const std::unordered_map<uint32_t, uint16_t> SUPPORT_DATA_TYPE_SIZE {
+
+const std::unordered_map<uint32_t, uint16_t> SUPPORT_DATA_TYPE_SIZE{
     {ge::DT_UINT8, 1U},
     {ge::DT_INT8, 1U},
     {ge::DT_BOOL, 1U},
@@ -587,19 +519,18 @@ const std::unordered_map<uint32_t, uint16_t> SUPPORT_DATA_TYPE_SIZE {
     {ge::DT_HIFLOAT8, 1U},
     {ge::DT_FLOAT8_E5M2, 1U},
     {ge::DT_FLOAT8_E4M3FN, 1U},
-    {ge::DT_FLOAT8_E8M0, 1U}
-};
- 
-bool GetDataTypeSize(uint32_t dataType, uint16_t &size)
+    {ge::DT_FLOAT8_E8M0, 1U}};
+
+bool GetDataTypeSize(uint32_t dataType, uint16_t& size)
 {
-    const auto &iter = SUPPORT_DATA_TYPE_SIZE.find(dataType);
+    const auto& iter = SUPPORT_DATA_TYPE_SIZE.find(dataType);
     if (iter != SUPPORT_DATA_TYPE_SIZE.end()) {
         size = iter->second;
         return true;
     }
     return false;
 }
- 
+
 static std::string DataTypeToString(uint32_t dataType)
 {
     static std::map<uint32_t, std::string> dtype = {
@@ -631,9 +562,10 @@ static std::string DataTypeToString(uint32_t dataType)
     }
 }
 
-const std::unordered_map<uint32_t,
-    std::function<size_t(const void *, const size_t, const std::vector<size_t> &, std::string &, const size_t)>>
-    PRINT_BY_SHAPE_CALLS{{ge::DT_UINT8, &PrintValidTensorData<uint8_t>},
+const std::unordered_map<
+    uint32_t, std::function<size_t(const void*, const size_t, const std::vector<size_t>&, std::string&, const size_t)>>
+    PRINT_BY_SHAPE_CALLS{
+        {ge::DT_UINT8, &PrintValidTensorData<uint8_t>},
         {ge::DT_INT8, &PrintValidTensorData<int8_t>},
         {ge::DT_INT16, &PrintValidTensorData<int16_t>},
         {ge::DT_UINT16, &PrintValidTensorData<uint16_t>},
@@ -650,22 +582,23 @@ const std::unordered_map<uint32_t,
         {ge::DT_FLOAT8_E4M3FN, &PrintValidTensorData<cce::runtime::Fp8E4M3>},
         {ge::DT_FLOAT8_E8M0, &PrintValidTensorData<cce::runtime::Fp8E8M0>}};
 
-void GetDumpShape(const DumpInfoHead *dumpHead, std::vector<size_t> &shape)
+void GetDumpShape(const DumpInfoHead* dumpHead, std::vector<size_t>& shape)
 {
     if (static_cast<size_t>(dumpHead->infoLen) < sizeof(DumpShapeInfo)) {
-        RT_LOG(RT_LOG_ERROR,
-            "dump info length %u bytes is less than required of DumpShapeInfo (%zu bytes).",
+        RT_LOG(
+            RT_LOG_ERROR, "dump info length %u bytes is less than required of DumpShapeInfo (%zu bytes).",
             dumpHead->infoLen, sizeof(DumpShapeInfo));
         return;
     }
-    const DumpShapeInfo *const shapeHead = RtPtrToPtr<const DumpShapeInfo *>(dumpHead->infoMsg);
+    const DumpShapeInfo* const shapeHead = RtPtrToPtr<const DumpShapeInfo*>(dumpHead->infoMsg);
     for (size_t i = 0U; i < shapeHead->dim; i++) {
         shape.push_back(shapeHead->shape[i]);
     }
 }
 
-void PrintExtraElems(const size_t totalEleNum, const size_t dataNum, size_t &cnt, const std::vector<size_t> &tmpShape,
-    std::string &tensorContent)
+void PrintExtraElems(
+    const size_t totalEleNum, const size_t dataNum, size_t& cnt, const std::vector<size_t>& tmpShape,
+    std::string& tensorContent)
 {
     if (dataNum % tmpShape.back() == 0) {
         tensorContent += std::string(cnt, '[');
@@ -693,15 +626,16 @@ void PrintExtraElems(const size_t totalEleNum, const size_t dataNum, size_t &cnt
         }
     }
 }
- 
-void PrintTensorContent(const std::string& tensorContent) {
+
+void PrintTensorContent(const std::string& tensorContent)
+{
     constexpr size_t maxLogLength = 800U;
     const size_t contentLength = tensorContent.length();
     if (contentLength <= maxLogLength) {
         RT_LOG(RT_LOG_INFO, "DumpTensor: %s", tensorContent.c_str());
         return;
     }
- 
+
     const size_t numChunks = (contentLength + maxLogLength - 1U) / maxLogLength;
     for (size_t i = 0; i < numChunks; ++i) {
         const size_t pos = i * maxLogLength;
@@ -711,11 +645,12 @@ void PrintTensorContent(const std::string& tensorContent) {
     }
 }
 
-void PrintTensorByShape(const DumpTensorInfo *const tensorHead, const std::vector<size_t> &shape,
-    const size_t totalNum, const size_t elementsNum)
+void PrintTensorByShape(
+    const DumpTensorInfo* const tensorHead, const std::vector<size_t>& shape, const size_t totalNum,
+    const size_t elementsNum)
 {
     RT_LOG(RT_LOG_INFO, "print tensor by shape, totalNum is %zu, elementsNum is %zu.", totalNum, elementsNum);
-    const auto &iter = PRINT_BY_SHAPE_CALLS.find(tensorHead->dataType);
+    const auto& iter = PRINT_BY_SHAPE_CALLS.find(tensorHead->dataType);
     if (iter != PRINT_BY_SHAPE_CALLS.end()) {
         if (totalNum != 0) {
             std::vector<size_t> tmpShape = shape;
@@ -724,11 +659,11 @@ void PrintTensorByShape(const DumpTensorInfo *const tensorHead, const std::vecto
             }
             std::string tensorContent = std::string(tmpShape.size(), '[');
             size_t cnt = 0U;
-            const uint8_t *const data = RtPtrToPtr<const uint8_t *>(tensorHead) + sizeof(DumpTensorInfo);
+            const uint8_t* const data = RtPtrToPtr<const uint8_t*>(tensorHead) + sizeof(DumpTensorInfo);
             if (totalNum == elementsNum) {
-                cnt = (iter->second)(static_cast<const void *>(data), elementsNum, tmpShape, tensorContent, false);
+                cnt = (iter->second)(static_cast<const void*>(data), elementsNum, tmpShape, tensorContent, false);
             } else {
-                cnt = (iter->second)(static_cast<const void *>(data), elementsNum, tmpShape, tensorContent, true);
+                cnt = (iter->second)(static_cast<const void*>(data), elementsNum, tmpShape, tensorContent, true);
                 PrintExtraElems(totalNum, elementsNum, cnt, tmpShape, tensorContent);
             }
             std::cout << tensorContent << std::endl;
@@ -738,7 +673,7 @@ void PrintTensorByShape(const DumpTensorInfo *const tensorHead, const std::vecto
 }
 
 void PrintTensorWithShape(
-    const std::vector<size_t> &shape, const size_t actualDataNum, const DumpTensorInfo *const tensorHead)
+    const std::vector<size_t>& shape, const size_t actualDataNum, const DumpTensorInfo* const tensorHead)
 {
     size_t totalNum = 1U;
     std::string shapeStr = "[";
@@ -748,8 +683,8 @@ void PrintTensorWithShape(
             return;
         }
         if (totalNum > (std::numeric_limits<size_t>::max() / shape[i])) {
-            RT_LOG(RT_LOG_ERROR,
-                "Dump tensor error: Multiply all numbers in shape exceeds max size_t=%zu",
+            RT_LOG(
+                RT_LOG_ERROR, "Dump tensor error: Multiply all numbers in shape exceeds max size_t=%zu",
                 std::numeric_limits<size_t>::max());
             return;
         }
@@ -774,25 +709,25 @@ void PrintTensorWithShape(
     return;
 }
 
-void PrintTensorWithoutShape(const DumpTensorInfo *const tensorHead, const size_t dataNum)
+void PrintTensorWithoutShape(const DumpTensorInfo* const tensorHead, const size_t dataNum)
 {
-    const auto &iter = PRINT_TENSOR_CALLS.find(tensorHead->dataType);
+    const auto& iter = PRINT_TENSOR_CALLS.find(tensorHead->dataType);
     if (iter != PRINT_TENSOR_CALLS.end()) {
-        const uint8_t *const data = RtPtrToPtr<const uint8_t *>(tensorHead) + sizeof(DumpTensorInfo);
-        (iter->second)(static_cast<const void *>(data), dataNum);
+        const uint8_t* const data = RtPtrToPtr<const uint8_t*>(tensorHead) + sizeof(DumpTensorInfo);
+        (iter->second)(static_cast<const void*>(data), dataNum);
     }
 }
 
-void PrintDumpTensor(const DumpInfoHead *dumpHead, const uint32_t coreType, std::vector<size_t> &shape)
+void PrintDumpTensor(const DumpInfoHead* dumpHead, const uint32_t coreType, std::vector<size_t>& shape)
 {
     RT_LOG(RT_LOG_INFO, "Dump tensor length %u bytes.", dumpHead->infoLen);
     if (static_cast<size_t>(dumpHead->infoLen) < sizeof(DumpTensorInfo)) {
-        RT_LOG(RT_LOG_ERROR,
-            "Dump tensor length %u bytes is less than the size of DumpTensorInfo (%zu bytes).",
+        RT_LOG(
+            RT_LOG_ERROR, "Dump tensor length %u bytes is less than the size of DumpTensorInfo (%zu bytes).",
             dumpHead->infoLen, sizeof(DumpTensorInfo));
         return;
     }
-    const DumpTensorInfo *const tensorHead = RtPtrToPtr<const DumpTensorInfo *>(dumpHead->infoMsg);
+    const DumpTensorInfo* const tensorHead = RtPtrToPtr<const DumpTensorInfo*>(dumpHead->infoMsg);
     uint16_t dataTypeSize = 0U;
     const uint32_t dataType = tensorHead->dataType;
     const std::string dtype = DataTypeToString(dataType);
@@ -800,22 +735,23 @@ void PrintDumpTensor(const DumpInfoHead *dumpHead, const uint32_t coreType, std:
         RT_LOG(RT_LOG_ERROR, "Dump tensor doesn't support dtype of %s.", dtype.c_str());
         return;
     }
- 
+
     const std::string addrToHex = ToHex(tensorHead->addr);
-    const auto &positionIter = POSITION_MAP.find(tensorHead->position);
+    const auto& positionIter = POSITION_MAP.find(tensorHead->position);
     const std::string position =
         (positionIter != POSITION_MAP.end()) ? positionIter->second : std::to_string(tensorHead->position);
     const uint32_t dumpDataSize = tensorHead->dumpSize;
-    const size_t actualDataNum = (dumpDataSize == 0U)
-                                     ? (static_cast<size_t>(dumpHead->infoLen) - sizeof(DumpTensorInfo)) / dataTypeSize
-                                     : static_cast<size_t>(dumpDataSize) / dataTypeSize;
+    const size_t actualDataNum = (dumpDataSize == 0U) ?
+                                     (static_cast<size_t>(dumpHead->infoLen) - sizeof(DumpTensorInfo)) / dataTypeSize :
+                                     static_cast<size_t>(dumpDataSize) / dataTypeSize;
     std::string blockInfo = "[";
     blockInfo += (coreType == 0U) ? "AIC " : "AIV ";
     blockInfo += "Block " + std::to_string(tensorHead->blockIdx) + "]";
     std::cout << blockInfo.c_str() << " DumpTensor: desc=" << std::dec << tensorHead->desc << ", addr=0x" << addrToHex;
     std::cout << ", data_type=" << dtype << ", position=" << position << ", dump_size=" << actualDataNum << std::endl;
-    RT_LOG(RT_LOG_INFO, "%s DumpTensor: desc=%u, addr=0x%s, data_type=%s, position=%s, dump_size=%zu.",
-        blockInfo.c_str(), tensorHead->desc, addrToHex.c_str(), dtype.c_str(), position.c_str(), actualDataNum);
+    RT_LOG(
+        RT_LOG_INFO, "%s DumpTensor: desc=%u, addr=0x%s, data_type=%s, position=%s, dump_size=%zu.", blockInfo.c_str(),
+        tensorHead->desc, addrToHex.c_str(), dtype.c_str(), position.c_str(), actualDataNum);
 
     if (!shape.empty()) {
         PrintTensorWithShape(shape, actualDataNum, tensorHead);
@@ -844,14 +780,16 @@ static rtKernelDfxInfoType GetrtKernelDfxInfoType(const DumpType type)
     }
 }
 
-static void DumpBlockInfo(KernelDfxInfo * kernelDfxInfoInstance, const uint8_t * blockAddr, uint32_t coreType, uint32_t coreId)
+static void DumpBlockInfo(
+    KernelDfxInfo* kernelDfxInfoInstance, const uint8_t* blockAddr, uint32_t coreType, uint32_t coreId)
 {
-    auto dumpInfo = [&]() -> void
-    {
+    auto dumpInfo = [&]() -> void {
         const rtKernelDfxInfoType type = kernelDfxInfoInstance->GetValidBlockInfoType();
         if (type != RT_KERNEL_DFX_INFO_INVALID) {
-            RT_LOG(RT_LOG_INFO, "Dump BlockInfo, rtKernelDfxInfoType=%d, coreType=%u, coreId=%u, blockAddr=%p, blockInfoSize=%zu",
-                type, coreType, coreId, blockAddr, sizeof(BlockInfo));
+            RT_LOG(
+                RT_LOG_INFO,
+                "Dump BlockInfo, rtKernelDfxInfoType=%d, coreType=%u, coreId=%u, blockAddr=%p, blockInfoSize=%zu", type,
+                coreType, coreId, blockAddr, sizeof(BlockInfo));
             kernelDfxInfoInstance->ExecuteKernelDfxInfoFunc(type, coreType, coreId, blockAddr, sizeof(BlockInfo));
         }
     };
@@ -865,17 +803,19 @@ static void DumpBlockInfo(KernelDfxInfo * kernelDfxInfoInstance, const uint8_t *
     }
 }
 
-rtError_t ExecuteKernelDfxInfoFunc(const uint8_t *blockAddr, const uint8_t *dumpReadStartAddr, uint64_t totalReadBufLen,
-                                   uint32_t coreType, uint32_t coreId)
+rtError_t ExecuteKernelDfxInfoFunc(
+    const uint8_t* blockAddr, const uint8_t* dumpReadStartAddr, uint64_t totalReadBufLen, uint32_t coreType,
+    uint32_t coreId)
 {
     rtKernelDfxInfoType type = RT_KERNEL_DFX_INFO_INVALID;
-    KernelDfxInfo *kernelDfxInfoInstance = KernelDfxInfo::Instance();
+    KernelDfxInfo* kernelDfxInfoInstance = KernelDfxInfo::Instance();
     NULL_PTR_RETURN(kernelDfxInfoInstance, RT_ERROR_INSTANCE_NULL);
 
     DumpBlockInfo(kernelDfxInfoInstance, blockAddr, coreType, coreId);
     if (kernelDfxInfoInstance->isSupportAllKernelDfxInfo()) {
         type = RT_KERNEL_DFX_INFO_DEFAULT;
-        RT_LOG(RT_LOG_INFO, "rtKernelDfxInfoType=%d, coreType=%u, coreId=%u, dumpReadStartAddr=%p, totalReadBufLen=%llu",
+        RT_LOG(
+            RT_LOG_INFO, "rtKernelDfxInfoType=%d, coreType=%u, coreId=%u, dumpReadStartAddr=%p, totalReadBufLen=%llu",
             type, coreType, coreId, dumpReadStartAddr, totalReadBufLen);
         kernelDfxInfoInstance->ExecuteKernelDfxInfoFunc(type, coreType, coreId, dumpReadStartAddr, totalReadBufLen);
         return RT_ERROR_NONE;
@@ -883,27 +823,31 @@ rtError_t ExecuteKernelDfxInfoFunc(const uint8_t *blockAddr, const uint8_t *dump
     uint64_t dataLen = 0U;
     uint64_t dumpInfoLen = 0U;
     while (dataLen < totalReadBufLen) {
-        const DumpInfoHead *dumpHead = RtPtrToPtr<const DumpInfoHead *>(dumpReadStartAddr + dataLen);
+        const DumpInfoHead* dumpHead = RtPtrToPtr<const DumpInfoHead*>(dumpReadStartAddr + dataLen);
         dumpInfoLen = sizeof(DumpInfoHead) + static_cast<uint64_t>(dumpHead->infoLen);
         dataLen += dumpInfoLen;
         type = GetrtKernelDfxInfoType(dumpHead->type);
         if (type != RT_KERNEL_DFX_INFO_INVALID) {
-            RT_LOG(RT_LOG_INFO, "rtKernelDfxInfoType=%d, coreType=%u, coreId=%u, dumpReadStartAddr=%p, totalReadBufLen=%llu",
-                type, coreType, coreId, dumpReadStartAddr, totalReadBufLen);
-            kernelDfxInfoInstance->ExecuteKernelDfxInfoFunc(type, coreType, coreId, RtPtrToPtr<const uint8_t *>(dumpHead), dumpInfoLen);
+            RT_LOG(
+                RT_LOG_INFO,
+                "rtKernelDfxInfoType=%d, coreType=%u, coreId=%u, dumpReadStartAddr=%p, totalReadBufLen=%llu", type,
+                coreType, coreId, dumpReadStartAddr, totalReadBufLen);
+            kernelDfxInfoInstance->ExecuteKernelDfxInfoFunc(
+                type, coreType, coreId, RtPtrToPtr<const uint8_t*>(dumpHead), dumpInfoLen);
         }
     }
-    
+
     return RT_ERROR_NONE;
 }
 
-rtError_t GetReadLenAndAddr(const uint8_t *blockAddr, const size_t blockSize, uint64_t &totalReadBufLen,
-                            const uint8_t *&dumpReadStartAddr, std::vector<uint8_t> &dumpInfoVec) {
-    const BlockInfo *blockInfo = RtPtrToPtr<const BlockInfo *>(blockAddr);
-    const BlockReadInfo *readInfo = RtPtrToPtr<const BlockReadInfo *>(blockAddr + sizeof(BlockInfo));
-    const BlockWriteInfo *writeInfo =
-        RtPtrToPtr<const BlockWriteInfo *>(blockAddr + blockSize - sizeof(BlockWriteInfo));
-    const uint8_t *dumpStartAddr = blockAddr + sizeof(BlockInfo) + sizeof(BlockReadInfo);
+rtError_t GetReadLenAndAddr(
+    const uint8_t* blockAddr, const size_t blockSize, uint64_t& totalReadBufLen, const uint8_t*& dumpReadStartAddr,
+    std::vector<uint8_t>& dumpInfoVec)
+{
+    const BlockInfo* blockInfo = RtPtrToPtr<const BlockInfo*>(blockAddr);
+    const BlockReadInfo* readInfo = RtPtrToPtr<const BlockReadInfo*>(blockAddr + sizeof(BlockInfo));
+    const BlockWriteInfo* writeInfo = RtPtrToPtr<const BlockWriteInfo*>(blockAddr + blockSize - sizeof(BlockWriteInfo));
+    const uint8_t* dumpStartAddr = blockAddr + sizeof(BlockInfo) + sizeof(BlockReadInfo);
 
     const uint64_t readIdx = readInfo->readIdx % blockInfo->remainLen;
     const uint64_t writeIdx = writeInfo->writeIdx % blockInfo->remainLen;
@@ -911,14 +855,18 @@ rtError_t GetReadLenAndAddr(const uint8_t *blockAddr, const size_t blockSize, ui
     if (writeInfo->writeIdx - readInfo->readIdx > blockInfo->remainLen) {
         totalReadBufLen = blockInfo->remainLen;
         dumpInfoVec.resize(totalReadBufLen, 0);
-        (void)memcpy_s(dumpInfoVec.data(), blockInfo->remainLen - readIdx, dumpStartAddr + readIdx, blockInfo->remainLen - readIdx);
+        (void)memcpy_s(
+            dumpInfoVec.data(), blockInfo->remainLen - readIdx, dumpStartAddr + readIdx,
+            blockInfo->remainLen - readIdx);
         (void)memcpy_s(dumpInfoVec.data() + blockInfo->remainLen - readIdx, readIdx, dumpStartAddr, readIdx);
         dumpReadStartAddr = dumpInfoVec.data();
     } else {
         if (readIdx > writeIdx) {
             totalReadBufLen = blockInfo->remainLen - readIdx + writeIdx;
             dumpInfoVec.resize(totalReadBufLen, 0);
-            (void)memcpy_s(dumpInfoVec.data(), blockInfo->remainLen - readIdx, dumpStartAddr + readIdx, blockInfo->remainLen - readIdx);
+            (void)memcpy_s(
+                dumpInfoVec.data(), blockInfo->remainLen - readIdx, dumpStartAddr + readIdx,
+                blockInfo->remainLen - readIdx);
             (void)memcpy_s(dumpInfoVec.data() + blockInfo->remainLen - readIdx, writeIdx, dumpStartAddr, writeIdx);
             dumpReadStartAddr = dumpInfoVec.data();
         } else {
@@ -929,8 +877,9 @@ rtError_t GetReadLenAndAddr(const uint8_t *blockAddr, const size_t blockSize, ui
     return RT_ERROR_NONE;
 }
 
-void PrintDumpInfo(const DumpInfoHead *dumpHead, const uint32_t blockId, const uint32_t coreType,
-    std::vector<size_t> &shapeInfo, std::vector<MsprofAicTimeStampInfo> &timeStampInfo)
+void PrintDumpInfo(
+    const DumpInfoHead* dumpHead, const uint32_t blockId, const uint32_t coreType, std::vector<size_t>& shapeInfo,
+    std::vector<MsprofAicTimeStampInfo>& timeStampInfo)
 {
     switch (dumpHead->type) {
         case DumpType::DUMP_SCALAR:
@@ -955,7 +904,7 @@ void PrintDumpInfo(const DumpInfoHead *dumpHead, const uint32_t blockId, const u
     }
 }
 
-void PrintSimtDumpInfo(const DumpInfoHead *dumpHead)
+void PrintSimtDumpInfo(const DumpInfoHead* dumpHead)
 {
     switch (dumpHead->type) {
         case DumpType::DUMP_SIMT_ASSERT:
@@ -979,12 +928,13 @@ void PrintSimtDumpInfo(const DumpInfoHead *dumpHead)
 // | blockInfo | readInfo | ... | tlv1 | tlv2  tlv3 | ... | writeInfo |
 //                              |                   |
 //                           readIdx             writeIdx
-void PrintBlockInfo(const uint8_t *blockData, const uint32_t blockId, const uint32_t coreType, uint64_t readIdx,
-    const uint64_t writeIdx, std::vector<MsprofAicTimeStampInfo> &timeStampInfo)
+void PrintBlockInfo(
+    const uint8_t* blockData, const uint32_t blockId, const uint32_t coreType, uint64_t readIdx,
+    const uint64_t writeIdx, std::vector<MsprofAicTimeStampInfo>& timeStampInfo)
 {
     std::vector<size_t> shape;
-    const BlockInfo *blockInfo = RtPtrToPtr<const BlockInfo *>(blockData);
-    const uint8_t *addrAddr = blockData + sizeof(BlockInfo) + sizeof(BlockReadInfo);
+    const BlockInfo* blockInfo = RtPtrToPtr<const BlockInfo*>(blockData);
+    const uint8_t* addrAddr = blockData + sizeof(BlockInfo) + sizeof(BlockReadInfo);
 
     uint64_t totalLen = 0U;
     if (writeIdx > readIdx) {
@@ -994,7 +944,7 @@ void PrintBlockInfo(const uint8_t *blockData, const uint32_t blockId, const uint
     }
     uint64_t dataLen = 0U;
     while (dataLen < totalLen) {
-        const DumpInfoHead *dumpHead = RtPtrToPtr<const DumpInfoHead *>(addrAddr + readIdx);
+        const DumpInfoHead* dumpHead = RtPtrToPtr<const DumpInfoHead*>(addrAddr + readIdx);
         PrintDumpInfo(dumpHead, blockId, coreType, shape, timeStampInfo);
 
         readIdx += sizeof(DumpInfoHead) + static_cast<uint64_t>(dumpHead->infoLen); // 不可能出现溢出的情况
@@ -1016,8 +966,8 @@ uint64_t GetDebugAddrForCore(uint32_t deviceId, uint16_t coreId)
 
     uint32_t const maxResMapType = halGetMaxResMapType();
     if (maxResMapType < RES_DBG_ADDR) {
-        RT_LOG(RT_LOG_WARNING,
-            "[drv api] halGetMaxResMapType returned %u, less than RES_DBG_ADDR(0x10), device_id=%u",
+        RT_LOG(
+            RT_LOG_WARNING, "[drv api] halGetMaxResMapType returned %u, less than RES_DBG_ADDR(0x10), device_id=%u",
             maxResMapType, deviceId);
         return 0;
     }
@@ -1033,19 +983,20 @@ uint64_t GetDebugAddrForCore(uint32_t deviceId, uint16_t coreId)
     uint32_t dbgLen = 0;
     const drvError_t drvRet = halResMap(deviceId, &resInfo, &dbgVa, &dbgLen);
     if (drvRet != DRV_ERROR_NONE) {
-        RT_LOG(RT_LOG_WARNING, "halResMap failed for core %u, device_id=%u, drvRetCode=%d",
-            coreId, deviceId, static_cast<int32_t>(drvRet));
+        RT_LOG(
+            RT_LOG_WARNING, "halResMap failed for core %u, device_id=%u, drvRetCode=%d", coreId, deviceId,
+            static_cast<int32_t>(drvRet));
         return 0;
     }
-    RT_LOG(RT_LOG_INFO, "halResMap success for core %u, device_id=%u, va=0x%llx, len=%u",
-        coreId, deviceId, dbgVa, dbgLen);
+    RT_LOG(
+        RT_LOG_INFO, "halResMap success for core %u, device_id=%u, va=0x%llx, len=%u", coreId, deviceId, dbgVa, dbgLen);
     return dbgVa;
 }
 
-rtError_t InitPrintf(void *addr, const size_t blockSize, const Device * const dev)
+rtError_t InitPrintf(void* addr, const size_t blockSize, const Device* const dev)
 {
     NULL_PTR_RETURN(dev, RT_ERROR_DRV_NULL);
-    Driver *const curDrv = dev->Driver_();
+    Driver* const curDrv = dev->Driver_();
     uint32_t const deviceId = dev->Id_();
     auto props = curDrv->GetDevProperties();
     const uint64_t totalCoreNum = static_cast<uint64_t>(props.aicNum + props.aivNum);
@@ -1053,42 +1004,45 @@ rtError_t InitPrintf(void *addr, const size_t blockSize, const Device * const de
     std::vector<uint8_t> hostData(totalLen, 0);
 
     for (size_t i = 0U; i < totalCoreNum; i++) {
-        uint8_t *blockAddr = hostData.data() + blockSize * i;
-        BlockInfo *blockInfo = RtPtrToPtr<BlockInfo *>(blockAddr);
+        uint8_t* blockAddr = hostData.data() + blockSize * i;
+        BlockInfo* blockInfo = RtPtrToPtr<BlockInfo*>(blockAddr);
         blockInfo->length = static_cast<uint32_t>(blockSize);
         blockInfo->coreId = i;
         blockInfo->blockNum = totalCoreNum;
-        blockInfo->remainLen = static_cast<uint32_t>(blockSize - sizeof(BlockInfo) - sizeof(BlockReadInfo) - sizeof(BlockWriteInfo));
+        blockInfo->remainLen =
+            static_cast<uint32_t>(blockSize - sizeof(BlockInfo) - sizeof(BlockReadInfo) - sizeof(BlockWriteInfo));
         blockInfo->magic = MAGIC_NUM;
         blockInfo->dumpAddr = RtPtrToValue(addr) + blockSize * i + sizeof(BlockInfo) + sizeof(BlockReadInfo);
 
         blockInfo->dbgAddr = GetDebugAddrForCore(deviceId, static_cast<uint16_t>(i));
 
-        BlockReadInfo *readInfo = RtPtrToPtr<BlockReadInfo *>(blockAddr + sizeof(BlockInfo));
+        BlockReadInfo* readInfo = RtPtrToPtr<BlockReadInfo*>(blockAddr + sizeof(BlockInfo));
         readInfo->dumpType = DumpType::DUMP_BUFO;
         readInfo->length = sizeof(uint64_t) + sizeof(uint64_t); // readIdx 和 resv 的大小相加
         readInfo->readIdx = 0U;
 
-        BlockWriteInfo *writeInfo = RtPtrToPtr<BlockWriteInfo *>(blockAddr + blockSize - sizeof(BlockWriteInfo));
+        BlockWriteInfo* writeInfo = RtPtrToPtr<BlockWriteInfo*>(blockAddr + blockSize - sizeof(BlockWriteInfo));
         writeInfo->dumpType = DumpType::DUMP_BUFI;
         writeInfo->length = sizeof(uint64_t) + sizeof(uint64_t); // writeIdx 和 packIdx 的大小相加
-        writeInfo->writeIdx = readInfo->readIdx; // 初始化和readIdx一致
+        writeInfo->writeIdx = readInfo->readIdx;                 // 初始化和readIdx一致
     }
 
-    const rtError_t ret = curDrv->MemCopySync(addr, totalLen, hostData.data(), totalLen, RT_MEMCPY_HOST_TO_DEVICE, false);
+    const rtError_t ret =
+        curDrv->MemCopySync(addr, totalLen, hostData.data(), totalLen, RT_MEMCPY_HOST_TO_DEVICE, false);
     COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "MemCopySync h2d failed, ret=%u", ret);
     return RT_ERROR_NONE;
 }
 
-rtError_t InitSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv)
+rtError_t InitSimtPrintf(void* addr, const size_t blockSize, Driver* curDrv)
 {
     const uint64_t totalLen = blockSize;
     std::vector<uint8_t> hostData(totalLen, 0);
 
-    uint8_t *blockAddr = hostData.data();
+    uint8_t* blockAddr = hostData.data();
     BlockInfo* blockInfo = RtPtrToPtr<BlockInfo*>(blockAddr);
     blockInfo->length = static_cast<uint32_t>(blockSize);
-    blockInfo->remainLen =static_cast<uint32_t>(blockSize - sizeof(BlockInfo) - sizeof(BlockReadInfo) - sizeof(BlockWriteInfo));
+    blockInfo->remainLen =
+        static_cast<uint32_t>(blockSize - sizeof(BlockInfo) - sizeof(BlockReadInfo) - sizeof(BlockWriteInfo));
     blockInfo->magic = MAGIC_NUM;
     blockInfo->flag = PRINT_SIMT;
     blockInfo->dumpAddr = RtPtrToValue(addr) + sizeof(BlockInfo) + sizeof(BlockReadInfo);
@@ -1101,15 +1055,16 @@ rtError_t InitSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv)
     BlockWriteInfo* writeInfo = RtPtrToPtr<BlockWriteInfo*>(blockAddr + blockSize - sizeof(BlockWriteInfo));
     writeInfo->dumpType = DumpType::DUMP_BUFI;
     writeInfo->length = sizeof(uint64_t) + sizeof(uint64_t); // writeIdx 和 packIdx 的大小相加
-    writeInfo->writeIdx = readInfo->readIdx; // 初始化和readIdx一致
-    
+    writeInfo->writeIdx = readInfo->readIdx;                 // 初始化和readIdx一致
+
     NULL_PTR_RETURN(curDrv, RT_ERROR_DRV_NULL);
-    const rtError_t ret = curDrv->MemCopySync(addr, totalLen, hostData.data(), totalLen, RT_MEMCPY_HOST_TO_DEVICE, false);
+    const rtError_t ret =
+        curDrv->MemCopySync(addr, totalLen, hostData.data(), totalLen, RT_MEMCPY_HOST_TO_DEVICE, false);
     COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "MemCopySync h2d failed, ret=%u", ret);
     return RT_ERROR_NONE;
 }
 
-rtError_t ParsePrintf(void *addr, const size_t blockSize, Driver *curDrv)
+rtError_t ParsePrintf(void* addr, const size_t blockSize, Driver* curDrv)
 {
     NULL_PTR_RETURN(curDrv, RT_ERROR_DRV_NULL);
     auto props = curDrv->GetDevProperties();
@@ -1122,16 +1077,18 @@ rtError_t ParsePrintf(void *addr, const size_t blockSize, Driver *curDrv)
     std::vector<MsprofAicTimeStampInfo> timeStampInfo;
 
     for (size_t i = 0U; i < totalCoreNum; i++) {
-        uint8_t *blockAddr = hostData.data() + blockSize * i;
-        BlockReadInfo *readInfo = RtPtrToPtr<BlockReadInfo *>(blockAddr + sizeof(BlockInfo));
-        const BlockWriteInfo *writeInfo =
-            RtPtrToPtr<const BlockWriteInfo *>(blockAddr + blockSize - sizeof(BlockWriteInfo));
+        uint8_t* blockAddr = hostData.data() + blockSize * i;
+        BlockReadInfo* readInfo = RtPtrToPtr<BlockReadInfo*>(blockAddr + sizeof(BlockInfo));
+        const BlockWriteInfo* writeInfo =
+            RtPtrToPtr<const BlockWriteInfo*>(blockAddr + blockSize - sizeof(BlockWriteInfo));
 
         // 校验readIdx和writeIdx在合法的范围内
-        const BlockInfo *blockInfo = RtPtrToPtr<const BlockInfo *>(blockAddr);
-        COND_RETURN_ERROR((readInfo->readIdx > blockInfo->remainLen), RT_ERROR_INVALID_VALUE,
+        const BlockInfo* blockInfo = RtPtrToPtr<const BlockInfo*>(blockAddr);
+        COND_RETURN_ERROR(
+            (readInfo->readIdx > blockInfo->remainLen), RT_ERROR_INVALID_VALUE,
             "Read idx %llu is invalid, cannot be greater than %u.", readInfo->readIdx, blockInfo->remainLen);
-        COND_RETURN_ERROR((writeInfo->writeIdx > blockInfo->remainLen), RT_ERROR_INVALID_VALUE,
+        COND_RETURN_ERROR(
+            (writeInfo->writeIdx > blockInfo->remainLen), RT_ERROR_INVALID_VALUE,
             "Write idx %llu is invalid, cannot be greater than %u.", writeInfo->writeIdx, blockInfo->remainLen);
         if (readInfo->readIdx == writeInfo->writeIdx) { // 表示没有信息更新
             RT_LOG(RT_LOG_DEBUG, "Block info[%zu] writeIdx %llu has no info updates.", i, writeInfo->writeIdx);
@@ -1140,7 +1097,7 @@ rtError_t ParsePrintf(void *addr, const size_t blockSize, Driver *curDrv)
 
         // 如果涉及回绕，直接申请成连续的内存;
         uint64_t totalReadBufLen = 0U;
-        const uint8_t *dumpReadStartAddr;
+        const uint8_t* dumpReadStartAddr;
         std::vector<uint8_t> dumpInfoVec;
         ret = GetReadLenAndAddr(blockAddr, blockSize, totalReadBufLen, dumpReadStartAddr, dumpInfoVec);
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Get read buffer len and addr failed, ret=%u", ret);
@@ -1148,7 +1105,7 @@ rtError_t ParsePrintf(void *addr, const size_t blockSize, Driver *curDrv)
         // 更新读指针
         const uint64_t readIdx = readInfo->readIdx;
         readInfo->readIdx = writeInfo->writeIdx;
-        void *deviceAddr = RtValueToPtr<void *>(RtPtrToValue(addr) + blockSize * i + sizeof(BlockInfo));
+        void* deviceAddr = RtValueToPtr<void*>(RtPtrToValue(addr) + blockSize * i + sizeof(BlockInfo));
         ret = curDrv->MemCopySync(
             deviceAddr, sizeof(BlockReadInfo), readInfo, sizeof(BlockReadInfo), RT_MEMCPY_HOST_TO_DEVICE, false);
         COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "MemCopySync h2d failed, ret=%u", ret);
@@ -1162,19 +1119,20 @@ rtError_t ParsePrintf(void *addr, const size_t blockSize, Driver *curDrv)
     return RT_ERROR_NONE;
 }
 
-static rtError_t CollectDumpInfoFromBuffer(const uint8_t* dumpReadStartAddr, 
-                                       uint64_t totalReadBufLen,
-                                       std::vector<const DumpInfoHead*>& dumpInfoHolds,
-                                       uint64_t& processedLen, const uint64_t packIdx, const Device * const device) {
+static rtError_t CollectDumpInfoFromBuffer(
+    const uint8_t* dumpReadStartAddr, uint64_t totalReadBufLen, std::vector<const DumpInfoHead*>& dumpInfoHolds,
+    uint64_t& processedLen, const uint64_t packIdx, const Device* const device)
+{
     processedLen = 0U;
     uint64_t dumpInfoLen = 0U;
 
     while (processedLen < totalReadBufLen) {
-        const DumpInfoHead *dumpHead = RtPtrToPtr<const DumpInfoHead *>(dumpReadStartAddr + processedLen);
+        const DumpInfoHead* dumpHead = RtPtrToPtr<const DumpInfoHead*>(dumpReadStartAddr + processedLen);
         // packIdx和tlvCnt相等表示数据已经处理结束，只处理 asset 和 print 类型，其他均视为无效类型
-        if ((packIdx == device->GetSimtPrintTlvCnt()) || 
+        if ((packIdx == device->GetSimtPrintTlvCnt()) ||
             (dumpHead->type != DumpType::DUMP_SIMT_ASSERT && dumpHead->type != DumpType::DUMP_SIMT_PRINTF)) {
-            RT_LOG(RT_LOG_DEBUG, "collect dump info break, packIdx=%llu, tlvCnt=%llu, type %u", packIdx,
+            RT_LOG(
+                RT_LOG_DEBUG, "collect dump info break, packIdx=%llu, tlvCnt=%llu, type %u", packIdx,
                 device->GetSimtPrintTlvCnt(), dumpHead->type);
             break;
         }
@@ -1187,7 +1145,7 @@ static rtError_t CollectDumpInfoFromBuffer(const uint8_t* dumpReadStartAddr,
     return RT_ERROR_NONE;
 }
 
-rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, const Device * const dev)
+rtError_t ParseSimtPrintf(void* addr, const size_t blockSize, Driver* curDrv, const Device* const dev)
 {
     NULL_PTR_RETURN(curDrv, RT_ERROR_DRV_NULL);
     // D2H拷贝
@@ -1196,12 +1154,12 @@ rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, co
     COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "MemCopySync d2h failed, ret=%u", ret);
 
     // 解析头部信息
-    uint8_t *blockAddr = hostData.data();
-    BlockReadInfo *readInfo = RtPtrToPtr<BlockReadInfo *>(blockAddr + sizeof(BlockInfo));
-    const BlockWriteInfo *writeInfo =
-    RtPtrToPtr<const BlockWriteInfo *>(blockAddr + blockSize - sizeof(BlockWriteInfo));
+    uint8_t* blockAddr = hostData.data();
+    BlockReadInfo* readInfo = RtPtrToPtr<BlockReadInfo*>(blockAddr + sizeof(BlockInfo));
+    const BlockWriteInfo* writeInfo = RtPtrToPtr<const BlockWriteInfo*>(blockAddr + blockSize - sizeof(BlockWriteInfo));
     // 校验readIdx和writeIdx在合法的范围内
-    COND_RETURN_ERROR((readInfo->readIdx > writeInfo->writeIdx), RT_ERROR_INVALID_VALUE,
+    COND_RETURN_ERROR(
+        (readInfo->readIdx > writeInfo->writeIdx), RT_ERROR_INVALID_VALUE,
         "Read idx %llu cannot be greater than write idx %llu.", readInfo->readIdx, writeInfo->writeIdx);
     // 表示没有信息更新
     if (readInfo->readIdx == writeInfo->writeIdx) {
@@ -1210,25 +1168,26 @@ rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, co
     }
 
     uint64_t totalReadBufLen = 0U;
-    const uint8_t *dumpReadStartAddr;
+    const uint8_t* dumpReadStartAddr;
     std::vector<uint8_t> dumpInfoVec;
     // 如果涉及回绕，直接申请成连续的内存;
     ret = GetReadLenAndAddr(blockAddr, blockSize, totalReadBufLen, dumpReadStartAddr, dumpInfoVec);
     COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Get read buffer len and addr failed, ret=%u", ret);
-    
+
     uint64_t processedLen = 0U;
-    std::vector<const DumpInfoHead *> dumpInfoHolds;
-    ret = CollectDumpInfoFromBuffer(dumpReadStartAddr, totalReadBufLen, dumpInfoHolds, processedLen, writeInfo->packIdx, dev);
+    std::vector<const DumpInfoHead*> dumpInfoHolds;
+    ret = CollectDumpInfoFromBuffer(
+        dumpReadStartAddr, totalReadBufLen, dumpInfoHolds, processedLen, writeInfo->packIdx, dev);
     COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "collect dump info failed, ret=%u", ret);
 
     // 更新读指针
     readInfo->readIdx = readInfo->readIdx + processedLen;
-    void *deviceAddr = RtValueToPtr<void *>(RtPtrToValue(addr) + sizeof(BlockInfo));
+    void* deviceAddr = RtValueToPtr<void*>(RtPtrToValue(addr) + sizeof(BlockInfo));
     ret = curDrv->MemCopySync(
         deviceAddr, sizeof(BlockReadInfo), readInfo, sizeof(BlockReadInfo), RT_MEMCPY_HOST_TO_DEVICE, false);
     COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "MemCopySync h2d failed, ret=%u", ret);
 
-    for (const DumpInfoHead *dumpHead : dumpInfoHolds) {
+    for (const DumpInfoHead* dumpHead : dumpInfoHolds) {
         PrintSimtDumpInfo(dumpHead);
     }
     ret = ExecuteKernelDfxInfoFunc(blockAddr, dumpReadStartAddr, totalReadBufLen, RT_KERNEL_DFX_INFO_CORE_TYPE_SIMT, 0);
@@ -1236,5 +1195,5 @@ rtError_t ParseSimtPrintf(void *addr, const size_t blockSize, Driver *curDrv, co
 
     return RT_ERROR_NONE;
 }
-} // runtime
-} // cce
+} // namespace runtime
+} // namespace cce

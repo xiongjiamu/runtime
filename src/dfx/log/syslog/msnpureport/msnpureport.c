@@ -15,7 +15,4 @@
 #define MAIN main
 #endif
 
-int MAIN(int argc, char **argv)
-{
-    return MsnOptions(argc, argv);
-}
+int MAIN(int argc, char** argv) { return MsnOptions(argc, argv); }

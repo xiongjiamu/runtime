@@ -29,7 +29,7 @@ void FreeExceptionRegInfo()
     g_exceptionRegInfoList.clear();
 }
 
-void ParseKernelSymbolsStub(const char *elf, KernelSymbols &kernelSymbols)
+void ParseKernelSymbolsStub(const char* elf, KernelSymbols& kernelSymbols)
 {
     kernelSymbols.existAicBase = true;
     kernelSymbols.aicBase = 0UL;
@@ -40,4 +40,4 @@ void ParseKernelSymbolsStub(const char *elf, KernelSymbols &kernelSymbols)
     KernelSymbolInfo aiv_symbolInfo{1000UL, 1000UL, std::string("aiv_symbol")};
     kernelSymbols.symbols.emplace_back(aiv_symbolInfo);
 }
-}
+} // namespace Adx

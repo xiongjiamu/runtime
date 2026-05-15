@@ -28,16 +28,13 @@ namespace runtime {
 constexpr uint8_t RT_MODEL_CAPTURE_EXECUTE_DEFAULT = 0U; /* async and with timeout */
 constexpr uint8_t RT_MODEL_CAPTURE_EXECUTE_ASYNC = 1U;   /* async */
 
-CaptureModel::CaptureModel(ModelType type) : Model(type)
-{
-    beginCaptureTimeStamp_ = MsprofSysCycleTime();
-}
+CaptureModel::CaptureModel(ModelType type) : Model(type) { beginCaptureTimeStamp_ = MsprofSysCycleTime(); }
 CaptureModel::~CaptureModel() noexcept
 {
     // 清空capturestream和单算子流关系
     singleOperStmIdAndCaptureStmIdMap_.clear();
 
-    for (Event *evt : captureEvents_) {
+    for (Event* evt : captureEvents_) {
         evt->SetCaptureStream(nullptr);
         TryToFreeEventIdAndDestroyEvent(&evt, evt->EventId_(), true, true);
     }
@@ -48,102 +45,107 @@ CaptureModel::~CaptureModel() noexcept
     ClearStreamActiveTask();
     DELETE_A(switchInfo_);
     SetIsSendSqe(false);
-    
-    const std::list<Stream *> streamsCpy(StreamList_());
+
+    const std::list<Stream*> streamsCpy(StreamList_());
     // all stream need unbind first
-    for (Stream * const streamObj : streamsCpy) {
+    for (Stream* const streamObj : streamsCpy) {
         (void)UnBindSqPerStream(streamObj);
         (void)DelStream(streamObj);
         Context_()->InsertStreamList(streamObj);
     }
 
     // model bind with no stream, then destroy stream.
-    for (Stream * const streamObj : streamsCpy) {
+    for (Stream* const streamObj : streamsCpy) {
         (void)Context_()->StreamDestroy(streamObj, true);
     }
     (void)Context_()->Device_()->ClearEndGraphNotifyInfoByModel(this);
 
-    for (Notify *notify : addStreamNotifyList_) {
-         DELETE_O(notify);
+    for (Notify* notify : addStreamNotifyList_) {
+        DELETE_O(notify);
     }
     addStreamNotifyList_.clear();
- 
-    for (Notify *notify : executeNotifyList_) {
-         DELETE_O(notify);
+
+    for (Notify* notify : executeNotifyList_) {
+        DELETE_O(notify);
     }
     executeNotifyList_.clear();
 
-    ArgLoader * const argLoaderObj = Context_()->Device_()->ArgLoader_();
+    ArgLoader* const argLoaderObj = Context_()->Device_()->ArgLoader_();
     for (auto argHandle : argLoaderBackup_) {
         (void)argLoaderObj->Release(argHandle);
     }
     argLoaderBackup_.clear();
 }
-rtError_t CaptureModel::SetNotifyBeforeExecute(Stream * const exeStm, CaptureModel* const captureMdl)
+rtError_t CaptureModel::SetNotifyBeforeExecute(Stream* const exeStm, CaptureModel* const captureMdl)
 {
     rtError_t error = RT_ERROR_NONE;
-    auto &addStreams = captureMdl->GetAddStreamMap();
-    RT_LOG(RT_LOG_DEBUG, "streamsSize=%lu, executeNotifyList_.size()=%lu.",
-           addStreams.size(), executeNotifyList_.size());
-    Api * const apiObj = Runtime::Instance()->ApiImpl_();
+    auto& addStreams = captureMdl->GetAddStreamMap();
+    RT_LOG(
+        RT_LOG_DEBUG, "streamsSize=%lu, executeNotifyList_.size()=%lu.", addStreams.size(), executeNotifyList_.size());
+    Api* const apiObj = Runtime::Instance()->ApiImpl_();
     NULL_PTR_RETURN_MSG(apiObj, RT_ERROR_API_NULL);
     {
         const std::unique_lock<std::mutex> lk(notifyMutex_);
-        COND_RETURN_ERROR(((addStreams.size() + addStreams.size()) > executeNotifyList_.size()), RT_ERROR_INVALID_VALUE,
-            "executeEventList size[%u] is less than addStreams size[%u].",
-            executeNotifyList_.size(), addStreams.size());
+        COND_RETURN_ERROR(
+            ((addStreams.size() + addStreams.size()) > executeNotifyList_.size()), RT_ERROR_INVALID_VALUE,
+            "executeEventList size[%u] is less than addStreams size[%u].", executeNotifyList_.size(),
+            addStreams.size());
 
         size_t i = 0U;
-        for (auto &streamObj : addStreams) {
-            Notify *notify = executeNotifyList_[i];
+        for (auto& streamObj : addStreams) {
+            Notify* notify = executeNotifyList_[i];
             COND_RETURN_ERROR_MSG_INNER((notify == nullptr), RT_ERROR_NOTIFY_NULL, "Get notify failed.");
             error = apiObj->NotifyRecord(notify, streamObj.first);
-            COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-                "Notify record failed, exe stream_id=%d, notify id=%d, add stream_id=%d, retCode=%#x.",
-                exeStm->Id_(), notify->GetNotifyId(), streamObj.first->Id_(), error);
- 
+            COND_RETURN_ERROR(
+                (error != RT_ERROR_NONE), error,
+                "Notify record failed, exe stream_id=%d, notify id=%d, add stream_id=%d, retCode=%#x.", exeStm->Id_(),
+                notify->GetNotifyId(), streamObj.first->Id_(), error);
+
             error = apiObj->NotifyWait(notify, exeStm, MAX_UINT32_NUM);
-            COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-                " Notify wait failed, exe stream_id=%d, notify id=%d, add stream_id=%d, retCode=%#x.",
-                exeStm->Id_(), notify->GetNotifyId(), streamObj.first->Id_(), error);
+            COND_RETURN_ERROR(
+                (error != RT_ERROR_NONE), error,
+                " Notify wait failed, exe stream_id=%d, notify id=%d, add stream_id=%d, retCode=%#x.", exeStm->Id_(),
+                notify->GetNotifyId(), streamObj.first->Id_(), error);
             i++;
         }
     }
     return error;
 }
-rtError_t CaptureModel::SetNotifyAfterExecute(Stream * const exeStm, CaptureModel* const captureMdl)
+rtError_t CaptureModel::SetNotifyAfterExecute(Stream* const exeStm, CaptureModel* const captureMdl)
 {
     rtError_t error = RT_ERROR_NONE;
-    auto &addStreams = captureMdl->GetAddStreamMap();
+    auto& addStreams = captureMdl->GetAddStreamMap();
     size_t exeNotifySize = addStreams.size();
-    RT_LOG(RT_LOG_DEBUG, "streamsSize=%lu, executeNotifyList size=%lu.",
-           addStreams.size(), executeNotifyList_.size());
-    Api * const apiObj = Runtime::Instance()->ApiImpl_();
+    RT_LOG(RT_LOG_DEBUG, "streamsSize=%lu, executeNotifyList size=%lu.", addStreams.size(), executeNotifyList_.size());
+    Api* const apiObj = Runtime::Instance()->ApiImpl_();
     NULL_PTR_RETURN_MSG(apiObj, RT_ERROR_API_NULL);
     {
         const std::unique_lock<std::mutex> lk(notifyMutex_);
-        COND_RETURN_ERROR(((addStreams.size() + exeNotifySize) > executeNotifyList_.size()), RT_ERROR_INVALID_VALUE,
-            "executeNotifyList size[%u] is less than addStreams size[%u].",
-            executeNotifyList_.size(), addStreams.size());
- 
+        COND_RETURN_ERROR(
+            ((addStreams.size() + exeNotifySize) > executeNotifyList_.size()), RT_ERROR_INVALID_VALUE,
+            "executeNotifyList size[%u] is less than addStreams size[%u].", executeNotifyList_.size(),
+            addStreams.size());
+
         size_t i = 0U;
-        for (auto &streamObj : addStreams) {
-            Notify *notify = executeNotifyList_[exeNotifySize + i];
+        for (auto& streamObj : addStreams) {
+            Notify* notify = executeNotifyList_[exeNotifySize + i];
             COND_RETURN_ERROR_MSG_INNER((notify == nullptr), RT_ERROR_NOTIFY_NULL, "Get notify failed.");
             error = apiObj->NotifyRecord(notify, exeStm);
-            COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-                "Notify record failed, exe stream_id=%d, notify_id=%d, add stream_id=%d, retCode=%#x.",
-                exeStm->Id_(), notify->GetNotifyId(), streamObj.first->Id_(), error);
+            COND_RETURN_ERROR(
+                (error != RT_ERROR_NONE), error,
+                "Notify record failed, exe stream_id=%d, notify_id=%d, add stream_id=%d, retCode=%#x.", exeStm->Id_(),
+                notify->GetNotifyId(), streamObj.first->Id_(), error);
             error = apiObj->NotifyWait(notify, streamObj.first, MAX_UINT32_NUM);
-            COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-                " Notify wait failed, exe stream_id=%d, notify_id=%d, add stream_id=%d, retCode=%#x.",
-                exeStm->Id_(), notify->GetNotifyId(), streamObj.first->Id_(), error);
+            COND_RETURN_ERROR(
+                (error != RT_ERROR_NONE), error,
+                " Notify wait failed, exe stream_id=%d, notify_id=%d, add stream_id=%d, retCode=%#x.", exeStm->Id_(),
+                notify->GetNotifyId(), streamObj.first->Id_(), error);
             i++;
         }
     }
     return error;
 }
-bool CaptureModel::IsAddStream(const Stream *stm) const
+bool CaptureModel::IsAddStream(const Stream* stm) const
 {
     for (auto& addStreams : addStreamMap_) {
         for (auto& addStream : addStreams.second) {
@@ -163,11 +165,11 @@ void CaptureModel::ReportCacheTrackData()
     if ((profilerPtr == nullptr) || !(profilerPtr->GetTrackProfEnable())) {
         return;
     }
-    for (const auto &s : StreamList_()) {
+    for (const auto& s : StreamList_()) {
         if (s == nullptr) {
             continue;
         }
-        for (const auto &taskId : s->GetCacheCaptureTaskId()) {
+        for (const auto& taskId : s->GetCacheCaptureTaskId()) {
             profilerPtr->ReportTrackData(s, taskId);
         }
     }
@@ -175,7 +177,7 @@ void CaptureModel::ReportCacheTrackData()
     ReportShapeInfoForProfiling();
     trackDataReportFlag_ = true;
 }
-rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const uint8_t executeMode)
+rtError_t CaptureModel::ExecuteCommon(Stream* const stm, int32_t timeout, const uint8_t executeMode)
 {
     RT_LOG(RT_LOG_INFO, "capture model execute, model_id=%u!", Id_());
 
@@ -192,12 +194,13 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
     rtError_t error;
     // begin execute
     error = SetNotifyBeforeExecute(stm, this);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "before model execute set notify failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "before model execute set notify failed, stream_id=%d, model_id=%u", stm->Id_(),
+        Id_());
 
     error = BuildSqCq(stm);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "build sq cq failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());  
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "build sq cq failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());
 
     ReportCacheTrackData();
     if (executeMode == RT_MODEL_CAPTURE_EXECUTE_DEFAULT) {
@@ -206,26 +209,27 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
         error = Model::ExecuteAsync(stm);
     }
 
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "model execute failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "model execute failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());
 
     // after execute
     error = SetNotifyAfterExecute(stm, this);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "after model execute set notify failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "after model execute set notify failed, stream_id=%d, model_id=%u", stm->Id_(),
+        Id_());
     return RT_ERROR_NONE;
 }
-rtError_t CaptureModel::Execute(Stream * const stm, int32_t timeout)
+rtError_t CaptureModel::Execute(Stream* const stm, int32_t timeout)
 {
     return ExecuteCommon(stm, timeout, RT_MODEL_CAPTURE_EXECUTE_DEFAULT);
 }
-rtError_t CaptureModel::ExecuteAsync(Stream * const stm)
+rtError_t CaptureModel::ExecuteAsync(Stream* const stm)
 {
     return ExecuteCommon(stm, -1, RT_MODEL_CAPTURE_EXECUTE_ASYNC);
 }
 rtError_t CaptureModel::TearDown()
 {
-    Profiler *profilerPtr = Runtime::Instance()->Profiler_();
+    Profiler* profilerPtr = Runtime::Instance()->Profiler_();
     if (profilerPtr != nullptr) {
         if (profilerPtr->GetTrackProfEnable()) {
             EraseStreamInfoForProfiling();
@@ -233,32 +237,33 @@ rtError_t CaptureModel::TearDown()
     }
     return Model::TearDown();
 }
-rtError_t CaptureModel::ResetCaptureEvents(Stream * const stm) const
-{
-    return ResetCaptureEventsProc(this, stm);
-}
+rtError_t CaptureModel::ResetCaptureEvents(Stream* const stm) const { return ResetCaptureEventsProc(this, stm); }
 
-rtError_t CaptureModel::AddStreamToCaptureModel(Stream * const stm)
+rtError_t CaptureModel::AddStreamToCaptureModel(Stream* const stm)
 {
     int32_t streamId = stm->Id_();
     auto it = addStreamMap_.find(stm);
-    if (it == addStreamMap_.end()) { 
+    if (it == addStreamMap_.end()) {
         rtError_t error = Context_()->StreamAddToCaptureModelProc(stm, this);
         if ((error != RT_ERROR_NONE) || (stm->GetCaptureStream() == nullptr)) {
-            RT_LOG(RT_LOG_ERROR,
-                "add stream to capture model failed, model_id=%u, device_id=%u, add stream_id=%d, retCode=%#x.",
-                Id_(), Context_()->Device_()->Id_(), streamId, error);
+            RT_LOG(
+                RT_LOG_ERROR,
+                "add stream to capture model failed, model_id=%u, device_id=%u, add stream_id=%d, retCode=%#x.", Id_(),
+                Context_()->Device_()->Id_(), streamId, error);
             TerminateCapture();
             return error;
         }
         SetAddStreamMap(stm, stm->GetCaptureStream());
-        RT_LOG(RT_LOG_INFO,
- 	        "add stream to capture model, device_id=%u, model_id=%u, "
- 	        "add stream_id=%d, stream_status=%d, capture stream_id=%d, retCode=%#x.", Context_()->Device_()->Id_(),
- 	        Id_(), streamId, stm->GetCaptureStatus(), stm->GetCaptureStream()->Id_(), error);
+        RT_LOG(
+            RT_LOG_INFO,
+            "add stream to capture model, device_id=%u, model_id=%u, "
+            "add stream_id=%d, stream_status=%d, capture stream_id=%d, retCode=%#x.",
+            Context_()->Device_()->Id_(), Id_(), streamId, stm->GetCaptureStatus(), stm->GetCaptureStream()->Id_(),
+            error);
     } else {
-        RT_LOG(RT_LOG_WARNING,
-            "already add stream_id=%d to capture model, device_id=%u, model_id=%u.", streamId, Context_()->Device_()->Id_(), Id_());
+        RT_LOG(
+            RT_LOG_WARNING, "already add stream_id=%d to capture model, device_id=%u, model_id=%u.", streamId,
+            Context_()->Device_()->Id_(), Id_());
     }
     return RT_ERROR_NONE;
 }
@@ -273,19 +278,19 @@ void CaptureModel::ExitCaptureNotify()
 {
     SetCaptureModelStatus(RtCaptureModelStatus::READY);
 
-    Device * const dev = Context_()->Device_();
-    for (const auto& iter: singleOperStmIdAndCaptureStmIdMap_) {
-        Stream *oriStm = nullptr;
+    Device* const dev = Context_()->Device_();
+    for (const auto& iter : singleOperStmIdAndCaptureStmIdMap_) {
+        Stream* oriStm = nullptr;
         (void)dev->GetStreamSqCqManage()->GetStreamById(static_cast<uint32_t>(iter.first), &oriStm);
         if (oriStm != nullptr) {
             oriStm->ResetCaptureInfo();
         }
     }
 
-    for (Stream * const streamObj : StreamList_()) {
+    for (Stream* const streamObj : StreamList_()) {
         (void)streamObj->ResetTaskGroup();
     }
-    for (Event * const evt : singleOperEvents_) {
+    for (Event* const evt : singleOperEvents_) {
         evt->SetCaptureEvent(nullptr);
     }
     singleOperEvents_.clear();
@@ -306,36 +311,38 @@ void CaptureModel::DebugDotPrintTaskGroups(const uint32_t deviceId) const
 {
     uint16_t taskGroupId = 0U;
 
-    for (const auto &taskGroup : taskGroupList_) {
+    for (const auto& taskGroup : taskGroupList_) {
         uint16_t preTaskId = UINT16_MAX;
         uint16_t preStreamId = UINT16_MAX;
         uint16_t curTaskId = UINT16_MAX;
         uint16_t curStreamId = UINT16_MAX;
 
-        const auto &taskVec = taskGroup->taskIds;
+        const auto& taskVec = taskGroup->taskIds;
         if (taskVec.empty()) {
-            RT_LOG(RT_LOG_EVENT, "device_id=%u, model_id=%u, taskGroupId=%u is empty.",
-                deviceId, Id_(), taskGroupId);
+            RT_LOG(RT_LOG_EVENT, "device_id=%u, model_id=%u, taskGroupId=%u is empty.", deviceId, Id_(), taskGroupId);
             taskGroupId++;
             continue;
         }
 
-        for (const auto &task : taskVec) {
+        for (const auto& task : taskVec) {
             curStreamId = task.first;
             curTaskId = task.second;
             if ((task == (*(taskVec.cbegin()))) || (task == (*(taskVec.crbegin())))) {
-                RT_LOG(RT_LOG_EVENT, "device_id=%u, model_id=%u, taskGroupId=%u, stream_id=%hu, task_id=%hu.",
-                    deviceId, Id_(), taskGroupId, curStreamId, curTaskId);
+                RT_LOG(
+                    RT_LOG_EVENT, "device_id=%u, model_id=%u, taskGroupId=%u, stream_id=%hu, task_id=%hu.", deviceId,
+                    Id_(), taskGroupId, curStreamId, curTaskId);
                 preTaskId = curTaskId;
                 preStreamId = curStreamId;
                 continue;
             }
 
             if (curStreamId != preStreamId) {
-                RT_LOG(RT_LOG_EVENT, "device_id=%u, model_id=%u, taskGroupId=%u, stream_id=%hu, task_id=%hu.",
-                    deviceId, Id_(), taskGroupId, preStreamId, preTaskId);
-                RT_LOG(RT_LOG_EVENT, "device_id=%u, model_id=%u, taskGroupId=%u, stream_id=%hu, task_id=%hu.",
-                    deviceId, Id_(), taskGroupId, curStreamId, curTaskId);
+                RT_LOG(
+                    RT_LOG_EVENT, "device_id=%u, model_id=%u, taskGroupId=%u, stream_id=%hu, task_id=%hu.", deviceId,
+                    Id_(), taskGroupId, preStreamId, preTaskId);
+                RT_LOG(
+                    RT_LOG_EVENT, "device_id=%u, model_id=%u, taskGroupId=%u, stream_id=%hu, task_id=%hu.", deviceId,
+                    Id_(), taskGroupId, curStreamId, curTaskId);
             }
             preTaskId = curTaskId;
             preStreamId = curStreamId;
@@ -351,7 +358,7 @@ void CaptureModel::ReportedStreamInfoForProfiling() const
     compactInfo.timeStamp = beginCaptureTimeStamp_;
     compactInfo.threadId = GetCurrentTid();
     compactInfo.dataLen = static_cast<uint32_t>(sizeof(MsprofCaptureStreamInfo));
-    for (const auto &iter : singleOperStmIdAndCaptureStmIdMap_) {
+    for (const auto& iter : singleOperStmIdAndCaptureStmIdMap_) {
         const int32_t singleOperStmId = iter.first;
         const auto& captureStmIds = iter.second;
         for (int32_t captureStmId : captureStmIds) {
@@ -366,15 +373,13 @@ void CaptureModel::ReportedStreamInfoForProfiling() const
                 RT_LOG(RT_LOG_ERROR, "Reported capture stream info for profiling failed, ret=%d.", error);
                 return;
             }
-            RT_LOG(RT_LOG_DEBUG,
+            RT_LOG(
+                RT_LOG_DEBUG,
                 "Reported capture stream info for profiling successfully, captureStatus=%hu, stream_id=%hu, "
                 "original_stream_id=%hu, model_id=%hu, device_id=%hu, beginCaptureTimeStamp_=%" PRIu64 ".",
-                compactInfo.data.captureStreamInfo.captureStatus,
-                compactInfo.data.captureStreamInfo.modelStreamId,
-                compactInfo.data.captureStreamInfo.originalStreamId,
-                compactInfo.data.captureStreamInfo.modelId,
-                compactInfo.data.captureStreamInfo.deviceId,
-                beginCaptureTimeStamp_);
+                compactInfo.data.captureStreamInfo.captureStatus, compactInfo.data.captureStreamInfo.modelStreamId,
+                compactInfo.data.captureStreamInfo.originalStreamId, compactInfo.data.captureStreamInfo.modelId,
+                compactInfo.data.captureStreamInfo.deviceId, beginCaptureTimeStamp_);
         }
     }
     return;
@@ -396,13 +401,12 @@ void CaptureModel::EraseStreamInfoForProfiling() const
     if (error != MSPROF_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Reported capture stream info for profiling failed, ret=%d.", error);
     } else {
-        RT_LOG(RT_LOG_DEBUG,
+        RT_LOG(
+            RT_LOG_DEBUG,
             "Reported capture stream info for profiling successfully, captureStatus=%hu, stream_id=%hu, "
             "original_stream_id=%hu, model_id=%hu, device_id=%hu.",
-            compactInfo.data.captureStreamInfo.captureStatus,
-            compactInfo.data.captureStreamInfo.modelStreamId,
-            compactInfo.data.captureStreamInfo.originalStreamId,
-            compactInfo.data.captureStreamInfo.modelId,
+            compactInfo.data.captureStreamInfo.captureStatus, compactInfo.data.captureStreamInfo.modelStreamId,
+            compactInfo.data.captureStreamInfo.originalStreamId, compactInfo.data.captureStreamInfo.modelId,
             compactInfo.data.captureStreamInfo.deviceId);
     }
 }
@@ -422,7 +426,9 @@ rtError_t CaptureModel::ReleaseNotifyId(void)
     if (GetEndGraphNotify() != nullptr && refCount_ == 0U) {
         RT_LOG(RT_LOG_WARNING, "model_id=%u free endgraph notify_id=%u", Id_(), GetEndGraphNotify()->GetNotifyId());
         error = GetEndGraphNotify()->FreeId();
-        COND_PROC(error != RT_ERROR_NONE, RT_LOG(RT_LOG_WARNING, "Free notify %u failed", GetEndGraphNotify()->GetNotifyId()));
+        COND_PROC(
+            error != RT_ERROR_NONE,
+            RT_LOG(RT_LOG_WARNING, "Free notify %u failed", GetEndGraphNotify()->GetNotifyId()));
         COND_PROC(error == RT_ERROR_NONE, isNeedUpdateEndGraph_ = true);
         return error;
     }
@@ -440,22 +446,25 @@ rtError_t CaptureModel::AllocSqCqProc(const uint32_t streamNum) const
         error = Context_()->Device_()->GetDeviceSqCqManage()->AllocSqCq(streamNum, sqCqArray_);
         totalResNum = Context_()->Device_()->GetDeviceSqCqManage()->GetSqCqPoolTotalResNum();
         COND_PROC(error != RT_ERROR_NONE, errorTmp = Context_()->TryRecycleCaptureModelResource(streamNum, 0U, this));
-        COND_RETURN_ERROR((errorTmp != RT_ERROR_NONE), errorTmp,
-            "release resource failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(errorTmp));
+        COND_RETURN_ERROR(
+            (errorTmp != RT_ERROR_NONE), errorTmp, "release resource failed, model_id=%u, retCode=%#x.", Id_(),
+            static_cast<uint32_t>(errorTmp));
         COND_PROC(error != RT_ERROR_NONE, (void)mmSleep(1U)); // sleep 1ms
     } while (((error != RT_ERROR_NONE) && (streamNum <= totalResNum)));
 
-    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-        "sq cq res alloc failed, model_id=%u, alloc num=%u, total res num=%u, retCode=%#x.",
-        Id_(), streamNum, totalResNum, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE), error,
+        "sq cq res alloc failed, model_id=%u, alloc num=%u, total res num=%u, retCode=%#x.", Id_(), streamNum,
+        totalResNum, static_cast<uint32_t>(error));
 
     return RT_ERROR_NONE;
 }
-rtError_t CaptureModel::UpdateNotifyId(Stream * const exeStream)
+rtError_t CaptureModel::UpdateNotifyId(Stream* const exeStream)
 {
-    Stream *origCaptureStream = GetOriginalCaptureStream();
-    Notify *ntf = GetEndGraphNotify();
-    COND_RETURN_ERROR_MSG_INNER((origCaptureStream == nullptr || ntf == nullptr), RT_ERROR_STREAM_NULL,
+    Stream* origCaptureStream = GetOriginalCaptureStream();
+    Notify* ntf = GetEndGraphNotify();
+    COND_RETURN_ERROR_MSG_INNER(
+        (origCaptureStream == nullptr || ntf == nullptr), RT_ERROR_STREAM_NULL,
         "Origin capture stream and end graph notify cannot be NULL pointers, model_id=%u.", Id_());
 
     rtError_t error = RT_ERROR_NONE;
@@ -465,100 +474,102 @@ rtError_t CaptureModel::UpdateNotifyId(Stream * const exeStream)
         COND_PROC(error != RT_ERROR_NONE, mmSleep(1U));
     } while (error != RT_ERROR_NONE);
 
-    Context *context = origCaptureStream->Context_();
+    Context* context = origCaptureStream->Context_();
     return context->UpdateEndGraphTask(origCaptureStream, exeStream, ntf);
 }
-rtError_t CaptureModel::BuildSqCq(Stream * const exeStream)
+rtError_t CaptureModel::BuildSqCq(Stream* const exeStream)
 {
     COND_PROC(!IsSoftwareSqEnable(), return RT_ERROR_NONE);
     uint32_t loopCnt = 0U;
 
     const std::unique_lock<std::mutex> lk(sqBindMutex_);
     /* model execute repeat */
-    COND_PROC_RETURN_WARN((sqCqArray_ != nullptr) && (sqCqNum_ != 0U),
-        RT_ERROR_NONE,
-        refCount_++,
-        "sqCqNum_=%u", sqCqNum_);
+    COND_PROC_RETURN_WARN(
+        (sqCqArray_ != nullptr) && (sqCqNum_ != 0U), RT_ERROR_NONE, refCount_++, "sqCqNum_=%u", sqCqNum_);
 
     const uint32_t streamNum = static_cast<uint32_t>(StreamList_().size());
-    COND_RETURN_AND_MSG_OUTER(streamNum == 0U, RT_ERROR_INVALID_VALUE, ErrorCode::EE1009, std::to_string(Id_()),
-        "The current aclgraph model running instance neither contains any executable task nor contains any executable stream");
+    COND_RETURN_AND_MSG_OUTER(
+        streamNum == 0U, RT_ERROR_INVALID_VALUE, ErrorCode::EE1009, std::to_string(Id_()),
+        "The current aclgraph model running instance neither contains any executable task nor contains any executable "
+        "stream");
 
     if (!IsModelLoadComplete()) {
-        Stream *origCaptureStream = GetOriginalCaptureStream();
-        COND_RETURN_ERROR_MSG_INNER((origCaptureStream == nullptr), RT_ERROR_STREAM_NULL,
+        Stream* origCaptureStream = GetOriginalCaptureStream();
+        COND_RETURN_ERROR_MSG_INNER(
+            (origCaptureStream == nullptr), RT_ERROR_STREAM_NULL,
             "Original capture stream is a NULL pointer, model_id=%u.", Id_());
 
-        Api * const apiObj = Runtime::Instance()->ApiImpl_();
+        Api* const apiObj = Runtime::Instance()->ApiImpl_();
         rtError_t error = RT_ERROR_NONE;
         do {
             error = Context_()->CheckStatus();
             ERROR_RETURN(error, "context is abort, status=%#x.", static_cast<uint32_t>(error));
             loopCnt++;
             error = apiObj->ModelEndGraph(this, origCaptureStream, 0U);
-            COND_PROC(error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES && loopCnt == 1U, RT_LOG(RT_LOG_EVENT,
-                "Begain for trying free Notify for model %u", Id_()));
+            COND_PROC(
+                error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES && loopCnt == 1U,
+                RT_LOG(RT_LOG_EVENT, "Begain for trying free Notify for model %u", Id_()));
             COND_PROC(error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES, (void)mmSleep(1U));
-            COND_PROC(error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES, (void)Context_()->TryRecycleCaptureModelResource(0U, 1U, this));
+            COND_PROC(
+                error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES,
+                (void)Context_()->TryRecycleCaptureModelResource(0U, 1U, this));
         } while (error == RT_ERROR_DRV_NO_NOTIFY_RESOURCES && loopCnt < 3000U); // loop 3000 times and wait
         COND_PROC(loopCnt > 1U, RT_LOG(RT_LOG_EVENT, "End for trying free Notify"));
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "capture model end graph failed, device_id=%u, "
+        COND_RETURN_ERROR(
+            (error != RT_ERROR_NONE), error,
+            "capture model end graph failed, device_id=%u, "
             "capture model_id=%u, original capture stream_id=%d, retCode=%#x.",
             Context_()->Device_()->Id_(), Id_(), origCaptureStream->Id_(), static_cast<uint32_t>(error));
     }
 
     sqCqArray_ = new (std::nothrow) rtDeviceSqCqInfo_t[streamNum];
-    COND_RETURN_AND_MSG_OUTER(sqCqArray_ == nullptr, RT_ERROR_STREAM_NEW, ErrorCode::EE1013, 
+    COND_RETURN_AND_MSG_OUTER(
+        sqCqArray_ == nullptr, RT_ERROR_STREAM_NEW, ErrorCode::EE1013,
         std::to_string(sizeof(rtDeviceSqCqInfo_t) * streamNum));
 
     rtError_t error = AllocSqCqProc(streamNum);
-    ERROR_PROC_RETURN_MSG_INNER(error, DELETE_A(sqCqArray_);,
+    ERROR_PROC_RETURN_MSG_INNER(
+        error, DELETE_A(sqCqArray_);
+        ,
         "alloc sq resource failed, model_id=%u, required number=%u, current available number=%u, "
         "maximum number=%u, retCode=%#x.",
         Id_(), streamNum, Context_()->Device_()->GetDeviceSqCqManage()->GetSqCqPoolFreeResNum(),
-        Context_()->Device_()->GetDeviceSqCqManage()->GetSqCqPoolTotalResNum(),
-        static_cast<uint32_t>(error));
+        Context_()->Device_()->GetDeviceSqCqManage()->GetSqCqPoolTotalResNum(), static_cast<uint32_t>(error));
 
     /* assign streamNum to sqCqNum_ after sq cq is allocated successfully */
     sqCqNum_ = streamNum;
 
     error = AllocSqAddr();
-    ERROR_PROC_RETURN_MSG_INNER(error,
-        DELETE_A(sqCqArray_);
-        sqCqNum_ = 0U;,
-        "alloc sq addr failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+    ERROR_PROC_RETURN_MSG_INNER(error, DELETE_A(sqCqArray_); sqCqNum_ = 0U;
+                                , "alloc sq addr failed, model_id=%u, retCode=%#x.", Id_(),
+                                static_cast<uint32_t>(error));
 
     error = BindSqCqAndSendSqe();
-    ERROR_PROC_RETURN_MSG_INNER(error,
-        DELETE_A(sqCqArray_);
-        sqCqNum_ = 0U;,
-        "bind sq cq failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+    ERROR_PROC_RETURN_MSG_INNER(error, DELETE_A(sqCqArray_); sqCqNum_ = 0U;
+                                , "bind sq cq failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
 
     /* reconstruct the model execute instr */
     SetFirstExecute(true);
 
     if (isNeedUpdateEndGraph_) {
         error = UpdateNotifyId(exeStream);
-        ERROR_PROC_RETURN_MSG_INNER(error,
-            DELETE_A(sqCqArray_);
-            sqCqNum_ = 0U;,
-            "capture model update notify failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+        ERROR_PROC_RETURN_MSG_INNER(error, DELETE_A(sqCqArray_); sqCqNum_ = 0U;
+                                    , "capture model update notify failed, model_id=%u, retCode=%#x.", Id_(),
+                                    static_cast<uint32_t>(error));
         RT_LOG(RT_LOG_WARNING, "model_id=%u Alloc endgraph notify_id=%u", Id_(), GetEndGraphNotify()->GetNotifyId());
     }
 
     if (!IsModelLoadComplete() || isNeedUpdateEndGraph_) { // send notify id to tsch
         error = LoadComplete();
-        ERROR_PROC_RETURN_MSG_INNER(error,
-            DELETE_A(sqCqArray_);
-            sqCqNum_ = 0U;,
-            "capture model load complete failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+        ERROR_PROC_RETURN_MSG_INNER(error, DELETE_A(sqCqArray_); sqCqNum_ = 0U;
+                                    , "capture model load complete failed, model_id=%u, retCode=%#x.", Id_(),
+                                    static_cast<uint32_t>(error));
     }
 
     error = UpdateStreamActiveTaskFuncCallMem();
-    ERROR_PROC_RETURN_MSG_INNER(error,
-        DELETE_A(sqCqArray_);
-        sqCqNum_ = 0U;,
-        "update stream active task failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+    ERROR_PROC_RETURN_MSG_INNER(error, DELETE_A(sqCqArray_); sqCqNum_ = 0U;
+                                , "update stream active task failed, model_id=%u, retCode=%#x.", Id_(),
+                                static_cast<uint32_t>(error));
 
     refCount_++;
     isNeedUpdateEndGraph_ = false;
@@ -573,22 +584,25 @@ void CaptureModel::DeconstructSqCq(void)
     (void)ReleaseSqCq(releaseNum);
     return;
 }
-rtError_t CaptureModel::ReleaseSqCq(uint32_t &releaseNum)
+rtError_t CaptureModel::ReleaseSqCq(uint32_t& releaseNum)
 {
     releaseNum = 0U;
     if ((sqCqNum_ == 0U) || (refCount_ != 0U)) {
-        RT_LOG(RT_LOG_DEBUG, "model can not be released, model_id=%u, sqCqNum=%u, refCount=%u.",
-            Id_(), sqCqNum_, refCount_);
+        RT_LOG(
+            RT_LOG_DEBUG, "model can not be released, model_id=%u, sqCqNum=%u, refCount=%u.", Id_(), sqCqNum_,
+            refCount_);
         return RT_ERROR_NONE;
     }
 
     rtError_t error = UnBindSqCq();
-    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-                "unbind sq cq failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE), error, "unbind sq cq failed, model_id=%u, retCode=%#x.", Id_(),
+        static_cast<uint32_t>(error));
 
     error = Context_()->Device_()->GetDeviceSqCqManage()->FreeSqCqLazy(sqCqArray_, sqCqNum_);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-                "free sq cq failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE), error, "free sq cq failed, model_id=%u, retCode=%#x.", Id_(),
+        static_cast<uint32_t>(error));
 
     releaseNum = sqCqNum_;
     DELETE_A(sqCqArray_);
@@ -600,7 +614,6 @@ rtError_t CaptureModel::ReleaseSqCq(uint32_t &releaseNum)
 
     return RT_ERROR_NONE;
 }
-
 
 rtError_t CaptureModel::BindStreamToModel(void)
 {
@@ -621,14 +634,17 @@ rtError_t CaptureModel::BindSqCq(void)
     rtError_t error = RT_ERROR_NONE;
     uint32_t index = 0U;
     const uint32_t streamNum = static_cast<uint32_t>(StreamList_().size());
-    Device * const dev = Context_()->Device_();
+    Device* const dev = Context_()->Device_();
 
-    COND_RETURN_ERROR_MSG_INNER((sqCqNum_ != streamNum), RT_ERROR_INVALID_VALUE,
+    COND_RETURN_ERROR_MSG_INNER(
+        (sqCqNum_ != streamNum), RT_ERROR_INVALID_VALUE,
         "SQ/CQ numbers must be equal to stream numbers, sq num=%u, stream num=%u.", sqCqNum_, streamNum);
 
     if (switchInfo_ == nullptr) {
         switchInfo_ = new (std::nothrow) struct sq_switch_stream_info[sqCqNum_]();
-        COND_RETURN_AND_MSG_OUTER(switchInfo_ == nullptr, RT_ERROR_STREAM_NEW, ErrorCode::EE1013, std::to_string(sizeof(sq_switch_stream_info) * sqCqNum_));
+        COND_RETURN_AND_MSG_OUTER(
+            switchInfo_ == nullptr, RT_ERROR_STREAM_NEW, ErrorCode::EE1013,
+            std::to_string(sizeof(sq_switch_stream_info) * sqCqNum_));
     }
 
     /* bind sq to stream */
@@ -641,59 +657,61 @@ rtError_t CaptureModel::BindSqCq(void)
         switchInfo_[index].sq_id = stm->GetSqId();
         switchInfo_[index].sq_depth = stm->GetSqDepth();
         uint64_t sqIdTmp = stm->GetSqId();
-        // only for A5 
-        switchInfo_[index].stream_mem = RtValueToPtr<void *>(stm->GetSqBaseAddr());
-        error = dev->Driver_()->MemCopySync(RtValueToPtr<void *>(stm->GetSqIdMemAddr()),
-            sizeof(uint64_t), RtPtrToPtr<void *>(&(sqIdTmp)),
+        // only for A5
+        switchInfo_[index].stream_mem = RtValueToPtr<void*>(stm->GetSqBaseAddr());
+        error = dev->Driver_()->MemCopySync(
+            RtValueToPtr<void*>(stm->GetSqIdMemAddr()), sizeof(uint64_t), RtPtrToPtr<void*>(&(sqIdTmp)),
             sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-            "stream set sq id failed, device_id=%u, model_id=%u, stream_id=%u, sqId=%u, retCode=%#x.",
-            dev->Id_(), Id_(), stm->Id_(), stm->GetSqId(), static_cast<uint32_t>(error));
+        COND_RETURN_ERROR(
+            (error != RT_ERROR_NONE), error,
+            "stream set sq id failed, device_id=%u, model_id=%u, stream_id=%u, sqId=%u, retCode=%#x.", dev->Id_(),
+            Id_(), stm->Id_(), stm->GetSqId(), static_cast<uint32_t>(error));
         index++;
-        RT_LOG(RT_LOG_INFO, "stream bind sq, device_id=%u, model_id=%u, stream_id=%d, sqId=%u, sqTail=%u, sqDepth=%u.",
+        RT_LOG(
+            RT_LOG_INFO, "stream bind sq, device_id=%u, model_id=%u, stream_id=%d, sqId=%u, sqTail=%u, sqDepth=%u.",
             dev->Id_(), Id_(), stm->Id_(), stm->GetSqId(), stm->GetCurSqPos(), stm->GetSqDepth());
     }
 
     /* switch stream to sq */
     error = dev->Driver_()->SqSwitchStreamBatch(dev->Id_(), switchInfo_, sqCqNum_);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-        "stream bind sq failed, device_id=%u, model_id=%u, sqNum=%u, retCode=%#x.",
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE), error, "stream bind sq failed, device_id=%u, model_id=%u, sqNum=%u, retCode=%#x.",
         dev->Id_(), Id_(), sqCqNum_, static_cast<uint32_t>(error));
 
-    RT_LOG(RT_LOG_INFO, "stream bind sq success, device_id=%u, model_id=%u, num=%u.",
-        dev->Id_(), Id_(), sqCqNum_);
+    RT_LOG(RT_LOG_INFO, "stream bind sq success, device_id=%u, model_id=%u, num=%u.", dev->Id_(), Id_(), sqCqNum_);
 
     return error;
 }
 rtError_t CaptureModel::UnBindSqCq(void)
 {
     rtError_t error = RT_ERROR_NONE;
-    Device * const dev = Context_()->Device_();
+    Device* const dev = Context_()->Device_();
 
     COND_RETURN_ERROR((switchInfo_ == nullptr), RT_ERROR_INVALID_VALUE, "switch info is null");
 
     /* unbind stream from model */
     for (auto stm : StreamList_()) {
         error = UnBindSqPerStream(stm);
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-            "model unbind stream failed, device_id=%u, model_id=%u, stream_id=%d, retCode=%#x.",
-            dev->Id_(), Id_(), stm->Id_(), static_cast<uint32_t>(error));
+        COND_RETURN_ERROR(
+            (error != RT_ERROR_NONE), error,
+            "model unbind stream failed, device_id=%u, model_id=%u, stream_id=%d, retCode=%#x.", dev->Id_(), Id_(),
+            stm->Id_(), static_cast<uint32_t>(error));
     }
 
     for (uint32_t index = 0U; index < sqCqNum_; index++) {
-        RT_LOG(RT_LOG_INFO, "stream unbind sq, device_id=%u, model_id=%u, stream_id=%d, sqId=%u.",
-            dev->Id_(), Id_(), switchInfo_[index].stream_id, switchInfo_[index].sq_id);
+        RT_LOG(
+            RT_LOG_INFO, "stream unbind sq, device_id=%u, model_id=%u, stream_id=%d, sqId=%u.", dev->Id_(), Id_(),
+            switchInfo_[index].stream_id, switchInfo_[index].sq_id);
         switchInfo_[index].stream_id = UINT32_MAX;
     }
 
     /* stream unbind sq */
     error = dev->Driver_()->SqSwitchStreamBatch(dev->Id_(), switchInfo_, sqCqNum_);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-        "stream unbind sq failed, device_id=%u, model_id=%u, retCode=%#x.",
-        dev->Id_(), Id_(), static_cast<uint32_t>(error));
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE), error, "stream unbind sq failed, device_id=%u, model_id=%u, retCode=%#x.", dev->Id_(),
+        Id_(), static_cast<uint32_t>(error));
 
-    RT_LOG(RT_LOG_INFO, "stream unbind sq success, device_id=%u, model_id=%u, num=%u.",
-        dev->Id_(), Id_(), sqCqNum_);
+    RT_LOG(RT_LOG_INFO, "stream unbind sq success, device_id=%u, model_id=%u, num=%u.", dev->Id_(), Id_(), sqCqNum_);
 
     /* stream reset sq cq info */
     for (auto stm : StreamList_()) {
@@ -702,7 +720,7 @@ rtError_t CaptureModel::UnBindSqCq(void)
 
     return error;
 }
-rtError_t CaptureModel::MarkStreamActiveTask(TaskInfo *streamActiveTask)
+rtError_t CaptureModel::MarkStreamActiveTask(TaskInfo* streamActiveTask)
 {
     const std::unique_lock<std::mutex> lk(streamActiveTaskListMutex_);
     streamActiveTaskList_.push_back(streamActiveTask);
@@ -716,19 +734,22 @@ rtError_t CaptureModel::UpdateStreamActiveTaskFuncCallMem(void)
 
     for (auto task : streamActiveTaskList_) {
         if (task == nullptr) {
-            RT_LOG_INNER_MSG(RT_LOG_ERROR, "Task cannot be a NULL pointer, device_id=%u, model_id=%u.",
-                Context_()->Device_()->Id_(), Id_());
+            RT_LOG_INNER_MSG(
+                RT_LOG_ERROR, "Task cannot be a NULL pointer, device_id=%u, model_id=%u.", Context_()->Device_()->Id_(),
+                Id_());
             return RT_ERROR_TASK_NULL;
         }
 
         COND_PROC((task->type != TS_TASK_TYPE_STREAM_ACTIVE), return RT_ERROR_TASK_BASE);
 
-        StreamActiveTaskInfo *streamActiveTask = &(task->u.streamactiveTask);
+        StreamActiveTaskInfo* streamActiveTask = &(task->u.streamactiveTask);
         if (streamActiveTask->activeStream != nullptr) {
             streamActiveTask->activeStreamSqId = streamActiveTask->activeStream->GetSqId();
             error = ReConstructStreamActiveTaskFc(task);
             if (error != RT_ERROR_NONE) {
-                RT_LOG(RT_LOG_ERROR, "reconstruct stream active task failed, device_id=%u, "
+                RT_LOG(
+                    RT_LOG_ERROR,
+                    "reconstruct stream active task failed, device_id=%u, "
                     "model_id=%u, retCode=%#x,.",
                     Context_()->Device_()->Id_(), Id_(), static_cast<uint32_t>(error));
                 break;
@@ -758,8 +779,11 @@ rtError_t CaptureModel::AllocSqAddr(void) const
     for (auto stm : StreamList_()) {
         rtError_t ret =
             stm->AllocSoftwareSqAddr(Context_()->Device_()->GetDevProperties().expandStreamAdditionalSqeNum);
-        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "AllocSoftwareSqAddr failed. device_id=%u, stream_id=%d, "
-            "model_id=%u, retCode=%#x.", deviceId, stm->Id_(), Id_(), static_cast<uint32_t>(ret));
+        COND_RETURN_ERROR(
+            (ret != RT_ERROR_NONE), ret,
+            "AllocSoftwareSqAddr failed. device_id=%u, stream_id=%d, "
+            "model_id=%u, retCode=%#x.",
+            deviceId, stm->Id_(), Id_(), static_cast<uint32_t>(ret));
     }
 
     return RT_ERROR_NONE;
@@ -796,15 +820,17 @@ rtError_t CaptureModel::Update(void)
     RT_LOG(RT_LOG_INFO, "update finish, model_id=%u, releaseNum=%u.", Id_(), releaseNum);
     return RT_ERROR_NONE;
 }
-void CaptureModel::SetModelCacheOpInfoSwitch(const uint32_t status) const {
-    RT_LOG(RT_LOG_INFO, "Set model cache op info switch status, model_id=%u, status=(%u -> %u).", Id_(),
+void CaptureModel::SetModelCacheOpInfoSwitch(const uint32_t status) const
+{
+    RT_LOG(
+        RT_LOG_INFO, "Set model cache op info switch status, model_id=%u, status=(%u -> %u).", Id_(),
         cacheOpInfoSwitch_, status);
 
     if (cacheOpInfoSwitch_ != status) {
         cacheOpInfoSwitch_ = status;
-        StreamSqCqManage * const streamSqCqManagePtr = Context_()->Device_()->GetStreamSqCqManage();
-        for (const auto& iter: singleOperStmIdAndCaptureStmIdMap_) {
-            Stream *stm = nullptr;
+        StreamSqCqManage* const streamSqCqManagePtr = Context_()->Device_()->GetStreamSqCqManage();
+        for (const auto& iter : singleOperStmIdAndCaptureStmIdMap_) {
+            Stream* stm = nullptr;
             (void)streamSqCqManagePtr->GetStreamById(static_cast<uint32_t>(iter.first), &stm);
             if (stm != nullptr) {
                 stm->SetStreamCacheOpInfoSwitch(status);
@@ -814,24 +840,24 @@ void CaptureModel::SetModelCacheOpInfoSwitch(const uint32_t status) const {
 }
 void CaptureModel::ClearShapeInfo(const int32_t streamId, const uint32_t taskId)
 {
-    const auto &it = shapeInfos_.find(streamId);
+    const auto& it = shapeInfos_.find(streamId);
     if (it != shapeInfos_.end()) {
-        const auto &it2 = it->second.find(taskId);
+        const auto& it2 = it->second.find(taskId);
         if (it2 != it->second.end()) {
             it->second.erase(it2);
         }
     }
 }
-rtError_t CaptureModel::SetShapeInfo(const Stream* const stm, const uint32_t taskId, const void * const infoPtr,
-    const size_t infoSize)
+rtError_t CaptureModel::SetShapeInfo(
+    const Stream* const stm, const uint32_t taskId, const void* const infoPtr, const size_t infoSize)
 {
     const size_t totalSize = MS_PROF_SHAPE_INFO_SIZE + MS_PROF_SHAPE_HEADER_SIZE + infoSize;
-    auto rawMemPtr = std::make_unique<uint8_t []>(totalSize);
+    auto rawMemPtr = std::make_unique<uint8_t[]>(totalSize);
     if (unlikely(rawMemPtr == nullptr)) {
         RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1013, std::to_string(totalSize));
         return RT_ERROR_MEMORY_ALLOCATION;
     }
-    MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(rawMemPtr.get());
+    MsprofShapeInfo* shapeInfo = RtPtrToPtr<MsprofShapeInfo*, uint8_t*>(rawMemPtr.get());
 
     MsprofShapeHeader header;
     header.modelId = stm->Model_()->Id_();
@@ -848,33 +874,35 @@ rtError_t CaptureModel::SetShapeInfo(const Stream* const stm, const uint32_t tas
 
     uint8_t* headerCursor = shapeInfo->data;
     auto err = memcpy_s(headerCursor, MS_PROF_SHAPE_HEADER_SIZE, &header, MS_PROF_SHAPE_HEADER_SIZE);
-    COND_RETURN_ERROR_MSG_INNER(err != EOK, RT_ERROR_SEC_HANDLE,
-        "Failed to call memcpy_s to copy header, dest=%p, dest_max=%u, src=%p, count=%u, retCode=%d.",
-        headerCursor, MS_PROF_SHAPE_HEADER_SIZE, &header, MS_PROF_SHAPE_HEADER_SIZE, err);
+    COND_RETURN_ERROR_MSG_INNER(
+        err != EOK, RT_ERROR_SEC_HANDLE,
+        "Failed to call memcpy_s to copy header, dest=%p, dest_max=%u, src=%p, count=%u, retCode=%d.", headerCursor,
+        MS_PROF_SHAPE_HEADER_SIZE, &header, MS_PROF_SHAPE_HEADER_SIZE, err);
 
     const uint64_t offset = RtPtrToValue(shapeInfo->data) + MS_PROF_SHAPE_HEADER_SIZE;
-    err = memcpy_s(RtValueToPtr<void *>(offset), infoSize, infoPtr, infoSize);
-    COND_RETURN_ERROR_MSG_INNER(err != EOK, RT_ERROR_SEC_HANDLE,
+    err = memcpy_s(RtValueToPtr<void*>(offset), infoSize, infoPtr, infoSize);
+    COND_RETURN_ERROR_MSG_INNER(
+        err != EOK, RT_ERROR_SEC_HANDLE,
         "Failed to call memcpy_s to copy shapeInfo data, dest=%p, dest_max=%zu, src=%p, count=%zu, retCode=%d.",
-        RtValueToPtr<void *>(offset), infoSize, infoPtr, infoSize, err);
+        RtValueToPtr<void*>(offset), infoSize, infoPtr, infoSize, err);
 
     shapeInfo->dataLen = static_cast<uint32_t>(MS_PROF_SHAPE_HEADER_SIZE + infoSize);
 
     shapeInfos_[stm->Id_()][taskId] = std::move(rawMemPtr);
     return RT_ERROR_NONE;
 }
-void* CaptureModel::GetShapeInfo(const int32_t streamId, const uint32_t taskId, size_t &infoSize) const
+void* CaptureModel::GetShapeInfo(const int32_t streamId, const uint32_t taskId, size_t& infoSize) const
 {
-    void *infoPtr = nullptr;
+    void* infoPtr = nullptr;
     infoSize = 0;
-    const auto &it = shapeInfos_.find(streamId);
+    const auto& it = shapeInfos_.find(streamId);
     if (it != shapeInfos_.end()) {
-        const auto &it2 = it->second.find(taskId);
+        const auto& it2 = it->second.find(taskId);
         if (it2 != it->second.end()) {
-            MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(it2->second.get());
+            MsprofShapeInfo* shapeInfo = RtPtrToPtr<MsprofShapeInfo*, uint8_t*>(it2->second.get());
             if (shapeInfo != nullptr) {
-                uint8_t *headerCursor = shapeInfo->data;
-                infoPtr = RtPtrToPtr<void *, uint8_t *>(headerCursor + MS_PROF_SHAPE_HEADER_SIZE);
+                uint8_t* headerCursor = shapeInfo->data;
+                infoPtr = RtPtrToPtr<void*, uint8_t*>(headerCursor + MS_PROF_SHAPE_HEADER_SIZE);
                 infoSize = static_cast<size_t>(shapeInfo->dataLen - MS_PROF_SHAPE_HEADER_SIZE);
             }
         }
@@ -882,13 +910,15 @@ void* CaptureModel::GetShapeInfo(const int32_t streamId, const uint32_t taskId, 
 
     return infoPtr;
 }
-rtError_t CaptureModel::CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize, const Stream * const stm)
+rtError_t CaptureModel::CacheLastTaskOpInfo(const void* const infoPtr, const size_t infoSize, const Stream* const stm)
 {
     if (GetModelCacheOpInfoSwitch() == 0U) {
-        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1018, "rtCacheLastTaskOpInfo",
+        RT_LOG_OUTER_MSG_IMPL(
+            ErrorCode::EE1018, "rtCacheLastTaskOpInfo",
             "The operator information cache function is not enabled. "
             "Call the rtSetStreamAttribute API to enable the operator information cache function first, "
-            "model_id=" + std::to_string(Id_()) + ", stream_id=" + std::to_string(stm->Id_()));
+            "model_id=" +
+                std::to_string(Id_()) + ", stream_id=" + std::to_string(stm->Id_()));
         return RT_ERROR_MODEL_OP_CACHE_CLOSED;
     }
 
@@ -899,15 +929,16 @@ rtError_t CaptureModel::CacheLastTaskOpInfo(const void * const infoPtr, const si
 }
 void CaptureModel::ReportShapeInfoForProfiling() const
 {
-    for (const auto &it1 : shapeInfos_) {
-        for (const auto &it2 : it1.second) {
+    for (const auto& it1 : shapeInfos_) {
+        for (const auto& it2 : it1.second) {
             if (it2.second == nullptr) {
                 continue;
             }
-            MsprofShapeInfo *shapeInfo = RtPtrToPtr<MsprofShapeInfo *, uint8_t *>(it2.second.get());
+            MsprofShapeInfo* shapeInfo = RtPtrToPtr<MsprofShapeInfo*, uint8_t*>(it2.second.get());
 
             if (shapeInfo->dataLen < MS_PROF_SHAPE_HEADER_SIZE) {
-                RT_LOG(RT_LOG_ERROR, "Report capture shape info for profiling failed, data length = %u, header size = %u",
+                RT_LOG(
+                    RT_LOG_ERROR, "Report capture shape info for profiling failed, data length = %u, header size = %u",
                     shapeInfo->dataLen, MS_PROF_SHAPE_HEADER_SIZE);
                 continue;
             }
@@ -923,24 +954,31 @@ void CaptureModel::ReportShapeInfoForProfiling() const
             const uint32_t totalSize = MS_PROF_SHAPE_INFO_SIZE + shapeInfo->dataLen;
             err = MsprofReportAdditionalInfo(0, shapeInfo, totalSize);
             if (err != MSPROF_ERROR_NONE) {
-                RT_LOG(RT_LOG_ERROR, "Report capture shape info for profiling failed, stream_id=%u, task_id=%u, "
-                "model_id=%u, device_id=%u, thread_id=%u, total_len=%u, shape_len=%u, ret=%d.", header.streamId, header.taskId,
-                    header.modelId, header.deviceId, shapeInfo->threadId, shapeInfo->dataLen, shapeSize, err);
+                RT_LOG(
+                    RT_LOG_ERROR,
+                    "Report capture shape info for profiling failed, stream_id=%u, task_id=%u, "
+                    "model_id=%u, device_id=%u, thread_id=%u, total_len=%u, shape_len=%u, ret=%d.",
+                    header.streamId, header.taskId, header.modelId, header.deviceId, shapeInfo->threadId,
+                    shapeInfo->dataLen, shapeSize, err);
                 continue;
             }
 
-            RT_LOG(RT_LOG_DEBUG, "Report capture shape info for profiling successfully, stream_id=%u, task_id=%u, "
-                "model_id=%u, device_id=%u, thread_id=%u, total_len=%u, shape_len=%u.", header.streamId, header.taskId, 
-                header.modelId, header.deviceId, shapeInfo->threadId, shapeInfo->dataLen, shapeSize);
+            RT_LOG(
+                RT_LOG_DEBUG,
+                "Report capture shape info for profiling successfully, stream_id=%u, task_id=%u, "
+                "model_id=%u, device_id=%u, thread_id=%u, total_len=%u, shape_len=%u.",
+                header.streamId, header.taskId, header.modelId, header.deviceId, shapeInfo->threadId,
+                shapeInfo->dataLen, shapeSize);
         }
     }
 }
-rtError_t CaptureModel::RestoreForSoftwareSq(Device * const dev)
+rtError_t CaptureModel::RestoreForSoftwareSq(Device* const dev)
 {
     RT_LOG(RT_LOG_INFO, "Begin restore capture model, modelId=%u, deviceId=%u.", Id_(), dev->Id_());
-    for (auto &stream : StreamList_()) {
+    for (auto& stream : StreamList_()) {
         rtError_t error = stream->RestoreForSoftwareSq();
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error, "Restore capture stream failed, streamId=%d, deviceId=%u, ret=%d.",
+        COND_RETURN_ERROR(
+            (error != RT_ERROR_NONE), error, "Restore capture stream failed, streamId=%d, deviceId=%u, ret=%d.",
             stream->Id_(), dev->Id_(), error);
     }
     DELETE_A(sqCqArray_);

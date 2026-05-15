@@ -16,22 +16,23 @@
 namespace cce {
 namespace runtime {
 
-void ConstructAicpuSubSqe(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe, uint32_t &sqeIndex,
-                          uint32_t aicpuIndex, uint32_t taskIdx, uint64_t sqBaseAddr)
+void ConstructAicpuSubSqe(
+    TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint32_t& sqeIndex, uint32_t aicpuIndex, uint32_t taskIdx,
+    uint64_t sqBaseAddr)
 {
     ConstructAicpuSubSqeBase(taskInfo, davidSqe, sqeIndex, aicpuIndex, taskIdx, sqBaseAddr);
-    rtDavidSqe_t *sqeAddr = &davidSqe[sqeIndex];
-    FusionTaskInfo * const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
-    rtFunsionTaskInfo_t * const fusionKernelInfo =
-        RtPtrToPtr<rtFunsionTaskInfo_t *>(RtPtrToUnConstPtr<void *>(fusionKernelTask->fusionKernelInfo));
+    rtDavidSqe_t* sqeAddr = &davidSqe[sqeIndex];
+    FusionTaskInfo* const fusionKernelTask = &(taskInfo->u.fusionKernelTask);
+    rtFunsionTaskInfo_t* const fusionKernelInfo =
+        RtPtrToPtr<rtFunsionTaskInfo_t*>(RtPtrToUnConstPtr<void*>(fusionKernelTask->fusionKernelInfo));
 
-    const char *desc = (fusionKernelInfo->subTask[taskIdx].type == RT_FUSION_AICPU) ?
-        "FusionKernelTask-Aicpu" : "FusionKernelTask-Hcom_cpu";
+    const char* desc = (fusionKernelInfo->subTask[taskIdx].type == RT_FUSION_AICPU) ? "FusionKernelTask-Aicpu" :
+                                                                                      "FusionKernelTask-Hcom_cpu";
     PrintDavidSqe(sqeAddr, desc);
 
     sqeIndex++;
     return;
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

@@ -15,13 +15,13 @@
 namespace cce {
 namespace runtime {
 
-constexpr uint64_t dqsBlockIdMask = 0x1FC00ULL;      // block_id in mbuf handle. bit[16:10]
-constexpr uint8_t dqsBlockIdOffset = 10U;            // block_id in mbuf handle. bit[16:10]
-constexpr uint64_t dqsErrCodeMask = 0xE0000000ULL;   // error code in mbuf handle. bit[31:29]
-constexpr uint64_t dqsPoolIdBlkIdMask = 0x1FFFFULL;  // pool_id_block_id in mbuf_handle. bit[16:0]
-constexpr uint8_t dqsErrCodeRightShift = 61U;        // error code in mbuf handle. bit[31:29]
-constexpr uint64_t dqsErrorQueueNotEnable = 0x2ULL;  // queue is not enable
-constexpr uint64_t dqsErrorOWNotEnable = 0x3ULL;  // overWrite is not enable
+constexpr uint64_t dqsBlockIdMask = 0x1FC00ULL;     // block_id in mbuf handle. bit[16:10]
+constexpr uint8_t dqsBlockIdOffset = 10U;           // block_id in mbuf handle. bit[16:10]
+constexpr uint64_t dqsErrCodeMask = 0xE0000000ULL;  // error code in mbuf handle. bit[31:29]
+constexpr uint64_t dqsPoolIdBlkIdMask = 0x1FFFFULL; // pool_id_block_id in mbuf_handle. bit[16:0]
+constexpr uint8_t dqsErrCodeRightShift = 61U;       // error code in mbuf handle. bit[31:29]
+constexpr uint64_t dqsErrorQueueNotEnable = 0x2ULL; // queue is not enable
+constexpr uint64_t dqsErrorOWNotEnable = 0x3ULL;    // overWrite is not enable
 constexpr uint64_t gqmEmptyErrCode = 0x5A5AULL;
 constexpr uint64_t mbufInvalidErrCode = 0x5B5BULL;
 constexpr uint64_t QUEUE_NOT_ENABLE_ERR_CODE = 0x6A6AULL;
@@ -31,14 +31,15 @@ constexpr uint64_t INVALID_CONDITION_ERR_CODE = 0x7A7BULL;
 constexpr uint32_t RT_STARS_COND_GQM_COMMAND_POP = 0B000101;
 constexpr uint64_t RT_DQS_MBUF_INVALID = 0x20000ULL; // max + 1: 0x1FFFF + 1
 
-static void ConstructGqmPopInstr(RtStarsCondGqmOp &opGqmPop)
+static void ConstructGqmPopInstr(RtStarsCondGqmOp& opGqmPop)
 {
     opGqmPop.command = RT_STARS_COND_GQM_COMMAND_POP;
     opGqmPop.wakeUp = 0U;
 }
 
-static void ConstructLaunchGqmInstr(const rtStarsCondIsaRegister_t dstReg, const rtStarsCondIsaRegister_t srcReg1,
-    const rtStarsCondIsaRegister_t srcReg2, RtStarsCondGqm &opLaunchGqmInstr)
+static void ConstructLaunchGqmInstr(
+    const rtStarsCondIsaRegister_t dstReg, const rtStarsCondIsaRegister_t srcReg1,
+    const rtStarsCondIsaRegister_t srcReg2, RtStarsCondGqm& opLaunchGqmInstr)
 {
     opLaunchGqmInstr.opCode = RT_STARS_COND_ISA_OP_CODE_GQM;
     opLaunchGqmInstr.rs1 = srcReg1;
@@ -46,26 +47,30 @@ static void ConstructLaunchGqmInstr(const rtStarsCondIsaRegister_t dstReg, const
     opLaunchGqmInstr.rd = dstReg;
 }
 
-static void ConstructOpMul(const rtStarsCondIsaRegister_t rs1Reg, const rtStarsCondIsaRegister_t rs2Reg,
-                                        const rtStarsCondIsaRegister_t dstReg, RtStarsCondOpOp &opOp)
+static void ConstructOpMul(
+    const rtStarsCondIsaRegister_t rs1Reg, const rtStarsCondIsaRegister_t rs2Reg, const rtStarsCondIsaRegister_t dstReg,
+    RtStarsCondOpOp& opOp)
 {
     ConstructOpOp(rs1Reg, rs2Reg, dstReg, RT_STARS_COND_ISA_OP_FUNC3_MUL, RT_STARS_COND_ISA_OP_FUNC7_MUL, opOp);
 }
 
-static void ConstructOpAdd(const rtStarsCondIsaRegister_t rs1Reg, const rtStarsCondIsaRegister_t rs2Reg,
-                                        const rtStarsCondIsaRegister_t dstReg, RtStarsCondOpOp &opOp)
+static void ConstructOpAdd(
+    const rtStarsCondIsaRegister_t rs1Reg, const rtStarsCondIsaRegister_t rs2Reg, const rtStarsCondIsaRegister_t dstReg,
+    RtStarsCondOpOp& opOp)
 {
     ConstructOpOp(rs1Reg, rs2Reg, dstReg, RT_STARS_COND_ISA_OP_FUNC3_ADD, RT_STARS_COND_ISA_OP_FUNC7_ADD, opOp);
 }
 
-static void ConstructOpAnd(const rtStarsCondIsaRegister_t rs1Reg, const rtStarsCondIsaRegister_t rs2Reg,
-    const rtStarsCondIsaRegister_t dstReg, RtStarsCondOpOp &opOp)
+static void ConstructOpAnd(
+    const rtStarsCondIsaRegister_t rs1Reg, const rtStarsCondIsaRegister_t rs2Reg, const rtStarsCondIsaRegister_t dstReg,
+    RtStarsCondOpOp& opOp)
 {
     ConstructOpOp(rs1Reg, rs2Reg, dstReg, RT_STARS_COND_ISA_OP_FUNC3_AND, RT_STARS_COND_ISA_OP_FUNC7_AND, opOp);
 }
 
-static void InitMbufOpCnt(const rtStarsCondIsaRegister_t dstReg, uint64_t cntAddr,
-    RtStarsCondOpLLWI &llwiCntAddr, RtStarsCondOpLHWI &lhwiCntAddr, RtStarsCondOpStore &initCnt)
+static void InitMbufOpCnt(
+    const rtStarsCondIsaRegister_t dstReg, uint64_t cntAddr, RtStarsCondOpLLWI& llwiCntAddr,
+    RtStarsCondOpLHWI& lhwiCntAddr, RtStarsCondOpStore& initCnt)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
 
@@ -76,7 +81,7 @@ static void InitMbufOpCnt(const rtStarsCondIsaRegister_t dstReg, uint64_t cntAdd
     return;
 }
 
-static void ConstructMbufFreeDssDelayPart(RtStarsDqsMbufFreeFc &fc, const RtDqsMbufFreeFcPara &funcCallPara)
+static void ConstructMbufFreeDssDelayPart(RtStarsDqsMbufFreeFc& fc, const RtDqsMbufFreeFcPara& funcCallPara)
 {
     constexpr rtStarsCondIsaRegister_t r2 = RT_STARS_COND_ISA_REGISTER_R2;
     constexpr rtStarsCondIsaRegister_t r4 = RT_STARS_COND_ISA_REGISTER_R4;
@@ -140,7 +145,7 @@ static void ConstructMbufFreeDssDelayPart(RtStarsDqsMbufFreeFc &fc, const RtDqsM
     ConstructBranch(r9, r5, RT_STARS_COND_ISA_BRANCH_FUNC3_BGEU, offset, fc.bgeu2);
 }
 
-void ConstructMbufFreeInstrFc(RtStarsDqsMbufFreeFc &fc, const RtDqsMbufFreeFcPara &funcCallPara)
+void ConstructMbufFreeInstrFc(RtStarsDqsMbufFreeFc& fc, const RtDqsMbufFreeFcPara& funcCallPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
     constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
@@ -176,7 +181,8 @@ void ConstructMbufFreeInstrFc(RtStarsDqsMbufFreeFc &fc, const RtDqsMbufFreeFcPar
     ConstructLLWI(r3, funcCallPara.mbufPoolIndexMax, fc.llwi3);
     ConstructLHWI(r3, funcCallPara.mbufPoolIndexMax, fc.lhwi3);
 
-    // 根据mbufHandleAddr的地址 r2 读mbuf handle 到 r4 寄存器中, LOAD 64bit数据，而mbuf handle是32bit的, 存在读越界风险(数组多开4Byte)
+    // 根据mbufHandleAddr的地址 r2 读mbuf handle 到 r4 寄存器中, LOAD 64bit数据，而mbuf handle是32bit的,
+    // 存在读越界风险(数组多开4Byte)
     ConstructLoad(r2, 0U, r4, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr1);
     // trim high 32 bit
     ConstructOpImmSlli(r4, r4, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli1);
@@ -222,13 +228,13 @@ void ConstructMbufFreeInstrFc(RtStarsDqsMbufFreeFc &fc, const RtDqsMbufFreeFcPar
 
     ConstructNop(fc.end);
 
-    const uint32_t * const cmd = RtPtrToPtr<const uint32_t *>(&fc);
+    const uint32_t* const cmd = RtPtrToPtr<const uint32_t*>(&fc);
     for (size_t i = 0UL; i < (sizeof(RtStarsDqsMbufFreeFc) / sizeof(uint32_t)); i++) {
         RT_LOG(RT_LOG_DEBUG, "func call: instr[%zu]=0x%08x", i, *(cmd + i));
     }
 }
 
-void ConstructDqsEnqueueFc(RtStarsDqsEnqueueFc &fc, const RtStarsDqsFcPara &funcCallPara)
+void ConstructDqsEnqueueFc(RtStarsDqsEnqueueFc& fc, const RtStarsDqsFcPara& funcCallPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
     constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
@@ -274,8 +280,9 @@ void ConstructDqsEnqueueFc(RtStarsDqsEnqueueFc &fc, const RtStarsDqsFcPara &func
 
     // 通过右移和左移 获取handle[31:29] bit的数据
     ConstructOpImmSlli(r5, r6, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli1);
-    ConstructOpImmSlli(r6, r6, dqsErrCodeRightShift, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI,
-        RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli1);
+    ConstructOpImmSlli(
+        r6, r6, dqsErrCodeRightShift, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI,
+        fc.srli1);
 
     ConstructLLWI(r7, dqsErrorQueueNotEnable, fc.llwi5);
     ConstructLHWI(r7, dqsErrorQueueNotEnable, fc.lhwi5);
@@ -298,10 +305,10 @@ void ConstructDqsEnqueueFc(RtStarsDqsEnqueueFc &fc, const RtStarsDqsFcPara &func
     offset = offset / sizeof(uint32_t);
     ConstructSetJumpPcFc(r7, offset, fc.jumpPc3);
     ConstructBranch(r0, r6, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, static_cast<uint8_t>(offset), fc.bne);
-    
+
     // 根据 mbufFreeAddr 的地址 r9 读 mbuf pool 到 r7 寄存器中
     ConstructLoad(r9, 0U, r7, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr3);
-    
+
     // r8 = ow mbufHandle
     ConstructLLWI(r8, dqsPoolIdBlkIdMask, fc.llwi8);
     ConstructLHWI(r8, dqsPoolIdBlkIdMask, fc.lhwi8);
@@ -322,8 +329,7 @@ void ConstructDqsEnqueueFc(RtStarsDqsEnqueueFc &fc, const RtStarsDqsFcPara &func
     ConstructLoad(r2, 0U, r6, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr4);
     // 通过右移和左移 获取handle[31:0] bit的数据
     ConstructOpImmSlli(r6, r5, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli2);
-    ConstructOpImmSlli(r5, r5, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI,
-        RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli2);
+    ConstructOpImmSlli(r5, r5, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli2);
 
     // load enqueOpAddr into R7
     ConstructLoad(r3, 0U, r7, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr5);
@@ -370,26 +376,24 @@ void ConstructDqsEnqueueFc(RtStarsDqsEnqueueFc &fc, const RtStarsDqsFcPara &func
     // error instr1
     ConstructLLWI(r7, QUEUE_NOT_ENABLE_ERR_CODE, fc.llwi9);
     ConstructLHWI(r7, QUEUE_NOT_ENABLE_ERR_CODE, fc.lhwi9);
-    ConstructSystemCsr(r7, r0, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW,
-                       fc.dfxFsm1);
+    ConstructSystemCsr(r7, r0, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW, fc.dfxFsm1);
     ConstructErrorInstr(fc.err1);
     // error instr2
     ConstructLLWI(r8, OW_NOT_ENABLE_ERR_CODE, fc.llwi10);
     ConstructLHWI(r8, OW_NOT_ENABLE_ERR_CODE, fc.lhwi10);
-    ConstructSystemCsr(r8, r0, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW,
-                       fc.dfxFsm2);
+    ConstructSystemCsr(r8, r0, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW, fc.dfxFsm2);
     ConstructErrorInstr(fc.err2);
 
     // end instr
     ConstructNop(fc.end);
 
-    const uint32_t *const cmd = RtPtrToPtr<const uint32_t *>(&fc);
+    const uint32_t* const cmd = RtPtrToPtr<const uint32_t*>(&fc);
     for (size_t i = 0UL; i < (sizeof(RtStarsDqsEnqueueFc) / sizeof(uint32_t)); i++) {
         RT_LOG(RT_LOG_DEBUG, "func call: instr[%zu]=0x%08x", i, *(cmd + i));
     }
 }
 
-void ConstructDqsDequeueFc(RtStarsDqsDequeueFc &fc, const RtStarsDqsFcPara &funcCallPara)
+void ConstructDqsDequeueFc(RtStarsDqsDequeueFc& fc, const RtStarsDqsFcPara& funcCallPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
     constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
@@ -402,10 +406,10 @@ void ConstructDqsDequeueFc(RtStarsDqsDequeueFc &fc, const RtStarsDqsFcPara &func
     constexpr rtStarsCondIsaRegister_t r8 = RT_STARS_COND_ISA_REGISTER_R8;
     constexpr rtStarsCondIsaRegister_t r9 = RT_STARS_COND_ISA_REGISTER_R9;
     RtStarsCondGqmOpFc gqmPopi;
- 
+
     // realInputMbufCntAddr = 0
-    InitMbufOpCnt(r4, funcCallPara.realInputMbufCntAddr, fc.llwiCntAddr0, fc.lhwiCntAddr0, fc.initCnt0); 
-    
+    InitMbufOpCnt(r4, funcCallPara.realInputMbufCntAddr, fc.llwiCntAddr0, fc.lhwiCntAddr0, fc.initCnt0);
+
     // load GQM inst into R1
     ConstructGqmPopInstr(gqmPopi.inst);
     ConstructLLWI(r1, static_cast<uint64_t>(gqmPopi.value), fc.llwi1);
@@ -428,8 +432,7 @@ void ConstructDqsDequeueFc(RtStarsDqsDequeueFc &fc, const RtStarsDqsFcPara &func
     // pop status [63:23] reserve, [22:8] remain counter, [7:0] return code
     ConstructOpImmSlli(r6, r6, 56U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli);
     // Jump pc set err instr
-    uint64_t offset = static_cast<uint64_t>(
-        RtPtrToPtr<const uint32_t *>(&fc.llwi5) - RtPtrToPtr<const uint32_t *>(&fc));
+    uint64_t offset = static_cast<uint64_t>(RtPtrToPtr<const uint32_t*>(&fc.llwi5) - RtPtrToPtr<const uint32_t*>(&fc));
     ConstructSetJumpPcFc(r5, offset, fc.jumpPc1);
     // BEQ R0 R6, else run err instr
     // check pop result status, result status in R6
@@ -438,14 +441,13 @@ void ConstructDqsDequeueFc(RtStarsDqsDequeueFc &fc, const RtStarsDqsFcPara &func
     ConstructStore(r3, r7, 4U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.swdfx2);
     // check mbuf handle valid
     // mbufferHandle valid [16:0], if [63:17] not equal 0, jump to err
-    offset = static_cast<uint64_t>(RtPtrToPtr<const uint32_t *>(&fc.llwi6) - RtPtrToPtr<const uint32_t *>(&fc));
+    offset = static_cast<uint64_t>(RtPtrToPtr<const uint32_t*>(&fc.llwi6) - RtPtrToPtr<const uint32_t*>(&fc));
     ConstructSetJumpPcFc(r5, offset, fc.jumpPc2);
     ConstructOpImmSlli(r7, r9, 17U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli1);
     ConstructBranch(r0, r9, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, static_cast<uint8_t>(offset), fc.bne2);
 
     // write mbuffer into mbuf handle addr
     ConstructStore(r8, r7, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.store);
-
 
     // r4 is cnt addr
     ConstructLoad(r4, 0U, r5, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr2);
@@ -454,32 +456,29 @@ void ConstructDqsDequeueFc(RtStarsDqsDequeueFc &fc, const RtStarsDqsFcPara &func
     // store updated count back
     ConstructStore(r4, r5, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SB, fc.initCnt1);
 
-
-    offset = static_cast<uint64_t>(RtPtrToPtr<const uint32_t *>(&fc.end) - RtPtrToPtr<const uint32_t *>(&fc));
+    offset = static_cast<uint64_t>(RtPtrToPtr<const uint32_t*>(&fc.end) - RtPtrToPtr<const uint32_t*>(&fc));
     /* go to nop */
     ConstructSetJumpPcFc(r5, offset, fc.jumpPc3);
     ConstructBranch(r0, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(offset), fc.beq1);
 
     /* error code cqe status*/
     ConstructLLWI(r4, gqmEmptyErrCode, fc.llwi5);
-    ConstructSystemCsr(r4, r1, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW,
-                       fc.dfxFsm1);
+    ConstructSystemCsr(r4, r1, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW, fc.dfxFsm1);
     ConstructErrorInstr(fc.err1);
 
     ConstructLLWI(r4, mbufInvalidErrCode, fc.llwi6);
-    ConstructSystemCsr(r4, r1, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW,
-                       fc.dfxFsm2);
+    ConstructSystemCsr(r4, r1, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW, fc.dfxFsm2);
     ConstructErrorInstr(fc.err2);
 
     ConstructNop(fc.end);
 
-    const uint32_t *const cmd = RtPtrToPtr<const uint32_t *>(&fc);
+    const uint32_t* const cmd = RtPtrToPtr<const uint32_t*>(&fc);
     for (size_t i = 0UL; i < (sizeof(RtStarsDqsDequeueFc) / sizeof(uint32_t)); i++) {
         RT_LOG(RT_LOG_DEBUG, "func call: instr[%zu]=0x%08x", i, *(cmd + i));
     }
 }
 
-void ConstructDqsBatchDequeueFc(RtStarsDqsBatchDequeueFc &fc, const RtStarsDqsBatchDeqFcPara &funcCallPara)
+void ConstructDqsBatchDequeueFc(RtStarsDqsBatchDequeueFc& fc, const RtStarsDqsBatchDeqFcPara& funcCallPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
     constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
@@ -530,7 +529,7 @@ void ConstructDqsBatchDequeueFc(RtStarsDqsBatchDequeueFc &fc, const RtStarsDqsBa
     ConstructLoad(r5, 0U, r5, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrCntNotifyStat);
     ConstructSystemCsr(r1, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRS, fc.csrrsCntNotfiy);
     /* 通过先左移32位，再右移32位，实现清除高位的目的 */
-    ConstructOpImmAndi(r5, r5, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, fc.left1); /* 左移32位 */
+    ConstructOpImmAndi(r5, r5, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, fc.left1);  /* 左移32位 */
     ConstructOpImmAndi(r5, r5, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, fc.right1); /* 右移32位 */
 
     // 加载 mbufPoolIndexMax 到 r6 寄存器中
@@ -538,27 +537,31 @@ void ConstructDqsBatchDequeueFc(RtStarsDqsBatchDequeueFc &fc, const RtStarsDqsBa
     ConstructLHWI(r6, static_cast<uint64_t>(funcCallPara.mbufPoolIndexMax), fc.lhwiMbufPoolIndexMax);
 
     // 获取当前索引队列的状态
-	ConstructLLWI(r10, 1U, fc.llwiOne);
+    ConstructLLWI(r10, 1U, fc.llwiOne);
     ConstructLHWI(r10, 1U, fc.lhwiOne);
-	ConstructOpOp(r10, r7, r10, RT_STARS_COND_ISA_OP_FUNC3_SLL, RT_STARS_COND_ISA_OP_FUNC7_SLL, fc.LeftQueueStatus);
-	ConstructOpOp(r10, r5, r10, RT_STARS_COND_ISA_OP_FUNC3_AND, RT_STARS_COND_ISA_OP_FUNC7_AND, fc.AndQueueStatus);
+    ConstructOpOp(r10, r7, r10, RT_STARS_COND_ISA_OP_FUNC3_SLL, RT_STARS_COND_ISA_OP_FUNC7_SLL, fc.LeftQueueStatus);
+    ConstructOpOp(r10, r5, r10, RT_STARS_COND_ISA_OP_FUNC3_AND, RT_STARS_COND_ISA_OP_FUNC7_AND, fc.AndQueueStatus);
 
     uint64_t offset = offsetof(RtStarsDqsBatchDequeueFc, addi1UpdateGqmAddr);
     offset = offset / sizeof(uint32_t);
     ConstructSetJumpPcFc(r9, offset, fc.jumpNextIteration);
-	ConstructBranch(r10, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(offset), fc.eqNoData);  // 如果当前input没数据，则继续下一个循环
+    ConstructBranch(
+        r10, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(offset),
+        fc.eqNoData); // 如果当前input没数据，则继续下一个循环
 
     // 加载 cntNotifyClearAddr 到 r9 寄存器中， r9 = llwicntNotifyClearAddr;用于清除对应的标记位
     ConstructLLWI(r9, funcCallPara.cntNotifyClearAddr, fc.llwicntNotifyClearAddr);
     ConstructLHWI(r9, funcCallPara.cntNotifyClearAddr, fc.lhwicntNotifyClearAddr);
     // cfg use PA
-    ConstructSystemCsr(r1, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRC, fc.csrrcClearNotify);
+    ConstructSystemCsr(
+        r1, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRC, fc.csrrcClearNotify);
     ConstructStore(r9, r10, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.swClearNotify); /* 清除对应的件标记位 */
     // restore to use VA
-    ConstructSystemCsr(r1, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRS, fc.csrrsClearNotify);
+    ConstructSystemCsr(
+        r1, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRS, fc.csrrsClearNotify);
 
     // 从GQM中获取handle
-	ConstructLoad(r2, 0U, r10, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrGqmRealAddr); /* 加载每个队列gqm的地址到r10中 */
+    ConstructLoad(r2, 0U, r10, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrGqmRealAddr); /* 加载每个队列gqm的地址到r10中 */
     // launch GQM instr
     ConstructLaunchGqmInstr(r5, r8, r10, fc.gqm); // dst = r5[r5存放返回状态，r6存放返回值],  src1 = r8, src2 = 10
 
@@ -567,9 +570,10 @@ void ConstructDqsBatchDequeueFc(RtStarsDqsBatchDequeueFc &fc, const RtStarsDqsBa
     ConstructLHWI(r10, funcCallPara.dfxAddr, fc.lhwiDfxAddr);
     ConstructStore(r10, r5, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.swdfxGqmPopRes);
     // // pop status [63:23] reserve, [22:8] remain counter, [7:0] return code
-    ConstructOpImmSlli(r5, r5, 56U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slliGqmErrcode);
+    ConstructOpImmSlli(
+        r5, r5, 56U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slliGqmErrcode);
 
-	// Jump pc set err instr
+    // Jump pc set err instr
     offset = offsetof(RtStarsDqsBatchDequeueFc, wPopErr);
     offset = offset / sizeof(uint32_t);
     ConstructSetJumpPcFc(r9, offset, fc.jumpPopError);
@@ -583,74 +587,80 @@ void ConstructDqsBatchDequeueFc(RtStarsDqsBatchDequeueFc &fc, const RtStarsDqsBa
     offset = offset / sizeof(uint32_t);
     ConstructSetJumpPcFc(r9, offset, fc.jumpPcHandleErr);
     // mbufferHandle valid [16:0], if [63:17] not equal 0, jump to stream head
-    ConstructOpImmSlli(r6, r9, 17U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srliHandleValue);
+    ConstructOpImmSlli(
+        r6, r9, 17U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srliHandleValue);
     ConstructBranch(r0, r9, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, static_cast<uint8_t>(offset), fc.bneErrHandle);
 
-	/* 此时r6存储的是合法的handle。可用寄存器：R1\5\8\9\10 */
+    /* 此时r6存储的是合法的handle。可用寄存器：R1\5\8\9\10 */
     /* If the value of MAX_CACHE_SIZE is changed, the corresponding algorithm also needs to be changed. */
-	ConstructOpImmAndi(r3, r10, 0U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.ldrHandleCacheAddr);
-	ConstructLLWI(r5, static_cast<uint64_t>(funcCallPara.cntOffset), fc.llwiHandleCnt); // r5 = offsetOfCnt;
+    ConstructOpImmAndi(r3, r10, 0U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.ldrHandleCacheAddr);
+    ConstructLLWI(r5, static_cast<uint64_t>(funcCallPara.cntOffset), fc.llwiHandleCnt); // r5 = offsetOfCnt;
     ConstructLHWI(r5, static_cast<uint64_t>(funcCallPara.cntOffset), fc.lhwiHandleCnt); // r5 = offsetOfCnt;
-	ConstructOpOp(r5, r10, r5, RT_STARS_COND_ISA_OP_FUNC3_ADD, RT_STARS_COND_ISA_OP_FUNC7_ADD, fc.AddQueueStatus); // r5 = r10 + r5
-	ConstructLoad(r5, 0U, r5, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrHandleCacheCnt);
-    ConstructOpImmAndi(r5, r5, 48U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, fc.left2); /* 左移48位 */
+    ConstructOpOp(
+        r5, r10, r5, RT_STARS_COND_ISA_OP_FUNC3_ADD, RT_STARS_COND_ISA_OP_FUNC7_ADD,
+        fc.AddQueueStatus);                                                          // r5 = r10 + r5
+    ConstructLoad(r5, 0U, r5, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrHandleCacheCnt);
+    ConstructOpImmAndi(r5, r5, 48U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, fc.left2);  /* 左移48位 */
     ConstructOpImmAndi(r5, r5, 48U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, fc.right2); /* 右移48位，取低16位 */
 
-	offset = offsetof(RtStarsDqsBatchDequeueFc, llwiHandleCnt1);
+    offset = offsetof(RtStarsDqsBatchDequeueFc, llwiHandleCnt1);
     offset = offset / sizeof(uint32_t);
     ConstructSetJumpPcFc(r1, offset, fc.jumpNotFull);
-	ConstructBranch(r5, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(offset), fc.bneCacheSize0);
+    ConstructBranch(r5, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(offset), fc.bneCacheSize0);
 
-	ConstructLoad(r10, 0U, r1, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrNewValue); /* r1 = newValue;最新的元素的下标恒为0 */
-    ConstructOpImmAndi(r1, r1, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, fc.left3); /* 左移32位 */
+    ConstructLoad(
+        r10, 0U, r1, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrNewValue); /* r1 = newValue;最新的元素的下标恒为0 */
+    ConstructOpImmAndi(r1, r1, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, fc.left3);  /* 左移32位 */
     ConstructOpImmAndi(r1, r1, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, fc.right3); /* 右移32位，取低32位 */
-	ConstructOpImmAndi(r10, r9, 4U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1GetOldAddr); /* 老元素的下标为4 */
-	ConstructLoad(r9, 0U, r8, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrOldValue); /* 加载到偏移为0的地方 */
-    ConstructOpImmAndi(r8, r8, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, fc.left4); /* 左移32位 */
+    ConstructOpImmAndi(r10, r9, 4U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1GetOldAddr); /* 老元素的下标为4 */
+    ConstructLoad(r9, 0U, r8, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrOldValue);     /* 加载到偏移为0的地方 */
+    ConstructOpImmAndi(r8, r8, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, fc.left4);  /* 左移32位 */
     ConstructOpImmAndi(r8, r8, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, fc.right4); /* 右移32位，取低32位 */
-	ConstructStore(r9, r1, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.swNew); /* 把newValue写到索引为1的地方; */
-	
-    ConstructLLWI(r9, 2U, fc.llwiHandleCacheDeep); // r9 是 2，为数组的总大小
-    ConstructLHWI(r9, 2U, fc.lhwiHandleCacheDeep); // r9 是 2，为数组的总大小
-	offset = offsetof(RtStarsDqsBatchDequeueFc, llwiHandleCnt1);
+    ConstructStore(r9, r1, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.swNew); /* 把newValue写到索引为1的地方; */
+
+    ConstructLLWI(r9, 2U, fc.llwiHandleCacheDeep);                          // r9 是 2，为数组的总大小
+    ConstructLHWI(r9, 2U, fc.lhwiHandleCacheDeep);                          // r9 是 2，为数组的总大小
+    offset = offsetof(RtStarsDqsBatchDequeueFc, llwiHandleCnt1);
     offset = offset / sizeof(uint32_t);
     ConstructSetJumpPcFc(r1, offset, fc.jumpNotFull2);
-	ConstructBranch(r5, r9, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, static_cast<uint8_t>(offset), fc.bneCacheSize1);
+    ConstructBranch(r5, r9, RT_STARS_COND_ISA_BRANCH_FUNC3_BNE, static_cast<uint8_t>(offset), fc.bneCacheSize1);
 
     ConstructStore(r10, r6, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.swHandle); /* 把新的handle写到索引为0的地方 */
 
-    /* free被覆盖的handle */
-	offset = offsetof(RtStarsDqsBatchDequeueFc, ldrMbuffMangAddr);
+                                                                                /* free被覆盖的handle */
+    offset = offsetof(RtStarsDqsBatchDequeueFc, ldrMbuffMangAddr);
     offset = offset / sizeof(uint32_t);
     ConstructSetJumpPcFc(r1, offset, fc.jumpFreeHandle);
-	ConstructBranch(r0, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(offset), fc.beqFreeHandle);
+    ConstructBranch(r0, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(offset), fc.beqFreeHandle);
 
-    // cache_not_full: 
-	ConstructLLWI(r1, static_cast<uint64_t>(funcCallPara.cntOffset), fc.llwiHandleCnt1);
+    // cache_not_full:
+    ConstructLLWI(r1, static_cast<uint64_t>(funcCallPara.cntOffset), fc.llwiHandleCnt1);
     ConstructLHWI(r1, static_cast<uint64_t>(funcCallPara.cntOffset), fc.lhwiHandleCnt1);
-	ConstructOpOp(r1, r10, r1, RT_STARS_COND_ISA_OP_FUNC3_ADD, RT_STARS_COND_ISA_OP_FUNC7_ADD, fc.AddQueueStatus1);
-	ConstructOpImmAndi(r5, r5, 1U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1CntAdd);
-	ConstructStore(r1, r5, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SH, fc.swNew1); /* 更新cnt的值 */
-	ConstructStore(r10, r6, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.swHandle1); /* 把新的handle写到索引为0的地方 */
+    ConstructOpOp(r1, r10, r1, RT_STARS_COND_ISA_OP_FUNC3_ADD, RT_STARS_COND_ISA_OP_FUNC7_ADD, fc.AddQueueStatus1);
+    ConstructOpImmAndi(r5, r5, 1U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1CntAdd);
+    ConstructStore(r1, r5, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SH, fc.swNew1); /* 更新cnt的值 */
+    ConstructStore(r10, r6, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.swHandle1); /* 把新的handle写到索引为0的地方 */
 
     offset = offsetof(RtStarsDqsBatchDequeueFc, addi1UpdateGqmAddr);
-	offset = offset / sizeof(uint32_t);
+    offset = offset / sizeof(uint32_t);
     ConstructSetJumpPcFc(r9, offset, fc.jumpNextIteration1);
-	ConstructBranch(r0, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(offset), fc.eqNoDataPorcess);  // 继续下一个循环
+    ConstructBranch(
+        r0, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(offset), fc.eqNoDataPorcess); // 继续下一个循环
 
     // free_handle:
     ConstructLoad(r4, 0U, r5, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrMbuffMangAddr);
-	ConstructLLWI(r1, axiUserVaCfgMask, fc.llwiAddrMask1);
-	ConstructLHWI(r1, axiUserVaCfgMask, fc.lhwiAddrMask1);
-	ConstructSystemCsr(r1, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRC, fc.csrrcMbufManag);
-	ConstructStore(r5, r8, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.swHanleForFree);
-	ConstructSystemCsr(r1, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRS, fc.csrrsMbufManag);
+    ConstructLLWI(r1, axiUserVaCfgMask, fc.llwiAddrMask1);
+    ConstructLHWI(r1, axiUserVaCfgMask, fc.lhwiAddrMask1);
+    ConstructSystemCsr(r1, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRC, fc.csrrcMbufManag);
+    ConstructStore(r5, r8, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.swHanleForFree);
+    ConstructSystemCsr(r1, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRS, fc.csrrsMbufManag);
 
     // NEXT_ITERATION:
-    ConstructOpImmAndi(r2, r2, 8U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1UpdateGqmAddr); //指针为8字节
-    ConstructOpImmAndi(r3, r3, funcCallPara.sizeofHandleCache, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1UpdateInputMbufHandleAddr);
-    ConstructOpImmAndi(r4, r4, 8U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1UpdateMbufFreeAddr); //指针为8字节
-    ConstructOpImmAndi(r7, r7, 1U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1UpdateIndex); // index增加1
+    ConstructOpImmAndi(r2, r2, 8U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1UpdateGqmAddr); // 指针为8字节
+    ConstructOpImmAndi(
+        r3, r3, funcCallPara.sizeofHandleCache, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1UpdateInputMbufHandleAddr);
+    ConstructOpImmAndi(r4, r4, 8U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1UpdateMbufFreeAddr); // 指针为8字节
+    ConstructOpImmAndi(r7, r7, 1U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi1UpdateIndex);        // index增加1
 
     ConstructLLWI(r6, static_cast<uint64_t>(funcCallPara.mbufPoolIndexMax), fc.llwiMbufPoolIndexMax1);
     ConstructLHWI(r6, static_cast<uint64_t>(funcCallPara.mbufPoolIndexMax), fc.lhwiMbufPoolIndexMax1);
@@ -661,42 +671,43 @@ void ConstructDqsBatchDequeueFc(RtStarsDqsBatchDequeueFc &fc, const RtStarsDqsBa
     // if index < queueNums, go to llwiAddrMask
     ConstructBranch(r7, r6, RT_STARS_COND_ISA_BRANCH_FUNC3_BLTU, static_cast<uint8_t>(offset), fc.bltStartLoop);
 
-    offset = offsetof(RtStarsDqsBatchDequeueFc, end);  
-	offset = offset / sizeof(uint32_t);
+    offset = offsetof(RtStarsDqsBatchDequeueFc, end);
+    offset = offset / sizeof(uint32_t);
     ConstructSetJumpPcFc(r9, offset, fc.jumpEnd);
-	ConstructBranch(r0, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(offset), fc.EqJumpEnd);  // 结束
+    ConstructBranch(r0, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(offset), fc.EqJumpEnd); // 结束
 
     // todo:定义错误码，增加错误类型。
     // pop_error:
-    ConstructSystemCsr(r5, r0, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW,
-                      fc.wPopErr);
+    ConstructSystemCsr(r5, r0, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW, fc.wPopErr);
     // Jump pc set err instr
     offset = offsetof(RtStarsDqsBatchDequeueFc, err);
     offset = offset / sizeof(uint32_t);
     ConstructSetJumpPcFc(r5, offset, fc.jumpPcErr);
-    ConstructBranch(r0, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(offset), fc.EqJumpErr);  // 跳转到异常
+    ConstructBranch(
+        r0, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(offset), fc.EqJumpErr); // 跳转到异常
 
     // handle_error:
-    ConstructSystemCsr(r9, r0, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW,
-                      fc.wHandleErr);
+    ConstructSystemCsr(r9, r0, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW, fc.wHandleErr);
     ConstructLoad(r4, 0U, r5, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldrMbuffMangAddr1);
-	ConstructLLWI(r1, axiUserVaCfgMask, fc.llwiAddrMask2);
-	ConstructLHWI(r1, axiUserVaCfgMask, fc.lhwiAddrMask2);
-	ConstructSystemCsr(r1, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRC, fc.csrrcMbufManag1);
-	ConstructStore(r4, r8, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.swHanleForFree1);
-	ConstructSystemCsr(r1, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRS, fc.csrrsMbufManag1);
+    ConstructLLWI(r1, axiUserVaCfgMask, fc.llwiAddrMask2);
+    ConstructLHWI(r1, axiUserVaCfgMask, fc.lhwiAddrMask2);
+    ConstructSystemCsr(
+        r1, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRC, fc.csrrcMbufManag1);
+    ConstructStore(r4, r8, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.swHanleForFree1);
+    ConstructSystemCsr(
+        r1, r0, RT_STARS_COND_CSR_AXI_USER_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRS, fc.csrrsMbufManag1);
 
     ConstructErrorInstr(fc.err);
     // end:
     ConstructNop(fc.end);
 
-    const uint32_t *const cmd = RtPtrToPtr<const uint32_t *>(&fc);
+    const uint32_t* const cmd = RtPtrToPtr<const uint32_t*>(&fc);
     for (size_t i = 0UL; i < (sizeof(RtStarsDqsBatchDequeueFc) / sizeof(uint32_t)); i++) {
         RT_LOG(RT_LOG_INFO, "func call: instr[%zu]=0x%08x", i, *(cmd + i));
     }
 }
 
-void ConstructDqsFrameAlignFc(RtStarsDqsFrameAlignFc &fc, const RtStarsDqsFrameAlignFcPara &fcPara)
+void ConstructDqsFrameAlignFc(RtStarsDqsFrameAlignFc& fc, const RtStarsDqsFrameAlignFcPara& fcPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
     constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
@@ -714,17 +725,17 @@ void ConstructDqsFrameAlignFc(RtStarsDqsFrameAlignFc &fc, const RtStarsDqsFrameA
 
     ConstructLLWI(r1, fcPara.sqId, fc.llwi2);
     ConstructLHWI(r1, fcPara.sqId, fc.lhwi2);
-    ConstructGotoR(r1, r0, fc.gotor);  // stream goto head
+    ConstructGotoR(r1, r0, fc.gotor); // stream goto head
 
     ConstructNop(fc.end);
 
-    const uint32_t *const cmd = RtPtrToPtr<const uint32_t *>(&fc);
+    const uint32_t* const cmd = RtPtrToPtr<const uint32_t*>(&fc);
     for (size_t i = 0UL; i < (sizeof(RtStarsDqsFrameAlignFc) / sizeof(uint32_t)); i++) {
         RT_LOG(RT_LOG_INFO, "func call: instr[%zu]=0x%08x", i, *(cmd + i));
     }
 }
 
-void ConstructDqsPrepareFc(RtStarsDqsPrepareOutFc &fc, const RtStarsDqsPrepareFcPara &fcPara)
+void ConstructDqsPrepareFc(RtStarsDqsPrepareOutFc& fc, const RtStarsDqsPrepareFcPara& fcPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
     constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
@@ -738,9 +749,9 @@ void ConstructDqsPrepareFc(RtStarsDqsPrepareOutFc &fc, const RtStarsDqsPrepareFc
     constexpr rtStarsCondIsaRegister_t r9 = RT_STARS_COND_ISA_REGISTER_R9;
 
     // realOutputAllocMbufCnt = 0
-    InitMbufOpCnt(r9, fcPara.realOutputAllocMbufCntAddr, fc.llwiCntAddr1, fc.lhwiCntAddr1, fc.initCnt1); 
+    InitMbufOpCnt(r9, fcPara.realOutputAllocMbufCntAddr, fc.llwiCntAddr1, fc.lhwiCntAddr1, fc.initCnt1);
 
-    /* 计算input_private_info_addr，存入r1 */ 
+    /* 计算input_private_info_addr，存入r1 */
     ConstructLLWI(r1, fcPara.csPtrInputMbufHandleAddr, fc.llwi1);
     ConstructLHWI(r1, fcPara.csPtrInputMbufHandleAddr, fc.lhwi1);
     ConstructLoad(r1, 0U, r1, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.load1);
@@ -748,8 +759,8 @@ void ConstructDqsPrepareFc(RtStarsDqsPrepareOutFc &fc, const RtStarsDqsPrepareFc
     ConstructLHWI(r2, dqsBlockIdMask, fc.lhwi2);
     ConstructOpAnd(r1, r2, r2, fc.and1);
     // r2 = block_id
-    ConstructOpImmSlli(r2, r2, dqsBlockIdOffset, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI,
-        RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli11);
+    ConstructOpImmSlli(
+        r2, r2, dqsBlockIdOffset, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli11);
 
     ConstructLLWI(r1, fcPara.csPtrInputHeadPoolBlockSize, fc.llwi3);
     ConstructLHWI(r1, fcPara.csPtrInputHeadPoolBlockSize, fc.lhwi4);
@@ -839,8 +850,8 @@ void ConstructDqsPrepareFc(RtStarsDqsPrepareOutFc &fc, const RtStarsDqsPrepareFc
     ConstructLHWI(r8, dqsBlockIdMask, fc.lhwi17);
     ConstructOpAnd(r4, r8, r4, fc.and4);
     // r4 = block_id
-    ConstructOpImmSlli(r4, r4, dqsBlockIdOffset, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI,
-        RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli14);
+    ConstructOpImmSlli(
+        r4, r4, dqsBlockIdOffset, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli14);
 
     // r4 = head_pool_block_size*block_id
     ConstructOpMul(r4, r5, r4, fc.mult2);
@@ -865,14 +876,14 @@ void ConstructDqsPrepareFc(RtStarsDqsPrepareOutFc &fc, const RtStarsDqsPrepareFc
     offset = offsetof(RtStarsDqsPrepareOutFc, load10);
     offset = offset / sizeof(uint32_t);
     ConstructSetJumpPcFc(r8, offset, fc.jumpPc2);
-    ConstructBranch(r5, r6, RT_STARS_COND_ISA_BRANCH_FUNC3_BLTU, offset, fc.bltu1);  // Loop2 end
+    ConstructBranch(r5, r6, RT_STARS_COND_ISA_BRANCH_FUNC3_BLTU, offset, fc.bltu1); // Loop2 end
     // loop1_index++
     ConstructOpImmAndi(r2, r2, 1U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi8);
     // 如果 r2 < r3，跳转到mbuf alloc
     offset = offsetof(RtStarsDqsPrepareOutFc, llwi9);
     offset = offset / sizeof(uint32_t);
     ConstructSetJumpPcFc(r8, offset, fc.jumpPc3);
-    ConstructBranch(r2, r3, RT_STARS_COND_ISA_BRANCH_FUNC3_BLTU, offset, fc.bltu2);  // Loop1 end
+    ConstructBranch(r2, r3, RT_STARS_COND_ISA_BRANCH_FUNC3_BLTU, offset, fc.bltu2); // Loop1 end
 
     // skip error
     offset = offsetof(RtStarsDqsPrepareOutFc, end);
@@ -886,13 +897,13 @@ void ConstructDqsPrepareFc(RtStarsDqsPrepareOutFc &fc, const RtStarsDqsPrepareFc
     // end instr
     ConstructNop(fc.end);
 
-    const uint32_t * const cmd = RtPtrToPtr<const uint32_t *>(&fc);
+    const uint32_t* const cmd = RtPtrToPtr<const uint32_t*>(&fc);
     for (size_t i = 0UL; i < (sizeof(RtStarsDqsPrepareOutFc) / sizeof(uint32_t)); i++) {
         RT_LOG(RT_LOG_DEBUG, "func call: instr[%zu]=0x%08x", i, *(cmd + i));
     }
 }
 
-void ConstructDqsZeroCopyFc(RtStarsDqsZeroCopyFc &fc, const RtStarsDqsZeroCopyPara &funcCallPara)
+void ConstructDqsZeroCopyFc(RtStarsDqsZeroCopyFc& fc, const RtStarsDqsZeroCopyPara& funcCallPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
     constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
@@ -913,7 +924,7 @@ void ConstructDqsZeroCopyFc(RtStarsDqsZeroCopyFc &fc, const RtStarsDqsZeroCopyPa
 
     // r2: mbufHandle
     ConstructLLWI(r2, funcCallPara.mbufHandleAddr, fc.llwi2);
-    ConstructLHWI(r2, funcCallPara.mbufHandleAddr , fc.lhwi2);
+    ConstructLHWI(r2, funcCallPara.mbufHandleAddr, fc.lhwi2);
     ConstructLoad(r2, 0U, r2, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr2);
     ConstructOpImmSlli(r2, r2, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli2);
     ConstructOpImmSlli(r2, r2, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli2);
@@ -922,20 +933,20 @@ void ConstructDqsZeroCopyFc(RtStarsDqsZeroCopyFc &fc, const RtStarsDqsZeroCopyPa
     ConstructLLWI(r3, dqsBlockIdMask, fc.llwi3);
     ConstructLHWI(r3, dqsBlockIdMask, fc.lhwi3);
     ConstructOpOp(r2, r3, r4, RT_STARS_COND_ISA_OP_FUNC3_AND, RT_STARS_COND_ISA_OP_FUNC7_AND, fc.and1);
-    ConstructOpImmSlli(r4, r4, dqsBlockIdOffset, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI,
-        RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli3);
+    ConstructOpImmSlli(
+        r4, r4, dqsBlockIdOffset, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli3);
 
     // r3: temp1 = dataPoolBlkSize * block_id = r1 * r4
     ConstructOpOp(r1, r4, r3, RT_STARS_COND_ISA_OP_FUNC3_MUL, RT_STARS_COND_ISA_OP_FUNC7_MUL, fc.mul1);
 
     // r4: temp2 = mbufBaseAddr
-    ConstructLLWI(r4, funcCallPara.mbufBaseAddr, fc.llwi4); 
+    ConstructLLWI(r4, funcCallPara.mbufBaseAddr, fc.llwi4);
     ConstructLHWI(r4, funcCallPara.mbufBaseAddr, fc.lhwi4);
     ConstructLoad(r4, 0U, r4, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr3);
 
     // r1: data_base = temp1 + temp2 = r3 + r4
     ConstructOpOp(r3, r4, r1, RT_STARS_COND_ISA_OP_FUNC3_ADD, RT_STARS_COND_ISA_OP_FUNC7_ADD, fc.add1);
- 
+
     // r5: count
     ConstructLLWI(r5, funcCallPara.count, fc.llwi5);
     ConstructLHWI(r5, funcCallPara.count, fc.lhwi5);
@@ -949,35 +960,34 @@ void ConstructDqsZeroCopyFc(RtStarsDqsZeroCopyFc &fc, const RtStarsDqsZeroCopyPa
     ConstructBranch(r0, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, static_cast<uint8_t>(offset), fc.beq1);
 
     // r8: index << 3 == index * 8
-    ConstructOpImmSlli(r6, r8, 3U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI,
-                       RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli3);
+    ConstructOpImmSlli(r6, r8, 3U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli3);
 
     // r2: offset[i]
     ConstructLLWI(r2, funcCallPara.offsetAddr, fc.llwi6);
     ConstructLHWI(r2, funcCallPara.offsetAddr, fc.lhwi6);
     ConstructOpOp(r2, r8, r2, RT_STARS_COND_ISA_OP_FUNC3_ADD, RT_STARS_COND_ISA_OP_FUNC7_ADD, fc.add3);
     ConstructLoad(r2, 0U, r2, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr4);
- 
+
     // r3: dest_addr1 = dest[i]
     ConstructLLWI(r3, funcCallPara.destAddr, fc.llwi7);
     ConstructLHWI(r3, funcCallPara.destAddr, fc.lhwi7);
     ConstructOpOp(r3, r8, r3, RT_STARS_COND_ISA_OP_FUNC3_ADD, RT_STARS_COND_ISA_OP_FUNC7_ADD, fc.add4);
     ConstructLoad(r3, 0U, r3, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.ldr5);
- 
+
     // r4: offset_data_addr = offset[i] + data_base = r2 + r1
     ConstructOpOp(r2, r1, r4, RT_STARS_COND_ISA_OP_FUNC3_ADD, RT_STARS_COND_ISA_OP_FUNC7_ADD, fc.add5);
- 
+
     // 将offset_data_addr拷贝到dest_addr1中，根据参数确定高低32bit存入的位置
     if (funcCallPara.isCpyAddrLow32First) {
-        ConstructStore(r3, r4, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.store1);    // store low32 in r3
-        ConstructOpImmSlli(r4, r4, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI,
-            RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli4);
-        ConstructStore(r3, r4, 4U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.store2);    // store high32 in (r3 + 4)
+        ConstructStore(r3, r4, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.store1); // store low32 in r3
+        ConstructOpImmSlli(
+            r4, r4, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli4);
+        ConstructStore(r3, r4, 4U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.store2); // store high32 in (r3 + 4)
     } else {
-        ConstructStore(r3, r4, 4U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.store1);    // store low32 in (r3 + 4)
-        ConstructOpImmSlli(r4, r4, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI,
-            RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli4);
-        ConstructStore(r3, r4, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.store2);    // store high32 in r3
+        ConstructStore(r3, r4, 4U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.store1); // store low32 in (r3 + 4)
+        ConstructOpImmSlli(
+            r4, r4, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli4);
+        ConstructStore(r3, r4, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SW, fc.store2); // store high32 in r3
     }
 
     // r6: index = index + 1
@@ -991,13 +1001,13 @@ void ConstructDqsZeroCopyFc(RtStarsDqsZeroCopyFc &fc, const RtStarsDqsZeroCopyPa
     // end
     ConstructNop(fc.end);
 
-    const uint32_t * const cmd = RtPtrToPtr<const uint32_t *>(&fc);
+    const uint32_t* const cmd = RtPtrToPtr<const uint32_t*>(&fc);
     for (size_t i = 0UL; i < (sizeof(RtStarsDqsZeroCopyFc) / sizeof(uint32_t)); i++) {
         RT_LOG(RT_LOG_DEBUG, "func call: instr[%zu]=0x%08x", i, *(cmd + i));
     }
 }
 
-void ConstructConditionCopyFc(RtStarsDqsConditionCopyFc &fc, const RtStarsDqsConditionCopyPara &funcCallPara)
+void ConstructConditionCopyFc(RtStarsDqsConditionCopyFc& fc, const RtStarsDqsConditionCopyPara& funcCallPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
     constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
@@ -1075,20 +1085,20 @@ void ConstructConditionCopyFc(RtStarsDqsConditionCopyFc &fc, const RtStarsDqsCon
     // err_code
     ConstructLLWI(r7, INVALID_CONDITION_ERR_CODE, fc.llwi6);
     ConstructLHWI(r7, INVALID_CONDITION_ERR_CODE, fc.lhwi6);
-    ConstructSystemCsr(r7, r1, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW,
-                       fc.dfxFsm1);
+    ConstructSystemCsr(r7, r1, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW, fc.dfxFsm1);
     ConstructErrorInstr(fc.err);
 
     // end
     ConstructNop(fc.end);
 
-    const uint32_t * const cmd = RtPtrToPtr<const uint32_t *>(&fc);
+    const uint32_t* const cmd = RtPtrToPtr<const uint32_t*>(&fc);
     for (size_t i = 0UL; i < (sizeof(RtStarsDqsConditionCopyFc) / sizeof(uint32_t)); i++) {
         RT_LOG(RT_LOG_DEBUG, "func call: instr[%zu]=0x%08x", i, *(cmd + i));
     }
 }
 
-void ConstructDqsInterChipPreProcFc(RtStarsDqsInterChipPreProcFc &fc, const RtStarsDqsInterChipPreProcPara &funcCallPara)
+void ConstructDqsInterChipPreProcFc(
+    RtStarsDqsInterChipPreProcFc& fc, const RtStarsDqsInterChipPreProcPara& funcCallPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
     constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
@@ -1137,8 +1147,8 @@ void ConstructDqsInterChipPreProcFc(RtStarsDqsInterChipPreProcFc &fc, const RtSt
     ConstructLHWI(r3, dqsBlockIdMask, fc.lhwi3);
     // r4: dstMbufHeadId/dstMbufDataId = (r1 & r3) >> dqsBlockIdOffset
     ConstructOpOp(r1, r3, r4, RT_STARS_COND_ISA_OP_FUNC3_AND, RT_STARS_COND_ISA_OP_FUNC7_AND, fc.and1);
-    ConstructOpImmSlli(r4, r4, dqsBlockIdOffset, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI,
-                       RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli3);
+    ConstructOpImmSlli(
+        r4, r4, dqsBlockIdOffset, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli3);
 
     // r3: dstMbufHeadBaseAddr
     ConstructLLWI(r3, funcCallPara.dstMbufHeadBaseAddr, fc.llwi4);
@@ -1192,20 +1202,20 @@ void ConstructDqsInterChipPreProcFc(RtStarsDqsInterChipPreProcFc &fc, const RtSt
     ConstructBranch(r0, r0, RT_STARS_COND_ISA_BRANCH_FUNC3_BEQ, offset, fc.beq1);
 
     // err_code
-    ConstructSystemCsr(r2, r1, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW,
-                       fc.dfxFsm1);
+    ConstructSystemCsr(r2, r1, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW, fc.dfxFsm1);
     ConstructErrorInstr(fc.err);
 
     // end
     ConstructNop(fc.end);
 
-    const uint32_t * const cmd = RtPtrToPtr<const uint32_t *>(&fc);
+    const uint32_t* const cmd = RtPtrToPtr<const uint32_t*>(&fc);
     for (size_t i = 0UL; i < (sizeof(RtStarsDqsInterChipPreProcFc) / sizeof(uint32_t)); i++) {
         RT_LOG(RT_LOG_DEBUG, "func call: instr[%zu]=0x%08x", i, *(cmd + i));
     }
 }
 
-void ConstructDqsInterChipPostProcFc(RtStarsDqsInterChipPostProcFc &fc, const RtStarsDqsInterChipPostProcPara &funcCallPara)
+void ConstructDqsInterChipPostProcFc(
+    RtStarsDqsInterChipPostProcFc& fc, const RtStarsDqsInterChipPostProcPara& funcCallPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
     constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
@@ -1231,8 +1241,9 @@ void ConstructDqsInterChipPostProcFc(RtStarsDqsInterChipPostProcFc &fc, const Rt
 
     // r1: 获取handle[31:29] bit的数据
     ConstructOpImmSlli(r5, r1, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli1);
-    ConstructOpImmSlli(r1, r1, dqsErrCodeRightShift, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI,
-                       RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli1);
+    ConstructOpImmSlli(
+        r1, r1, dqsErrCodeRightShift, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI,
+        fc.srli1);
     // r2: dqsErrorQueueNotEnable
     ConstructLLWI(r2, dqsErrorQueueNotEnable, fc.llwi3);
     ConstructLHWI(r2, dqsErrorQueueNotEnable, fc.lhwi3);
@@ -1321,27 +1332,25 @@ void ConstructDqsInterChipPostProcFc(RtStarsDqsInterChipPostProcFc &fc, const Rt
     // error1
     ConstructLLWI(r2, QUEUE_NOT_ENABLE_ERR_CODE, fc.llwi11);
     ConstructLHWI(r2, QUEUE_NOT_ENABLE_ERR_CODE, fc.lhwi11);
-    ConstructSystemCsr(r2, r0, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW,
-                       fc.dfxFsm1);
+    ConstructSystemCsr(r2, r0, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW, fc.dfxFsm1);
     ConstructErrorInstr(fc.err1);
 
     // error2
     ConstructLLWI(r3, OW_NOT_ENABLE_ERR_CODE, fc.llwi12);
     ConstructLHWI(r3, OW_NOT_ENABLE_ERR_CODE, fc.lhwi12);
-    ConstructSystemCsr(r3, r0, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW,
-                       fc.dfxFsm2);
+    ConstructSystemCsr(r3, r0, RT_STARS_COND_CSR_CSQ_STATUS_REG, RT_STARS_COND_ISA_SYSTEM_FUNC3_CSRRW, fc.dfxFsm2);
     ConstructErrorInstr(fc.err2);
 
     // end
     ConstructNop(fc.end);
 
-    const uint32_t * const cmd = RtPtrToPtr<const uint32_t *>(&fc);
+    const uint32_t* const cmd = RtPtrToPtr<const uint32_t*>(&fc);
     for (size_t i = 0UL; i < (sizeof(RtStarsDqsInterChipPostProcFc) / sizeof(uint32_t)); i++) {
         RT_LOG(RT_LOG_DEBUG, "func call: instr[%zu]=0x%08x", i, *(cmd + i));
     }
 }
 
-void ConstructDqsAdspcFc(RtStarsDqsAdspcFc &fc, const RtStarsDqsAdspcFcPara &fcPara)
+void ConstructDqsAdspcFc(RtStarsDqsAdspcFc& fc, const RtStarsDqsAdspcFcPara& fcPara)
 {
     constexpr rtStarsCondIsaRegister_t r0 = RT_STARS_COND_ISA_REGISTER_R0;
     constexpr rtStarsCondIsaRegister_t r1 = RT_STARS_COND_ISA_REGISTER_R1;
@@ -1362,13 +1371,15 @@ void ConstructDqsAdspcFc(RtStarsDqsAdspcFc &fc, const RtStarsDqsAdspcFcPara &fcP
     ConstructLHWI(r1, fcPara.cqHeadRegAddr, fc.lhwi1);
     // r2 = cqHead
     ConstructLoad(r1, 0U, r2, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.load1);
-    ConstructOpImmAndi(r2, r2, static_cast<uint32_t>(fcPara.cqeHeadTailMask), RT_STARS_COND_ISA_OP_IMM_FUNC3_ANDI, fc.andi1);
+    ConstructOpImmAndi(
+        r2, r2, static_cast<uint32_t>(fcPara.cqeHeadTailMask), RT_STARS_COND_ISA_OP_IMM_FUNC3_ANDI, fc.andi1);
 
     // r3 = cqTail
     ConstructLLWI(r3, fcPara.cqTailRegAddr, fc.llwi2);
     ConstructLHWI(r3, fcPara.cqTailRegAddr, fc.lhwi2);
     ConstructLoad(r3, 0U, r3, RT_STARS_COND_ISA_LOAD_FUNC3_LDR, fc.load2);
-    ConstructOpImmAndi(r3, r3, static_cast<uint32_t>(fcPara.cqeHeadTailMask), RT_STARS_COND_ISA_OP_IMM_FUNC3_ANDI, fc.andi2);
+    ConstructOpImmAndi(
+        r3, r3, static_cast<uint32_t>(fcPara.cqeHeadTailMask), RT_STARS_COND_ISA_OP_IMM_FUNC3_ANDI, fc.andi2);
 
     // r8 = dfx addr
     ConstructLLWI(r8, fcPara.dfxAddr, fc.llwiDfx);
@@ -1419,7 +1430,8 @@ void ConstructDqsAdspcFc(RtStarsDqsAdspcFc &fc, const RtStarsDqsAdspcFcPara &fcP
     // 更新cqHead
     // cqHead = (cqHead + 1) % cqDepth
     ConstructOpImmAndi(r2, r2, 1U, RT_STARS_COND_ISA_OP_IMM_FUNC3_ADDI, fc.addi6);
-    ConstructOpImmAndi(r2, r2, static_cast<uint32_t>(fcPara.cqeHeadTailMask), RT_STARS_COND_ISA_OP_IMM_FUNC3_ANDI, fc.andi3);
+    ConstructOpImmAndi(
+        r2, r2, static_cast<uint32_t>(fcPara.cqeHeadTailMask), RT_STARS_COND_ISA_OP_IMM_FUNC3_ANDI, fc.andi3);
     // store cqHead
     ConstructStore(r1, r2, 0U, RT_STARS_COND_ISA_STORE_FUNC3_SD, fc.store2);
 
@@ -1434,8 +1446,9 @@ void ConstructDqsAdspcFc(RtStarsDqsAdspcFc &fc, const RtStarsDqsAdspcFcPara &fcP
     // r2 = qmngrOwOp error code
     // 通过右移和左移 获取handle[31:29] bit的数据
     ConstructOpImmSlli(r1, r2, 32U, RT_STARS_COND_ISA_OP_IMM_FUNC3_SLLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SLLI, fc.slli1);
-    ConstructOpImmSlli(r2, r2, dqsErrCodeRightShift, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI,
-        RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI, fc.srli1);
+    ConstructOpImmSlli(
+        r2, r2, dqsErrCodeRightShift, RT_STARS_COND_ISA_OP_IMM_FUNC3_SRLI, RT_STARS_COND_ISA_OP_IMM_FUNC7_SRLI,
+        fc.srli1);
     ConstructLLWI(r3, dqsErrorQueueNotEnable, fc.llwi7);
     ConstructLHWI(r3, dqsErrorQueueNotEnable, fc.lhwi7);
     // if queue not enable, goto err
@@ -1480,11 +1493,11 @@ void ConstructDqsAdspcFc(RtStarsDqsAdspcFc &fc, const RtStarsDqsAdspcFcPara &fcP
     // end instr
     ConstructNop(fc.end);
 
-    const uint32_t * const cmd = RtPtrToPtr<const uint32_t *>(&fc);
+    const uint32_t* const cmd = RtPtrToPtr<const uint32_t*>(&fc);
     for (size_t i = 0UL; i < (sizeof(RtStarsDqsAdspcFc) / sizeof(uint32_t)); i++) {
         RT_LOG(RT_LOG_DEBUG, "func call: instr[%zu]=0x%08x", i, *(cmd + i));
     }
 }
 
 } // namespace runtime
-} // namespace cce 
+} // namespace cce

@@ -34,12 +34,9 @@ constexpr uint8_t TASK_SQE_NUM_ONE = 1U;
 constexpr uint8_t TASK_SQE_NUM_TWO = 2U;
 constexpr uint8_t TASK_NUM_FOR_HEAD_UPDATE = 64U;
 
-PfnTaskToDavidSqe *GetDavidSqeFuncAddr()
-{
-    return g_toDavidSqeFunc;
-}
+PfnTaskToDavidSqe* GetDavidSqeFuncAddr() { return g_toDavidSqeFunc; }
 
-static uint32_t GetSendSqeNumForFusionKernelTask(const TaskInfo *const taskInfo)
+static uint32_t GetSendSqeNumForFusionKernelTask(const TaskInfo* const taskInfo)
 {
     return taskInfo->u.fusionKernelTask.sqeLen;
 }
@@ -64,22 +61,19 @@ uint32_t GetSendDavidSqeNum(const TaskInfo* const taskInfo)
     }
 }
 
-uint8_t GetHeadUpdateFlag(uint64_t allocTimes)
-{
-    return (allocTimes % TASK_NUM_FOR_HEAD_UPDATE) == 0U ? 1U : 0U;
-}
+uint8_t GetHeadUpdateFlag(uint64_t allocTimes) { return (allocTimes % TASK_NUM_FOR_HEAD_UPDATE) == 0U ? 1U : 0U; }
 
-rtDavidSqe_t *GetSqPosAddr(uint64_t sqBaseAddr, uint32_t pos)
+rtDavidSqe_t* GetSqPosAddr(uint64_t sqBaseAddr, uint32_t pos)
 {
     uint32_t temp = pos;
     const uint32_t rtsqDepth = Runtime::Instance()->GetCurChipProperties().rtsqDepth;
     if (temp >= rtsqDepth) {
         temp -= rtsqDepth;
     }
-    return RtValueToPtr<rtDavidSqe_t *>(sqBaseAddr + (temp << SHIFT_SIX_SIZE));
+    return RtValueToPtr<rtDavidSqe_t*>(sqBaseAddr + (temp << SHIFT_SIX_SIZE));
 }
 
-void ToConstructDavidSqe(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr)
+void ToConstructDavidSqe(TaskInfo* taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
     taskInfo->bindFlag = taskInfo->stream->GetBindFlag();
     if (g_toDavidSqeFunc[taskInfo->type] != nullptr) {
@@ -87,8 +81,7 @@ void ToConstructDavidSqe(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe, uint
     }
 
     if (Runtime::Instance()->GetConnectUbFlag()) {
-        uint64_t allocTimes =
-            (RtPtrToPtr<TaskResManageDavid *>(taskInfo->stream->taskResMang_))->GetAllocNum();
+        uint64_t allocTimes = (RtPtrToPtr<TaskResManageDavid*>(taskInfo->stream->taskResMang_))->GetAllocNum();
         davidSqe->phSqe.header.headUpdate = GetHeadUpdateFlag(allocTimes);
     }
 
@@ -100,15 +93,15 @@ void ToConstructDavidSqe(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe, uint
 }
 
 // fusion ccu not use these following func
-void ConstructDavidSqeForWordOne(const TaskInfo *const taskInfo, rtDavidSqe_t * const sqe)
+void ConstructDavidSqeForWordOne(const TaskInfo* const taskInfo, rtDavidSqe_t* const sqe)
 {
     sqe->commonSqe.sqeHeader.rtStreamId = static_cast<uint16_t>(taskInfo->taskSn & 0xFFFFULL);
     sqe->commonSqe.sqeHeader.taskId = static_cast<uint16_t>((taskInfo->taskSn & 0xFFFF0000ULL) >> UINT16_BIT_NUM);
 }
 
-void ConstructDavidSqeForHeadCommon(const TaskInfo *taskInfo, rtDavidSqe_t * const sqe)
+void ConstructDavidSqeForHeadCommon(const TaskInfo* taskInfo, rtDavidSqe_t* const sqe)
 {
-    Stream * const stream = taskInfo->stream;
+    Stream* const stream = taskInfo->stream;
     // Performance-sensitive paths, internally controllable addresses
     // and security functions are not required for evaluation.
     (void)memset_s(sqe, sizeof(rtDavidSqe_t), 0, sizeof(rtDavidSqe_t));
@@ -117,20 +110,15 @@ void ConstructDavidSqeForHeadCommon(const TaskInfo *taskInfo, rtDavidSqe_t * con
     sqe->commonSqe.sqeHeader.taskId = static_cast<uint16_t>((taskInfo->taskSn & 0xFFFF0000ULL) >> UINT16_BIT_NUM);
 }
 
-
-void SetStarsResultCommonForDavid(TaskInfo *taskInfo, const rtLogicCqReport_t &logicCq)
+void SetStarsResultCommonForDavid(TaskInfo* taskInfo, const rtLogicCqReport_t& logicCq)
 {
     if ((logicCq.errorType & RT_STARS_EXIST_ERROR) != 0U) {
         if (logicCq.errorCode != TS_SUCCESS) {
             taskInfo->errorCode = logicCq.errorCode;
         } else {
             static uint32_t errMap[TS_STARS_ERROR_MAX_INDEX] = {
-                TS_ERROR_TASK_EXCEPTION,
-                TS_ERROR_TASK_BUS_ERROR,
-                TS_ERROR_TASK_TIMEOUT,
-                TS_ERROR_TASK_SQE_ERROR,
-                TS_ERROR_TASK_RES_CONFLICT_ERROR,
-                TS_ERROR_TASK_SW_STATUS_ERROR};
+                TS_ERROR_TASK_EXCEPTION, TS_ERROR_TASK_BUS_ERROR,          TS_ERROR_TASK_TIMEOUT,
+                TS_ERROR_TASK_SQE_ERROR, TS_ERROR_TASK_RES_CONFLICT_ERROR, TS_ERROR_TASK_SW_STATUS_ERROR};
             const uint32_t errorIndex =
                 static_cast<uint32_t>(BitScan(static_cast<uint64_t>(logicCq.errorType) & RT_STARS_EXIST_ERROR));
             taskInfo->errorCode = errMap[errorIndex];
@@ -138,17 +126,19 @@ void SetStarsResultCommonForDavid(TaskInfo *taskInfo, const rtLogicCqReport_t &l
     }
 }
 
-static void ConstructDavidSqeBase(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr)
+static void ConstructDavidSqeBase(TaskInfo* taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidPlaceHolderSqe *const sqe = &(davidSqe->phSqe);
+    RtDavidPlaceHolderSqe* const sqe = &(davidSqe->phSqe);
     sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
     sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
 
-    RT_LOG(RT_LOG_WARNING, "No need to construct sqe. task_type=%u, device_id=%u, stream_id=%d, task_id=%hu,"
-        " task_sn=%u.", taskInfo->type, taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(),
-        taskInfo->id, taskInfo->taskSn);
+    RT_LOG(
+        RT_LOG_WARNING,
+        "No need to construct sqe. task_type=%u, device_id=%u, stream_id=%d, task_id=%hu,"
+        " task_sn=%u.",
+        taskInfo->type, taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(), taskInfo->id, taskInfo->taskSn);
 }
 
 void RegTaskToDavidSqefunc(void)
@@ -228,11 +218,11 @@ void RegTaskToDavidSqefunc(void)
     g_toDavidSqeFunc[TS_TASK_TYPE_TSFW_AICPU_MSG_VERSION] = &ConstructDavidSqeForAicpuMsgVersionTask;
     g_toDavidSqeFunc[TS_TASK_TYPE_MEM_WAIT_VALUE] = &ConstructDavidSqeForMemWaitValueTask;
     g_toDavidSqeFunc[TS_TASK_TYPE_MEM_WRITE_VALUE] = &ConstructDavidSqeForMemWriteValueTask;
- 	g_toDavidSqeFunc[TS_TASK_TYPE_CAPTURE_RECORD] = &ConstructDavidSqeForMemWriteValueTask;
- 	g_toDavidSqeFunc[TS_TASK_TYPE_CAPTURE_WAIT] = &ConstructDavidSqeForMemWaitValueTask;
+    g_toDavidSqeFunc[TS_TASK_TYPE_CAPTURE_RECORD] = &ConstructDavidSqeForMemWriteValueTask;
+    g_toDavidSqeFunc[TS_TASK_TYPE_CAPTURE_WAIT] = &ConstructDavidSqeForMemWaitValueTask;
     g_toDavidSqeFunc[TS_TASK_TYPE_IPC_RECORD] = &ConstructDavidSqeForMemWriteValueTask;
     g_toDavidSqeFunc[TS_TASK_TYPE_IPC_WAIT] = &ConstructDavidSqeForMemWaitValueTask;
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

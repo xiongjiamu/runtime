@@ -24,11 +24,11 @@ ArgsHandleAllocator::~ArgsHandleAllocator()
     }
 
     if (localArgsHandle_->buffer != nullptr) {
-        uint8_t *buf = RtPtrToPtr<uint8_t *, void *>(localArgsHandle_->buffer);
+        uint8_t* buf = RtPtrToPtr<uint8_t*, void*>(localArgsHandle_->buffer);
         DELETE_A(buf);
     }
 
-    uint8_t *argsHandleBuff = RtPtrToPtr<uint8_t *, RtArgsHandle *>(localArgsHandle_);
+    uint8_t* argsHandleBuff = RtPtrToPtr<uint8_t*, RtArgsHandle*>(localArgsHandle_);
     DELETE_A(argsHandleBuff);
 
     return;
@@ -38,10 +38,10 @@ rtError_t ArgsHandleAllocator::CreateInnerArgsHandle()
 {
     if (localArgsHandle_ == nullptr) {
         size_t size = sizeof(RtArgsHandle) + (sizeof(ParaDetail) * MAX_PARAM_CNT);
-        uint8_t *argsHandleBuff = new (std::nothrow) uint8_t[size];
+        uint8_t* argsHandleBuff = new (std::nothrow) uint8_t[size];
         COND_RETURN_ERROR(argsHandleBuff == nullptr, RT_ERROR_MEMORY_ALLOCATION, "new args handle failed");
-        localArgsHandle_ = RtPtrToPtr<RtArgsHandle *, uint8_t *>(argsHandleBuff);
-        uint8_t *buffer = new (std::nothrow) uint8_t[MAX_ARGS_BUFF_SIZE];
+        localArgsHandle_ = RtPtrToPtr<RtArgsHandle*, uint8_t*>(argsHandleBuff);
+        uint8_t* buffer = new (std::nothrow) uint8_t[MAX_ARGS_BUFF_SIZE];
         if (buffer == nullptr) {
             DELETE_A(argsHandleBuff);
             return RT_ERROR_MEMORY_ALLOCATION;
@@ -52,5 +52,5 @@ rtError_t ArgsHandleAllocator::CreateInnerArgsHandle()
     return RT_ERROR_NONE;
 }
 
-}
-}
+} // namespace runtime
+} // namespace cce

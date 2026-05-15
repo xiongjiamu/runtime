@@ -19,20 +19,17 @@ namespace JobWrapper {
 using namespace analysis::dvvp::common::error;
 using namespace Analysis::Dvvp::Common::Platform;
 
-ProfBiuPerfJob::ProfBiuPerfJob(): groupNum_(BIU_PERF_LOWER_GROUP_NUM), biuPcSamplingMode_(0)
-{
-}
+ProfBiuPerfJob::ProfBiuPerfJob() : groupNum_(BIU_PERF_LOWER_GROUP_NUM), biuPcSamplingMode_(0) {}
 
-ProfBiuPerfJob::~ProfBiuPerfJob()
-{
-}
+ProfBiuPerfJob::~ProfBiuPerfJob() {}
 
 int32_t ProfBiuPerfJob::Init(const SHARED_PTR_ALIA<CollectionJobCfg> cfg)
 {
     CHECK_JOB_CONTEXT_PARAM_RET(cfg, return PROFILING_FAILED);
     collectionJobCfg_ = cfg;
-    if (cfg->comParams->params->hostProfiling || (!Platform::instance()->CheckIfSupport(PLATFORM_TASK_INSTR_PROFILING) &&
-        !Platform::instance()->CheckIfSupport(PLATFORM_TASK_PC_SAMPLING))) {
+    if (cfg->comParams->params->hostProfiling ||
+        (!Platform::instance()->CheckIfSupport(PLATFORM_TASK_INSTR_PROFILING) &&
+         !Platform::instance()->CheckIfSupport(PLATFORM_TASK_PC_SAMPLING))) {
         MSPROF_LOGI("Biu perf job does not support.");
         return PROFILING_FAILED;
     }
@@ -72,7 +69,8 @@ int32_t ProfBiuPerfJob::Init(const SHARED_PTR_ALIA<CollectionJobCfg> cfg)
 
 uint32_t ProfBiuPerfJob::GenGroupVector(int64_t aiCoreNum)
 {
-    FUNRET_CHECK_EXPR_ACTION(aiCoreNum < 0 || aiCoreNum > std::numeric_limits<uint32_t>::max(), return 0,
+    FUNRET_CHECK_EXPR_ACTION(
+        aiCoreNum < 0 || aiCoreNum > std::numeric_limits<uint32_t>::max(), return 0,
         "Aicore number %" PRId64 " is abnormal.", aiCoreNum);
     uint32_t lowerCore = aiCoreNum;
     if (aiCoreNum > DAVID_DIE0_AICORE_NUM) {
@@ -108,17 +106,18 @@ int32_t ProfBiuPerfJob::Process()
                 MSPROF_LOGW("Channel is invalid, devId:%d, channelId:%d", devId, channelId);
                 continue;
             }
-            MSPROF_LOGI("Begin to start biu perf job, devId:%d, channelId:%d, biu mode: %u", devId, channelId,
+            MSPROF_LOGI(
+                "Begin to start biu perf job, devId:%d, channelId:%d, biu mode: %u", devId, channelId,
                 biuPcSamplingMode_);
-            std::string filePath = collectionJobCfg_->jobParams.dataPath + "." +
-                profBiuPerfJobName_ + "group" + std::to_string(groupId) + "_" + coreName[groupType];
+            std::string filePath = collectionJobCfg_->jobParams.dataPath + "." + profBiuPerfJobName_ + "group" +
+                                   std::to_string(groupId) + "_" + coreName[groupType];
             AddReader(std::to_string(collectionJobCfg_->comParams->devId), devId, channelId, filePath);
             BiuProfileConfigT config;
             config.period = DEFAULT_BIU_PERF_CYCLE;
             config.biuPcSamplingMode = biuPcSamplingMode_;
             config.groupType = groupType;
             config.groupNo = groupVector_[groupId];
-            ret = DrvInstrProfileStart(devId, channelId, static_cast<void *>(&config), sizeof(config));
+            ret = DrvInstrProfileStart(devId, channelId, static_cast<void*>(&config), sizeof(config));
             if (ret != PROFILING_SUCCESS) {
                 RemoveReader(std::to_string(collectionJobCfg_->comParams->devId), devId, channelId);
                 MSPROF_LOGE("[ProfBiuPerfJob]DrvInstrProfileStart failed. devId:%d, channelId:%d", devId, channelId);
@@ -157,6 +156,6 @@ int32_t ProfBiuPerfJob::Uninit()
     return ret;
 }
 
-}
-}
-}
+} // namespace JobWrapper
+} // namespace Dvvp
+} // namespace Analysis

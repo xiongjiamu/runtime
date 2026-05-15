@@ -22,8 +22,8 @@ extern "C" {
 
 typedef struct {
     rtEngineType engineType; // only use for CHIP_DC kernel launch [vector enable]
-    uint64_t timeout; // unit: us
-    bool blockTaskPrefetch; // only use for kernel launch [tiling key sink]
+    uint64_t timeout;        // unit: us
+    bool blockTaskPrefetch;  // only use for kernel launch [tiling key sink]
     uint8_t rsv[5];
 } rtTaskCfgExInfo_t;
 
@@ -50,12 +50,12 @@ struct CpuKernelSysArgsInfo {
 };
 
 struct RtArgsHandle {
-    void *buffer;
+    void* buffer;
     size_t bufferSize; // buffer总大小
     size_t sysParamSize;
     size_t argsSize; // 当前实际args占用大小，即将来要进行H2D搬运的大小 = args table + place holder指向的数据区大小
     CpuKernelSysArgsInfo cpuKernelSysArgsInfo; // user for cpu kernel launch
-    void *funcHandle;
+    void* funcHandle;
     bool isGotPhBuff;
     bool isProcessedOverflow;
     uint8_t placeHolderNum;
@@ -68,21 +68,15 @@ struct RtArgsHandle {
     ParaDetail para[0];
 };
 
-enum ArgsType : int32_t {
-    RT_ARGS_NON_CPU_EX = 1,
-    RT_ARGS_CPU_EX,
-    RT_ARGS_HANDLE,
-    RT_ARGS_ARRAY,
-    RT_ARGS_MAX
-};
+enum ArgsType : int32_t { RT_ARGS_NON_CPU_EX = 1, RT_ARGS_CPU_EX, RT_ARGS_HANDLE, RT_ARGS_ARRAY, RT_ARGS_MAX };
 
 struct RtArgsWithType {
     ArgsType type;
     union {
-        rtArgsEx_t *nonCpuArgsInfo;
-        rtCpuKernelArgs_t *cpuArgsInfo;
-        RtArgsHandle *argHandle;
-        void **argsArrayInfo;
+        rtArgsEx_t* nonCpuArgsInfo;
+        rtCpuKernelArgs_t* cpuArgsInfo;
+        RtArgsHandle* argHandle;
+        void** argsArrayInfo;
     } args;
 };
 
@@ -90,4 +84,4 @@ struct RtArgsWithType {
 }
 #endif
 
-#endif  // CCE_RUNTIME_KERNEL_H
+#endif // CCE_RUNTIME_KERNEL_H

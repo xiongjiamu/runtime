@@ -16,36 +16,36 @@
 
 constexpr uint32_t RUNTIME_PUBLIC_VERSION = 1001U;
 
-#define REPORT_FUNC_ERROR_REASON(ERRCODE) \
-    do { \
-        const std::string errorStr = RT_GET_ERRDESC(ERRCODE); \
-        RT_LOG(RT_LOG_ERROR, "%s", errorStr.c_str()); \
-        constexpr const char_t * const functionName = __func__; \
+#define REPORT_FUNC_ERROR_REASON(ERRCODE)                            \
+    do {                                                             \
+        const std::string errorStr = RT_GET_ERRDESC(ERRCODE);        \
+        RT_LOG(RT_LOG_ERROR, "%s", errorStr.c_str());                \
+        constexpr const char_t* const functionName = __func__;       \
         ErrorMessageUtils::FuncErrorReason((ERRCODE), functionName); \
-        RT_LOG_FLUSH(); \
+        RT_LOG_FLUSH();                                              \
     } while (false)
 
-#define ERROR_RETURN_WITH_EXT_ERRCODE(ERRCODE) \
-    do { \
-        if (unlikely((ERRCODE) != RT_ERROR_NONE)) { \
-            REPORT_FUNC_ERROR_REASON(ERRCODE); \
+#define ERROR_RETURN_WITH_EXT_ERRCODE(ERRCODE)                \
+    do {                                                      \
+        if (unlikely((ERRCODE) != RT_ERROR_NONE)) {           \
+            REPORT_FUNC_ERROR_REASON(ERRCODE);                \
             return GetRtExtErrCodeAndSetGlobalErr((ERRCODE)); \
-        } \
+        }                                                     \
     } while (false)
 
-#define COND_RETURN_WITH_EXT_ERRCODE(COND, ERRCODE, format, ...) \
-    do { \
-        if (unlikely(COND)) { \
-            if ((ERRCODE) == RT_ERROR_INVALID_VALUE){ \
+#define COND_RETURN_WITH_EXT_ERRCODE(COND, ERRCODE, format, ...)                    \
+    do {                                                                            \
+        if (unlikely(COND)) {                                                       \
+            if ((ERRCODE) == RT_ERROR_INVALID_VALUE) {                              \
                 RT_LOG_OUTER_MSG(RT_INVALID_ARGUMENT_ERROR, format, ##__VA_ARGS__); \
-            } else { \
-                RT_LOG_INNER_MSG(RT_LOG_ERROR, format, ##__VA_ARGS__); \
-            } \
-            const std::string errorStr = RT_GET_ERRDESC(ERRCODE); \
-            RT_LOG(RT_LOG_ERROR, "%s", errorStr.c_str()); \
-            RT_LOG_FLUSH(); \
-            return GetRtExtErrCodeAndSetGlobalErr((ERRCODE)); \
-        } \
+            } else {                                                                \
+                RT_LOG_INNER_MSG(RT_LOG_ERROR, format, ##__VA_ARGS__);              \
+            }                                                                       \
+            const std::string errorStr = RT_GET_ERRDESC(ERRCODE);                   \
+            RT_LOG(RT_LOG_ERROR, "%s", errorStr.c_str());                           \
+            RT_LOG_FLUSH();                                                         \
+            return GetRtExtErrCodeAndSetGlobalErr((ERRCODE));                       \
+        }                                                                           \
     } while (false)
 
 // 整改代码上线之后删除此宏
@@ -53,51 +53,51 @@ constexpr uint32_t RUNTIME_PUBLIC_VERSION = 1001U;
     COND_RETURN_WITH_EXT_ERRCODE((COND), (ERRCODE), format, ##__VA_ARGS__)
 
 // EE1003使用，可变参数内容为参数期望值
-#define COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(COND, RTERRCODE, param,...) \
-    do { \
-        if (unlikely(COND)) { \
-            RT_LOG_OUTER_MSG_INVALID_PARAM(param, ##__VA_ARGS__); \
-            const std::string& errorStr = RT_GET_ERRDESC(RTERRCODE); \
-            RT_LOG(RT_LOG_ERROR, "%s", errorStr.c_str()); \
-            RT_LOG_FLUSH(); \
-            return GetRtExtErrCodeAndSetGlobalErr((RTERRCODE)); \
-        } \
+#define COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(COND, RTERRCODE, param, ...) \
+    do {                                                                              \
+        if (unlikely(COND)) {                                                         \
+            RT_LOG_OUTER_MSG_INVALID_PARAM(param, ##__VA_ARGS__);                     \
+            const std::string& errorStr = RT_GET_ERRDESC(RTERRCODE);                  \
+            RT_LOG(RT_LOG_ERROR, "%s", errorStr.c_str());                             \
+            RT_LOG_FLUSH();                                                           \
+            return GetRtExtErrCodeAndSetGlobalErr((RTERRCODE));                       \
+        }                                                                             \
     } while (false)
 
 // 除EE1003之外的其他外部错误码使用
 #define COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(COND, RTERRCODE, ERRCODE, ...) \
-    do { \
-        if (unlikely(COND)) { \
-            RT_LOG_OUTER_MSG_IMPL(ERRCODE, ##__VA_ARGS__); \
-            const std::string& errorStr = RT_GET_ERRDESC(RTERRCODE); \
-            RT_LOG(RT_LOG_ERROR, "%s", errorStr.c_str()); \
-            RT_LOG_FLUSH(); \
-            return GetRtExtErrCodeAndSetGlobalErr((RTERRCODE)); \
-        } \
+    do {                                                                     \
+        if (unlikely(COND)) {                                                \
+            RT_LOG_OUTER_MSG_IMPL(ERRCODE, ##__VA_ARGS__);                   \
+            const std::string& errorStr = RT_GET_ERRDESC(RTERRCODE);         \
+            RT_LOG(RT_LOG_ERROR, "%s", errorStr.c_str());                    \
+            RT_LOG_FLUSH();                                                  \
+            return GetRtExtErrCodeAndSetGlobalErr((RTERRCODE));              \
+        }                                                                    \
     } while (false)
 
 // WE0001 使用
 #define COND_RETURN_EXT_WARNCODE_AND_MSG_OUTER(COND, RTERRCODE, ERRCODE, ...) \
-    do { \
-        if (unlikely(COND)) { \
-            RT_LOG_OUTER_MSG_IMPL(ERRCODE, ##__VA_ARGS__); \
-            const std::string& errorStr = RT_GET_ERRDESC(RTERRCODE); \
-            RT_LOG(RT_LOG_WARNING, "%s", errorStr.c_str()); \
-            RT_LOG_FLUSH(); \
-            return GetRtExtErrCodeAndSetGlobalErr((RTERRCODE)); \
-        } \
+    do {                                                                      \
+        if (unlikely(COND)) {                                                 \
+            RT_LOG_OUTER_MSG_IMPL(ERRCODE, ##__VA_ARGS__);                    \
+            const std::string& errorStr = RT_GET_ERRDESC(RTERRCODE);          \
+            RT_LOG(RT_LOG_WARNING, "%s", errorStr.c_str());                   \
+            RT_LOG_FLUSH();                                                   \
+            return GetRtExtErrCodeAndSetGlobalErr((RTERRCODE));               \
+        }                                                                     \
     } while (false)
 
 // EE9999 使用
 #define COND_RETURN_EXT_ERRCODE_AND_MSG_INNER(COND, RTERRCODE, format, ...) \
-    do { \
-        if (unlikely(COND)) { \
-            RT_LOG_INNER_MSG(RT_LOG_ERROR, format, ##__VA_ARGS__); \
-            const std::string errorStr = RT_GET_ERRDESC(RTERRCODE); \
-            RT_LOG(RT_LOG_ERROR, "%s", errorStr.c_str()); \
-            RT_LOG_FLUSH(); \
-            return GetRtExtErrCodeAndSetGlobalErr((RTERRCODE)); \
-        } \
+    do {                                                                    \
+        if (unlikely(COND)) {                                               \
+            RT_LOG_INNER_MSG(RT_LOG_ERROR, format, ##__VA_ARGS__);          \
+            const std::string errorStr = RT_GET_ERRDESC(RTERRCODE);         \
+            RT_LOG(RT_LOG_ERROR, "%s", errorStr.c_str());                   \
+            RT_LOG_FLUSH();                                                 \
+            return GetRtExtErrCodeAndSetGlobalErr((RTERRCODE));             \
+        }                                                                   \
     } while (false)
 
 #define NULL_RETURN_ERROR_WITH_EXT_ERRCODE(PTR)                                                     \
@@ -109,24 +109,24 @@ constexpr uint32_t RUNTIME_PUBLIC_VERSION = 1001U;
         }                                                                                           \
     } while (false)
 
-#define NULL_RETURN_WARNING_WITH_EXT_ERRCODE(PTR, ERRCODE) \
-    do { \
-        if (unlikely((PTR) == nullptr)) { \
-            if (((ERRCODE) == RT_ERROR_API_NULL) || ((ERRCODE) == RT_ERROR_INSTANCE_NULL)) { \
+#define NULL_RETURN_WARNING_WITH_EXT_ERRCODE(PTR, ERRCODE)                                                \
+    do {                                                                                                  \
+        if (unlikely((PTR) == nullptr)) {                                                                 \
+            if (((ERRCODE) == RT_ERROR_API_NULL) || ((ERRCODE) == RT_ERROR_INSTANCE_NULL)) {              \
                 RT_LOG(RT_LOG_WARNING, "Null " #PTR " pointer, ErrCode=%d", ACL_ERROR_RT_INTERNAL_ERROR); \
-                RT_LOG_FLUSH(); \
-                return ACL_ERROR_RT_INTERNAL_ERROR; \
-            } \
-        } \
+                RT_LOG_FLUSH();                                                                           \
+                return ACL_ERROR_RT_INTERNAL_ERROR;                                                       \
+            }                                                                                             \
+        }                                                                                                 \
     } while (false)
 
-#define PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(PTR, RET_CODE) \
-    do { \
-        if (unlikely((PTR) == nullptr)) { \
+#define PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(PTR, RET_CODE)  \
+    do {                                                         \
+        if (unlikely((PTR) == nullptr)) {                        \
             RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1004, #PTR); \
-            RT_LOG_FLUSH(); \
-            return GetRtExtErrCodeAndSetGlobalErr((RET_CODE)); \
-        } \
+            RT_LOG_FLUSH();                                      \
+            return GetRtExtErrCodeAndSetGlobalErr((RET_CODE));   \
+        }                                                        \
     } while (false)
 
 #endif // __CCE_RUNTIME_API_C_H__

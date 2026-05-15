@@ -220,10 +220,7 @@ rtError_t rtCtxDestroy(rtContext_t context)
     return (rtError_t)-1;
 }
 
-rtError_t rtSetTaskFailCallback(rtTaskFailCallback callback)
-{
-    return RT_ERROR_NONE;
-}
+rtError_t rtSetTaskFailCallback(rtTaskFailCallback callback) { return RT_ERROR_NONE; }
 
 rtError_t rtStreamSynchronizeWithTimeout(rtStream_t stm, int32_t timeout)
 {
@@ -385,10 +382,7 @@ rtError_t rtGetDeviceIDs(uint32_t* devices, uint32_t len)
     return RT_ERROR_NONE;
 }
 
-rtError_t rtGetDeviceStatus(const int32_t devId, rtDevStatus_t* const status)
-{
-    return RT_ERROR_NONE;
-}
+rtError_t rtGetDeviceStatus(const int32_t devId, rtDevStatus_t* const status) { return RT_ERROR_NONE; }
 
 rtError_t rtGetDeviceInfo(uint32_t deviceId, int32_t moduleType, int32_t infoType, int64_t* val)
 {
@@ -412,7 +406,7 @@ rtError_t rtDebugSetDumpMode(const uint64_t mode)
 
 rtError_t rtDebugGetStalledCore(rtDbgCoreInfo_t* const coreInfo)
 {
-    coreInfo->aicBitmap0 = 2; // 1
+    coreInfo->aicBitmap0 = 2;  // 1
     coreInfo->aicBitmap1 = 8;
     coreInfo->aivBitmap0 = 4;  // 25+2
     coreInfo->aivBitmap1 = 12; // 25+64+2 25+64+3
@@ -548,10 +542,7 @@ rtError_t rtGetOpExecuteTimeoutV2(uint32_t* const timeout)
     return RT_ERROR_NONE;
 }
 
-rtError_t rtSetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)
-{
-    return RT_ERROR_NONE;
-}
+rtError_t rtSetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func) { return RT_ERROR_NONE; }
 // Stream capture info
 rtError_t rtStreamGetCaptureInfo(rtStream_t stream, rtStreamCaptureStatus* const status, rtModel_t* captureMdl)
 {
@@ -729,7 +720,7 @@ rtError_t rtEventDestroy(rtEvent_t evt)
     return RT_ERROR_NONE;
 }
 
-rtError_t rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void *args)
+rtError_t rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void* args)
 {
     return RT_ERROR_NONE;
 }

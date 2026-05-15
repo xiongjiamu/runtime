@@ -23,30 +23,21 @@ namespace Common {
 namespace Config {
 
 constexpr uint32_t VER_310M = 5;
-enum class PlatformType {
-    MINI_TYPE = 0,
-    CLOUD_TYPE = 1,
-    DC_TYPE = 4,
-    CHIP_V4_1_0,
-    MINI_V3_TYPE = 7,
-    END_TYPE = 17
-};
+enum class PlatformType { MINI_TYPE = 0, CLOUD_TYPE = 1, DC_TYPE = 4, CHIP_V4_1_0, MINI_V3_TYPE = 7, END_TYPE = 17 };
 
 const std::map<PlatformType, std::string> FREQUENCY_TYPE = {
     {PlatformType::MINI_TYPE, "19.2"},
     {PlatformType::CLOUD_TYPE, "100"},
     {PlatformType::DC_TYPE, "38.4"},
     {PlatformType::CHIP_V4_1_0, "50"},
-    {PlatformType::MINI_V3_TYPE, "48"}
-};
+    {PlatformType::MINI_V3_TYPE, "48"}};
 
 const std::map<PlatformType, std::string> AIC_TYPE = {
     {PlatformType::MINI_TYPE, "680"},
     {PlatformType::CLOUD_TYPE, "800"},
     {PlatformType::DC_TYPE, "1150"},
     {PlatformType::CHIP_V4_1_0, "800"},
-    {PlatformType::MINI_V3_TYPE, "1250"}
-};
+    {PlatformType::MINI_V3_TYPE, "1250"}};
 
 class ConfigManager : public analysis::dvvp::common::singleton::Singleton<ConfigManager> {
 public:
@@ -61,7 +52,7 @@ public:
     bool IsDriverSupportLlc() const;
     std::string GetPerfDataDir(const int32_t devId = 0) const;
     std::string GetDefaultWorkDir() const;
-    void GetVersionSpecificMetrics(std::string &aicMetrics) const;
+    void GetVersionSpecificMetrics(std::string& aicMetrics) const;
 
 private:
     void InitFrequency();
@@ -69,8 +60,8 @@ private:
     bool isInit_;
     std::map<std::string, std::string> configMap_;
 };
-}
-}
-}
-}
+} // namespace Config
+} // namespace Common
+} // namespace Dvvp
+} // namespace Analysis
 #endif

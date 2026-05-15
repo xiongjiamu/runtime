@@ -18,12 +18,11 @@
 #include "stacktrace_unwind.h"
 #include "stacktrace_fp.h"
 #include "stacktrace_monitor.h"
-#define STACKTRACE_SLEEP_PERIOD  10000U // 10ms
+#define STACKTRACE_SLEEP_PERIOD 10000U      // 10ms
 #define STACKTRACE_WAIT_UPDATE_TIMEOUT 100U // 0.01s * 100 = 1s
 #define STACKTRACE_DIR_BUF_LEN 1024U
 
-static ScdThreadMgr g_threadMgr = { 0 };
-
+static ScdThreadMgr g_threadMgr = {0};
 
 void ScdProcessLoadSingleThread(pid_t crashPid, pid_t crashTid)
 {
@@ -38,9 +37,9 @@ void ScdProcessLoadSingleThread(pid_t crashPid, pid_t crashTid)
 
 TraStatus ScdProcessLoadAllThreads(pid_t crashPid, pid_t crashTid)
 {
-    char path[CORE_BUFFER_LEN] = { 0 };
-    char direntBuf[STACKTRACE_DIR_BUF_LEN] = { 0 };
-    struct dirent *ent = NULL;
+    char path[CORE_BUFFER_LEN] = {0};
+    char direntBuf[STACKTRACE_DIR_BUF_LEN] = {0};
+    struct dirent* ent = NULL;
     uint32_t threadIdx = 0;
 
     (void)memset_s(&g_threadMgr, sizeof(ScdThreadMgr), 0, sizeof(ScdThreadMgr));
@@ -72,7 +71,7 @@ TraStatus ScdProcessLoadAllThreads(pid_t crashPid, pid_t crashTid)
 
         int64_t pos = 0;
         while ((pos < nRead) && (threadIdx < MAX_THREAD_NUM)) {
-            ent = (struct dirent *)(direntBuf + pos);
+            ent = (struct dirent*)(direntBuf + pos);
             if ((strcmp(ent->d_name, ".") != 0) && (strcmp(ent->d_name, "..") != 0)) {
                 pid_t tid = 0;
                 if ((AdiagStrToInt(ent->d_name, &tid) == TRACE_SUCCESS) && (tid != crashTid)) {
@@ -132,22 +131,22 @@ void ScdProcessResumeThreads(void)
     }
 }
 
-static TraStatus ScdProcessWriteProcessInfo(const ThreadArgument *arg)
+static TraStatus ScdProcessWriteProcessInfo(const ThreadArgument* arg)
 {
     uintptr_t sp = 0;
-    const mcontext_t *mcontext = &(arg->ucontext.uc_mcontext);
+    const mcontext_t* mcontext = &(arg->ucontext.uc_mcontext);
     if (mcontext != NULL) {
         sp = GET_SPREG_FROM_CONTEXT(mcontext);
     }
 
-    TraceStackProcessInfo info = { arg->signo, arg->pid, arg->tid, arg->crashTime, arg->stackBaseAddr, sp };
+    TraceStackProcessInfo info = {arg->signo, arg->pid, arg->tid, arg->crashTime, arg->stackBaseAddr, sp};
     return TraceSaveProcessInfo(&info);
 }
 
-static TraStatus ScdProcessWriteStackInfo(uint32_t threadIdx, const ThreadArgument *arg)
+static TraStatus ScdProcessWriteStackInfo(uint32_t threadIdx, const ThreadArgument* arg)
 {
-    TraceStackInfo *stackInfo = TraceSafeGetStackBuffer();
-    uintptr_t regs[TRACE_CORE_REG_NUM] = { 0 };
+    TraceStackInfo* stackInfo = TraceSafeGetStackBuffer();
+    uintptr_t regs[TRACE_CORE_REG_NUM] = {0};
     (void)memset_s(stackInfo, sizeof(TraceStackInfo), 0, sizeof(TraceStackInfo));
     pid_t pid = arg->pid;
     pid_t tid = g_threadMgr.threadTid[threadIdx];
@@ -159,12 +158,12 @@ static TraStatus ScdProcessWriteStackInfo(uint32_t threadIdx, const ThreadArgume
     // get register info
     TraStatus ret = TRACE_SUCCESS;
     if (tid == g_threadMgr.crashTid) {
-        const ucontext_t *utext = &arg->ucontext;
-        const mcontext_t *mcontext = (const mcontext_t *)&(utext->uc_mcontext);
+        const ucontext_t* utext = &arg->ucontext;
+        const mcontext_t* mcontext = (const mcontext_t*)&(utext->uc_mcontext);
         GET_REGISTER_FROM_CONTEXT(regs, mcontext);
         (void)TraceSaveProcessReg(regs, (uint32_t)sizeof(regs));
     } else {
-        uintptr_t regBuf[TRACE_CORE_REG_NUM + 1U] = { 0 }; //big enough for all architectures
+        uintptr_t regBuf[TRACE_CORE_REG_NUM + 1U] = {0}; // big enough for all architectures
         ret = DumperThreadGetRegs(tid, regBuf, TRACE_CORE_REG_NUM + 1U);
         if (ret != TRACE_SUCCESS) {
             LOGW("can not get thread %d regs, ret=%d.", tid, ret);
@@ -190,7 +189,7 @@ static TraStatus ScdProcessWriteStackInfo(uint32_t threadIdx, const ThreadArgume
     return TraceSaveStackInfo(stackInfo);
 }
 
-TraStatus ScdProcessUnwindStack(const ThreadArgument *arg)
+TraStatus ScdProcessUnwindStack(const ThreadArgument* arg)
 {
     int32_t fd = -1;
     TraceStackRecorderInfo info = {arg->crashTime, arg->signo, arg->pid, arg->tid};

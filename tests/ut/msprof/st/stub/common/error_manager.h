@@ -16,24 +16,27 @@ extern "C" {
 #endif
 
 #define LIMIT_PER_MESSAGE 1024
-#define ARRAY(...) {__VA_ARGS__}
+#define ARRAY(...)  \
+    {               \
+        __VA_ARGS__ \
+    }
 
 #define REPORT_INNER_ERROR(errcode, fmt, ...) \
-    FormatReportInner(errcode, "[FUNC:%s][FILE:%s][LINE:%zu]" #fmt, \
-                      &__FUNCTION__[0], __FILE__, (size_t)(__LINE__), ##__VA_ARGS__)
+    FormatReportInner(                        \
+        errcode, "[FUNC:%s][FILE:%s][LINE:%zu]" #fmt, &__FUNCTION__[0], __FILE__, (size_t)(__LINE__), ##__VA_ARGS__)
 
 #define REPORT_INPUT_ERROR(errcode, params, vals)                                         \
     do {                                                                                  \
-        char *argList[] = params;                                                         \
-        char *argVal[] = vals;                                                            \
+        char* argList[] = params;                                                         \
+        char* argVal[] = vals;                                                            \
         ReportErrMessage(errcode, argList, argVal, sizeof(argList) / sizeof(argList[0])); \
     } while (false)
 
 // 请调用者必须保证数组args和arg_values个数一致,且数组个数argsNum正确
-void ReportErrMessage(const char *errorCode, char *args[], char *argValues[], int32_t argsNum);
-void ReportInterErrMessage(const char *errorCode, const char *errorMsg);
-char *GetErrorMessage(void);
-void FormatReportInner(const char *errorCode, const char *fmt, ...);
+void ReportErrMessage(const char* errorCode, char* args[], char* argValues[], int32_t argsNum);
+void ReportInterErrMessage(const char* errorCode, const char* errorMsg);
+char* GetErrorMessage(void);
+void FormatReportInner(const char* errorCode, const char* fmt, ...);
 #ifdef __cplusplus
 }
 #endif

@@ -18,14 +18,14 @@
 
 namespace Adx {
 struct ExceptionRegInfo {
-    uint32_t coreNum;                        // core number for exception
-    rtExceptionErrRegInfo_t *errRegInfo;     // error register information for exception
+    uint32_t coreNum;                    // core number for exception
+    rtExceptionErrRegInfo_t* errRegInfo; // error register information for exception
 };
 
 struct KernelSymbolInfo {
-    uint64_t offset;                // symbol offset
-    uint64_t size;                  // symbol size
-    std::string name;               // symbol name
+    uint64_t offset;  // symbol offset
+    uint64_t size;    // symbol size
+    std::string name; // symbol name
 };
 
 struct KernelSymbols {
@@ -38,37 +38,36 @@ struct KernelSymbols {
 
 class KernelInfoCollector {
 public:
-    KernelInfoCollector()
-        : kernelBinHandle_(nullptr),
-          kernelBinSize_(0){};
+    KernelInfoCollector() : kernelBinHandle_(nullptr), kernelBinSize_(0){};
     ~KernelInfoCollector() = default;
-    void LoadKernelInfo(const rtExceptionArgsInfo &argsInfo);
+    void LoadKernelInfo(const rtExceptionArgsInfo& argsInfo);
     int32_t LoadKernelBinBuffer();
-    int32_t StartCollectKernel(const std::string &dumpPath) const;
+    int32_t StartCollectKernel(const std::string& dumpPath) const;
     std::string GetProcessedKernelName() const;
     std::vector<std::string> GetSearchPath() const;
-    std::string SearchJsonFiles(const std::string &rootPath, const std::string &targetString) const;
-    static void GetKernelBinInfo(const rtExceptionInfo &exception, std::vector<char> &binData, uint32_t *binSize);
-    static int32_t GetExceptionRegInfo(const rtExceptionInfo &exception, ExceptionRegInfo &exceptionRegInfo);
-    static void DumpKernelErrorSymbols(const rtExceptionInfo &exception);
-    static void DumpKernelErrorSymbols(const rtExceptionInfo &exception, ExceptionRegInfo &exceptionRegInfo);
+    std::string SearchJsonFiles(const std::string& rootPath, const std::string& targetString) const;
+    static void GetKernelBinInfo(const rtExceptionInfo& exception, std::vector<char>& binData, uint32_t* binSize);
+    static int32_t GetExceptionRegInfo(const rtExceptionInfo& exception, ExceptionRegInfo& exceptionRegInfo);
+    static void DumpKernelErrorSymbols(const rtExceptionInfo& exception);
+    static void DumpKernelErrorSymbols(const rtExceptionInfo& exception, ExceptionRegInfo& exceptionRegInfo);
+
 private:
-    bool ContainsString(const std::string &filePath, const std::string &targetString) const;
-    std::string GetFirstItem(const std::string &curLine, size_t& curPlace) const;
-    bool IsTargetLine(const std::string &currentLine, const std::string &key, const std::string &value) const;
-    int32_t DumpHostKernelBin(const std::string &kernelName, const std::string &dumpPath) const;
-    int32_t CollectKernelFile(const std::string &kernelName, const std::string &dumpPath) const;
-    std::vector<std::string> SplitString(const std::string &str, char delimiter) const;
+    bool ContainsString(const std::string& filePath, const std::string& targetString) const;
+    std::string GetFirstItem(const std::string& curLine, size_t& curPlace) const;
+    bool IsTargetLine(const std::string& currentLine, const std::string& key, const std::string& value) const;
+    int32_t DumpHostKernelBin(const std::string& kernelName, const std::string& dumpPath) const;
+    int32_t CollectKernelFile(const std::string& kernelName, const std::string& dumpPath) const;
+    std::vector<std::string> SplitString(const std::string& str, char delimiter) const;
     static bool EndsWith(const char* source, const char* suffix);
-    static void ParseKernelSymbols(const char *elf, KernelSymbols &kernelSymbols);
-    static void ParseSuperKernelSymbols(const Elf64_Sym *symbolTable, size_t symbolSize, const char *strTable,
-        KernelSymbols &kernelSymbols);
-    static void PrintKernelErrorSymbols(const KernelSymbols &kernelSymbols, const ExceptionRegInfo &exceptionRegInfo);
+    static void ParseKernelSymbols(const char* elf, KernelSymbols& kernelSymbols);
+    static void ParseSuperKernelSymbols(
+        const Elf64_Sym* symbolTable, size_t symbolSize, const char* strTable, KernelSymbols& kernelSymbols);
+    static void PrintKernelErrorSymbols(const KernelSymbols& kernelSymbols, const ExceptionRegInfo& exceptionRegInfo);
     rtBinHandle kernelBinHandle_;
     std::string kernelBinData_;
     uint32_t kernelBinSize_;
     std::string kernelName_;
 };
-int32_t StartCollectKernelAsync(std::shared_ptr<KernelInfoCollector> collector, const std::string &dumpPath);
+int32_t StartCollectKernelAsync(std::shared_ptr<KernelInfoCollector> collector, const std::string& dumpPath);
 } // namespace Adx
 #endif // KERNEL_INFO_COLLECTOR_H

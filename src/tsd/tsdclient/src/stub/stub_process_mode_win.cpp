@@ -9,61 +9,30 @@
  */
 #include "inc/process_mode_manager.h"
 namespace tsd {
-TSD_StatusT ProcessModeManager::InitDomainSocketClient()
+TSD_StatusT ProcessModeManager::InitDomainSocketClient() { return TSD_OK; }
+
+TSD_StatusT ProcessModeManager::WaitHostRsp() { return TSD_OK; }
+
+TSD_StatusT ProcessModeManager::ProcessQueueForAdc() { return TSD_OK; }
+
+TSD_StatusT ProcessModeManager::SendOpenMsgInHost() { return TSD_OK; }
+
+TSD_StatusT ProcessModeManager::OpenInHost() { return TSD_OK; }
+
+TSD_StatusT ProcessModeManager::CloseInHost() { return TSD_OK; }
+
+TSD_StatusT ProcessModeManager::GetDeviceIdForChipMode() { return TSD_OK; }
+
+TSD_StatusT ProcessModeManager::SendCloseMsgInHost() { return TSD_OK; }
+
+TSD_StatusT ProcessModeManager::ProcessQueueGrant(
+    const QueueQueryOutputPara& queueInfoOutBuff, const QueueQueryOutput* const queueInfoList,
+    const pid_t aicpuPid) const
 {
     return TSD_OK;
 }
 
-TSD_StatusT ProcessModeManager::WaitHostRsp()
-{
-    return TSD_OK;
-}
+TSD_StatusT ProcessModeManager::SyncQueueAuthority() const { return TSD_OK; }
 
-
-TSD_StatusT ProcessModeManager::ProcessQueueForAdc()
-{
-    return TSD_OK;
-}
-
-TSD_StatusT ProcessModeManager::SendOpenMsgInHost()
-{
-    return TSD_OK;
-}
-
-TSD_StatusT ProcessModeManager::OpenInHost()
-{
-    return TSD_OK;
-}
-
-TSD_StatusT ProcessModeManager::CloseInHost()
-{
-    return TSD_OK;
-}
-
-TSD_StatusT ProcessModeManager::GetDeviceIdForChipMode()
-{
-    return TSD_OK;
-}
-
-TSD_StatusT ProcessModeManager::SendCloseMsgInHost()
-{
-    return TSD_OK;
-}
-
-TSD_StatusT ProcessModeManager::ProcessQueueGrant(const QueueQueryOutputPara &queueInfoOutBuff,
-                                                  const QueueQueryOutput * const queueInfoList,
-                                                  const pid_t aicpuPid) const
-{
-    return TSD_OK;
-}
-
-TSD_StatusT ProcessModeManager::SyncQueueAuthority() const
-{
-    return TSD_OK;
-}
-
-TSD_StatusT ProcessModeManager::GetAicpusdPid(pid_t &aicpusdPid) const
-{
-    return TSD_OK;
-}
-}
+TSD_StatusT ProcessModeManager::GetAicpusdPid(pid_t& aicpusdPid) const { return TSD_OK; }
+} // namespace tsd

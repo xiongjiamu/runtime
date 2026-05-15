@@ -9,8 +9,9 @@
  */
 #include "gtest/gtest.h"
 
-int main(int argc, char** argv) { 
-    testing::InitGoogleTest(&argc, argv); 
+int main(int argc, char** argv)
+{
+    testing::InitGoogleTest(&argc, argv);
 
     // Runs all tests using Google Test.
     // testing::GTEST_FLAG(filter) = "PROF_TX_UTTEST.*";

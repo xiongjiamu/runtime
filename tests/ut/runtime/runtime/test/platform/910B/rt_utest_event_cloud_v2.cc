@@ -33,34 +33,33 @@ using namespace cce::runtime;
 
 class EventTest910B : public testing::Test {
 public:
-    Device *device_ = nullptr;
+    Device* device_ = nullptr;
     rtChipType_t oldChipType;
-protected:
-    static void SetUpTestCase()
-    {
-    }
 
-    static void TearDownTestCase()
-    {
-    }
+protected:
+    static void SetUpTestCase() {}
+
+    static void TearDownTestCase() {}
 
     virtual void SetUp()
     {
         (void)rtSetSocVersion("Ascend910B1");
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-        ((Runtime *)Runtime::Instance())->SetDisableThread(true);
+        ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        ((Runtime*)Runtime::Instance())->SetDisableThread(true);
         (void)rtSetDevice(0);
-        device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+        device_ = ((Runtime*)Runtime::Instance())->DeviceRetain(0, 0);
     }
 
     virtual void TearDown()
     {
-        RawDevice *rd = (RawDevice *)device_;
-        while (rd->IsNeedFreeEventId()) {rd->PopNextPoolFreeEventId();}
+        RawDevice* rd = (RawDevice*)device_;
+        while (rd->IsNeedFreeEventId()) {
+            rd->PopNextPoolFreeEventId();
+        }
         rtDeviceReset(0);
-        ((Runtime *)Runtime::Instance())->SetDisableThread(false);
+        ((Runtime*)Runtime::Instance())->SetDisableThread(false);
         (void)rtSetSocVersion("");
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);
         GlobalMockObject::verify();
     }
 };
@@ -166,13 +165,13 @@ TEST_F(EventTest910B, querytest)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    Stream * stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     NpuDriver drv;
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::GetSqHead).stubs().will(returnValue(RT_ERROR_NONE));
     stm->taskPosTail_.Set(2);
     stm->JudgeHeadTailPos(&status, 1);
 
-    Device * dev = stm->Device_();
+    Device* dev = stm->Device_();
     stm->device_ = nullptr;
     stm->JudgeHeadTailPos(&status, 3);
     stm->device_ = dev;
@@ -189,7 +188,7 @@ TEST_F(EventTest910B, querytest1)
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    Stream * stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     NpuDriver drv;
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::GetSqHead).stubs().will(returnValue(RT_ERROR_NONE));
     stm->taskPosTail_.Set(2);
@@ -263,12 +262,11 @@ TEST_F(EventTest910B, QueryEventTask_TimeLine)
         .with(outBoundP(&status1, sizeof(status1)), mockcpp::any())
         .will(returnValue(RT_ERROR_NONE));
 
-    Device* dev = ((Runtime *)Runtime::Instance())->GetDevice(0, 0);
-    MOCKER_CPP_VIRTUAL(dev, &Device::TaskReclaim).stubs()
-        .will(returnValue(RT_ERROR_NONE));
-    
-    Stream * const streamPtr = rt_ut::UnwrapOrNull<Stream>(stream);
-    Event * const eventPtr = rt_ut::UnwrapOrNull<Event>(event);
+    Device* dev = ((Runtime*)Runtime::Instance())->GetDevice(0, 0);
+    MOCKER_CPP_VIRTUAL(dev, &Device::TaskReclaim).stubs().will(returnValue(RT_ERROR_NONE));
+
+    Stream* const streamPtr = rt_ut::UnwrapOrNull<Stream>(stream);
+    Event* const eventPtr = rt_ut::UnwrapOrNull<Event>(event);
     eventPtr->latestRecord_.state = RECORDING;
     eventPtr->latestRecord_.streamId = streamPtr->Id_();
     eventPtr->latestRecord_.taskId = 0;
@@ -279,7 +277,7 @@ TEST_F(EventTest910B, QueryEventTask_TimeLine)
     error = rtEventDestroy(event);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     stm->pendingNum_.Sub(stm->pendingNum_.Value());
 
     MOCKER_CPP(&Engine::ProcessTask)
@@ -287,7 +285,7 @@ TEST_F(EventTest910B, QueryEventTask_TimeLine)
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any())
         .will(returnValue(true));
 
-    Device* device = ((Runtime *)Runtime::Instance())->GetDevice(0, 0);
+    Device* device = ((Runtime*)Runtime::Instance())->GetDevice(0, 0);
     MOCKER_CPP_VIRTUAL(device, &Device::SubmitTask).stubs().will(returnValue(0));
 
     error = rtStreamDestroy(stream);
@@ -300,7 +298,7 @@ TEST_F(EventTest910B, TestInsertToNotifierMapWithDisableThread)
     rtEvent_t event;
 
     error = rtEventCreate(&event);
-    Event *eventObj = rt_ut::UnwrapOrNull<Event>(event);
+    Event* eventObj = rt_ut::UnwrapOrNull<Event>(event);
     EXPECT_EQ(error, RT_ERROR_NONE);
     eventObj->InsertToNotifierMap(0, 0, nullptr);
     eventObj->DeleteFromNotifierMap(0, 0);
@@ -314,10 +312,10 @@ TEST_F(EventTest910B, TestWaitForBusy)
     rtError_t error;
     rtEvent_t event;
 
-    bool isDisableThread = ((Runtime *)Runtime::Instance())->GetDisableThread();
+    bool isDisableThread = ((Runtime*)Runtime::Instance())->GetDisableThread();
 
     error = rtEventCreate(&event);
-    Event *eventObj = rt_ut::UnwrapOrNull<Event>(event);
+    Event* eventObj = rt_ut::UnwrapOrNull<Event>(event);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     MOCKER_CPP(&Event::IsEventTaskEmpty).stubs().will(returnValue(false)).then(returnValue(true));
@@ -330,15 +328,15 @@ TEST_F(EventTest910B, TestWaitForBusy)
     MOCKER_CPP(&Event::IsEventTaskEmpty).stubs().will(returnValue(false)).then(returnValue(true));
     MOCKER_CPP(&Event::GetFailureStatus).stubs().will(returnValue(RT_ERROR_END_OF_SEQUENCE));
 
-    ((Runtime *)Runtime::Instance())->SetDisableThread(false);
+    ((Runtime*)Runtime::Instance())->SetDisableThread(false);
     error = eventObj->WaitForBusy();
     EXPECT_EQ(error, RT_ERROR_END_OF_SEQUENCE);
 
     error = rtEventDestroy(event);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    ((Runtime *)Runtime::Instance())->SetDisableThread(true);
+    ((Runtime*)Runtime::Instance())->SetDisableThread(true);
     GlobalMockObject::verify();
-    ((Runtime *)Runtime::Instance())->SetDisableThread(isDisableThread);
+    ((Runtime*)Runtime::Instance())->SetDisableThread(isDisableThread);
 }
 
 TEST_F(EventTest910B, TestWaitForBusy_device_down)
@@ -360,14 +358,12 @@ TEST_F(EventTest910B, TestWaitForBusy_device_down)
 
     MOCKER_CPP(&Event::IsEventTaskEmpty).stubs().will(returnValue(false)).then(returnValue(true));
     MOCKER_CPP(&Event::GetFailureStatus).stubs().will(returnValue(RT_ERROR_END_OF_SEQUENCE));
-    ((Runtime *)Runtime::Instance())->SetDisableThread(true);
+    ((Runtime*)Runtime::Instance())->SetDisableThread(true);
 
-    Event *eventObj = rt_ut::UnwrapOrNull<Event>(event);
-    Stream *stm = rt_ut::UnwrapOrNull<Stream>(stream);
+    Event* eventObj = rt_ut::UnwrapOrNull<Event>(event);
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
     Device* dev = stm->Device_();
-    MOCKER_CPP_VIRTUAL(dev, &Device::GetDevRunningState)
-        .stubs()
-        .will(returnValue((uint32_t)DEV_RUNNING_DOWN));
+    MOCKER_CPP_VIRTUAL(dev, &Device::GetDevRunningState).stubs().will(returnValue((uint32_t)DEV_RUNNING_DOWN));
     error = eventObj->WaitForBusy();
 
     error = rtEventDestroy(event);
@@ -383,11 +379,11 @@ TEST_F(EventTest910B, TestElapsedTime)
     Event event1;
     Event event2;
     float32_t timeInterval;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+
     rtInstance->SetDisableThread(false);
     rtInstance->SetDisableThread(false);
-    RawDevice *stub = new RawDevice(0);
+    RawDevice* stub = new RawDevice(0);
     event1.device_ = stub;
     event2.device_ = stub;
     error = event1.ElapsedTime(&timeInterval, &event2);
@@ -409,7 +405,7 @@ TEST_F(EventTest910B, TestElapsedTime)
 
 TEST_F(EventTest910B, TestGetQueueSize)
 {
-    EventPool *eventPool = new (std::nothrow) EventPool(device_, 0);
+    EventPool* eventPool = new (std::nothrow) EventPool(device_, 0);
     eventPool->poolSize_ = 100;
     eventPool->eventQueueHead_ = 0;
     eventPool->eventQueueTail_ = 10;
@@ -419,8 +415,8 @@ TEST_F(EventTest910B, TestGetQueueSize)
 }
 
 TEST_F(EventTest910B, TestTryAllocEventIdForPool)
-{   
-    EventPool *eventPool = new (std::nothrow) EventPool(device_, 0);
+{
+    EventPool* eventPool = new (std::nothrow) EventPool(device_, 0);
     eventPool->eventQueueHead_ = 0;
     eventPool->eventQueueTail_ = 99;
     eventPool->isAging_ = true;
@@ -441,12 +437,12 @@ TEST_F(EventTest910B, TestTryAllocEventIdForPool)
     eventPool->eventQueue_[1] = 2;
     eventPool->eventQueue_[2] = 3;
 
-    Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    Driver* driver = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
     MOCKER_CPP_VIRTUAL(driver, &Driver::NotifyIdAlloc).stubs().will(returnValue(RT_ERROR_NONE));
     eventPool->TryAllocEventIdForPool();
     EXPECT_EQ(eventPool->eventQueueHead_, 0);
     EXPECT_EQ(eventPool->eventQueueTail_, 3);
-    
+
     MOCKER_CPP(&EventPool::IsNeedAllocIdForPool).stubs().will(returnValue(true)).then(returnValue(false));
     eventPool->TryAllocEventIdForPool();
     EXPECT_EQ(eventPool->eventQueueHead_, 0);
@@ -458,8 +454,8 @@ TEST_F(EventTest910B, TestTryAllocEventIdForPool)
 
 TEST_F(EventTest910B, TestFreeAllEvent)
 {
-    EventPool *eventPool = new (std::nothrow) EventPool(device_, 0);
-    
+    EventPool* eventPool = new (std::nothrow) EventPool(device_, 0);
+
     eventPool->eventQueueHead_ = 0;
     eventPool->eventQueueTail_ = 2;
     eventPool->eventQueue_[0] = 1;
@@ -474,7 +470,7 @@ TEST_F(EventTest910B, TestFreeAllEvent)
 
 TEST_F(EventTest910B, TestAllocEventIdFromPool)
 {
-    EventPool *eventPool = new (std::nothrow) EventPool(device_, 0);
+    EventPool* eventPool = new (std::nothrow) EventPool(device_, 0);
     eventPool->eventQueueHead_ = 0;
     eventPool->eventQueueTail_ = 2;
     eventPool->eventQueue_[0] = 1;
@@ -500,7 +496,7 @@ TEST_F(EventTest910B, TestEventSynchronizeWithEventInModel)
     rtError_t error;
     rtEvent_t event;
     rtStream_t stream;
-    rtModel_t  model;
+    rtModel_t model;
     error = rtModelCreate(&model, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
@@ -520,7 +516,7 @@ TEST_F(EventTest910B, TestEventSynchronizeWithEventInModel)
         .stubs()
         .with(mockcpp::any(), outBound(stmSharedPtr))
         .will(returnValue(RT_ERROR_NONE));
-        
+
     error = rtModelBindStream(model, stream, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 

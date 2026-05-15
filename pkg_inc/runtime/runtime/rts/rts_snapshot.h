@@ -16,11 +16,11 @@
 extern "C" {
 #endif
 
-typedef enum { 
-    RT_PROCESS_STATE_RUNNING = 0, 
-    RT_PROCESS_STATE_LOCKED, 
+typedef enum {
+    RT_PROCESS_STATE_RUNNING = 0,
+    RT_PROCESS_STATE_LOCKED,
     RT_PROCESS_STATE_BACKED_UP,
-    RT_PROCESS_STATE_MAX 
+    RT_PROCESS_STATE_MAX
 } rtProcessState;
 
 typedef enum {
@@ -56,7 +56,7 @@ RTS_API rtError_t rtSnapShotProcessUnlock();
  *   RT_PROCESS_STATE_LOCKED : RTS API locks are taken so further RTS API calls will block
  * @return ACL_RT_SUCCESS for ok, others failed
  */
-RTS_API rtError_t rtSnapShotProcessGetState(rtProcessState *state);
+RTS_API rtError_t rtSnapShotProcessGetState(rtProcessState* state);
 
 /**
  * @ingroup rts_snapshot
@@ -94,7 +94,7 @@ RTS_API rtError_t rtSnapShotProcessRestore();
  *        This can be NULL if no additional data is needed.
  * @return ACL_RT_SUCCESS for ok, others failed
  */
-RTS_API rtError_t rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void *args);
+RTS_API rtError_t rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void* args);
 
 /**
  * @ingroup rts_snapshot

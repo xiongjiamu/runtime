@@ -20,11 +20,11 @@ bool DumpManager::CheckCoredumpSupportedPlatform() const
     uint32_t platformType = 0;
     IDE_CTRL_VALUE_FAILED(AdumpDsmi::DrvGetPlatformType(platformType), return false, "Get platform type failed.");
 
-    for (const auto &platform : supportedType) {
+    for (const auto& platform : supportedType) {
         if (platformType == static_cast<uint32_t>(platform)) {
             return true;
         }
     }
     return false;
 }
-}  // namespace Adx
+} // namespace Adx

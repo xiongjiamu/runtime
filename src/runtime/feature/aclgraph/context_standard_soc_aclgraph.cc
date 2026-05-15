@@ -12,8 +12,8 @@
 namespace cce {
 namespace runtime {
 
-rtError_t Context::TryRecycleCaptureModelResource(const uint32_t allocSqNum, const uint32_t ntfCnt,
-    const CaptureModel * const excludeMdl)
+rtError_t Context::TryRecycleCaptureModelResource(
+    const uint32_t allocSqNum, const uint32_t ntfCnt, const CaptureModel* const excludeMdl)
 {
     rtError_t error = RT_ERROR_NONE;
     uint32_t releaseSqNum = 0U;
@@ -21,11 +21,12 @@ rtError_t Context::TryRecycleCaptureModelResource(const uint32_t allocSqNum, con
     uint32_t totalReleaseNtfNum = 0U;
 
     modelLock_.Lock();
-    for (Model *model : models_) {
+    for (Model* model : models_) {
         if ((model != nullptr) && (model->GetModelType() == RT_MODEL_CAPTURE_MODEL)) {
-            CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(model);
+            CaptureModel* captureMdl = dynamic_cast<CaptureModel*>(model);
 
-            if (allocSqNum <= totalReleaseSqNum && ntfCnt <= totalReleaseNtfNum) break;
+            if (allocSqNum <= totalReleaseSqNum && ntfCnt <= totalReleaseNtfNum)
+                break;
 
             if (!captureMdl->IsSoftwareSqEnable() || (captureMdl == excludeMdl)) {
                 continue;

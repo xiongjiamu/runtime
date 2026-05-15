@@ -28,7 +28,8 @@
 #include "simd_memsetd32.h"
 
 // 测试 MemsetD32Optimized 对齐地址填充
-TEST(SimdUtilsTest, OptimizedAligned) {
+TEST(SimdUtilsTest, OptimizedAligned)
+{
     const size_t count = 1024;
     uint32_t* buf = (uint32_t*)aligned_alloc(32, count * sizeof(uint32_t));
     ASSERT_NE(buf, nullptr);
@@ -41,11 +42,12 @@ TEST(SimdUtilsTest, OptimizedAligned) {
 }
 
 // 测试 MemsetD32Optimized 非对齐地址（32字节未对齐）
-TEST(SimdUtilsTest, OptimizedUnaligned) {
+TEST(SimdUtilsTest, OptimizedUnaligned)
+{
     const size_t count = 1024;
     uint32_t* aligned = (uint32_t*)aligned_alloc(32, (count + 2) * sizeof(uint32_t));
     ASSERT_NE(aligned, nullptr);
-    uint32_t* unaligned = aligned + 1;  // 偏移4字节，相对32字节未对齐
+    uint32_t* unaligned = aligned + 1; // 偏移4字节，相对32字节未对齐
     uint32_t value = 0x12345678;
     MemsetD32Optimized(unaligned, value, count);
     for (size_t i = 0; i < count; ++i) {
@@ -55,7 +57,8 @@ TEST(SimdUtilsTest, OptimizedUnaligned) {
 }
 
 // 测试 count = 0
-TEST(SimdUtilsTest, OptimizedZeroCount) {
+TEST(SimdUtilsTest, OptimizedZeroCount)
+{
     uint32_t buf[4] = {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF};
     uint32_t original = buf[0];
     MemsetD32Optimized(buf, 0xDEADBEEF, 0);
@@ -63,8 +66,10 @@ TEST(SimdUtilsTest, OptimizedZeroCount) {
 }
 
 // 测试各种 count 值，覆盖 SIMD 循环尾部逻辑
-TEST(SimdUtilsTest, OptimizedVariousCounts) {
-    std::vector<size_t> counts = {1, 3, 4, 5, 7, 8, 9, 12, 15, 16, 17, 31, 32, 33, 63, 64, 65, 127, 128, 129, 1023, 1024};
+TEST(SimdUtilsTest, OptimizedVariousCounts)
+{
+    std::vector<size_t> counts = {1,  3,  4,  5,  7,  8,  9,   12,  15,  16,   17,
+                                  31, 32, 33, 63, 64, 65, 127, 128, 129, 1023, 1024};
     size_t maxCount = *std::max_element(counts.begin(), counts.end());
     uint32_t* buf = (uint32_t*)aligned_alloc(32, (maxCount + 64) * sizeof(uint32_t));
     ASSERT_NE(buf, nullptr);
@@ -79,7 +84,8 @@ TEST(SimdUtilsTest, OptimizedVariousCounts) {
 }
 
 // 大块内存压力测试
-TEST(SimdUtilsTest, OptimizedLarge) {
+TEST(SimdUtilsTest, OptimizedLarge)
+{
     const size_t count = 64 * 1024 * 1024 / sizeof(uint32_t); // 64MB
     uint32_t* buf = (uint32_t*)aligned_alloc(32, count * sizeof(uint32_t));
     if (buf == nullptr) {
@@ -88,7 +94,7 @@ TEST(SimdUtilsTest, OptimizedLarge) {
     uint32_t value = 0x5A5A5A5A;
     MemsetD32Optimized(buf, value, count);
     EXPECT_EQ(buf[0], value);
-    EXPECT_EQ(buf[count/2], value);
-    EXPECT_EQ(buf[count-1], value);
+    EXPECT_EQ(buf[count / 2], value);
+    EXPECT_EQ(buf[count - 1], value);
     free(buf);
 }

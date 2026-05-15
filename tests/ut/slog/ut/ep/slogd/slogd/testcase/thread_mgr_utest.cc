@@ -16,8 +16,7 @@
 
 static ThreadManage g_threadManage;
 
-class SLOGD_THREAD_MGR_UTEST : public testing::Test
-{
+class SLOGD_THREAD_MGR_UTEST : public testing::Test {
 protected:
     virtual void SetUp()
     {
@@ -30,13 +29,9 @@ protected:
         system("echo [DBG][TEST][`date +%Y-%m-%d-%H-%M-%S`] End test case");
         GlobalMockObject::verify();
     }
-
 };
 
-static void *TestProcess(void *args)
-{
-    return (void *)NULL;
-}
+static void* TestProcess(void* args) { return (void*)NULL; }
 
 TEST_F(SLOGD_THREAD_MGR_UTEST, SlogdThreadMgrCreateDeviceThread)
 {

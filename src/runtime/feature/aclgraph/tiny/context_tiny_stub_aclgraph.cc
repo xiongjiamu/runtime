@@ -11,8 +11,8 @@
 namespace cce {
 namespace runtime {
 
-rtError_t Context::TryRecycleCaptureModelResource(const uint32_t allocSqNum, const uint32_t ntfCnt,
-    const CaptureModel * const excludeMdl)
+rtError_t Context::TryRecycleCaptureModelResource(
+    const uint32_t allocSqNum, const uint32_t ntfCnt, const CaptureModel* const excludeMdl)
 {
     UNUSED(allocSqNum);
     UNUSED(ntfCnt);

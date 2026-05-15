@@ -26,10 +26,7 @@ using namespace Analysis::Dvvp::Common::Config;
 constexpr uint64_t MOVE_BIT = 20;
 constexpr uint64_t STORAGE_RESERVED_VOLUME = (STORAGE_LIMIT_DOWN_THD / 10) << MOVE_BIT;
 
-int32_t FileAgeing::Init()
-{
-    return Init2();
-}
-}
-}
-}
+int32_t FileAgeing::Init() { return Init2(); }
+} // namespace transport
+} // namespace dvvp
+} // namespace analysis

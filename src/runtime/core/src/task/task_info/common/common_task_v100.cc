@@ -17,9 +17,9 @@
 namespace cce {
 namespace runtime {
 #if F_DESC("StarsCommonTask")
-void ConstructSqeForStarsCommonTask(TaskInfo* taskInfo, rtStarsSqe_t *const command)
+void ConstructSqeForStarsCommonTask(TaskInfo* taskInfo, rtStarsSqe_t* const command)
 {
-    StarsCommonTaskInfo *starsCommTask = &taskInfo->u.starsCommTask;
+    StarsCommonTaskInfo* starsCommTask = &taskInfo->u.starsCommTask;
 
     starsCommTask->commonStarsSqe.commonSqe.sqeHeader.task_id = taskInfo->id;
     starsCommTask->commonStarsSqe.commonSqe.sqeHeader.reserved = 0U; // must restore default value
@@ -30,13 +30,17 @@ void ConstructSqeForStarsCommonTask(TaskInfo* taskInfo, rtStarsSqe_t *const comm
         ((starsCommTask->flag & RT_KERNEL_DUMPFLAG) != 0U) ? RT_STARS_SQE_INT_DIR_TO_TSCPU : RT_STARS_SQE_INT_DIR_NO;
     starsCommTask->commonStarsSqe.commonSqe.sqeHeader.wr_cqe = taskInfo->stream->GetStarsWrCqeFlag();
 
-    const errno_t error = memcpy_s(command, sizeof(rtStarsSqe_t), &starsCommTask->commonStarsSqe.commonSqe,
+    const errno_t error = memcpy_s(
+        command, sizeof(rtStarsSqe_t), &starsCommTask->commonStarsSqe.commonSqe,
         sizeof(starsCommTask->commonStarsSqe.commonSqe));
     if (error != EOK) {
         command->commonSqe.sqeHeader.type = RT_STARS_SQE_TYPE_INVALID;
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Failed to call memcpy_s to copy starsCommTask->commonStarsSqe.commonSqe,"
-            " src=%p, dest=%p, dest_max=%zu, count=%zu, retCode=%#x.", &starsCommTask->commonStarsSqe.commonSqe, command,
-            sizeof(rtStarsSqe_t), sizeof(starsCommTask->commonStarsSqe.commonSqe), error);
+        RT_LOG_INNER_MSG(
+            RT_LOG_ERROR,
+            "Failed to call memcpy_s to copy starsCommTask->commonStarsSqe.commonSqe,"
+            " src=%p, dest=%p, dest_max=%zu, count=%zu, retCode=%#x.",
+            &starsCommTask->commonStarsSqe.commonSqe, command, sizeof(rtStarsSqe_t),
+            sizeof(starsCommTask->commonStarsSqe.commonSqe), error);
     }
     PrintSqe(command, "StarsCommonTask");
     RT_LOG(RT_LOG_INFO, "StarsCommonTask stream_id:%d,task_id:%hu", taskInfo->stream->Id_(), taskInfo->id);
@@ -44,10 +48,10 @@ void ConstructSqeForStarsCommonTask(TaskInfo* taskInfo, rtStarsSqe_t *const comm
 #endif
 
 #if F_DESC("WriteValueTask")
-void ConstructSqeForWriteValueTask(TaskInfo* taskInfo, rtStarsSqe_t *const command)
+void ConstructSqeForWriteValueTask(TaskInfo* taskInfo, rtStarsSqe_t* const command)
 {
-    WriteValueTaskInfo *writeValTsk = &taskInfo->u.writeValTask;
-    RtStarsWriteValueSqe *evSqe = &(command->writeValueSqe);
+    WriteValueTaskInfo* writeValTsk = &taskInfo->u.writeValTask;
+    RtStarsWriteValueSqe* evSqe = &(command->writeValueSqe);
 
     evSqe->header.type = RT_STARS_SQE_TYPE_WRITE_VALUE;
     evSqe->header.ie = RT_STARS_SQE_INT_DIR_NO;
@@ -68,12 +72,12 @@ void ConstructSqeForWriteValueTask(TaskInfo* taskInfo, rtStarsSqe_t *const comma
 
     evSqe->header.rt_stream_id = static_cast<uint16_t>(taskInfo->stream->Id_());
     evSqe->header.task_id = taskInfo->id;
-    evSqe->va = 1U;  // va only
+    evSqe->va = 1U; // va only
 
     evSqe->kernel_credit = RT_STARS_DEFAULT_KERNEL_CREDIT;
     evSqe->awsize = writeValTsk->awSize;
     evSqe->snoop = 0U;
-    evSqe->awcache = 2U;  // 2U: 0010 Normal Non-cacheable Non-bufferable
+    evSqe->awcache = 2U; // 2U: 0010 Normal Non-cacheable Non-bufferable
     evSqe->awprot = 0U;
 
     evSqe->write_addr_low = static_cast<uint32_t>(writeValTsk->addr & MASK_32_BIT);
@@ -85,29 +89,30 @@ void ConstructSqeForWriteValueTask(TaskInfo* taskInfo, rtStarsSqe_t *const comma
     evSqe->res6 = 0U;
     evSqe->res7 = 0U;
 
-    uint32_t *temp = RtPtrToPtr<uint32_t *, uint8_t*>(writeValTsk->value);
-    evSqe->write_value_part0 = temp[0U];    // 0: part0
-    evSqe->write_value_part1 = temp[1U];    // 1: part1
-    evSqe->write_value_part2 = temp[2U];    // 2: part2
-    evSqe->write_value_part3 = temp[3U];    // 3: part3
-    evSqe->write_value_part4 = temp[4U];    // 4: part4
-    evSqe->write_value_part5 = temp[5U];    // 5: part5
-    evSqe->write_value_part6 = temp[6U];    // 6: part6
-    evSqe->write_value_part7 = temp[7U];    // 7: part7
+    uint32_t* temp = RtPtrToPtr<uint32_t*, uint8_t*>(writeValTsk->value);
+    evSqe->write_value_part0 = temp[0U]; // 0: part0
+    evSqe->write_value_part1 = temp[1U]; // 1: part1
+    evSqe->write_value_part2 = temp[2U]; // 2: part2
+    evSqe->write_value_part3 = temp[3U]; // 3: part3
+    evSqe->write_value_part4 = temp[4U]; // 4: part4
+    evSqe->write_value_part5 = temp[5U]; // 5: part5
+    evSqe->write_value_part6 = temp[6U]; // 6: part6
+    evSqe->write_value_part7 = temp[7U]; // 7: part7
 
     PrintSqe(command, "WriteValueTask");
-    RT_LOG(RT_LOG_DEBUG, "WriteValueTask streamId=%d, taskId=%hu, addr=%#." PRIx64, taskInfo->stream->Id_(),
-        taskInfo->id, writeValTsk->addr);
+    RT_LOG(
+        RT_LOG_DEBUG, "WriteValueTask streamId=%d, taskId=%hu, addr=%#." PRIx64, taskInfo->stream->Id_(), taskInfo->id,
+        writeValTsk->addr);
 }
 #endif
 
 #if F_DESC("CommonCmdTask")
-static void ConstructSqeForStreamClearTask(TaskInfo * const taskInfo, rtStarsSqe_t *const command)
+static void ConstructSqeForStreamClearTask(TaskInfo* const taskInfo, rtStarsSqe_t* const command)
 {
-    CommonCmdTaskInfo *commonCmdTaskInfo = &(taskInfo->u.commonCmdTask);
-    Stream *const stm = taskInfo->stream;
+    CommonCmdTaskInfo* commonCmdTaskInfo = &(taskInfo->u.commonCmdTask);
+    Stream* const stm = taskInfo->stream;
 
-    RtStarsPhSqe *const sqe = &(command->phSqe);
+    RtStarsPhSqe* const sqe = &(command->phSqe);
     sqe->type = RT_STARS_SQE_TYPE_PLACE_HOLDER;
     sqe->ie = 0U;
     sqe->pre_p = 1U;
@@ -122,17 +127,19 @@ static void ConstructSqeForStreamClearTask(TaskInfo * const taskInfo, rtStarsSqe
     sqe->u.commonCmdInfo.streamId = commonCmdTaskInfo->streamId;
     sqe->u.commonCmdInfo.step = commonCmdTaskInfo->step;
     PrintSqe(command, "StreamClearTask");
-    RT_LOG(RT_LOG_INFO, "Send stream clear task succ,"
+    RT_LOG(
+        RT_LOG_INFO,
+        "Send stream clear task succ,"
         "sqe_type=%u, pre_p=%u, stream_id=%u, task_id=%u, task_type=%u, clear target stream_id=%u.",
         sqe->type, sqe->pre_p, sqe->rt_streamID, sqe->task_id, sqe->task_type, commonCmdTaskInfo->streamId);
 }
 
-static void ConstructSqeForNotifyResetTask(TaskInfo * const taskInfo, rtStarsSqe_t *const command)
+static void ConstructSqeForNotifyResetTask(TaskInfo* const taskInfo, rtStarsSqe_t* const command)
 {
-    CommonCmdTaskInfo *commonCmdTaskInfo = &(taskInfo->u.commonCmdTask);
-    Stream *const stm = taskInfo->stream;
+    CommonCmdTaskInfo* commonCmdTaskInfo = &(taskInfo->u.commonCmdTask);
+    Stream* const stm = taskInfo->stream;
 
-    RtStarsPhSqe *const sqe = &(command->phSqe);
+    RtStarsPhSqe* const sqe = &(command->phSqe);
     sqe->type = RT_STARS_SQE_TYPE_PLACE_HOLDER;
     sqe->ie = 0U;
     sqe->pre_p = 1U;
@@ -146,14 +153,16 @@ static void ConstructSqeForNotifyResetTask(TaskInfo * const taskInfo, rtStarsSqe
     sqe->u.commonCmdInfo.cmdType = commonCmdTaskInfo->cmdType;
     sqe->u.commonCmdInfo.notifyId = commonCmdTaskInfo->notifyId;
     PrintSqe(command, "NotifyResetTask");
-    RT_LOG(RT_LOG_INFO, "Send NotifyReset task succ,"
+    RT_LOG(
+        RT_LOG_INFO,
+        "Send NotifyReset task succ,"
         "sqe_type=%u, pre_p=%u, stream_id=%u, task_id=%u, task_type=%u, reset target notify_id=%u.",
         sqe->type, sqe->pre_p, sqe->rt_streamID, sqe->task_id, sqe->task_type, commonCmdTaskInfo->notifyId);
 }
 
-void ConstructSqeForCommonCmdTask(TaskInfo * const taskInfo, rtStarsSqe_t *const command)
+void ConstructSqeForCommonCmdTask(TaskInfo* const taskInfo, rtStarsSqe_t* const command)
 {
-    CommonCmdTaskInfo *commonCmdTaskInfo = &(taskInfo->u.commonCmdTask);
+    CommonCmdTaskInfo* commonCmdTaskInfo = &(taskInfo->u.commonCmdTask);
     if (commonCmdTaskInfo->cmdType == CMD_STREAM_CLEAR) {
         ConstructSqeForStreamClearTask(taskInfo, command);
     } else if (commonCmdTaskInfo->cmdType == CMD_NOTIFY_RESET) {
@@ -164,5 +173,5 @@ void ConstructSqeForCommonCmdTask(TaskInfo * const taskInfo, rtStarsSqe_t *const
 }
 #endif
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

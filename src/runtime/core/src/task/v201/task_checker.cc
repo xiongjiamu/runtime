@@ -15,21 +15,20 @@ namespace runtime {
 
 bool IsDvppTask(const uint16_t sqeType)
 {
-    return ((sqeType == static_cast<uint16_t>(RT_DAVID_SQE_TYPE_VPC)) ||
-            (sqeType == static_cast<uint16_t>(RT_DAVID_SQE_TYPE_NSC)) ||
-            (sqeType == static_cast<uint16_t>(RT_DAVID_SQE_TYPE_DSS)));
+    return (
+        (sqeType == static_cast<uint16_t>(RT_DAVID_SQE_TYPE_VPC)) ||
+        (sqeType == static_cast<uint16_t>(RT_DAVID_SQE_TYPE_NSC)) ||
+        (sqeType == static_cast<uint16_t>(RT_DAVID_SQE_TYPE_DSS)));
 }
 
 bool IsNeedRetryTask(const uint16_t sqeType)
 {
-    return ((sqeType == static_cast<uint16_t>(RT_DAVID_SQE_TYPE_VPC)) ||
-            (sqeType == static_cast<uint16_t>(RT_DAVID_SQE_TYPE_NSC)));
+    return (
+        (sqeType == static_cast<uint16_t>(RT_DAVID_SQE_TYPE_VPC)) ||
+        (sqeType == static_cast<uint16_t>(RT_DAVID_SQE_TYPE_NSC)));
 }
 
-bool IsSupportType(const uint16_t sqeType)
-{
-    return IsDvppTask(sqeType);
-}
+bool IsSupportType(const uint16_t sqeType) { return IsDvppTask(sqeType); }
 
-}
-}
+} // namespace runtime
+} // namespace cce

@@ -14,7 +14,7 @@
 namespace cce {
 namespace runtime {
 
-rtError_t CheckCaptureStreamThreadIsMatch(const Stream * const stm)
+rtError_t CheckCaptureStreamThreadIsMatch(const Stream* const stm)
 {
     const rtStreamCaptureMode streamCaptureMode = stm->GetStreamCaptureMode();
     const uint32_t threadId = stm->GetBeginCaptureThreadId();
@@ -28,50 +28,50 @@ rtError_t CheckCaptureStreamThreadIsMatch(const Stream * const stm)
     return RT_ERROR_NONE;
 }
 
-bool IsEventCapturing(const Event * const evt, const Stream * const stm)
+bool IsEventCapturing(const Event* const evt, const Stream* const stm)
 {
     if (evt->GetEventFlag() == RT_EVENT_EXTERNAL) {
         return false;
     }
-    CaptureModel *mdl = nullptr;
-    const Event *captureEvt = evt->GetCaptureEvent();
+    CaptureModel* mdl = nullptr;
+    const Event* captureEvt = evt->GetCaptureEvent();
     if (captureEvt != nullptr) {
-         const Stream *captureEvtStm = captureEvt->GetCaptureStream();
-         if (captureEvtStm != nullptr) {
-            mdl = dynamic_cast<CaptureModel *>(captureEvtStm->Model_());
+        const Stream* captureEvtStm = captureEvt->GetCaptureStream();
+        if (captureEvtStm != nullptr) {
+            mdl = dynamic_cast<CaptureModel*>(captureEvtStm->Model_());
             if ((mdl != nullptr) && (mdl->IsCapturing())) {
                 return true;
             }
-         }
+        }
     }
-    const Stream *captureStm = stm->GetCaptureStream();
+    const Stream* captureStm = stm->GetCaptureStream();
     if (captureStm != nullptr) {
-        mdl = dynamic_cast<CaptureModel *>(captureStm->Model_());
+        mdl = dynamic_cast<CaptureModel*>(captureStm->Model_());
         if ((mdl != nullptr) && (mdl->IsCapturing())) {
             return true;
         }
     }
     return false;
 }
-bool IsCrossCaptureModel(const Event * const evt, const Stream * const stm)
+bool IsCrossCaptureModel(const Event* const evt, const Stream* const stm)
 {
-    CaptureModel *evtMdl = nullptr;
-    const Stream * const captureStm = evt->GetCaptureStream();
+    CaptureModel* evtMdl = nullptr;
+    const Stream* const captureStm = evt->GetCaptureStream();
     if (captureStm != nullptr) {
-        evtMdl = dynamic_cast<CaptureModel *>(captureStm->Model_());
+        evtMdl = dynamic_cast<CaptureModel*>(captureStm->Model_());
     }
-    CaptureModel *stmMdl = dynamic_cast<CaptureModel *>(stm->Model_());
+    CaptureModel* stmMdl = dynamic_cast<CaptureModel*>(stm->Model_());
     // stmMdl and evtMdl must not be nullptr at this time.
     return (stmMdl != evtMdl);
 }
-void TerminateCapture(const Event * const evt, const Stream * const stm)
+void TerminateCapture(const Event* const evt, const Stream* const stm)
 {
-    CaptureModel *stmMdl = nullptr;
-    const Stream *captureStm = stm->GetCaptureStream();
+    CaptureModel* stmMdl = nullptr;
+    const Stream* captureStm = stm->GetCaptureStream();
     if (captureStm != nullptr) {
-        stmMdl = dynamic_cast<CaptureModel *>(captureStm->Model_());
+        stmMdl = dynamic_cast<CaptureModel*>(captureStm->Model_());
     }
-    CaptureModel *evtMdl = evt->GetCaptureModel();
+    CaptureModel* evtMdl = evt->GetCaptureModel();
     if (evtMdl != nullptr) {
         evtMdl->TerminateCapture();
     }
@@ -79,55 +79,57 @@ void TerminateCapture(const Event * const evt, const Stream * const stm)
         stmMdl->TerminateCapture();
     }
 }
-rtError_t GetCaptureStream(Context * const ctx, Stream * const stm, const Event * const evt, Stream ** const captureStm)
+rtError_t GetCaptureStream(Context* const ctx, Stream* const stm, const Event* const evt, Stream** const captureStm)
 {
-    Stream *curStm = stm->GetCaptureStream();
+    Stream* curStm = stm->GetCaptureStream();
     if (curStm != nullptr) {
         *captureStm = curStm;
-        RT_LOG(RT_LOG_INFO, "Capture stream has been created, stream_id=[%d->%d].",
-            stm->Id_(), curStm->Id_());
+        RT_LOG(RT_LOG_INFO, "Capture stream has been created, stream_id=[%d->%d].", stm->Id_(), curStm->Id_());
         return RT_ERROR_NONE;
     }
 
-    Event *captureEvt = evt->GetCaptureEvent();
-    COND_RETURN_ERROR_MSG_INNER((captureEvt == nullptr), RT_ERROR_EVENT_NULL,
-        "Capture event is invalid, stream_id=%d, event_id=%d.",
+    Event* captureEvt = evt->GetCaptureEvent();
+    COND_RETURN_ERROR_MSG_INNER(
+        (captureEvt == nullptr), RT_ERROR_EVENT_NULL, "Capture event is invalid, stream_id=%d, event_id=%d.",
         stm->Id_(), evt->EventId_());
 
-    Stream *evtCaptureStm = captureEvt->GetCaptureStream();
-    COND_RETURN_ERROR_MSG_INNER(evtCaptureStm == nullptr, RT_ERROR_MODEL_NULL,
-        "Event capture stream is invalid, stream_id=%d, event_id=[%d->%d].",
-        stm->Id_(), evt->EventId_(), captureEvt->EventId_());
+    Stream* evtCaptureStm = captureEvt->GetCaptureStream();
+    COND_RETURN_ERROR_MSG_INNER(
+        evtCaptureStm == nullptr, RT_ERROR_MODEL_NULL,
+        "Event capture stream is invalid, stream_id=%d, event_id=[%d->%d].", stm->Id_(), evt->EventId_(),
+        captureEvt->EventId_());
 
-    CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(evtCaptureStm->Model_());
-    COND_RETURN_ERROR_MSG_INNER(captureMdl == nullptr, RT_ERROR_MODEL_NULL,
-        "Capture model is invalid, stream_id=%d, event_id=[%d->%d].",
+    CaptureModel* captureMdl = dynamic_cast<CaptureModel*>(evtCaptureStm->Model_());
+    COND_RETURN_ERROR_MSG_INNER(
+        captureMdl == nullptr, RT_ERROR_MODEL_NULL, "Capture model is invalid, stream_id=%d, event_id=[%d->%d].",
         stm->Id_(), evt->EventId_(), captureEvt->EventId_());
 
     const rtError_t error = ctx->StreamAddToCaptureModelProc(stm, captureMdl);
-    ERROR_RETURN_MSG_INNER(error, "New capture stream failed, stream_id=%d, event_id=[%d->%d].",
-        stm->Id_(), evt->EventId_(), captureEvt->EventId_());
+    ERROR_RETURN_MSG_INNER(
+        error, "New capture stream failed, stream_id=%d, event_id=[%d->%d].", stm->Id_(), evt->EventId_(),
+        captureEvt->EventId_());
 
     curStm = stm->GetCaptureStream();
-    COND_RETURN_ERROR_MSG_INNER(curStm == nullptr, RT_ERROR_STREAM_NULL,
-        "Capture stream is invalid, stream_id=%d, event_id=[%d->%d].",
+    COND_RETURN_ERROR_MSG_INNER(
+        curStm == nullptr, RT_ERROR_STREAM_NULL, "Capture stream is invalid, stream_id=%d, event_id=[%d->%d].",
         stm->Id_(), evt->EventId_(), captureEvt->EventId_());
 
-    RT_LOG(RT_LOG_INFO, "Capture event_id=%d, stream_id=[%d->%d] bounded to model_id=%u.",
-        captureEvt->EventId_(), stm->Id_(), curStm->Id_(), captureMdl->Id_());
+    RT_LOG(
+        RT_LOG_INFO, "Capture event_id=%d, stream_id=[%d->%d] bounded to model_id=%u.", captureEvt->EventId_(),
+        stm->Id_(), curStm->Id_(), captureMdl->Id_());
     *captureStm = curStm;
     return RT_ERROR_NONE;
 }
-bool IsCapturedTask(const Stream * const launchStm, const TaskInfo *submitTask)
+bool IsCapturedTask(const Stream* const launchStm, const TaskInfo* submitTask)
 {
     return (launchStm != submitTask->stream);
 }
-bool IsSoftwareSqCaptureModel(Model * const mdl)
+bool IsSoftwareSqCaptureModel(Model* const mdl)
 {
     if (mdl->GetModelType() != ModelType::RT_MODEL_CAPTURE_MODEL) {
         return false;
     }
-    CaptureModel *capMdl = dynamic_cast<CaptureModel *>(mdl);
+    CaptureModel* capMdl = dynamic_cast<CaptureModel*>(mdl);
     return capMdl != nullptr && capMdl->IsSoftwareSqEnable();
 }
 rtError_t CheckCaptureModelSupportSoftwareSq(Device* const dev)
@@ -151,7 +153,8 @@ rtError_t CheckCaptureModelSupportSoftwareSq(Device* const dev)
 
     return RT_ERROR_NONE;
 }
-rtError_t CheckCaptureModelForUpdate(const Stream* stm) {
+rtError_t CheckCaptureModelForUpdate(const Stream* stm)
+{
     NULL_PTR_RETURN(stm, RT_ERROR_STREAM_NULL);
     Device* dev = stm->Device_();
     static rtError_t isSupportResult = CheckCaptureModelSupportSoftwareSq(dev);
@@ -159,19 +162,21 @@ rtError_t CheckCaptureModelForUpdate(const Stream* stm) {
 
     Model* const mdl = stm->Model_();
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_MODEL_NULL);
-    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_FEATURE_NOT_SUPPORT, 
-        ErrorCode::EE1006, __func__, "non aclGraph mode");
+    COND_RETURN_AND_MSG_OUTER(
+        mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1006, __func__,
+        "non aclGraph mode");
     CaptureModel* captureModel = dynamic_cast<CaptureModel*>(mdl);
     NULL_PTR_RETURN(captureModel, RT_ERROR_MODEL_NULL);
     if (!captureModel->CanUpdate()) {
-        RawDevice* const rawDev = dynamic_cast<RawDevice *>(dev);
+        RawDevice* const rawDev = dynamic_cast<RawDevice*>(dev);
         rawDev->PollEndGraphNotifyInfoByModelId(mdl->Id_());
         if (!captureModel->CanUpdate()) {
-            RT_LOG_INNER_MSG(RT_LOG_ERROR,
+            RT_LOG_INNER_MSG(
+                RT_LOG_ERROR,
                 "The ACL Graph model %u bound to the current stream %d does not meet the update condition. "
                 "All ACL Graph models in the running or capture state cannot be updated, capture_model_status=%d.",
                 captureModel->Id_(), stm->Id_(), static_cast<int>(captureModel->GetCaptureModelStatus()));
-            return RT_ERROR_MODEL_UPDATE_FAILED;    
+            return RT_ERROR_MODEL_UPDATE_FAILED;
         }
     }
     return RT_ERROR_NONE;

@@ -59,7 +59,7 @@ public:
      * @param [in] hdcSessStat : hdcSessStat
      * @return TSD_OK when SUCCESS
      */
-    TSD_StatusT GetHdcConctStatus(int32_t &hdcSessStat) override;
+    TSD_StatusT GetHdcConctStatus(int32_t& hdcSessStat) override;
 
     /**
      * @ingroup ProcessModeManager
@@ -67,9 +67,9 @@ public:
      * @param flag : control number
      * @return TSD_OK when SUCCESS
      */
-    TSD_StatusT UpdateProfilingConf(const uint32_t &flag) override;
+    TSD_StatusT UpdateProfilingConf(const uint32_t& flag) override;
 
-    TSD_StatusT InitQs(const InitFlowGwInfo * const initInfo) override;
+    TSD_StatusT InitQs(const InitFlowGwInfo* const initInfo) override;
     /**
      * @ingroup ProcessModeManager
      * @brief tsd capablity apply
@@ -77,7 +77,7 @@ public:
      */
     TSD_StatusT CapabilityGet(const int32_t type, const uint64_t ptr) override;
 
-     /**
+    /**
      * @ingroup ProcessModeManager
      * @brief is meet the capability get condition
      * @return true when success
@@ -88,13 +88,13 @@ public:
      * @brief construct capability msg
      * @return TSD_OK when success
      */
-    void ConstructCapabilityMsg(HDCMessage &msg, const int32_t type);
+    void ConstructCapabilityMsg(HDCMessage& msg, const int32_t type);
     /**
      * @ingroup ProcessModeManager
      * @brief set capability proto msgtype by capability type
      * @return TSD_OK when success
      */
-    void SetCapabilityMsgType(HDCMessage &msg, const int32_t type) const;
+    void SetCapabilityMsgType(HDCMessage& msg, const int32_t type) const;
 
     /**
      * @ingroup ProcessModeManager
@@ -109,7 +109,7 @@ public:
      * @param [in] msg
      * @return TSD_OK when SUCCESS
      */
-    static void ServerToClientMsgProc(const uint32_t sessionID, const HDCMessage &msg);
+    static void ServerToClientMsgProc(const uint32_t sessionID, const HDCMessage& msg);
 
     /**
      * @ingroup ProcessModeManager
@@ -118,7 +118,7 @@ public:
      * @param [in] msg
      * @return TSD_OK when SUCCESS
      */
-    static void CapabilityResMsgProc(const uint32_t sessionID, const HDCMessage &msg);
+    static void CapabilityResMsgProc(const uint32_t sessionID, const HDCMessage& msg);
 
     /**
      * @ingroup ProcessModeManager
@@ -127,7 +127,7 @@ public:
      * @param [in] msg
      * @return TSD_OK when SUCCESS
      */
-    static void PackageInfoMsgProc(const uint32_t sessionID, const HDCMessage &msg);
+    static void PackageInfoMsgProc(const uint32_t sessionID, const HDCMessage& msg);
 
     /**
      * @ingroup ProcessModeManager
@@ -138,36 +138,38 @@ public:
 
     virtual ~ProcessModeManager() override;
 
-    TSD_StatusT ConstructOpenMsg(HDCMessage &hdcMsg, const TsdStartStatusInfo &startInfo);
+    TSD_StatusT ConstructOpenMsg(HDCMessage& hdcMsg, const TsdStartStatusInfo& startInfo);
 
     TSD_StatusT ProcessQueueForAdc();
 
-    TSD_StatusT ConstructCloseMsg(HDCMessage &msg);
+    TSD_StatusT ConstructCloseMsg(HDCMessage& msg);
 
-    TSD_StatusT LoadFileToDevice(const char_t *const filePath, const uint64_t pathLen, const char_t *const fileName,
-                                 const uint64_t fileNameLen) override;
-    TSD_StatusT SendFileToDevice(const char_t *const filePath, const uint64_t pathLen, const char_t *const fileName,
-                                 const uint64_t fileNameLen, const bool addPreFix = false);
+    TSD_StatusT LoadFileToDevice(
+        const char_t* const filePath, const uint64_t pathLen, const char_t* const fileName,
+        const uint64_t fileNameLen) override;
+    TSD_StatusT SendFileToDevice(
+        const char_t* const filePath, const uint64_t pathLen, const char_t* const fileName, const uint64_t fileNameLen,
+        const bool addPreFix = false);
     TSD_StatusT SaveCapabilityResult(const int32_t type, const uint64_t ptr) const;
 
     TSD_StatusT LoadRuntimePkgToDevice();
 
-    TSD_StatusT GetDeviceHsPkgCheckCode(const uint32_t checkCode, const HDCMessage::MsgType msgType,
-                                        const bool beforeSendFlag);
+    TSD_StatusT GetDeviceHsPkgCheckCode(
+        const uint32_t checkCode, const HDCMessage::MsgType msgType, const bool beforeSendFlag);
 
-    TSD_StatusT ProcessOpenSubProc(ProcOpenArgs *openArgs) override;
+    TSD_StatusT ProcessOpenSubProc(ProcOpenArgs* openArgs) override;
 
     TSD_StatusT ProcessCloseSubProc(const pid_t closePid) override;
 
-    TSD_StatusT GetSubProcStatus(ProcStatusInfo *pidInfo, const uint32_t arrayLen) override;
+    TSD_StatusT GetSubProcStatus(ProcStatusInfo* pidInfo, const uint32_t arrayLen) override;
 
-    TSD_StatusT RemoveFileOnDevice(const char_t *const filePath, const uint64_t pathLen) override;
+    TSD_StatusT RemoveFileOnDevice(const char_t* const filePath, const uint64_t pathLen) override;
 
-    TSD_StatusT SendCommonOpenMsg(const ProcOpenArgs *procArgs) const;
+    TSD_StatusT SendCommonOpenMsg(const ProcOpenArgs* procArgs) const;
 
-    TSD_StatusT ConstructCommonOpenMsg(HDCMessage &hdcMsg, const ProcOpenArgs *procArgs) const;
+    TSD_StatusT ConstructCommonOpenMsg(HDCMessage& hdcMsg, const ProcOpenArgs* procArgs) const;
 
-    bool SetCommonOpenParamList(HDCMessage &hdcMsg, const ProcOpenArgs *const procArgs) const;
+    bool SetCommonOpenParamList(HDCMessage& hdcMsg, const ProcOpenArgs* const procArgs) const;
 
     bool IsSupportHeterogeneousInterface();
 
@@ -179,22 +181,22 @@ public:
 
     TSD_StatusT LoadDShapePkgToDevice();
 
-    TSD_StatusT LoadOmFileToDevice(const char_t *const filePath, const uint64_t pathLen, const char_t *const fileName,
-                                   const uint64_t fileNameLen);
+    TSD_StatusT LoadOmFileToDevice(
+        const char_t* const filePath, const uint64_t pathLen, const char_t* const fileName, const uint64_t fileNameLen);
 
-    bool IsOkToLoadFileToDevice(const char_t *const fileName, const uint64_t fileNameLen);
+    bool IsOkToLoadFileToDevice(const char_t* const fileName, const uint64_t fileNameLen);
 
-    void GetAscendLatestIntallPath(std::string &pkgBasePath) const;
+    void GetAscendLatestIntallPath(std::string& pkgBasePath) const;
 
-    TSD_StatusT ProcessCloseSubProcList(const ProcStatusParam *closeList, const uint32_t listSize) override;
+    TSD_StatusT ProcessCloseSubProcList(const ProcStatusParam* closeList, const uint32_t listSize) override;
 
-    TSD_StatusT ExecuteClosePidList(const ProcStatusParam *closeList, const uint32_t startIndex, const uint32_t pidCnt);
+    TSD_StatusT ExecuteClosePidList(const ProcStatusParam* closeList, const uint32_t startIndex, const uint32_t pidCnt);
 
-    TSD_StatusT GetSubProcListStatus(ProcStatusParam *pidInfo, const uint32_t arrayLen) override;
+    TSD_StatusT GetSubProcListStatus(ProcStatusParam* pidInfo, const uint32_t arrayLen) override;
 
-    void StoreProcListStatus(const HDCMessage &msg);
+    void StoreProcListStatus(const HDCMessage& msg);
 
-        /**
+    /**
      * @ingroup ProcessModeManager
      * @brief save start status
      * @param [in] cpStatus
@@ -212,22 +214,22 @@ public:
      */
     TSD_StatusT InitTsdClient();
 
-    TSD_StatusT OpenNetService(const NetServiceOpenArgs *args) override;
+    TSD_StatusT OpenNetService(const NetServiceOpenArgs* args) override;
 
     TSD_StatusT CloseNetService() override;
 
     uint32_t SetTsdClientCapabilityLevel() const;
 
-    TSD_StatusT CompareAndSendCommonSinkPkg(const std::string &pkgPureName, const std::string &hostPkgHash,
-        const int32_t peerNode, const std::string &orgFile, const std::string &dstFile);
+    TSD_StatusT CompareAndSendCommonSinkPkg(
+        const std::string& pkgPureName, const std::string& hostPkgHash, const int32_t peerNode,
+        const std::string& orgFile, const std::string& dstFile);
+
 private:
     struct TsdCloseFlag {
         uint32_t quickCloseFlag : 1; /* [0, 0] */
         uint32_t res : 31;           /* [31, 1] */
     };
-    enum TsdCloseMode {
-        QUICK_CLOSE_MODE = 1
-    };
+    enum TsdCloseMode { QUICK_CLOSE_MODE = 1 };
     /**
      * @ingroup ProcessModeManager
      * @brief carry aicpu ops package to device
@@ -241,14 +243,14 @@ private:
      * @param [in] msg
      * @return void
      */
-    void DeviceMsgProcess(const HDCMessage &msg);
+    void DeviceMsgProcess(const HDCMessage& msg);
     /**
      * @ingroup ProcessModeManager
      * @brief used for pidqosres msg proc
      * @param [in] msg
      * @return void
      */
-    void PidQosMsgProc(const HDCMessage &msg);
+    void PidQosMsgProc(const HDCMessage& msg);
 
     /**
      * @ingroup ProcessModeManager
@@ -263,7 +265,7 @@ private:
      * @param [in] valStr
      * @return void
      */
-    void ParseModuleLogLevelByKey(const std::string &keyStr, const std::string &valStr);
+    void ParseModuleLogLevelByKey(const std::string& keyStr, const std::string& valStr);
 
     /**
      * @ingroup ProcessModeManager
@@ -271,7 +273,7 @@ private:
      * @param [in] envModuleLogLevel
      * @return void
      */
-    void ParseModuleLogLevel(const std::string &envModuleLogLevel);
+    void ParseModuleLogLevel(const std::string& envModuleLogLevel);
 
     /**
      * @ingroup ProcessModeManager
@@ -294,30 +296,28 @@ private:
      * @brief send aicpu package to device
      * @return TSD_OK when SUCCESS
      */
-    TSD_StatusT SendAICPUPackage(const int32_t peerNode, const std::string &path);
+    TSD_StatusT SendAICPUPackage(const int32_t peerNode, const std::string& path);
 
     /**
      * @ingroup ProcessModeManager
      * @brief send aicpu package to device simple
      * @return TSD_OK when SUCCESS
      */
-    TSD_StatusT SendAICPUPackageSimple(const int32_t peerNode, const std::string &orgFile, const std::string &dstFile,
-        bool useCannPath);
+    TSD_StatusT SendAICPUPackageSimple(
+        const int32_t peerNode, const std::string& orgFile, const std::string& dstFile, bool useCannPath);
 
     /**
      * @ingroup ProcessModeManager
      * @brief send host package to device mul process exclusive
      * @return TSD_OK when SUCCESS
      */
-    TSD_StatusT SendHostPackageComplex(const int32_t peerNode, const std::string &orgFile,
-                                       const std::string &dstFile, HDCMessage &msg,
-                                       const std::function<bool(void)> &compareCallBack,
-                                       bool useCannPath);
+    TSD_StatusT SendHostPackageComplex(
+        const int32_t peerNode, const std::string& orgFile, const std::string& dstFile, HDCMessage& msg,
+        const std::function<bool(void)>& compareCallBack, bool useCannPath);
 
-    TSD_StatusT SendMsgAndHostPackage(const int32_t peerNode, const std::string &orgFile,
-                                      const std::string &dstFile, HDCMessage &msg,
-                                      const std::function<bool(void)> &compareCallBack,
-                                      bool useCannPath);
+    TSD_StatusT SendMsgAndHostPackage(
+        const int32_t peerNode, const std::string& orgFile, const std::string& dstFile, HDCMessage& msg,
+        const std::function<bool(void)>& compareCallBack, bool useCannPath);
 
     std::string GetHostSoPath() const;
 
@@ -343,7 +343,7 @@ private:
      * @param [out] startInfo
      * @return true: open false：not open
      */
-    bool CheckNeedToOpen(const uint32_t rankSize, TsdStartStatusInfo &startInfo);
+    bool CheckNeedToOpen(const uint32_t rankSize, TsdStartStatusInfo& startInfo);
 
     /**
      * @ingroup ProcessModeManager
@@ -352,9 +352,9 @@ private:
      */
     TSD_StatusT SyncQueueAuthority() const;
 
-    TSD_StatusT ProcessQueueGrant(const QueueQueryOutputPara &queueInfoOutBuff,
-                                  const QueueQueryOutput * const queueInfoList,
-                                  const pid_t aicpuPid) const;
+    TSD_StatusT ProcessQueueGrant(
+        const QueueQueryOutputPara& queueInfoOutBuff, const QueueQueryOutput* const queueInfoList,
+        const pid_t aicpuPid) const;
 
     /**
      * @ingroup ProcessModeManager
@@ -362,7 +362,7 @@ private:
      * @param [out] aicpuPid invalid value is -1
      * @return void
      */
-    TSD_StatusT GetAicpusdPid(pid_t &aicpusdPid) const;
+    TSD_StatusT GetAicpusdPid(pid_t& aicpusdPid) const;
 
     /**
      * @ingroup ProcessModeManager
@@ -390,14 +390,14 @@ private:
      * @brief check whether need to send aicpu package to device
      * @return TSD_OK when SUCCESS
      */
-    TSD_StatusT GetDeviceCheckCodeRetry(const HDCMessage &msg);
+    TSD_StatusT GetDeviceCheckCodeRetry(const HDCMessage& msg);
 
     /**
      * @ingroup ProcessModeManager
      * @brief save check code from device package
      * @return void
      */
-    void SaveDeviceCheckCode(const HDCMessage &msg);
+    void SaveDeviceCheckCode(const HDCMessage& msg);
 
     TSD_StatusT WaitCapabilityRsp(const int32_t type, const uint64_t ptr);
 
@@ -408,19 +408,19 @@ private:
      * @brief Parse tsd close flag and update tsdCloseFlag
      * @return void
      */
-    void ParseTsdCloseFlag(const uint32_t flag, TsdCloseFlag &tsdCloseFlag) const;
+    void ParseTsdCloseFlag(const uint32_t flag, TsdCloseFlag& tsdCloseFlag) const;
 
-    TSD_StatusT SendCommonPackage(const int32_t peerNode, const std::string &path, const uint32_t packageType);
+    TSD_StatusT SendCommonPackage(const int32_t peerNode, const std::string& path, const uint32_t packageType);
 
-    void SetHostAicpuCheckCode(HDCMessage &msg);
+    void SetHostAicpuCheckCode(HDCMessage& msg);
 
-    void SetHostExtendCheckCode(HDCMessage &msg);
+    void SetHostExtendCheckCode(HDCMessage& msg);
 
-    void SetHostAscendcppCheckCode(HDCMessage &msg);
+    void SetHostAscendcppCheckCode(HDCMessage& msg);
 
     TSD_StatusT LoadDriverExtendPkg();
 
-    TSD_StatusT GetDriverExtendPkgName(std::string &orgFile, std::string &dstFile, int32_t &peerNode);
+    TSD_StatusT GetDriverExtendPkgName(std::string& orgFile, std::string& dstFile, int32_t& peerNode);
 
     TSD_StatusT LoadPackageConfigInfoToDevice();
 
@@ -460,20 +460,22 @@ private:
 
     bool IsCommonSinkHostAndDevicePkgSame(const std::string pkgName)
     {
-        return ((GetHostCommonSinkPackHashValue(pkgName) == GetDeviceCommonSinkPackHashValue(pkgName)) &&
+        return (
+            (GetHostCommonSinkPackHashValue(pkgName) == GetDeviceCommonSinkPackHashValue(pkgName)) &&
             (!GetHostCommonSinkPackHashValue(pkgName).empty()));
     }
-    void StoreAllPkgHashValue(const HDCMessage &msg);
+    void StoreAllPkgHashValue(const HDCMessage& msg);
 
-    bool SupportLoadPkg(const std::string &pkgName) const;
+    bool SupportLoadPkg(const std::string& pkgName) const;
 
     std::string GetCurHostMutexFile(bool useCannPath) const;
-    TSD_StatusT LoadCannHsPkgToDevice(const std::string &pkgPureName);
-    TSD_StatusT LoadFileAndWaitRsp(const std::string &pkgPureName, const std::string &hostPkgHash,
-                                   const int32_t peerNode, const std::string &orgFile, const std::string &dstFile);
-    TSD_StatusT GetCannHsPkgCheckCode(const std::string &pkgPureName, const std::string &hostPkgHash);
+    TSD_StatusT LoadCannHsPkgToDevice(const std::string& pkgPureName);
+    TSD_StatusT LoadFileAndWaitRsp(
+        const std::string& pkgPureName, const std::string& hostPkgHash, const int32_t peerNode,
+        const std::string& orgFile, const std::string& dstFile);
+    TSD_StatusT GetCannHsPkgCheckCode(const std::string& pkgPureName, const std::string& hostPkgHash);
     bool IsSupportCommonSink();
-    bool GetShortSocVersion(std::string &shortSocVersion) const;
+    bool GetShortSocVersion(std::string& shortSocVersion) const;
 
     std::string logLevel_;
     uint32_t tsdSessionId_;
@@ -493,10 +495,10 @@ private:
     int64_t pidQos_;
     uint32_t tsdSupportLevel_;
     uint32_t openSubPid_;
-    ProcStatusInfo *pidArry_;
+    ProcStatusInfo* pidArry_;
     uint32_t pidArryLen_;
     bool supportOmInnerDec_;
-    ProcStatusParam *pidList_;
+    ProcStatusParam* pidList_;
     bool adprofSupport_;
     using VersionCheckFunc = bool (ProcessModeManager::*)();
     std::map<SubProcType, VersionCheckFunc> versionCheckMap_;
@@ -515,5 +517,5 @@ private:
     bool hasSendConfigFile_;
     std::string loadPackageErrorMsg_;
 };
-}  // namespace tsd
-#endif  // INNER_INC_PROCESS_MODE_MANAGER_H
+} // namespace tsd
+#endif // INNER_INC_PROCESS_MODE_MANAGER_H

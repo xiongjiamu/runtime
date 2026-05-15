@@ -24,7 +24,7 @@
 namespace cce {
 namespace runtime {
 
-XpuStream::XpuStream(Device *const dev, const uint32_t stmFlags)
+XpuStream::XpuStream(Device* const dev, const uint32_t stmFlags)
     : Stream(dev, RT_STREAM_PRIORITY_DEFAULT, stmFlags, nullptr)
 {
     SetLastTaskId(MAX_UINT32_NUM);
@@ -53,92 +53,85 @@ void XpuStream::XpuReleaseStreamArgRes()
 
 void XpuStream::XpuFreeStreamId() const
 {
-    rtError_t error = static_cast<XpuStreamSqCqManage *>(Device_()->GetStreamSqCqManage())
+    rtError_t error = static_cast<XpuStreamSqCqManage*>(Device_()->GetStreamSqCqManage())
                           ->DeAllocXpuStreamSqCq(Device_()->Id_(), streamId_);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_WARNING, "del stream fail, stream_id=%d", streamId_);
     }
-    static_cast<XpuDevice *>(Device_())->FreeStreamIdBitmap(streamId_);
+    static_cast<XpuDevice*>(Device_())->FreeStreamIdBitmap(streamId_);
 }
 
 rtError_t XpuStream::Setup(void)
 {
-    XpuDevice *xpuDevice = static_cast<XpuDevice *>(Device_());
-    streamId_ = xpuDevice->AllocStreamId(); 
-    COND_RETURN_AND_MSG_INNER(streamId_ == -1, RT_ERROR_DRV_NO_STREAM_RESOURCES,
+    XpuDevice* xpuDevice = static_cast<XpuDevice*>(Device_());
+    streamId_ = xpuDevice->AllocStreamId();
+    COND_RETURN_AND_MSG_INNER(
+        streamId_ == -1, RT_ERROR_DRV_NO_STREAM_RESOURCES,
         "Failed to allocate stream ID. No available stream resources.");
     sqId_ = static_cast<uint32_t>(streamId_);
     cqId_ = static_cast<uint32_t>(streamId_);
 
     taskPublicBuffSize_ = xpuDevice->GetXpuStreamDepth();
     taskPublicBuff_ = new (std::nothrow) uint32_t[taskPublicBuffSize_];
-    COND_RETURN_AND_MSG_OUTER(taskPublicBuff_ == nullptr, RT_ERROR_STREAM_NEW, ErrorCode::EE1013,
+    COND_RETURN_AND_MSG_OUTER(
+        taskPublicBuff_ == nullptr, RT_ERROR_STREAM_NEW, ErrorCode::EE1013,
         std::to_string(sizeof(uint32_t) * taskPublicBuffSize_));
 
     rtError_t error = CreateStreamTaskRes();
-    COND_RETURN_AND_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_STREAM_NEW,
+    COND_RETURN_AND_MSG_INNER(
+        error != RT_ERROR_NONE, RT_ERROR_STREAM_NEW,
         "Failed to create or initialize task resource manager, stream_id=%d.", streamId_);
     error = CreateStreamArgRes();
-    COND_RETURN_AND_MSG_INNER(
-        error != RT_ERROR_NONE, error, "Failed to create arg resource, stream_id=%d.", streamId_);
+    COND_RETURN_AND_MSG_INNER(error != RT_ERROR_NONE, error, "Failed to create arg resource, stream_id=%d.", streamId_);
     SetFailureMode(STOP_ON_FAILURE);
 
-    XpuStreamSqCqManage *stmSqCqManage = static_cast<XpuStreamSqCqManage *>(Device_()->GetStreamSqCqManage());
-    stmSqCqManage->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this); 
+    XpuStreamSqCqManage* stmSqCqManage = static_cast<XpuStreamSqCqManage*>(Device_()->GetStreamSqCqManage());
+    stmSqCqManage->SetStreamIdToStream(static_cast<uint32_t>(streamId_), this);
     RT_LOG(RT_LOG_DEBUG, "Alloc stream, stream_id=%d", streamId_);
     error = stmSqCqManage->AllocXpuStreamSqCq(this);
-    COND_RETURN_AND_MSG_INNER(error != RT_ERROR_NONE, error,
-        "Failed to allocate SQ/CQ resources, stream_id=%d, retCode=%#x.", streamId_, static_cast<uint32_t>(error));
+    COND_RETURN_AND_MSG_INNER(
+        error != RT_ERROR_NONE, error, "Failed to allocate SQ/CQ resources, stream_id=%d, retCode=%#x.", streamId_,
+        static_cast<uint32_t>(error));
     InitEmbeddedInnerHandle<Stream>(this);
     return RT_ERROR_NONE;
 }
 
-rtError_t XpuStream::AddTaskToList(const TaskInfo *const tsk)
+rtError_t XpuStream::AddTaskToList(const TaskInfo* const tsk)
 {
     if (tsk->needPostProc == true) {
         const std::lock_guard<std::mutex> stmLock(publicTaskMutex_);
         const uint32_t tail = (publicQueueTail_ + 1U) % taskPublicBuffSize_;
         if (unlikely(publicQueueHead_ == tail)) {
-            RT_LOG(RT_LOG_WARNING,
-                "task public buff full, stream_id=%d, task_id=%hu, head=%u, tail=%u",
-                streamId_, tsk->id, publicQueueHead_, publicQueueTail_);
-            RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1019,
-                "stream task public buffer is full");
+            RT_LOG(
+                RT_LOG_WARNING, "task public buff full, stream_id=%d, task_id=%hu, head=%u, tail=%u", streamId_,
+                tsk->id, publicQueueHead_, publicQueueTail_);
+            RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1019, "stream task public buffer is full");
             return RT_ERROR_STREAM_FULL;
         }
         taskPublicBuff_[publicQueueTail_ % taskPublicBuffSize_] = tsk->id;
         publicQueueTail_ = tail;
-        RT_LOG(RT_LOG_INFO,
+        RT_LOG(
+            RT_LOG_INFO,
             "public task, stream_id=%d, task_id=%hu, task_type=%d (%s), head=%u, "
             "tail=%u",
-            streamId_,
-            tsk->id,
-            static_cast<int32_t>(tsk->type),
-            tsk->typeName,
-            publicQueueHead_,
-            publicQueueTail_);
+            streamId_, tsk->id, static_cast<int32_t>(tsk->type), tsk->typeName, publicQueueHead_, publicQueueTail_);
     }
 
     return RT_ERROR_NONE;
 }
 
-rtError_t XpuStream::StarsAddTaskToStream(TaskInfo *const tsk, const uint32_t sendSqeNum)
+rtError_t XpuStream::StarsAddTaskToStream(TaskInfo* const tsk, const uint32_t sendSqeNum)
 {
-    COND_RETURN_AND_MSG_INNER(tsk == nullptr, RT_ERROR_TASK_NULL,
-        "Task info is null, stream_id=%d.", streamId_);
+    COND_RETURN_AND_MSG_INNER(tsk == nullptr, RT_ERROR_TASK_NULL, "Task info is null, stream_id=%d.", streamId_);
     const rtError_t ret = AddTaskToList(tsk);
     if (ret != RT_ERROR_NONE) {
         return ret;
     }
-    RT_LOG(RT_LOG_INFO,
+    RT_LOG(
+        RT_LOG_INFO,
         "single-operator stream, stream_id=%d, task_id=%hu, task_sn=%u, type=%d(%s), "
         "sqe_num=%u, device_id=%u",
-        streamId_,
-        tsk->id,
-        tsk->taskSn,
-        static_cast<int32_t>(tsk->type),
-        tsk->typeName,
-        sendSqeNum,
+        streamId_, tsk->id, tsk->taskSn, static_cast<int32_t>(tsk->type), tsk->typeName, sendSqeNum,
         tsk->stream->Device_()->Id_());
     SetLastTaskId(tsk->taskSn);
     return RT_ERROR_NONE;
@@ -146,19 +139,18 @@ rtError_t XpuStream::StarsAddTaskToStream(TaskInfo *const tsk, const uint32_t se
 
 uint32_t XpuStream::GetCurSqPos() const
 {
-    TaskResManageDavid *taskRes = RtPtrToPtr<TaskResManageDavid *>(taskResMang_);
+    TaskResManageDavid* taskRes = RtPtrToPtr<TaskResManageDavid*>(taskResMang_);
     return static_cast<uint32_t>(taskRes->GetTaskPosTail());
 }
 
 rtError_t XpuStream::StarsGetPublicTaskHead(
-    TaskInfo *workTask, const bool isTaskBind, const uint16_t tailTaskId, uint16_t *const delTaskId)
+    TaskInfo* workTask, const bool isTaskBind, const uint16_t tailTaskId, uint16_t* const delTaskId)
 {
     (void)workTask;
     (void)isTaskBind;
-    COND_RETURN_AND_MSG_INNER(delTaskId == nullptr, RT_ERROR_TASK_NULL,
-        "delTaskId is null, stream_id=%d.", streamId_);
+    COND_RETURN_AND_MSG_INNER(delTaskId == nullptr, RT_ERROR_TASK_NULL, "delTaskId is null, stream_id=%d.", streamId_);
     NULL_PTR_RETURN_MSG_OUTER(taskResMang_, RT_ERROR_INVALID_VALUE);
-    TaskResManageDavid *taskRes = RtPtrToPtr<TaskResManageDavid *>(taskResMang_);
+    TaskResManageDavid* taskRes = RtPtrToPtr<TaskResManageDavid*>(taskResMang_);
     const uint32_t taskResTail = taskRes->GetTaskPosTail();
     const std::lock_guard<std::mutex> stmLock(publicTaskMutex_);
     if (publicQueueHead_ != publicQueueTail_) {
@@ -169,7 +161,8 @@ rtError_t XpuStream::StarsGetPublicTaskHead(
                 *delTaskId = relTaskPos;
                 return RT_ERROR_NONE;
             }
-            RT_LOG(RT_LOG_DEBUG,
+            RT_LOG(
+                RT_LOG_DEBUG,
                 "relTask is not executed in scenario 1, stream_id=%d, tailTaskId=%u, relTaskPos=%u, "
                 "publicHead=%u, publicTail=%u, taskResTail=%u.",
                 streamId_, tailTaskId, relTaskPos, publicQueueHead_, publicQueueTail_, taskResTail);
@@ -179,7 +172,8 @@ rtError_t XpuStream::StarsGetPublicTaskHead(
                 *delTaskId = relTaskPos;
                 return RT_ERROR_NONE;
             }
-            RT_LOG(RT_LOG_DEBUG,
+            RT_LOG(
+                RT_LOG_DEBUG,
                 "relTask is not executed in scenario 2, stream_id=%d, tailTaskId=%u, relTaskPos=%u, "
                 "publicHead=%u, publicTail=%u, taskResTail=%u.",
                 streamId_, tailTaskId, relTaskPos, publicQueueHead_, publicQueueTail_, taskResTail);
@@ -188,16 +182,19 @@ rtError_t XpuStream::StarsGetPublicTaskHead(
             // no operation
         }
 
-        RT_LOG(RT_LOG_ERROR,
+        RT_LOG(
+            RT_LOG_ERROR,
             "tailTaskId[%u] == taskResTail[%u] is invalid, stream_id=%d, publicHead=%u, publicTail=%u, "
-            "taskResTail=%u.", tailTaskId, taskResTail, streamId_, publicQueueHead_, publicQueueTail_, taskResTail);
+            "taskResTail=%u.",
+            tailTaskId, taskResTail, streamId_, publicQueueHead_, publicQueueTail_, taskResTail);
         return RT_ERROR_INVALID_VALUE;
     } else {
         // no operation
     }
-    RT_LOG(RT_LOG_DEBUG,
-        "public task list null, stream_id=%d, tailTaskId=%u, publicHead=%u, publicTail=%u, taskResTail=%u",
-        streamId_, static_cast<uint32_t>(tailTaskId), publicQueueHead_, publicQueueTail_, taskResTail);
+    RT_LOG(
+        RT_LOG_DEBUG,
+        "public task list null, stream_id=%d, tailTaskId=%u, publicHead=%u, publicTail=%u, taskResTail=%u", streamId_,
+        static_cast<uint32_t>(tailTaskId), publicQueueHead_, publicQueueTail_, taskResTail);
     return RT_ERROR_STREAM_EMPTY;
 }
 
@@ -209,18 +206,13 @@ rtError_t XpuStream::DavidUpdatePublicQueue()
         const uint16_t relTaskPos = static_cast<uint16_t>(fixTaskPos & 0xFFFFU);
         publicQueueHead_ = ((publicQueueHead_ + 1U) % taskPublicBuffSize_);
         finishTaskId_ = relTaskPos;
-        RT_LOG(RT_LOG_DEBUG,
-            "public task list update, stream_id=%d, finishTaskId_=%u, head=%u, tail=%u",
-            streamId_,
-            finishTaskId_,
-            publicQueueHead_,
-            publicQueueTail_);
+        RT_LOG(
+            RT_LOG_DEBUG, "public task list update, stream_id=%d, finishTaskId_=%u, head=%u, tail=%u", streamId_,
+            finishTaskId_, publicQueueHead_, publicQueueTail_);
         return RT_ERROR_NONE;
     } else {
-        RT_LOG(RT_LOG_DEBUG,
-            "public task list null, stream_id=%d, head=%u, tail=%u",
-            streamId_,
-            publicQueueHead_,
+        RT_LOG(
+            RT_LOG_DEBUG, "public task list null, stream_id=%d, head=%u, tail=%u", streamId_, publicQueueHead_,
             publicQueueTail_);
         return RT_ERROR_STREAM_EMPTY;
     }
@@ -242,9 +234,9 @@ bool XpuStream::IsExistCqe(void) const
 rtError_t XpuStream::CreateStreamTaskRes()
 {
     taskResMang_ = new (std::nothrow) TaskResManageDavid();
-    COND_RETURN_AND_MSG_OUTER(taskResMang_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013,
-        sizeof(TaskResManageDavid));
-    uint32_t rtsqDepth = (RtPtrToPtr<XpuDevice *>(Device_()))->GetXpuStreamDepth();
+    COND_RETURN_AND_MSG_OUTER(
+        taskResMang_ == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013, sizeof(TaskResManageDavid));
+    uint32_t rtsqDepth = (RtPtrToPtr<XpuDevice*>(Device_()))->GetXpuStreamDepth();
     taskResMang_->taskPoolNum_ = static_cast<uint16_t>(rtsqDepth);
     SetSqDepth(rtsqDepth);
     const bool isSuccess = taskResMang_->CreateTaskRes(this);
@@ -273,18 +265,19 @@ rtError_t XpuStream::TearDown(const bool terminal, bool flag)
 {
     UNUSED(terminal);
     rtError_t error = RT_ERROR_NONE;
-    XpuStreamSqCqManage *xpuSqCqManage = static_cast<XpuStreamSqCqManage *>(Device_()->GetStreamSqCqManage());
-    XpuDriver *xpuDrv = static_cast<XpuDriver *>(Device_()->Driver_());
+    XpuStreamSqCqManage* xpuSqCqManage = static_cast<XpuStreamSqCqManage*>(Device_()->GetStreamSqCqManage());
+    XpuDriver* xpuDrv = static_cast<XpuDriver*>(Device_()->Driver_());
     bool isForceRecycle = GetForceRecycleFlag(flag);
     if (isForceRecycle) {
         xpuSqCqManage->SetXpuTprtSqCqStatus(Device_()->Id_(), GetSqId());
     }
 
     uint32_t sqStatus = static_cast<uint32_t>(TPRT_SQ_STATE_IS_RUNNING);
-    while (!((dynamic_cast<TaskResManageDavid *>(taskResMang_))->IsEmpty())) {
+    while (!((dynamic_cast<TaskResManageDavid*>(taskResMang_))->IsEmpty())) {
         error = xpuDrv->GetSqState(Device_()->Id_(), GetSqId(), sqStatus);
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-            "Failed to query SQ status, stream_id=%d, retCode=%#x.", streamId_, static_cast<uint32_t>(error));
+        COND_RETURN_ERROR(
+            (error != RT_ERROR_NONE), error, "Failed to query SQ status, stream_id=%d, retCode=%#x.", streamId_,
+            static_cast<uint32_t>(error));
         if ((GetFailureMode() == ABORT_ON_FAILURE) && (sqStatus != static_cast<uint32_t>(TPRT_SQ_STATE_IS_QUITTED))) {
             xpuSqCqManage->SetXpuTprtSqCqStatus(Device_()->Id_(), GetSqId());
         }
@@ -297,7 +290,7 @@ rtError_t XpuStream::TearDown(const bool terminal, bool flag)
     return RT_ERROR_NONE;
 }
 
-void XpuStream::ArgRelease(TaskInfo * const taskInfo, bool freeStmPool) const
+void XpuStream::ArgRelease(TaskInfo* const taskInfo, bool freeStmPool) const
 {
     if (freeStmPool) {
         if (argManage_ != nullptr) {
@@ -305,8 +298,8 @@ void XpuStream::ArgRelease(TaskInfo * const taskInfo, bool freeStmPool) const
         }
         taskInfo->stmArgPos = UINT32_MAX;
     }
-    auto commDavinciInfo = (taskInfo->type == TS_TASK_TYPE_KERNEL_AICPU) ? &(taskInfo->u.aicpuTaskInfo.comm)
-                                                                         : &(taskInfo->u.aicTaskInfo.comm);
+    auto commDavinciInfo = (taskInfo->type == TS_TASK_TYPE_KERNEL_AICPU) ? &(taskInfo->u.aicpuTaskInfo.comm) :
+                                                                           &(taskInfo->u.aicTaskInfo.comm);
     if (argManage_ != nullptr) {
         argManage_->RecycleDevLoader(commDavinciInfo->argHandle);
     }
@@ -323,7 +316,7 @@ uint32_t XpuStream::GetArgPos() const
 uint32_t XpuStream::GetPendingNum() const
 {
     if (likely(taskResMang_ != nullptr)) {
-        return (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetPendingNum();
+        return (dynamic_cast<TaskResManageDavid*>(taskResMang_))->GetPendingNum();
     }
     return 0U;
 }
@@ -331,7 +324,7 @@ uint32_t XpuStream::GetPendingNum() const
 uint32_t XpuStream::GetTaskPosHead() const
 {
     if (likely(taskResMang_ != nullptr)) {
-        return (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetTaskPosHead();
+        return (dynamic_cast<TaskResManageDavid*>(taskResMang_))->GetTaskPosHead();
     }
     return 0U;
 }
@@ -339,7 +332,7 @@ uint32_t XpuStream::GetTaskPosHead() const
 uint32_t XpuStream::GetTaskPosTail() const
 {
     if (likely(taskResMang_ != nullptr)) {
-        return (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetTaskPosTail();
+        return (dynamic_cast<TaskResManageDavid*>(taskResMang_))->GetTaskPosTail();
     }
     return 0U;
 }
@@ -353,7 +346,7 @@ rtError_t XpuStream::CheckContextStatus(const bool isBlockDefaultStream) const
     }
 }
 
-rtError_t XpuStream::GetFinishedTaskIdBySqHead(const uint16_t sqHead, uint32_t &finishedId)
+rtError_t XpuStream::GetFinishedTaskIdBySqHead(const uint16_t sqHead, uint32_t& finishedId)
 {
     // sqHead indicates the current position of execution; it has not yet been completed.
     const uint32_t rtsqDepth = GetSqDepth();
@@ -365,8 +358,8 @@ rtError_t XpuStream::GetFinishedTaskIdBySqHead(const uint16_t sqHead, uint32_t &
     }
     uint32_t endTaskId = MAX_UINT32_NUM;
     uint32_t nextTaskId = MAX_UINT32_NUM;
-    TaskInfo *exeWorkTask =
-        (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetTaskInfo(static_cast<uint32_t>(sqHead));
+    TaskInfo* exeWorkTask =
+        (dynamic_cast<TaskResManageDavid*>(taskResMang_))->GetTaskInfo(static_cast<uint32_t>(sqHead));
     if (unlikely(exeWorkTask != nullptr)) {
         nextTaskId = exeWorkTask->taskSn;
     } else {
@@ -375,13 +368,14 @@ rtError_t XpuStream::GetFinishedTaskIdBySqHead(const uint16_t sqHead, uint32_t &
     }
 
     uint16_t finishedPos = (sqHead + rtsqDepth - 1) % rtsqDepth;
-    TaskInfo *latestRecyleTask =
-        (dynamic_cast<TaskResManageDavid *>(taskResMang_))->GetTaskInfo(static_cast<uint32_t>(finishedPos));
+    TaskInfo* latestRecyleTask =
+        (dynamic_cast<TaskResManageDavid*>(taskResMang_))->GetTaskInfo(static_cast<uint32_t>(finishedPos));
     if (unlikely(latestRecyleTask != nullptr)) {
         endTaskId = latestRecyleTask->taskSn;
     } else {
-        RT_LOG(RT_LOG_WARNING, "Failed to get task info at finishedPos, stream_id=%d, finishedPos=%u.", streamId_,
-               finishedPos);
+        RT_LOG(
+            RT_LOG_WARNING, "Failed to get task info at finishedPos, stream_id=%d, finishedPos=%u.", streamId_,
+            finishedPos);
         return RT_ERROR_INVALID_VALUE;
     }
     if (sqHead == posTail || nextTaskId != endTaskId) {
@@ -401,29 +395,28 @@ rtError_t XpuStream::GetSynchronizeError(rtError_t error)
     return Context_()->GetFailureError();
 }
 
-rtError_t XpuStream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespec &beginTime, int32_t timeout)
+rtError_t XpuStream::SynchronizeExecutedTask(const uint32_t taskId, const mmTimespec& beginTime, int32_t timeout)
 {
     uint16_t sqHead = MAX_UINT16_NUM;
     uint32_t tryCount = 0U;
     rtError_t error = RT_ERROR_NONE;
     const uint16_t perSchedYield = 1000U;
-    int32_t reportTime = 180 * 1000;  // report timeout 3 min.
+    int32_t reportTime = 180 * 1000; // report timeout 3 min.
     while (true) {
-        COND_RETURN_AND_MSG_OUTER(IsProcessTimeout(beginTime, timeout),
-            RT_ERROR_STREAM_SYNC_TIMEOUT, ErrorCode::EE1002,
+        COND_RETURN_AND_MSG_OUTER(
+            IsProcessTimeout(beginTime, timeout), RT_ERROR_STREAM_SYNC_TIMEOUT, ErrorCode::EE1002,
             "exceeded the specified timeout");
         if (IsProcessTimeout(beginTime, reportTime)) {
             reportTime += reportTime;
-            RT_LOG(RT_LOG_EVENT,
-                "report three minutes timeout! stream_id=%u, task_id=%u, pendingNum=%u.",
-                Id_(),
-                taskId,
+            RT_LOG(
+                RT_LOG_EVENT, "report three minutes timeout! stream_id=%u, task_id=%u, pendingNum=%u.", Id_(), taskId,
                 GetPendingNum());
         }
 
         error = CheckContextStatus(false);
-        COND_RETURN_AND_MSG_INNER(error != RT_ERROR_NONE, error,
-            "Context is in abort state, stream_id=%d, status=%#x.", streamId_, static_cast<uint32_t>(error));
+        COND_RETURN_AND_MSG_INNER(
+            error != RT_ERROR_NONE, error, "Context is in abort state, stream_id=%d, status=%#x.", streamId_,
+            static_cast<uint32_t>(error));
         if (TASK_ID_GEQ(recycleFinishTaskId_, taskId) || sqHead == GetTaskPosTail()) {
             return RT_ERROR_NONE;
         }
@@ -431,13 +424,14 @@ rtError_t XpuStream::SynchronizeExecutedTask(const uint32_t taskId, const mmTime
             Device_()->WakeUpRecycleThread();
         }
         error = Device_()->Driver_()->GetSqHead(Device_()->Id_(), Device_()->DevGetTsId(), sqId_, sqHead);
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-            "Failed to query SQ head, stream_id=%d, retCode=%#x.", streamId_, static_cast<uint32_t>(error));
+        COND_RETURN_ERROR(
+            (error != RT_ERROR_NONE), error, "Failed to query SQ head, stream_id=%d, retCode=%#x.", streamId_,
+            static_cast<uint32_t>(error));
         uint32_t finishedId = MAX_UINT32_NUM;
         error = GetFinishedTaskIdBySqHead(sqHead, finishedId);
-        RT_LOG(RT_LOG_DEBUG,
-                "stream_id=%u, task_id=%u, pendingNum=%u, sqHead=%u, recycleFinishTaskId_=%u.",
-                Id_(), taskId, GetPendingNum(), sqHead, recycleFinishTaskId_);
+        RT_LOG(
+            RT_LOG_DEBUG, "stream_id=%u, task_id=%u, pendingNum=%u, sqHead=%u, recycleFinishTaskId_=%u.", Id_(), taskId,
+            GetPendingNum(), sqHead, recycleFinishTaskId_);
         COND_PROC((error != RT_ERROR_NONE || finishedId == MAX_UINT32_NUM), continue);
         if (TASK_ID_GEQ(finishedId, taskId)) {
             return RT_ERROR_NONE;
@@ -458,8 +452,9 @@ rtError_t XpuStream::Synchronize(const bool isNeedWaitSyncCq, int32_t timeout)
     rtError_t error = RT_ERROR_NONE;
     const mmTimespec beginTime = mmGetTickCount();
     error = SynchronizeExecutedTask(GetLastTaskId(), beginTime, timeout);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-        "Stream synchronize failed, stream_id=%d, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE), error, "Stream synchronize failed, stream_id=%d, retCode=%#x.", Id_(),
+        static_cast<uint32_t>(error));
     return GetSynchronizeError(error);
 }
 
@@ -476,7 +471,7 @@ void XpuStream::EnterFailureAbort()
     RT_LOG(RT_LOG_ERROR, "stream_id=%d enter failure abort.", Id_());
 }
 
-void XpuStream::ArgReleaseStmPool(TaskInfo * const taskInfo) const
+void XpuStream::ArgReleaseStmPool(TaskInfo* const taskInfo) const
 {
     if (argManage_ != nullptr) {
         (void)argManage_->RecycleStmArgPos(taskInfo->id, taskInfo->stmArgPos);
@@ -493,12 +488,12 @@ void XpuStream::ArgReleaseSingleTask(TaskInfo* const taskInfo, bool freeStmPool)
         taskInfo->stmArgPos = UINT32_MAX;
     }
     auto commDavinciInfo = (taskInfo->type == TS_TASK_TYPE_KERNEL_AICPU) ? &(taskInfo->u.aicpuTaskInfo.comm) :
-            &(taskInfo->u.aicTaskInfo.comm);
+                                                                           &(taskInfo->u.aicTaskInfo.comm);
     if (argManage_ != nullptr) {
         argManage_->RecycleDevLoader(commDavinciInfo->argHandle);
     }
     commDavinciInfo->argHandle = nullptr;
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

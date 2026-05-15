@@ -20,32 +20,34 @@
 
 using namespace analysis::dvvp::common::queue;
 
-class COMMON_QUEUE_RING_BUFFER_TEST: public testing::Test {
+class COMMON_QUEUE_RING_BUFFER_TEST : public testing::Test {
 protected:
-    virtual void SetUp() {
-    }
-    virtual void TearDown() {
-    }
+    virtual void SetUp() {}
+    virtual void TearDown() {}
+
 private:
     std::string _log_file;
 };
 
-TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer) {
-    std::shared_ptr<RingBuffer<int> > bq(new RingBuffer<int>(-1));
+TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer)
+{
+    std::shared_ptr<RingBuffer<int>> bq(new RingBuffer<int>(-1));
     EXPECT_NE(nullptr, bq);
     bq.reset();
 }
 
-TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer_Init) {
-    std::shared_ptr<RingBuffer<int> > bq(new RingBuffer<int>(-1));
+TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer_Init)
+{
+    std::shared_ptr<RingBuffer<int>> bq(new RingBuffer<int>(-1));
     EXPECT_NE(nullptr, bq);
     std::string name;
     bq->Init(2, name);
     bq.reset();
 }
 
-TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer_UnInit) {
-    std::shared_ptr<RingBuffer<int> > bq(new RingBuffer<int>(-1));
+TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer_UnInit)
+{
+    std::shared_ptr<RingBuffer<int>> bq(new RingBuffer<int>(-1));
     EXPECT_NE(nullptr, bq);
     std::string name;
     bq->Init(2, name);
@@ -53,8 +55,9 @@ TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer_UnInit) {
     bq.reset();
 }
 
-TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer_SetQuit) {
-    std::shared_ptr<RingBuffer<int> > bq(new RingBuffer<int>(-1));
+TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer_SetQuit)
+{
+    std::shared_ptr<RingBuffer<int>> bq(new RingBuffer<int>(-1));
     EXPECT_NE(nullptr, bq);
     std::string name;
     bq->Init(2, name);
@@ -63,45 +66,47 @@ TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer_SetQuit) {
     bq.reset();
 }
 
-TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer_TryPush) {
-    std::shared_ptr<RingBuffer<int> > bq(new RingBuffer<int>(-1));
+TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer_TryPush)
+{
+    std::shared_ptr<RingBuffer<int>> bq(new RingBuffer<int>(-1));
 
-    //not inited
+    // not inited
     EXPECT_EQ(false, bq->TryPush(1));
 
     std::string name;
     bq->Init(2, name);
 
-    //exceeded max cycles
+    // exceeded max cycles
     bq->maxCycles_ = 0;
     EXPECT_EQ(false, bq->TryPush(1));
 
-    //not exceed max cycles
+    // not exceed max cycles
     bq->maxCycles_ = 1024;
     EXPECT_EQ(true, bq->TryPush(1));
 
-    //queue is full
+    // queue is full
     EXPECT_EQ(false, bq->TryPush(1));
 
-    //queue quits
+    // queue quits
     bq->SetQuit();
     EXPECT_EQ(false, bq->TryPush(1));
 
     bq.reset();
 }
 
-TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer_TryPop) {
-    std::shared_ptr<RingBuffer<int> > bq(new RingBuffer<int>(-1));
+TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer_TryPop)
+{
+    std::shared_ptr<RingBuffer<int>> bq(new RingBuffer<int>(-1));
     int data = -1;
-    //not inited
+    // not inited
     EXPECT_EQ(false, bq->TryPop(data));
 
     std::string name;
     bq->Init(2, name);
-    //queue is empty
+    // queue is empty
     EXPECT_EQ(false, bq->TryPop(data));
     bq->TryPush(1);
-    //not ready
+    // not ready
     bq->dataAvails_[0] = static_cast<int>(DataStatus::DATA_STATUS_NOT_READY);
     EXPECT_EQ(false, bq->TryPop(data));
 
@@ -112,8 +117,9 @@ TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer_TryPop) {
     bq.reset();
 }
 
-TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer_GetUsedSize) {
-    std::shared_ptr<RingBuffer<int> > bq(new RingBuffer<int>(-1));
+TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer_GetUsedSize)
+{
+    std::shared_ptr<RingBuffer<int>> bq(new RingBuffer<int>(-1));
 
     std::string name;
     bq->Init(4, name);
@@ -189,8 +195,9 @@ TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, RingBuffer_GetUsedSize) {
     EXPECT_EQ(5, bq->GetUsedSize());
 }
 
-TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, ReportBuffer_GetUsedSize) {
-    std::shared_ptr<ReportBuffer<int> > bq(new ReportBuffer<int>(-1));
+TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, ReportBuffer_GetUsedSize)
+{
+    std::shared_ptr<ReportBuffer<int>> bq(new ReportBuffer<int>(-1));
 
     std::string name = "test";
     bq->Init(4, name);
@@ -221,7 +228,8 @@ TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, ReportBuffer_GetUsedSize) {
     bq->UnInit();
 }
 
-TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, ReportBuffer_MultiPushPopTest) {
+TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, ReportBuffer_MultiPushPopTest)
+{
     std::shared_ptr<ReportBuffer<MsprofCompactInfo>> bq(new ReportBuffer<MsprofCompactInfo>(MsprofCompactInfo{}));
     std::string name = "multiTest";
     bq->Init(COM_RING_BUFF_CAPACITY, name);
@@ -245,7 +253,7 @@ TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, ReportBuffer_MultiPushPopTest) {
     }));
 
     MsprofCompactInfo data;
-    MsprofNodeBasicInfo *nodeInfo = reinterpret_cast<MsprofNodeBasicInfo *>(&data.data);
+    MsprofNodeBasicInfo* nodeInfo = reinterpret_cast<MsprofNodeBasicInfo*>(&data.data);
     nodeInfo->opName = 123456789;
     nodeInfo->opType = 12345678910;
     data.level = 10000;
@@ -263,7 +271,8 @@ TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, ReportBuffer_MultiPushPopTest) {
     bq->UnInit();
 }
 
-TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, BlockBuffer_BasePushPopTest) {
+TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, BlockBuffer_BasePushPopTest)
+{
     std::shared_ptr<BlockBuffer<MsprofAdditionalInfo>> bq(new BlockBuffer<MsprofAdditionalInfo>());
     std::string name = "BaseBlockBufferTest";
     EXPECT_EQ(false, bq->Init(name, 0));
@@ -283,14 +292,14 @@ TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, BlockBuffer_BasePushPopTest) {
     bq->BatchPush(&data, sizeof(MsprofAdditionalInfo));
     EXPECT_EQ(2, bq->GetUsedSize());
     // init prof_drv buffer
-    void *drvBufPtr = malloc(1024); // 1024byte
+    void* drvBufPtr = malloc(1024); // 1024byte
     (void)memset_s(drvBufPtr, 1024, 0, 1024);
     // pop 1024 data, offset 0byte, buffer only 512byte data
     size_t outSize = 1024;
     EXPECT_EQ(nullptr, bq->BatchPop(outSize, false)); // pop 0 additional data
     // pop 512byte data, offset 512byte
     outSize = 512;
-    void *outPtr = bq->BatchPop(outSize, false);
+    void* outPtr = bq->BatchPop(outSize, false);
     EXPECT_NE(nullptr, outPtr); // pop 2 additional data
     (void)memcpy_s(drvBufPtr + 512, outSize, outPtr, outSize);
     bq->BatchPopBufferIndexShift(outPtr, outSize);
@@ -316,18 +325,19 @@ TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, BlockBuffer_BasePushPopTest) {
     bq->UnInit();
 }
 
-TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, BlockBuffer_TimeTest) {
+TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, BlockBuffer_TimeTest)
+{
     MsprofAdditionalInfo data;
     data.level = 5500; // hccl
     data.type = 10;
     data.timeStamp = 131313131;
-    MsprofHcclInfo *hcclInfo = reinterpret_cast<MsprofHcclInfo *>(&data.data);
+    MsprofHcclInfo* hcclInfo = reinterpret_cast<MsprofHcclInfo*>(&data.data);
     hcclInfo->dataType = 1;
     hcclInfo->opType = 1;
 
-    void *hcclBufPtr = malloc(131072);
+    void* hcclBufPtr = malloc(131072);
     (void)memset_s(hcclBufPtr, 131072, 0, 131072);
-    MsprofAdditionalInfo *addInfo = reinterpret_cast<MsprofAdditionalInfo *>(hcclBufPtr);
+    MsprofAdditionalInfo* addInfo = reinterpret_cast<MsprofAdditionalInfo*>(hcclBufPtr);
     for (auto i = 0; i < 512; i++) {
         *(addInfo + i) = data;
     }
@@ -342,7 +352,8 @@ TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, BlockBuffer_TimeTest) {
     EXPECT_EQ(512, bq->GetUsedSize());
     bq->UnInit();
 
-    std::shared_ptr<ReportBuffer<MsprofAdditionalInfo>> rq(new ReportBuffer<MsprofAdditionalInfo>(MsprofAdditionalInfo{}));
+    std::shared_ptr<ReportBuffer<MsprofAdditionalInfo>> rq(
+        new ReportBuffer<MsprofAdditionalInfo>(MsprofAdditionalInfo{}));
     std::string name2 = "TimeReportBufferTest";
     rq->Init(ADD_RING_BUFF_CAPACITY, name2);
     startRawTime = analysis::dvvp::common::utils::Utils::GetClockMonotonicRaw();
@@ -356,18 +367,19 @@ TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, BlockBuffer_TimeTest) {
     free(hcclBufPtr);
 }
 
-TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, BlockBuffer_LargePushPopTest) {
+TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, BlockBuffer_LargePushPopTest)
+{
     MsprofAdditionalInfo data;
     data.level = 5500; // hccl
     data.type = 10;
     data.timeStamp = 131313131;
-    MsprofHcclInfo *hcclInfo = reinterpret_cast<MsprofHcclInfo *>(&data.data);
+    MsprofHcclInfo* hcclInfo = reinterpret_cast<MsprofHcclInfo*>(&data.data);
     hcclInfo->dataType = 1;
     hcclInfo->opType = 1;
 
-    void *hcclBufPtr = malloc(262144);
+    void* hcclBufPtr = malloc(262144);
     (void)memset_s(hcclBufPtr, 262144, 0, 262144);
-    MsprofAdditionalInfo *addInfo = reinterpret_cast<MsprofAdditionalInfo *>(hcclBufPtr);
+    MsprofAdditionalInfo* addInfo = reinterpret_cast<MsprofAdditionalInfo*>(hcclBufPtr);
     for (auto i = 0; i < 1024; i++) {
         *(addInfo + i) = data;
     }
@@ -380,7 +392,7 @@ TEST_F(COMMON_QUEUE_RING_BUFFER_TEST, BlockBuffer_LargePushPopTest) {
     bq->BatchPush(addInfo, 1024 * sizeof(MsprofAdditionalInfo));
     EXPECT_EQ(2048, bq->GetUsedSize());
     size_t outSize = 1024 * sizeof(MsprofAdditionalInfo);
-    void *outPtr = bq->BatchPop(outSize, false);
+    void* outPtr = bq->BatchPop(outSize, false);
     EXPECT_TRUE(1024 * sizeof(MsprofAdditionalInfo) == outSize);
     bq->BatchPopBufferIndexShift(outPtr, outSize);
     outPtr = bq->BatchPop(outSize, false);

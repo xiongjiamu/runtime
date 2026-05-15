@@ -17,17 +17,17 @@
 
 #define MSG_MAX_LEN 1024
 
-static int32_t MsnGetResult(const ArgInfo *argInfo, char *resultBuf, uint32_t bufLen)
+static int32_t MsnGetResult(const ArgInfo* argInfo, char* resultBuf, uint32_t bufLen)
 {
     size_t valueLen = sizeof(struct MsnReq) + (size_t)argInfo->valueLen;
     size_t sendLen = sizeof(TlvReq) + valueLen;
-    TlvReq *req = (TlvReq *)MsnMalloc(sendLen);
+    TlvReq* req = (TlvReq*)MsnMalloc(sendLen);
     ONE_ACT_ERR_LOG(req == NULL, return EN_ERROR, "malloc TlvReq memory failed, device id:%u", argInfo->deviceId);
     req->type = COMPONENT_MSNPUREPORT;
     req->devId = (int32_t)argInfo->deviceId;
     req->len = (int32_t)valueLen;
 
-    struct MsnReq *msnReq = (struct MsnReq *)req->value;
+    struct MsnReq* msnReq = (struct MsnReq*)req->value;
     msnReq->cmdType = argInfo->cmdType;
     msnReq->subCmd = argInfo->subCmd;
     msnReq->valueLen = argInfo->valueLen;
@@ -39,19 +39,20 @@ static int32_t MsnGetResult(const ArgInfo *argInfo, char *resultBuf, uint32_t bu
             return EN_ERROR;
         }
     }
-    SELF_LOG_INFO("Device id:%u, MsnReq: cmdType:%d, subCmd:%u, valueLen:%u bytes, value:%.*s",
-        argInfo->deviceId, (int32_t)msnReq->cmdType, msnReq->subCmd, msnReq->valueLen, (int32_t)msnReq->valueLen,
-        msnReq->value);
+    SELF_LOG_INFO(
+        "Device id:%u, MsnReq: cmdType:%d, subCmd:%u, valueLen:%u bytes, value:%.*s", argInfo->deviceId,
+        (int32_t)msnReq->cmdType, msnReq->subCmd, msnReq->valueLen, (int32_t)msnReq->valueLen, msnReq->value);
 
     const uint32_t timeout = 30 * 1000; // timeout 30s
     int32_t ret = AdxDevCommShortLink(HDC_SERVICE_TYPE_IDE_FILE_TRANS, req, resultBuf, bufLen, timeout);
     MsnFree(req);
-    ONE_ACT_ERR_LOG(ret != IDE_DAEMON_OK, return EN_ERROR,
-                    "Get device message failed, device id: %u, ret: %d.", argInfo->deviceId, ret);
+    ONE_ACT_ERR_LOG(
+        ret != IDE_DAEMON_OK, return EN_ERROR, "Get device message failed, device id: %u, ret: %d.", argInfo->deviceId,
+        ret);
     return EN_OK;
 }
 
-int32_t MsnConfig(const ArgInfo *argInfo)
+int32_t MsnConfig(const ArgInfo* argInfo)
 {
     ONE_ACT_ERR_LOG(argInfo == NULL, return EN_ERROR, "argInfo is NULL");
     ONE_ACT_ERR_LOG(argInfo->cmdType == INVALID_CMD, return EN_ERROR, "cmdType is INVALID_CMD");
@@ -61,9 +62,10 @@ int32_t MsnConfig(const ArgInfo *argInfo)
     if (ret != EN_OK) {
         return EN_ERROR;
     }
-    struct ConfigInfo *configInfo = (struct ConfigInfo *)resultBuf;
-    SELF_LOG_INFO("configInfo: len:%u bytes, value:%s, devId:%u", configInfo->len, configInfo->value, argInfo->deviceId);
-    if ((configInfo->len != strlen(configInfo->value) + 1) && (configInfo->len != 0)) {  // return a string
+    struct ConfigInfo* configInfo = (struct ConfigInfo*)resultBuf;
+    SELF_LOG_INFO(
+        "configInfo: len:%u bytes, value:%s, devId:%u", configInfo->len, configInfo->value, argInfo->deviceId);
+    if ((configInfo->len != strlen(configInfo->value) + 1) && (configInfo->len != 0)) { // return a string
         SELF_LOG_ERROR("check value length failed, device id:%u.", argInfo->deviceId);
         return EN_ERROR;
     }

@@ -19,17 +19,11 @@ __THREAD_LOCAL__ uint32_t ThreadLocalContainer::envFlags_ = 0U;
 __THREAD_LOCAL__ rtArgsSizeInfo_t ThreadLocalContainer::argsSize_ = {nullptr, 0};
 __THREAD_LOCAL__ AwdHandle ThreadLocalContainer::watchDogHandle_ = AWD_INVALID_HANDLE;
 thread_local ArgsBufferGuard ThreadLocalContainer::argsBufferGuard_;
-LaunchArgment& ThreadLocalContainer::GetLaunchArg(void)
-{
-    return launchArg_;
-}
+LaunchArgment& ThreadLocalContainer::GetLaunchArg(void) { return launchArg_; }
 
-void ThreadLocalContainer::GetTaskTag(std::string &outTaskTag)
-{
-    outTaskTag = taskTag_;
-}
+void ThreadLocalContainer::GetTaskTag(std::string& outTaskTag) { outTaskTag = taskTag_; }
 
-rtError_t ThreadLocalContainer::SetTaskTag(const char_t * const inTaskTag)
+rtError_t ThreadLocalContainer::SetTaskTag(const char_t* const inTaskTag)
 {
     if (inTaskTag == nullptr) {
         RT_LOG(RT_LOG_ERROR, "inTaskTag is null");
@@ -70,24 +64,15 @@ bool ThreadLocalContainer::IsTaskTagValid(void)
     return taskTag_[0] != '\0';
 }
 
-uint32_t ThreadLocalContainer::GetEnvFlags(void)
-{
-    return envFlags_;
-}
-void ThreadLocalContainer::SetEnvFlags(const uint32_t inEnvFlags)
-{
-    envFlags_ = inEnvFlags;
-}
+uint32_t ThreadLocalContainer::GetEnvFlags(void) { return envFlags_; }
+void ThreadLocalContainer::SetEnvFlags(const uint32_t inEnvFlags) { envFlags_ = inEnvFlags; }
 
-rtArgsSizeInfo_t& ThreadLocalContainer::GetArgsSizeInfo(void)
-{
-    return argsSize_;
-}
+rtArgsSizeInfo_t& ThreadLocalContainer::GetArgsSizeInfo(void) { return argsSize_; }
 
 AwdHandle ThreadLocalContainer::GetOrCreateWatchDogHandle(void)
 {
     if (watchDogHandle_ == AWD_INVALID_HANDLE) {
-        constexpr uint32_t runtimeWatchDogTimeout = 300;  // 300s
+        constexpr uint32_t runtimeWatchDogTimeout = 300; // 300s
         watchDogHandle_ = AwdCreateThreadWatchdog(DEFINE_THREAD_WATCHDOG_ID(RUNTIME), runtimeWatchDogTimeout, nullptr);
     }
     return watchDogHandle_;
@@ -109,21 +94,15 @@ std::mutex GlobalContainer::uceMutex_;
 std::mutex GlobalContainer::eventWorkMutex;
 std::unordered_map<uint32_t, rtMemUceInfo> GlobalContainer::memUceInfoMap_;
 
-rtChipType_t GlobalContainer::GetRtChipType(void)
-{
-    return chipType_;
-}
-void GlobalContainer::SetRtChipType(const rtChipType_t inChipType)
-{
-    chipType_ = inChipType;
-}
+rtChipType_t GlobalContainer::GetRtChipType(void) { return chipType_; }
+void GlobalContainer::SetRtChipType(const rtChipType_t inChipType) { chipType_ = inChipType; }
 
 std::string GlobalContainer::GetSocVersion(void)
 {
     const std::lock_guard<std::mutex> lock(socVersionMutex_);
     return socVersion_;
 }
-void GlobalContainer::SetSocVersion(const std::string &socVersion)
+void GlobalContainer::SetSocVersion(const std::string& socVersion)
 {
     const std::lock_guard<std::mutex> lock(socVersionMutex_);
     socVersion_ = socVersion;
@@ -135,7 +114,7 @@ std::string GlobalContainer::GetHardwareSocVersion(void)
     return hardwareSocVersion_;
 }
 
-void GlobalContainer::SetHardwareSocVersion(const std::string &socVersion)
+void GlobalContainer::SetHardwareSocVersion(const std::string& socVersion)
 {
     const std::lock_guard<std::mutex> lock(socVersionMutex_);
     hardwareSocVersion_ = socVersion;
@@ -147,60 +126,36 @@ std::string GlobalContainer::GetUserSocVersion(void)
     return userSocVersion_;
 }
 
-void GlobalContainer::SetUserSocVersion(const std::string &inSocVersion)
+void GlobalContainer::SetUserSocVersion(const std::string& inSocVersion)
 {
     const std::lock_guard<std::mutex> lock(socVersionMutex_);
     userSocVersion_ = inSocVersion;
 }
 
-void GlobalContainer::UceMutexLock(void)
-{
-    uceMutex_.lock();
-}
-void GlobalContainer::UceMutexUnlock(void)
-{
-    uceMutex_.unlock();
-}
+void GlobalContainer::UceMutexLock(void) { uceMutex_.lock(); }
+void GlobalContainer::UceMutexUnlock(void) { uceMutex_.unlock(); }
 bool GlobalContainer::FindMemUceInfo(const uint32_t deviceId)
 {
     return memUceInfoMap_.find(deviceId) != memUceInfoMap_.end();
 }
-void GlobalContainer::InsertMemUceInfo(const uint32_t deviceId, const rtMemUceInfo * const memUceInfo)
+void GlobalContainer::InsertMemUceInfo(const uint32_t deviceId, const rtMemUceInfo* const memUceInfo)
 {
     memUceInfoMap_[deviceId] = *memUceInfo;
 }
-void GlobalContainer::DeleteMemUceInfo(const uint32_t deviceId)
-{
-    memUceInfoMap_.erase(deviceId);
-}
-rtMemUceInfo *GlobalContainer::GetMemUceInfo(const uint32_t deviceId)
-{
-    return &memUceInfoMap_[deviceId];
-}
-uint8_t GlobalContainer::GetEventWorkMode(void)
-{
-    return eventWorkMode_;
-}
+void GlobalContainer::DeleteMemUceInfo(const uint32_t deviceId) { memUceInfoMap_.erase(deviceId); }
+rtMemUceInfo* GlobalContainer::GetMemUceInfo(const uint32_t deviceId) { return &memUceInfoMap_[deviceId]; }
+uint8_t GlobalContainer::GetEventWorkMode(void) { return eventWorkMode_; }
 bool GlobalContainer::IsEventHardMode(void)
 {
     return (eventWorkMode_ == static_cast<uint8_t>(CaptureEventModeType::HARDWARE_MODE));
 }
-void GlobalContainer::SetEventWorkMode(const uint8_t mode)
-{
-    eventWorkMode_ = mode;
-}
-uint64_t GlobalContainer::GetEventModeRefCount()
-{
-    return eventModeSetRefCount;
-}
-void GlobalContainer::SetEventModeRefCount(uint8_t value)
-{
-    eventModeSetRefCount = value;
-}
+void GlobalContainer::SetEventWorkMode(const uint8_t mode) { eventWorkMode_ = mode; }
+uint64_t GlobalContainer::GetEventModeRefCount() { return eventModeSetRefCount; }
+void GlobalContainer::SetEventModeRefCount(uint8_t value) { eventModeSetRefCount = value; }
 
-bool IsProcessTimeout(const mmTimespec &beginTime, int32_t timeout, int32_t *remainTime)
+bool IsProcessTimeout(const mmTimespec& beginTime, int32_t timeout, int32_t* remainTime)
 {
-    if (timeout < 0) {// never timeout
+    if (timeout < 0) { // never timeout
         if (remainTime != nullptr) {
             *remainTime = timeout;
         }
@@ -218,5 +173,5 @@ bool IsProcessTimeout(const mmTimespec &beginTime, int32_t timeout, int32_t *rem
     return false;
 }
 
-}
-}
+} // namespace runtime
+} // namespace cce

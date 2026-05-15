@@ -39,41 +39,31 @@ using namespace aicpu;
 using namespace std;
 
 namespace {
-    HcclResult HcclCpuCommInitClusterInfoMemConfig(const char_t *rankTable, uint32_t rank, HcclCommConfig *config)
-    {
-        return HCCL_SUCCESS;
-    }
-    std::map<std::string, void*> hcclSymbols = {
-        {"HcclCpuCommInitClusterInfoMemConfig", (void*)(HcclCpuCommInitClusterInfoMemConfig)},
-    };
-    void *dlsymFake(void *handle, const char *symbol)
-    {
-        auto symbolIter = hcclSymbols.find(std::string(symbol));
-        if (symbolIter != hcclSymbols.end()) {
-            return symbolIter->second;
-        }
-        return nullptr;
-    }
-
-    void *dlsymFakeNull(void *handle, const char *symbol)
-    {
-        return nullptr;
-    }
+HcclResult HcclCpuCommInitClusterInfoMemConfig(const char_t* rankTable, uint32_t rank, HcclCommConfig* config)
+{
+    return HCCL_SUCCESS;
 }
+std::map<std::string, void*> hcclSymbols = {
+    {"HcclCpuCommInitClusterInfoMemConfig", (void*)(HcclCpuCommInitClusterInfoMemConfig)},
+};
+void* dlsymFake(void* handle, const char* symbol)
+{
+    auto symbolIter = hcclSymbols.find(std::string(symbol));
+    if (symbolIter != hcclSymbols.end()) {
+        return symbolIter->second;
+    }
+    return nullptr;
+}
+
+void* dlsymFakeNull(void* handle, const char* symbol) { return nullptr; }
+} // namespace
 class AICPUModelExecuteTEST : public testing::Test {
 protected:
-    static void SetUpTestCase() {
-        std::cout << "AICPUModelExecuteTEST SetUpTestCase" << std::endl;
-    }
+    static void SetUpTestCase() { std::cout << "AICPUModelExecuteTEST SetUpTestCase" << std::endl; }
 
-    static void TearDownTestCase() {
-        std::cout << "AICPUModelExecuteTEST TearDownTestCase" << std::endl;
-    }
+    static void TearDownTestCase() { std::cout << "AICPUModelExecuteTEST TearDownTestCase" << std::endl; }
 
-    virtual void SetUp()
-    {
-        std::cout << "AICPUModelExecuteTEST SetUP" << std::endl;
-    }
+    virtual void SetUp() { std::cout << "AICPUModelExecuteTEST SetUP" << std::endl; }
 
     virtual void TearDown()
     {
@@ -82,13 +72,9 @@ protected:
     }
 };
 
-int pthread_rwlock_trywrlock_stub(pthread_rwlock_t *rwlock) {
-    return 0;
-}
+int pthread_rwlock_trywrlock_stub(pthread_rwlock_t* rwlock) { return 0; }
 
-int pthread_rwlock_unlock_stub(pthread_rwlock_t *rwlock) {
-    return 0;
-}
+int pthread_rwlock_unlock_stub(pthread_rwlock_t* rwlock) { return 0; }
 
 constexpr uint32_t maxMbufNumInMbuflist = 20;
 constexpr uint32_t mbufSize = 384;
@@ -97,10 +83,10 @@ char dequeueFakeMBuf[maxQueueNum][maxMbufNumInMbuflist][mbufSize] = {0};
 char queueNum = 0;
 uint16_t g_queryCount = 0;
 
-drvError_t halQueueDeQueueSuccessFake(unsigned int devId, unsigned int qid, void **mbuf)
+drvError_t halQueueDeQueueSuccessFake(unsigned int devId, unsigned int qid, void** mbuf)
 {
-    uint32_t index = qid%maxQueueNum;
-    *mbuf = (Mbuf *)dequeueFakeMBuf[index];
+    uint32_t index = qid % maxQueueNum;
+    *mbuf = (Mbuf*)dequeueFakeMBuf[index];
     if (queueNum++ == 0) {
         return DRV_ERROR_NONE;
     } else {
@@ -108,7 +94,7 @@ drvError_t halQueueDeQueueSuccessFake(unsigned int devId, unsigned int qid, void
     }
 }
 
-HcclResult hcomPrepareQueryStub2(HcomRequest request, HcomStatus *status)
+HcclResult hcomPrepareQueryStub2(HcomRequest request, HcomStatus* status)
 {
     if (g_queryCount++ <= 500) {
         status->status = 1;
@@ -120,7 +106,7 @@ HcclResult hcomPrepareQueryStub2(HcomRequest request, HcomStatus *status)
     }
 }
 
-StatusCode GetAicpuDeployContextOnHost(DeployContext &deployCtx)
+StatusCode GetAicpuDeployContextOnHost(DeployContext& deployCtx)
 {
     deployCtx = DeployContext::HOST;
     return AICPU_SCHEDULE_OK;
@@ -128,42 +114,39 @@ StatusCode GetAicpuDeployContextOnHost(DeployContext &deployCtx)
 
 constexpr uint32_t mbufDataOffSet = 256;
 constexpr uint32_t modelId = 1;
-RunContext runContextT = {.modelId = modelId,
-                          .modelTsId = 1,
-                          .streamId = 1,
-                          .pending = false,
-                          .executeInline = true};
-int32_t halMbufGetBuffAddrFake(Mbuf *mbuf, void **buf)
+RunContext runContextT = {.modelId = modelId, .modelTsId = 1, .streamId = 1, .pending = false, .executeInline = true};
+int32_t halMbufGetBuffAddrFake(Mbuf* mbuf, void** buf)
 {
     // 假设每个dataPtr间隔一个mbufDataOffSet，mbuf指针和第一个dataPtr也间隔一个mbufDataOffSet
-    *buf = (void*)((char*)mbuf+mbufDataOffSet);
+    *buf = (void*)((char*)mbuf + mbufDataOffSet);
     printf("getMbufDataPtr mbuf:%p, dataPtr:%p.\n", mbuf, *buf);
     return 0;
 }
 
-int halMbufGetPrivInfoFake2(Mbuf *mbuf,  void **priv, unsigned int *size)
+int halMbufGetPrivInfoFake2(Mbuf* mbuf, void** priv, unsigned int* size)
 {
-    *priv = (void *)mbuf;
+    *priv = (void*)mbuf;
     *size = mbufDataOffSet;
     return DRV_ERROR_NONE;
 }
 
-int halMbufAllocFakeByAlloc(unsigned int size, unsigned int align, unsigned long flag, int grp_id, Mbuf **mbuf)
+int halMbufAllocFakeByAlloc(unsigned int size, unsigned int align, unsigned long flag, int grp_id, Mbuf** mbuf)
 {
     *mbuf = reinterpret_cast<Mbuf*>(malloc(size + mbufDataOffSet));
     printf("halMbufAllocFakeByAlloc mbuf:%p\n", *mbuf);
     return 0;
 }
 
-int halMbufFreeFakeByFree(Mbuf *mbuf)
+int halMbufFreeFakeByFree(Mbuf* mbuf)
 {
     printf("halMbufFreeFakeByFree mbuf:%p\n", mbuf);
     free(mbuf);
     return 0;
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelExecute_success) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, ModelExecute_success)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
     AicpuModelInfo modelInfoT;
     QueInfo modelQueueInfo = {0};
     modelQueueInfo.queueID = 128;
@@ -173,15 +156,9 @@ TEST_F(AICPUModelExecuteTEST, ModelExecute_success) {
     int ret = aicpuModel->LoadQueueInfo(&modelInfoT);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 
-    MOCKER_CPP(&AicpuModel::CheckOperateAndUpdateStatus)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(pthread_rwlock_trywrlock)
-        .stubs()
-        .will(invoke(pthread_rwlock_trywrlock_stub));
-    MOCKER(pthread_rwlock_unlock)
-        .stubs()
-        .will(invoke(pthread_rwlock_unlock_stub));
+    MOCKER_CPP(&AicpuModel::CheckOperateAndUpdateStatus).stubs().will(returnValue(0));
+    MOCKER(pthread_rwlock_trywrlock).stubs().will(invoke(pthread_rwlock_trywrlock_stub));
+    MOCKER(pthread_rwlock_unlock).stubs().will(invoke(pthread_rwlock_unlock_stub));
 
     ret = aicpuModel->ModelExecute();
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_STREAM_NOT_FOUND);
@@ -190,8 +167,9 @@ TEST_F(AICPUModelExecuteTEST, ModelExecute_success) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelExecuteLockFailed) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, ModelExecuteLockFailed)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
     std::unique_lock<std::mutex> lockForModel(aicpuModel->mutexForModel_, std::try_to_lock);
     int ret = aicpuModel->ModelExecute();
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_IN_WORKING);
@@ -199,8 +177,9 @@ TEST_F(AICPUModelExecuteTEST, ModelExecuteLockFailed) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelExecute_GetIteratorId) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, ModelExecute_GetIteratorId)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
     aicpuModel->iteratorCount_ = 0x55;
     auto id = aicpuModel->GetIteratorId();
     EXPECT_EQ(id, 0x55);
@@ -208,8 +187,9 @@ TEST_F(AICPUModelExecuteTEST, ModelExecute_GetIteratorId) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelAbort) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, ModelAbort)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
     std::unique_lock<std::mutex> lockForModel(aicpuModel->mutexForModel_, std::try_to_lock);
     int ret = aicpuModel->ModelAbort();
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_IN_WORKING);
@@ -232,8 +212,7 @@ TEST_F(AICPUModelExecuteTEST, hccl_api_test)
     EXPECT_EQ(ret, HCCL_E_RESERVED);
 }
 
-int halGrpQueryWithSize(GroupQueryCmdType cmd, void *inBuff, unsigned int inLen, void *outBuff,
-        unsigned int *outLen)
+int halGrpQueryWithSize(GroupQueryCmdType cmd, void* inBuff, unsigned int inLen, void* outBuff, unsigned int* outLen)
 {
     if (GRP_QUERY_GROUPS_OF_PROCESS == cmd) {
         *outLen = sizeof(GrpQueryGroupsOfProcInfo);
@@ -248,7 +227,7 @@ int halGrpQueryWithSize(GroupQueryCmdType cmd, void *inBuff, unsigned int inLen,
 TEST_F(AICPUModelExecuteTEST, AicpuLoadModelWithEventForSyncEventSuccess)
 {
     printf("=======================AicpuLoadModelWithEvent=====================\n");
-    const char * const kernelName = "test";
+    const char* const kernelName = "test";
     ModelTaskInfo modelTaskInfo0_0 = {0, (uintptr_t)kernelName, 0};
     ModelStreamInfo modelStreamInfo0 = {0, 0x28U, 1, &modelTaskInfo0_0};
     ModelTaskInfo modelTaskInfo1_0 = {1, (uintptr_t)kernelName, 0};
@@ -271,8 +250,7 @@ TEST_F(AICPUModelExecuteTEST, AicpuLoadModelWithEventForSyncEventSuccess)
     ModelInfo modelInfo = {};
     modelInfo.modelId = 1U;
     modelInfo.aicpuStreamNum = 2U;
-    modelInfo.streams = modelStreams,
-    modelInfo.cfgInfoPtr = PtrToValue(&cfg);
+    modelInfo.streams = modelStreams, modelInfo.cfgInfoPtr = PtrToValue(&cfg);
 
     MOCKER(StubHcomInitByRankTable).stubs().will(returnValue(HCCL_SUCCESS));
     MOCKER(StubHcomDestroy).stubs().will(returnValue(HCCL_SUCCESS));
@@ -285,15 +263,15 @@ TEST_F(AICPUModelExecuteTEST, AicpuLoadModelWithEventForSyncEventSuccess)
     EXPECT_EQ(AICPUModelDestroy(1U), 0);
 }
 
-
-TEST_F(AICPUModelExecuteTEST, ExecuteStreamMissingModel) {
+TEST_F(AICPUModelExecuteTEST, ExecuteStreamMissingModel)
+{
     AicpuModel aicpuModel;
     aicpuModel.modelId_ = 0U;
     aicpuModel.abnormalBreak_ = true;
     aicpuModel.abnormalEnabled_ = true;
-    std::vector<const AicpuTaskInfo *> streamTasks;
-    std::string names[] = {"prepareMem", "getLookupReq", "setLookupResp", "getUpdateReq", "setUpdateResp",
-        "collRecvLookupReq", "collSendLookupResp", "batchRecv", "streamRepeat"};
+    std::vector<const AicpuTaskInfo*> streamTasks;
+    std::string names[] = {"prepareMem",        "getLookupReq",       "setLookupResp", "getUpdateReq", "setUpdateResp",
+                           "collRecvLookupReq", "collSendLookupResp", "batchRecv",     "streamRepeat"};
     AicpuTaskInfo tasks[9] = {};
 
     StreamRepeatTaskParam repeatStreamInfo = {};
@@ -306,7 +284,7 @@ TEST_F(AICPUModelExecuteTEST, ExecuteStreamMissingModel) {
         tasks[i].paraBase = PtrToValue(&repeatStreamInfo);
         streamTasks.emplace_back(&tasks[i]);
     }
-    AicpuModel *nullModel = nullptr;
+    AicpuModel* nullModel = nullptr;
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(repeat(nullModel, 16)).then(returnValue(&aicpuModel));
     MOCKER_CPP(&AicpuModel::CheckOperate).stubs().will(returnValue(0));
     MOCKER_CPP(&AicpuModelErrProc::RecordAicpuOpErrLog).stubs().will(ignoreReturnValue());
@@ -317,41 +295,34 @@ TEST_F(AICPUModelExecuteTEST, ExecuteStreamMissingModel) {
 
 TEST_F(AICPUModelExecuteTEST, AICPUModelStop_Success)
 {
-    ReDeployConfig *config = new ReDeployConfig();
+    ReDeployConfig* config = new ReDeployConfig();
     config->modelIdNum = 1;
     uint32_t modelIds[1] = {0};
     config->modelIdsAddr = PtrToValue(&modelIds[0]);
-    MOCKER_CPP(&AicpuScheduleInterface::Stop)
-        .stubs()
-        .will(returnValue(AICPU_SCHEDULE_OK));
+    MOCKER_CPP(&AicpuScheduleInterface::Stop).stubs().will(returnValue(AICPU_SCHEDULE_OK));
     EXPECT_EQ(AICPUModelStop(config), AICPU_SCHEDULE_SUCCESS);
     delete config;
     config = nullptr;
 }
- 
-TEST_F(AICPUModelExecuteTEST, AICPUModelStop_fail1)
-{
-    EXPECT_EQ(AICPUModelStop(nullptr), AICPU_SCHEDULE_FAIL);
-}
- 
+
+TEST_F(AICPUModelExecuteTEST, AICPUModelStop_fail1) { EXPECT_EQ(AICPUModelStop(nullptr), AICPU_SCHEDULE_FAIL); }
+
 TEST_F(AICPUModelExecuteTEST, AICPUModelStop_fail2)
 {
-    ReDeployConfig *config = new ReDeployConfig();
+    ReDeployConfig* config = new ReDeployConfig();
     config->modelIdNum = 1;
     EXPECT_EQ(AICPUModelStop(config), AICPU_SCHEDULE_FAIL);
     delete config;
     config = nullptr;
 }
- 
+
 TEST_F(AICPUModelExecuteTEST, AICPUModelStop_fail3)
 {
-    ReDeployConfig *config = new ReDeployConfig();
+    ReDeployConfig* config = new ReDeployConfig();
     config->modelIdNum = 1;
     uint32_t modelIds[1] = {0};
     config->modelIdsAddr = PtrToValue(&modelIds[0]);
-    MOCKER_CPP(&AicpuScheduleInterface::Stop)
-        .stubs()
-        .will(returnValue(-1));
+    MOCKER_CPP(&AicpuScheduleInterface::Stop).stubs().will(returnValue(-1));
     EXPECT_EQ(AICPUModelStop(config), AICPU_SCHEDULE_FAIL);
     delete config;
     config = nullptr;
@@ -359,7 +330,7 @@ TEST_F(AICPUModelExecuteTEST, AICPUModelStop_fail3)
 
 TEST_F(AICPUModelExecuteTEST, AICPUModelStop_fail4)
 {
-    AicpuModel *aicpuModel = new AicpuModel();
+    AicpuModel* aicpuModel = new AicpuModel();
     std::unique_lock<std::mutex> lockForModel(aicpuModel->mutexForModel_, std::try_to_lock);
     int ret = aicpuModel->ModelStop();
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_IN_WORKING);
@@ -369,7 +340,7 @@ TEST_F(AICPUModelExecuteTEST, AICPUModelStop_fail4)
 
 TEST_F(AICPUModelExecuteTEST, ModelRestart_LockFail)
 {
-    AicpuModel *aicpuModel = new AicpuModel();
+    AicpuModel* aicpuModel = new AicpuModel();
     std::unique_lock<std::mutex> lockForModel(aicpuModel->mutexForModel_, std::try_to_lock);
     int ret = aicpuModel->ModelRestart();
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_IN_WORKING);
@@ -379,7 +350,7 @@ TEST_F(AICPUModelExecuteTEST, ModelRestart_LockFail)
 
 TEST_F(AICPUModelExecuteTEST, ModelClearInput_LockFail)
 {
-    AicpuModel *aicpuModel = new AicpuModel();
+    AicpuModel* aicpuModel = new AicpuModel();
     std::unique_lock<std::mutex> lockForModel(aicpuModel->mutexForModel_, std::try_to_lock);
     int ret = aicpuModel->ModelClearInput();
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_IN_WORKING);
@@ -389,7 +360,7 @@ TEST_F(AICPUModelExecuteTEST, ModelClearInput_LockFail)
 
 TEST_F(AICPUModelExecuteTEST, EndGraph_LockFailed)
 {
-    AicpuModel *aicpuModel = new AicpuModel();
+    AicpuModel* aicpuModel = new AicpuModel();
     std::unique_lock<std::mutex> lockForModel(aicpuModel->mutexForModel_, std::try_to_lock);
     int ret = aicpuModel->EndGraph();
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_IN_WORKING);
@@ -399,22 +370,19 @@ TEST_F(AICPUModelExecuteTEST, EndGraph_LockFailed)
 
 TEST_F(AICPUModelExecuteTEST, EndGraph_Success)
 {
-    AicpuModel *aicpuModel = new AicpuModel();
-    MOCKER_CPP(&AicpuModel::CheckOperateAndUpdateStatus)
-        .stubs()
-        .will(returnValue(0));
+    AicpuModel* aicpuModel = new AicpuModel();
+    MOCKER_CPP(&AicpuModel::CheckOperateAndUpdateStatus).stubs().will(returnValue(0));
     int ret = aicpuModel->EndGraph();
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
     delete aicpuModel;
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, Exit_success) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, Exit_success)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
     aicpuModel->isValid = true;
-    MOCKER_CPP(&AicpuModel::ReleaseModelResource)
-            .stubs()
-            .will(returnValue(0));
+    MOCKER_CPP(&AicpuModel::ReleaseModelResource).stubs().will(returnValue(0));
     aicpuModel->RecordLockedTable(5);
     aicpuModel->RecordLockedTable(5);
     aicpuModel->ClearLockedTable(1);
@@ -423,75 +391,63 @@ TEST_F(AICPUModelExecuteTEST, Exit_success) {
     delete aicpuModel;
     aicpuModel = nullptr;
 }
- 
+
 TEST_F(AICPUModelExecuteTEST, AICPUModelClearInputAndRestart_Success)
 {
-    ReDeployConfig *config = new ReDeployConfig();
+    ReDeployConfig* config = new ReDeployConfig();
     config->modelIdNum = 1;
     uint32_t modelIds[1] = {0};
     config->modelIdsAddr = PtrToValue(&modelIds[0]);
-    MOCKER_CPP(&AicpuScheduleInterface::ClearInput)
-        .stubs()
-        .will(returnValue(AICPU_SCHEDULE_OK));
-    MOCKER_CPP(&AicpuScheduleInterface::Restart)
-        .stubs()
-        .will(returnValue(AICPU_SCHEDULE_OK));
+    MOCKER_CPP(&AicpuScheduleInterface::ClearInput).stubs().will(returnValue(AICPU_SCHEDULE_OK));
+    MOCKER_CPP(&AicpuScheduleInterface::Restart).stubs().will(returnValue(AICPU_SCHEDULE_OK));
     EXPECT_EQ(AICPUModelClearInputAndRestart(config), AICPU_SCHEDULE_SUCCESS);
     delete config;
     config = nullptr;
 }
- 
+
 TEST_F(AICPUModelExecuteTEST, AICPUModelClearInputAndRestart_fail1)
 {
     EXPECT_EQ(AICPUModelClearInputAndRestart(nullptr), AICPU_SCHEDULE_FAIL);
 }
- 
+
 TEST_F(AICPUModelExecuteTEST, AICPUModelClearInputAndRestart_fail2)
 {
-    ReDeployConfig *config = new ReDeployConfig();
+    ReDeployConfig* config = new ReDeployConfig();
     config->modelIdNum = 1;
-    EXPECT_EQ(AICPUModelClearInputAndRestart(config), AICPU_SCHEDULE_FAIL);
-    delete config;
-    config = nullptr;
-}
- 
-TEST_F(AICPUModelExecuteTEST, AICPUModelClearInputAndRestart_fail3)
-{
-    ReDeployConfig *config = new ReDeployConfig();
-    config->modelIdNum = 1;
-    uint32_t modelIds[1] = {0};
-    config->modelIdsAddr = PtrToValue(&modelIds[0]);
-    MOCKER_CPP(&AicpuScheduleInterface::ClearInput)
-        .stubs()
-        .will(returnValue(-1));
-    EXPECT_EQ(AICPUModelClearInputAndRestart(config), AICPU_SCHEDULE_FAIL);
-    delete config;
-    config = nullptr;
-}
- 
-TEST_F(AICPUModelExecuteTEST, AICPUModelClearInputAndRestart_fail4)
-{
-    ReDeployConfig *config = new ReDeployConfig();
-    config->modelIdNum = 1;
-    uint32_t modelIds[1] = {0};
-    config->modelIdsAddr = PtrToValue(&modelIds[0]);
-    MOCKER_CPP(&AicpuScheduleInterface::ClearInput)
-        .stubs()
-        .will(returnValue(AICPU_SCHEDULE_OK));
-    MOCKER_CPP(&AicpuScheduleInterface::Restart)
-        .stubs()
-        .will(returnValue(-1));
     EXPECT_EQ(AICPUModelClearInputAndRestart(config), AICPU_SCHEDULE_FAIL);
     delete config;
     config = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, loadCfgErrorForEmbedding) {
+TEST_F(AICPUModelExecuteTEST, AICPUModelClearInputAndRestart_fail3)
+{
+    ReDeployConfig* config = new ReDeployConfig();
+    config->modelIdNum = 1;
+    uint32_t modelIds[1] = {0};
+    config->modelIdsAddr = PtrToValue(&modelIds[0]);
+    MOCKER_CPP(&AicpuScheduleInterface::ClearInput).stubs().will(returnValue(-1));
+    EXPECT_EQ(AICPUModelClearInputAndRestart(config), AICPU_SCHEDULE_FAIL);
+    delete config;
+    config = nullptr;
+}
+
+TEST_F(AICPUModelExecuteTEST, AICPUModelClearInputAndRestart_fail4)
+{
+    ReDeployConfig* config = new ReDeployConfig();
+    config->modelIdNum = 1;
+    uint32_t modelIds[1] = {0};
+    config->modelIdsAddr = PtrToValue(&modelIds[0]);
+    MOCKER_CPP(&AicpuScheduleInterface::ClearInput).stubs().will(returnValue(AICPU_SCHEDULE_OK));
+    MOCKER_CPP(&AicpuScheduleInterface::Restart).stubs().will(returnValue(-1));
+    EXPECT_EQ(AICPUModelClearInputAndRestart(config), AICPU_SCHEDULE_FAIL);
+    delete config;
+    config = nullptr;
+}
+
+TEST_F(AICPUModelExecuteTEST, loadCfgErrorForEmbedding)
+{
     ModelCfgInfo cfgInfo = {};
-    MOCKER_CPP(&AicpuModel::InitBufPool)
-        .stubs()
-        .will(returnValue(-1))
-        .then(returnValue(0));
+    MOCKER_CPP(&AicpuModel::InitBufPool).stubs().will(returnValue(-1)).then(returnValue(0));
     cfgInfo.modelType = 0U;
     cfgInfo.memoryRegister = true;
     AicpuModel tempModel;
@@ -500,7 +456,7 @@ TEST_F(AICPUModelExecuteTEST, loadCfgErrorForEmbedding) {
     // fail for hcom was not initialiezed
     EXPECT_EQ(tempModel.LoadCfg(&cfgInfo), AICPU_SCHEDULE_ERROR_INNER_ERROR);
     // fail for invalid client ranks
-    auto &modelManager = AicpuModelManager::GetInstance();
+    auto& modelManager = AicpuModelManager::GetInstance();
     modelManager.hcclEmbInit_ = true;
     cfgInfo.clientRankNum = 2U;
     EXPECT_EQ(tempModel.LoadCfg(&cfgInfo), AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
@@ -515,19 +471,12 @@ TEST_F(AICPUModelExecuteTEST, loadCfgErrorForEmbedding) {
     GlobalMockObject::verify();
 }
 
-TEST_F(AICPUModelExecuteTEST, loadCfgErrorForSyncEvent) {
+TEST_F(AICPUModelExecuteTEST, loadCfgErrorForSyncEvent)
+{
     ModelCfgInfo cfgInfo = {};
-    MOCKER_CPP(&AicpuModel::InitModelGroups)
-        .stubs()
-        .will(returnValue(1))
-        .then(returnValue(0));
-    MOCKER_CPP(&AicpuModel::PrepareHcclLink)
-        .stubs()
-        .will(returnValue(1))
-        .then(returnValue(0));
-    MOCKER_CPP(&AicpuModel::InitBufPool)
-        .stubs()
-        .will(returnValue(-1));
+    MOCKER_CPP(&AicpuModel::InitModelGroups).stubs().will(returnValue(1)).then(returnValue(0));
+    MOCKER_CPP(&AicpuModel::PrepareHcclLink).stubs().will(returnValue(1)).then(returnValue(0));
+    MOCKER_CPP(&AicpuModel::InitBufPool).stubs().will(returnValue(-1));
     cfgInfo.modelType = 1U;
     AicpuModel tempModel;
     // fail for InitModelGroups
@@ -539,17 +488,12 @@ TEST_F(AICPUModelExecuteTEST, loadCfgErrorForSyncEvent) {
     GlobalMockObject::verify();
 }
 
-TEST_F(AICPUModelExecuteTEST, loadCfgError_03) {
+TEST_F(AICPUModelExecuteTEST, loadCfgError_03)
+{
     ModelCfgInfo cfgInfo;
-    MOCKER_CPP(&AicpuModel::InitModelGroups)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&AicpuModel::PrepareHcclLink)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&AicpuModel::InitBufPool)
-        .stubs()
-        .will(returnValue(-1));
+    MOCKER_CPP(&AicpuModel::InitModelGroups).stubs().will(returnValue(0));
+    MOCKER_CPP(&AicpuModel::PrepareHcclLink).stubs().will(returnValue(0));
+    MOCKER_CPP(&AicpuModel::InitBufPool).stubs().will(returnValue(-1));
     cfgInfo.modelType = 1U;
     AicpuModel tempModel;
     StatusCode ret = tempModel.LoadCfg(&cfgInfo);
@@ -557,11 +501,10 @@ TEST_F(AICPUModelExecuteTEST, loadCfgError_03) {
     GlobalMockObject::verify();
 }
 
-TEST_F(AICPUModelExecuteTEST, loadCfgError_04) {
+TEST_F(AICPUModelExecuteTEST, loadCfgError_04)
+{
     ModelCfgInfo cfgInfo;
-    MOCKER_CPP(&AicpuModel::InitModelGroups)
-        .stubs()
-        .will(returnValue(1));
+    MOCKER_CPP(&AicpuModel::InitModelGroups).stubs().will(returnValue(1));
     cfgInfo.modelType = 1U;
     AicpuModel tempModel;
     StatusCode ret = tempModel.LoadCfg(&cfgInfo);
@@ -569,7 +512,8 @@ TEST_F(AICPUModelExecuteTEST, loadCfgError_04) {
     GlobalMockObject::verify();
 }
 
-TEST_F(AICPUModelExecuteTEST, AttachReportStatusQueueParaIsNull) {
+TEST_F(AICPUModelExecuteTEST, AttachReportStatusQueueParaIsNull)
+{
     AicpuStream stream;
 
     std::string kernelName = "modelReportStatus";
@@ -583,14 +527,16 @@ TEST_F(AICPUModelExecuteTEST, AttachReportStatusQueueParaIsNull) {
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
 }
 
-TEST_F(AICPUModelExecuteTEST, AttachReportStatusQueueAttachFail) {
+TEST_F(AICPUModelExecuteTEST, AttachReportStatusQueueAttachFail)
+{
     AicpuStream stream;
 
     std::string kernelName = "modelReportStatus";
     ReportStatusInfo bufInfo = {};
     AicpuTaskInfo taskInfo = {};
     taskInfo.kernelName = PtrToValue(kernelName.data());
-    taskInfo.paraBase = PtrToValue(&bufInfo);;
+    taskInfo.paraBase = PtrToValue(&bufInfo);
+    ;
     stream.tasks_.clear();
     stream.tasks_.push_back(taskInfo);
 
@@ -599,19 +545,15 @@ TEST_F(AICPUModelExecuteTEST, AttachReportStatusQueueAttachFail) {
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_FROM_DRV);
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelLoadLoadSuccess) {
+TEST_F(AICPUModelExecuteTEST, ModelLoadLoadSuccess)
+{
     StreamInfo stream = {
         .streamID = 1U,
-        .streamFlag = AICPU_STREAM_INDEX|HEAD_STREAM_INDEX,
+        .streamFlag = AICPU_STREAM_INDEX | HEAD_STREAM_INDEX,
     };
 
     std::string kernelName = "endGraph";
-    AicpuTaskInfo task = {
-        .taskID = 0U,
-        .streamID = 1U,
-        .kernelType = 0,
-        .kernelName = PtrToValue(kernelName.data())
-    };
+    AicpuTaskInfo task = {.taskID = 0U, .streamID = 1U, .kernelType = 0, .kernelName = PtrToValue(kernelName.data())};
 
     AicpuModelInfo modelInfoT = {
         .moduleID = 1U,
@@ -621,8 +563,7 @@ TEST_F(AICPUModelExecuteTEST, ModelLoadLoadSuccess) {
         .streamInfoPtr = PtrToValue(&stream),
         .aicpuTaskPtr = PtrToValue(&task),
         .queueSize = 0,
-        .queueInfoPtr = 0UL
-    };
+        .queueInfoPtr = 0UL};
 
     AicpuModelManager::GetInstance().msgQMap_.emplace(modelInfoT.moduleID, std::make_pair(1, 2));
 
@@ -631,19 +572,15 @@ TEST_F(AICPUModelExecuteTEST, ModelLoadLoadSuccess) {
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelLoadLoadLockFailed) {
+TEST_F(AICPUModelExecuteTEST, ModelLoadLoadLockFailed)
+{
     StreamInfo stream = {
         .streamID = 1U,
-        .streamFlag = AICPU_STREAM_INDEX|HEAD_STREAM_INDEX,
+        .streamFlag = AICPU_STREAM_INDEX | HEAD_STREAM_INDEX,
     };
 
     std::string kernelName = "endGraph";
-    AicpuTaskInfo task = {
-        .taskID = 0U,
-        .streamID = 1U,
-        .kernelType = 0,
-        .kernelName = PtrToValue(kernelName.data())
-    };
+    AicpuTaskInfo task = {.taskID = 0U, .streamID = 1U, .kernelType = 0, .kernelName = PtrToValue(kernelName.data())};
 
     AicpuModelInfo modelInfoT = {
         .moduleID = 1U,
@@ -653,8 +590,7 @@ TEST_F(AICPUModelExecuteTEST, ModelLoadLoadLockFailed) {
         .streamInfoPtr = PtrToValue(&stream),
         .aicpuTaskPtr = PtrToValue(&task),
         .queueSize = 0,
-        .queueInfoPtr = 0UL
-    };
+        .queueInfoPtr = 0UL};
 
     AicpuModelManager::GetInstance().msgQMap_.emplace(modelInfoT.moduleID, std::make_pair(1, 2));
 
@@ -664,7 +600,8 @@ TEST_F(AICPUModelExecuteTEST, ModelLoadLoadLockFailed) {
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_IN_WORKING);
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelLoadCheckStatusFail) {
+TEST_F(AICPUModelExecuteTEST, ModelLoadCheckStatusFail)
+{
     AicpuModel aicpuModel;
 
     MOCKER_CPP(&AicpuModel::CheckOperateAndUpdateStatus).stubs().will(returnValue(1));
@@ -674,28 +611,11 @@ TEST_F(AICPUModelExecuteTEST, ModelLoadCheckStatusFail) {
     EXPECT_EQ(ret, 1);
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelExecute_failed1) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, ModelExecute_failed1)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
 
-    MOCKER_CPP(&AicpuModel::CheckOperateAndUpdateStatus)
-        .stubs()
-        .will(returnValue(-1));
-
-    int ret = aicpuModel->ModelExecute();
-    EXPECT_EQ(ret, -1);
-    delete aicpuModel;
-    aicpuModel = nullptr;
-}
-
-TEST_F(AICPUModelExecuteTEST, ModelExecute_failed2) {
-    AicpuModel *aicpuModel = new AicpuModel();
-
-    MOCKER_CPP(&AicpuModel::CheckOperateAndUpdateStatus)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&AicpuModel::ResetModelForExecute)
-        .stubs()
-        .will(returnValue(-1));
+    MOCKER_CPP(&AicpuModel::CheckOperateAndUpdateStatus).stubs().will(returnValue(-1));
 
     int ret = aicpuModel->ModelExecute();
     EXPECT_EQ(ret, -1);
@@ -703,8 +623,23 @@ TEST_F(AICPUModelExecuteTEST, ModelExecute_failed2) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelLoadLoadStreamAndDestroyFail) {
-    MOCKER_CPP(&AicpuModel::ModelDestroy).stubs()
+TEST_F(AICPUModelExecuteTEST, ModelExecute_failed2)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
+
+    MOCKER_CPP(&AicpuModel::CheckOperateAndUpdateStatus).stubs().will(returnValue(0));
+    MOCKER_CPP(&AicpuModel::ResetModelForExecute).stubs().will(returnValue(-1));
+
+    int ret = aicpuModel->ModelExecute();
+    EXPECT_EQ(ret, -1);
+    delete aicpuModel;
+    aicpuModel = nullptr;
+}
+
+TEST_F(AICPUModelExecuteTEST, ModelLoadLoadStreamAndDestroyFail)
+{
+    MOCKER_CPP(&AicpuModel::ModelDestroy)
+        .stubs()
         .will(returnValue(static_cast<int32_t>(AICPU_SCHEDULE_ERROR_INNER_ERROR)));
     AicpuModelInfo modelInfoT = {0};
     modelInfoT.moduleID = 1;
@@ -714,19 +649,15 @@ TEST_F(AICPUModelExecuteTEST, ModelLoadLoadStreamAndDestroyFail) {
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelLoadLoadQueueAndDestroyFail) {
+TEST_F(AICPUModelExecuteTEST, ModelLoadLoadQueueAndDestroyFail)
+{
     StreamInfo stream = {
         .streamID = 1U,
-        .streamFlag = AICPU_STREAM_INDEX|HEAD_STREAM_INDEX,
+        .streamFlag = AICPU_STREAM_INDEX | HEAD_STREAM_INDEX,
     };
 
     std::string kernelName = "endGraph";
-    AicpuTaskInfo task = {
-        .taskID = 0U,
-        .streamID = 1U,
-        .kernelType = 0,
-        .kernelName = PtrToValue(kernelName.data())
-    };
+    AicpuTaskInfo task = {.taskID = 0U, .streamID = 1U, .kernelType = 0, .kernelName = PtrToValue(kernelName.data())};
 
     AicpuModelInfo modelInfoT = {
         .moduleID = 1U,
@@ -736,10 +667,10 @@ TEST_F(AICPUModelExecuteTEST, ModelLoadLoadQueueAndDestroyFail) {
         .streamInfoPtr = PtrToValue(&stream),
         .aicpuTaskPtr = PtrToValue(&task),
         .queueSize = 1,
-        .queueInfoPtr = 0UL
-    };
+        .queueInfoPtr = 0UL};
 
-    MOCKER_CPP(&AicpuModel::ModelDestroy).stubs()
+    MOCKER_CPP(&AicpuModel::ModelDestroy)
+        .stubs()
         .will(returnValue(static_cast<int32_t>(AICPU_SCHEDULE_ERROR_INNER_ERROR)));
 
     AicpuModel aicpuModel;
@@ -747,18 +678,14 @@ TEST_F(AICPUModelExecuteTEST, ModelLoadLoadQueueAndDestroyFail) {
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelLoadAttachAndDestroyFail) {
+TEST_F(AICPUModelExecuteTEST, ModelLoadAttachAndDestroyFail)
+{
     StreamInfo stream = {
         .streamID = 1U,
-        .streamFlag = AICPU_STREAM_INDEX|HEAD_STREAM_INDEX,
+        .streamFlag = AICPU_STREAM_INDEX | HEAD_STREAM_INDEX,
     };
 
-    AicpuTaskInfo task = {
-        .taskID = 0U,
-        .streamID = 1U,
-        .kernelType = 0,
-        .kernelName = 0UL
-    };
+    AicpuTaskInfo task = {.taskID = 0U, .streamID = 1U, .kernelType = 0, .kernelName = 0UL};
 
     AicpuModelInfo modelInfoT = {
         .moduleID = 1U,
@@ -768,10 +695,10 @@ TEST_F(AICPUModelExecuteTEST, ModelLoadAttachAndDestroyFail) {
         .streamInfoPtr = PtrToValue(&stream),
         .aicpuTaskPtr = PtrToValue(&task),
         .queueSize = 0,
-        .queueInfoPtr = 0UL
-    };
+        .queueInfoPtr = 0UL};
 
-    MOCKER_CPP(&AicpuModel::ModelDestroy).stubs()
+    MOCKER_CPP(&AicpuModel::ModelDestroy)
+        .stubs()
         .will(returnValue(static_cast<int32_t>(AICPU_SCHEDULE_ERROR_INNER_ERROR)));
 
     AicpuModel aicpuModel;
@@ -779,19 +706,15 @@ TEST_F(AICPUModelExecuteTEST, ModelLoadAttachAndDestroyFail) {
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelLoadLoadCfgAndDestroyFail) {
+TEST_F(AICPUModelExecuteTEST, ModelLoadLoadCfgAndDestroyFail)
+{
     StreamInfo stream = {
         .streamID = 1U,
-        .streamFlag = AICPU_STREAM_INDEX|HEAD_STREAM_INDEX,
+        .streamFlag = AICPU_STREAM_INDEX | HEAD_STREAM_INDEX,
     };
 
     std::string kernelName = "endGraph";
-    AicpuTaskInfo task = {
-        .taskID = 0U,
-        .streamID = 1U,
-        .kernelType = 0,
-        .kernelName = PtrToValue(kernelName.data())
-    };
+    AicpuTaskInfo task = {.taskID = 0U, .streamID = 1U, .kernelType = 0, .kernelName = PtrToValue(kernelName.data())};
 
     AicpuModelInfo modelInfoT = {
         .moduleID = 961U,
@@ -801,13 +724,13 @@ TEST_F(AICPUModelExecuteTEST, ModelLoadLoadCfgAndDestroyFail) {
         .streamInfoPtr = PtrToValue(&stream),
         .aicpuTaskPtr = PtrToValue(&task),
         .queueSize = 0,
-        .queueInfoPtr = 0UL
-    };
+        .queueInfoPtr = 0UL};
 
     ModelCfgInfo cfgInfo = {};
     cfgInfo.modelType = UINT32_MAX;
 
-    MOCKER_CPP(&AicpuModel::ModelDestroy).stubs()
+    MOCKER_CPP(&AicpuModel::ModelDestroy)
+        .stubs()
         .will(returnValue(static_cast<int32_t>(AICPU_SCHEDULE_ERROR_INNER_ERROR)));
 
     AicpuModel aicpuModel;
@@ -815,36 +738,37 @@ TEST_F(AICPUModelExecuteTEST, ModelLoadLoadCfgAndDestroyFail) {
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
 }
 
-TEST_F(AICPUModelExecuteTEST, ActiveOtherAicpuStreamsSendEventFail) {
+TEST_F(AICPUModelExecuteTEST, ActiveOtherAicpuStreamsSendEventFail)
+{
     AicpuModel aicpuModel;
     aicpuModel.otherAicpuStreams_.clear();
     aicpuModel.otherAicpuStreams_.push_back(1);
 
-    MOCKER_CPP(&AicpuMsgSend::SendAICPUSubEvent).stubs()
+    MOCKER_CPP(&AicpuMsgSend::SendAICPUSubEvent)
+        .stubs()
         .will(returnValue(static_cast<int32_t>(AICPU_SCHEDULE_ERROR_INNER_ERROR)));
     aicpuModel.ActiveOtherAicpuStreams();
     EXPECT_EQ(aicpuModel.modelId_, INVALID_NUMBER);
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelDestroyReleaseResourceFail) {
+TEST_F(AICPUModelExecuteTEST, ModelDestroyReleaseResourceFail)
+{
     AicpuModel aicpuModel;
 
-    MOCKER_CPP(&AicpuModel::ReleaseModelResource).stubs()
+    MOCKER_CPP(&AicpuModel::ReleaseModelResource)
+        .stubs()
         .will(returnValue(static_cast<int32_t>(AICPU_SCHEDULE_ERROR_INNER_ERROR)));
     const int32_t ret = aicpuModel.ModelDestroy();
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_INNER_ERROR);
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelAbort_failed02) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, ModelAbort_failed02)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
 
-    MOCKER_CPP(&AicpuModel::CheckOperateAndUpdateStatus)
-        .stubs()
-        .will(returnValue(0));
+    MOCKER_CPP(&AicpuModel::CheckOperateAndUpdateStatus).stubs().will(returnValue(0));
 
-    MOCKER_CPP(&AicpuModel::ReleaseModelResource)
-        .stubs()
-        .will(returnValue(-1));
+    MOCKER_CPP(&AicpuModel::ReleaseModelResource).stubs().will(returnValue(-1));
 
     int ret = aicpuModel->ModelAbort();
     EXPECT_EQ(ret, -1);
@@ -852,12 +776,11 @@ TEST_F(AICPUModelExecuteTEST, ModelAbort_failed02) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelDestroy_failed) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, ModelDestroy_failed)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
 
-    MOCKER_CPP(&AicpuModel::CheckOperateAndUpdateStatus)
-        .stubs()
-        .will(returnValue(-1));
+    MOCKER_CPP(&AicpuModel::CheckOperateAndUpdateStatus).stubs().will(returnValue(-1));
 
     int ret = aicpuModel->ModelDestroy();
     EXPECT_EQ(ret, -1);
@@ -865,36 +788,33 @@ TEST_F(AICPUModelExecuteTEST, ModelDestroy_failed) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, Exit_fialed) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, Exit_fialed)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
     aicpuModel->isValid = true;
-    MOCKER_CPP(&AicpuModel::ReleaseModelResource)
-            .stubs()
-            .will(returnValue(-1));
+    MOCKER_CPP(&AicpuModel::ReleaseModelResource).stubs().will(returnValue(-1));
     auto ret = aicpuModel->Exit();
     EXPECT_EQ(ret, -1);
     delete aicpuModel;
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelRepeat) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, ModelRepeat)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
 
-    MOCKER_CPP(&AicpuModel::ModelExecute)
-        .stubs()
-        .will(returnValue(0));
+    MOCKER_CPP(&AicpuModel::ModelExecute).stubs().will(returnValue(0));
     int ret = aicpuModel->ModelRepeat();
     EXPECT_EQ(ret, 0);
     delete aicpuModel;
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelRepeatProf) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, ModelRepeatProf)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
 
-    MOCKER_CPP(&AicpuModel::ModelExecute)
-        .stubs()
-        .will(returnValue(0));
+    MOCKER_CPP(&AicpuModel::ModelExecute).stubs().will(returnValue(0));
     aicpuModel->SetExtModelId(0UL);
     int ret = aicpuModel->ModelRepeat();
     EXPECT_EQ(ret, 0);
@@ -902,19 +822,19 @@ TEST_F(AICPUModelExecuteTEST, ModelRepeatProf) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_fialed) {
-    AicpuModel *aicpuModel = new AicpuModel();
-    MOCKER_CPP(&AicpuModel::ReleaseModelResource)
-            .stubs()
-            .will(returnValue(-1));
+TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_fialed)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
+    MOCKER_CPP(&AicpuModel::ReleaseModelResource).stubs().will(returnValue(-1));
     auto ret = aicpuModel->ResetModelForExecute();
     EXPECT_EQ(ret, -1);
     delete aicpuModel;
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_fialed1) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_fialed1)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
     aicpuModel->inputMsgQueueIds_.insert(9216U);
     auto ret = aicpuModel->ReleaseModelResource();
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
@@ -922,8 +842,9 @@ TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_fialed1) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_fialed2) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_fialed2)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
     aicpuModel->outputMsgQueueIds_.insert(9216U);
     auto ret = aicpuModel->ReleaseModelResource();
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
@@ -931,8 +852,9 @@ TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_fialed2) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_fialed3) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_fialed3)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
     aicpuModel->inputQueueIds_.insert(9216U);
     auto ret = aicpuModel->ReleaseModelResource();
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
@@ -940,8 +862,9 @@ TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_fialed3) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_fialed4) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_fialed4)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
     aicpuModel->outputQueueIds_.insert(9216U);
     auto ret = aicpuModel->ReleaseModelResource();
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
@@ -949,8 +872,9 @@ TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_fialed4) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_Success) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_Success)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
     ModelCfgInfo cfgInfo = {};
     uint16_t blockNums[] = {100U};
     uint64_t blockSizes[] = {1U};
@@ -958,7 +882,8 @@ TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_Success) {
     cfgInfo.inBuffPoolSizeAddr = PtrToValue(&blockNums[0U]);
     cfgInfo.inBuffSizeAddr = PtrToValue(&blockSizes[0U]);
     cfgInfo.outputNum = 1U;
-    cfgInfo.outBuffPoolSizeAddr = PtrToValue(&blockNums[0U]);;
+    cfgInfo.outBuffPoolSizeAddr = PtrToValue(&blockNums[0U]);
+    ;
     cfgInfo.outBuffSizeAddr = PtrToValue(&blockSizes[0U]);
 
     MOCKER(halBuffCreatePool).stubs().will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
@@ -971,8 +896,9 @@ TEST_F(AICPUModelExecuteTEST, ResetModelForExecute_Success) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelDestroy_LockFailed) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, ModelDestroy_LockFailed)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
     std::unique_lock<std::mutex> lockForModel(aicpuModel->mutexForModel_, std::try_to_lock);
     int ret = aicpuModel->ModelDestroy();
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_IN_WORKING);
@@ -980,36 +906,37 @@ TEST_F(AICPUModelExecuteTEST, ModelDestroy_LockFailed) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelClearInputQueueFail) {
+TEST_F(AICPUModelExecuteTEST, ModelClearInputQueueFail)
+{
     AicpuModel aicpuModel;
     aicpuModel.modelStatus_ = AicpuModelStatus::MODEL_STATUS_STOPPED;
 
-    MOCKER_CPP(&AicpuModel::ModelClearInputQueues).stubs()
+    MOCKER_CPP(&AicpuModel::ModelClearInputQueues)
+        .stubs()
         .will(returnValue(static_cast<int32_t>(AICPU_SCHEDULE_ERROR_INNER_ERROR)));
     int32_t ret = aicpuModel.ModelClearInput();
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_INNER_ERROR);
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelClearInputQueueSecondFail) {
+TEST_F(AICPUModelExecuteTEST, ModelClearInputQueueSecondFail)
+{
     AicpuModel aicpuModel;
     aicpuModel.modelStatus_ = AicpuModelStatus::MODEL_STATUS_STOPPED;
 
-    MOCKER_CPP(&AicpuModel::ModelClearInputQueues).stubs()
+    MOCKER_CPP(&AicpuModel::ModelClearInputQueues)
+        .stubs()
         .will(returnValue(static_cast<int32_t>(AICPU_SCHEDULE_OK)))
         .then(returnValue(static_cast<int32_t>(AICPU_SCHEDULE_ERROR_INNER_ERROR)));
     int32_t ret = aicpuModel.ModelClearInput();
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_INNER_ERROR);
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelClearInput_success2) {
+TEST_F(AICPUModelExecuteTEST, ModelClearInput_success2)
+{
     std::unordered_set<size_t> inputQueueIdsTmp;
-    AicpuModel *aicpuModel = new AicpuModel();
-    MOCKER(halMbufFree)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(halQueueDeQueue)
-        .stubs()
-        .will(invoke(halQueueDeQueueSuccessFake));
+    AicpuModel* aicpuModel = new AicpuModel();
+    MOCKER(halMbufFree).stubs().will(returnValue(0));
+    MOCKER(halQueueDeQueue).stubs().will(invoke(halQueueDeQueueSuccessFake));
     inputQueueIdsTmp.insert(10U);
     queueNum = 0;
     int ret = aicpuModel->ModelClearInputQueues(inputQueueIdsTmp, 0);
@@ -1018,15 +945,12 @@ TEST_F(AICPUModelExecuteTEST, ModelClearInput_success2) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, ModelClearInput_failed1) {
+TEST_F(AICPUModelExecuteTEST, ModelClearInput_failed1)
+{
     std::unordered_set<size_t> inputQueueIdsTmp;
-    AicpuModel *aicpuModel = new AicpuModel();
-    MOCKER(halMbufFree)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(halQueueDeQueue)
-        .stubs()
-        .will(returnValue(1));
+    AicpuModel* aicpuModel = new AicpuModel();
+    MOCKER(halMbufFree).stubs().will(returnValue(0));
+    MOCKER(halQueueDeQueue).stubs().will(returnValue(1));
     inputQueueIdsTmp.insert(10U);
     int ret = aicpuModel->ModelClearInputQueues(inputQueueIdsTmp, 0);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_FROM_DRV);
@@ -1034,20 +958,22 @@ TEST_F(AICPUModelExecuteTEST, ModelClearInput_failed1) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, ExecuteStreamCheckOperateFail) {
+TEST_F(AICPUModelExecuteTEST, ExecuteStreamCheckOperateFail)
+{
     AicpuModel aicpuModel;
     aicpuModel.modelId_ = 1U;
     AicpuStream stream;
     uint32_t streamId = 1U;
     AicpuTaskInfo taskInfo = {};
-    const std::vector<const AicpuTaskInfo *> streamTasks = {&taskInfo};
+    const std::vector<const AicpuTaskInfo*> streamTasks = {&taskInfo};
     aicpuModel.aicpuStreams_[streamId].InitAicpuStream(streamId, streamTasks);
 
     const int32_t ret = aicpuModel.ExecuteStream(streamId, false);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_MODEL_STATUS_NOT_ALLOW_OPERATE);
 }
 
-TEST_F(AICPUModelExecuteTEST, ProcessModelExceptionGetRunModeFail) {
+TEST_F(AICPUModelExecuteTEST, ProcessModelExceptionGetRunModeFail)
+{
     AicpuModel aicpuModel;
 
     MOCKER(aicpu::GetAicpuRunMode).stubs().will(returnValue(1));
@@ -1084,7 +1010,8 @@ TEST_F(AICPUModelExecuteTEST, ExecuteNextTask_DumpFail)
 
     MOCKER(aeCallInterface).stubs().will(returnValue(0));
     MOCKER_CPP(&OpDumpTaskManager::DumpOpInfo, int32_t(OpDumpTaskManager::*)(TaskInfoExt&, const DumpFileName&))
-        .stubs().will(returnValue(AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID));
+        .stubs()
+        .will(returnValue(AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID));
     const int32_t ret = AicpuStream::ExecuteTask(kernelTaskInfo, taskContext);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
@@ -1099,29 +1026,24 @@ TEST_F(AICPUModelExecuteTEST, ConvertToTsKernel_CceKernel)
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
 
-TEST_F(AICPUModelExecuteTEST, ProcessModelExceptionSendEventFail) {
+TEST_F(AICPUModelExecuteTEST, ProcessModelExceptionSendEventFail)
+{
     AicpuModel aicpuModel;
 
-    MOCKER(&AicpuMsgSend::SendAICPUSubEvent).stubs()
-        .will(returnValue(AICPU_SCHEDULE_ERROR_INNER_ERROR));
+    MOCKER(&AicpuMsgSend::SendAICPUSubEvent).stubs().will(returnValue(AICPU_SCHEDULE_ERROR_INNER_ERROR));
     aicpuModel.ProcessModelException(1);
     EXPECT_EQ(aicpuModel.abnormalBreak_.load(), false);
 }
 
-TEST_F(AICPUModelExecuteTEST, LoadStreamAndTaskS0StreamRepeat) {
+TEST_F(AICPUModelExecuteTEST, LoadStreamAndTaskS0StreamRepeat)
+{
     const uint32_t streamNum = 2U;
     StreamInfo stream[streamNum] = {
-        {.streamID = 1U, .streamFlag = AICPU_STREAM_INDEX|HEAD_STREAM_INDEX},
-        {.streamID = 2U, .streamFlag = AICPU_STREAM_INDEX|HEAD_STREAM_INDEX}
-    };
+        {.streamID = 1U, .streamFlag = AICPU_STREAM_INDEX | HEAD_STREAM_INDEX},
+        {.streamID = 2U, .streamFlag = AICPU_STREAM_INDEX | HEAD_STREAM_INDEX}};
 
     std::string kernelName = "endGraph";
-    AicpuTaskInfo task = {
-        .taskID = 0U,
-        .streamID = 1U,
-        .kernelType = 0,
-        .kernelName = PtrToValue(kernelName.data())
-    };
+    AicpuTaskInfo task = {.taskID = 0U, .streamID = 1U, .kernelType = 0, .kernelName = PtrToValue(kernelName.data())};
 
     AicpuModelInfo modelInfo = {
         .moduleID = 962U,
@@ -1131,27 +1053,22 @@ TEST_F(AICPUModelExecuteTEST, LoadStreamAndTaskS0StreamRepeat) {
         .streamInfoPtr = PtrToValue(&stream),
         .aicpuTaskPtr = PtrToValue(&task),
         .queueSize = 0,
-        .queueInfoPtr = 0UL
-    };
+        .queueInfoPtr = 0UL};
 
     AicpuModel aicpuModel;
     const int32_t ret = aicpuModel.LoadStreamAndTask(&modelInfo);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
 }
 
-TEST_F(AICPUModelExecuteTEST, LoadStreamAndTaskNumNull) {
+TEST_F(AICPUModelExecuteTEST, LoadStreamAndTaskNumNull)
+{
     const uint32_t streamNum = 1U;
     StreamInfo stream[streamNum] = {
-        {.streamID = 1U, .streamFlag = AICPU_STREAM_INDEX|HEAD_STREAM_INDEX},
+        {.streamID = 1U, .streamFlag = AICPU_STREAM_INDEX | HEAD_STREAM_INDEX},
     };
 
     std::string kernelName = "endGraph";
-    AicpuTaskInfo task = {
-        .taskID = 0U,
-        .streamID = 1U,
-        .kernelType = 0,
-        .kernelName = PtrToValue(kernelName.data())
-    };
+    AicpuTaskInfo task = {.taskID = 0U, .streamID = 1U, .kernelType = 0, .kernelName = PtrToValue(kernelName.data())};
 
     AicpuModelInfo modelInfo = {
         .moduleID = 962U,
@@ -1161,27 +1078,22 @@ TEST_F(AICPUModelExecuteTEST, LoadStreamAndTaskNumNull) {
         .streamInfoPtr = PtrToValue(&stream),
         .aicpuTaskPtr = PtrToValue(&task),
         .queueSize = 0,
-        .queueInfoPtr = 0UL
-    };
+        .queueInfoPtr = 0UL};
 
     AicpuModel aicpuModel;
     const int32_t ret = aicpuModel.LoadStreamAndTask(&modelInfo);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
 }
 
-TEST_F(AICPUModelExecuteTEST, LoadStreamAndTaskPtrNull) {
+TEST_F(AICPUModelExecuteTEST, LoadStreamAndTaskPtrNull)
+{
     const uint32_t streamNum = 1U;
     StreamInfo stream[streamNum] = {
-        {.streamID = 1U, .streamFlag = AICPU_STREAM_INDEX|HEAD_STREAM_INDEX},
+        {.streamID = 1U, .streamFlag = AICPU_STREAM_INDEX | HEAD_STREAM_INDEX},
     };
 
     std::string kernelName = "endGraph";
-    AicpuTaskInfo task = {
-        .taskID = 0U,
-        .streamID = 1U,
-        .kernelType = 0,
-        .kernelName = PtrToValue(kernelName.data())
-    };
+    AicpuTaskInfo task = {.taskID = 0U, .streamID = 1U, .kernelType = 0, .kernelName = PtrToValue(kernelName.data())};
 
     AicpuModelInfo modelInfo = {
         .moduleID = 962U,
@@ -1191,20 +1103,20 @@ TEST_F(AICPUModelExecuteTEST, LoadStreamAndTaskPtrNull) {
         .streamInfoPtr = PtrToValue(&stream),
         .aicpuTaskPtr = 0,
         .queueSize = 0,
-        .queueInfoPtr = 0UL
-    };
+        .queueInfoPtr = 0UL};
 
     AicpuModel aicpuModel;
     const int32_t ret = aicpuModel.LoadStreamAndTask(&modelInfo);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
 }
 
-TEST_F(AICPUModelExecuteTEST, LoadStreamAndTask_failed2) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, LoadStreamAndTask_failed2)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
 
     AicpuModelInfo modelInfoT;
     modelInfoT.streamInfoNum = 1;
-    uint32_t *streamInfoPtr = nullptr;
+    uint32_t* streamInfoPtr = nullptr;
     modelInfoT.streamInfoPtr = (uintptr_t)streamInfoPtr;
     int ret = aicpuModel->LoadStreamAndTask(&modelInfoT);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
@@ -1212,24 +1124,17 @@ TEST_F(AICPUModelExecuteTEST, LoadStreamAndTask_failed2) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, LoadQueueInfoSubscribeEventFail) {
+TEST_F(AICPUModelExecuteTEST, LoadQueueInfoSubscribeEventFail)
+{
     const uint32_t streamNum = 1U;
     StreamInfo stream[streamNum] = {
-        {.streamID = 1U, .streamFlag = AICPU_STREAM_INDEX|HEAD_STREAM_INDEX},
+        {.streamID = 1U, .streamFlag = AICPU_STREAM_INDEX | HEAD_STREAM_INDEX},
     };
 
     std::string kernelName = "endGraph";
-    AicpuTaskInfo task = {
-        .taskID = 0U,
-        .streamID = 1U,
-        .kernelType = 0,
-        .kernelName = PtrToValue(kernelName.data())
-    };
+    AicpuTaskInfo task = {.taskID = 0U, .streamID = 1U, .kernelType = 0, .kernelName = PtrToValue(kernelName.data())};
 
-    QueInfo qInfo = {
-        .queueID = 1,
-        .flag = static_cast<uint32_t>(QueueDirectionFlag::QUEUE_INPUT_FLAG)
-    };
+    QueInfo qInfo = {.queueID = 1, .flag = static_cast<uint32_t>(QueueDirectionFlag::QUEUE_INPUT_FLAG)};
 
     AicpuModelInfo modelInfo = {
         .moduleID = 962U,
@@ -1239,11 +1144,11 @@ TEST_F(AICPUModelExecuteTEST, LoadQueueInfoSubscribeEventFail) {
         .streamInfoPtr = PtrToValue(&stream),
         .aicpuTaskPtr = PtrToValue(&task),
         .queueSize = 1,
-        .queueInfoPtr = PtrToValue(&qInfo)
-    };
+        .queueInfoPtr = PtrToValue(&qInfo)};
 
     MOCKER(halQueueAttach).stubs().will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
-    MOCKER_CPP(&AicpuDrvManager::SubscribeQueueNotEmptyEvent).stubs()
+    MOCKER_CPP(&AicpuDrvManager::SubscribeQueueNotEmptyEvent)
+        .stubs()
         .will(returnValue(static_cast<int32_t>(AICPU_SCHEDULE_ERROR_FROM_DRV)));
 
     AicpuModel aicpuModel;
@@ -1251,8 +1156,9 @@ TEST_F(AICPUModelExecuteTEST, LoadQueueInfoSubscribeEventFail) {
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_FROM_DRV);
 }
 
-TEST_F(AICPUModelExecuteTEST, LoadQueueInfo_failed2) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, LoadQueueInfo_failed2)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
 
     AicpuModelInfo modelInfoT;
     QueInfo modelQueueInfo = {0};
@@ -1266,11 +1172,10 @@ TEST_F(AICPUModelExecuteTEST, LoadQueueInfo_failed2) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, LoadQueueInfo_FailForSetQueue) {
-    AicpuModel *aicpuModel = new AicpuModel();
-    MOCKER(halQueueSet)
-        .stubs()
-        .will(returnValue(DRV_ERROR_QUEUE_INNER_ERROR));
+TEST_F(AICPUModelExecuteTEST, LoadQueueInfo_FailForSetQueue)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
+    MOCKER(halQueueSet).stubs().will(returnValue(DRV_ERROR_QUEUE_INNER_ERROR));
     AicpuModelInfo modelInfoT;
     QueInfo modelQueueInfo = {};
     modelQueueInfo.queueID = 1;
@@ -1283,8 +1188,9 @@ TEST_F(AICPUModelExecuteTEST, LoadQueueInfo_FailForSetQueue) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, LoadWaitNotifyId_success1) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, LoadWaitNotifyId_success1)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
 
     AicpuTaskInfo aicpuTaskInfoT;
     aicpuTaskInfoT.kernelSo = 0;
@@ -1297,13 +1203,14 @@ TEST_F(AICPUModelExecuteTEST, LoadWaitNotifyId_success1) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, LoadWaitNotifyId_success2) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, LoadWaitNotifyId_success2)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
 
     AicpuTaskInfo aicpuTaskInfoT;
     aicpuTaskInfoT.kernelSo = 0;
     aicpuTaskInfoT.kernelType = KERNEL_TYPE_CCE;
-    const char *name = "waitNotify";
+    const char* name = "waitNotify";
     aicpuTaskInfoT.kernelName = (uintptr_t)name;
 
     uint32_t paraBase = 1;
@@ -1316,16 +1223,17 @@ TEST_F(AICPUModelExecuteTEST, LoadWaitNotifyId_success2) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, LoadWaitNotifyId_success3) {
-    AicpuModel *aicpuModel = new AicpuModel();
+TEST_F(AICPUModelExecuteTEST, LoadWaitNotifyId_success3)
+{
+    AicpuModel* aicpuModel = new AicpuModel();
 
     AicpuTaskInfo aicpuTaskInfoT;
     aicpuTaskInfoT.kernelSo = 0;
     aicpuTaskInfoT.kernelType = KERNEL_TYPE_CCE;
-    const char *name = "waitNotify";
+    const char* name = "waitNotify";
     aicpuTaskInfoT.kernelName = (uintptr_t)name;
 
-    uint32_t *paraBase = nullptr;
+    uint32_t* paraBase = nullptr;
     aicpuTaskInfoT.paraBase = (uintptr_t)paraBase;
 
     std::unordered_set<size_t> waitNotifyIdSetT;
@@ -1335,7 +1243,8 @@ TEST_F(AICPUModelExecuteTEST, LoadWaitNotifyId_success3) {
     aicpuModel = nullptr;
 }
 
-TEST_F(AICPUModelExecuteTEST, InitBufPoolInitFail) {
+TEST_F(AICPUModelExecuteTEST, InitBufPoolInitFail)
+{
     ModelCfgInfo cfgInfo = {};
     cfgInfo.inputNum = 1U;
     uint16_t blockNums[] = {100U};
@@ -1349,7 +1258,8 @@ TEST_F(AICPUModelExecuteTEST, InitBufPoolInitFail) {
     EXPECT_EQ(ret, DRV_ERROR_INVALID_VALUE);
 }
 
-TEST_F(AICPUModelExecuteTEST, InitBufPoolInitFailPartly) {
+TEST_F(AICPUModelExecuteTEST, InitBufPoolInitFailPartly)
+{
     ModelCfgInfo cfgInfo = {};
     uint16_t blockNums[] = {100U};
     uint64_t blockSizes[] = {1U};
@@ -1357,7 +1267,8 @@ TEST_F(AICPUModelExecuteTEST, InitBufPoolInitFailPartly) {
     cfgInfo.inBuffPoolSizeAddr = PtrToValue(&blockNums[0U]);
     cfgInfo.inBuffSizeAddr = PtrToValue(&blockSizes[0U]);
     cfgInfo.outputNum = 1U;
-    cfgInfo.outBuffPoolSizeAddr = PtrToValue(&blockNums[0U]);;
+    cfgInfo.outBuffPoolSizeAddr = PtrToValue(&blockNums[0U]);
+    ;
     cfgInfo.outBuffSizeAddr = PtrToValue(&blockSizes[0U]);
 
     MOCKER(halBuffCreatePool)
@@ -1369,7 +1280,8 @@ TEST_F(AICPUModelExecuteTEST, InitBufPoolInitFailPartly) {
     EXPECT_EQ(ret, DRV_ERROR_INVALID_VALUE);
 }
 
-TEST_F(AICPUModelExecuteTEST, InitBufPoolInitSuccess) {
+TEST_F(AICPUModelExecuteTEST, InitBufPoolInitSuccess)
+{
     ModelCfgInfo cfgInfo = {};
     uint16_t blockNums[] = {100U};
     uint64_t blockSizes[] = {1U};
@@ -1386,7 +1298,8 @@ TEST_F(AICPUModelExecuteTEST, InitBufPoolInitSuccess) {
     EXPECT_EQ(ret, 0);
 }
 
-TEST_F(AICPUModelExecuteTEST, InitBufPoolInitFailed) {
+TEST_F(AICPUModelExecuteTEST, InitBufPoolInitFailed)
+{
     ModelCfgInfo cfgInfo = {};
     cfgInfo.inputNum = 1U;
     cfgInfo.inBuffPoolSizeAddr = 0;
@@ -1397,7 +1310,8 @@ TEST_F(AICPUModelExecuteTEST, InitBufPoolInitFailed) {
     EXPECT_EQ(ret, RET_FAILED);
 }
 
-TEST_F(AICPUModelExecuteTEST, LoadCfgPrepareHcclLinkFail) {
+TEST_F(AICPUModelExecuteTEST, LoadCfgPrepareHcclLinkFail)
+{
     ModelCfgInfo cfgInfo = {};
     cfgInfo.modelType = static_cast<uint32_t>(kModelWithSyncEvent);
 
@@ -1409,7 +1323,8 @@ TEST_F(AICPUModelExecuteTEST, LoadCfgPrepareHcclLinkFail) {
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_INNER_ERROR);
 }
 
-TEST_F(AICPUModelExecuteTEST, PrepareHcclLinkCommOpsNullptr) {
+TEST_F(AICPUModelExecuteTEST, PrepareHcclLinkCommOpsNullptr)
+{
     ModelCfgInfo cfgInfo = {};
     cfgInfo.modelCommOpListAddr = 0UL;
 
@@ -1418,7 +1333,8 @@ TEST_F(AICPUModelExecuteTEST, PrepareHcclLinkCommOpsNullptr) {
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
 }
 
-TEST_F(AICPUModelExecuteTEST, PrepareHcclLinkOpNumNull) {
+TEST_F(AICPUModelExecuteTEST, PrepareHcclLinkOpNumNull)
+{
     ModelCommOpList opList = {};
     opList.opNum = 0;
 
@@ -1430,23 +1346,8 @@ TEST_F(AICPUModelExecuteTEST, PrepareHcclLinkOpNumNull) {
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID);
 }
 
-TEST_F(AICPUModelExecuteTEST, PrepareHcclLinkHcomStartFail) {
-    HcomOpDesc opDesc = {};
-
-    ModelCommOpList opList = {};
-    opList.opNum = 1;
-    opList.commOpDescsListAddr = PtrToValue(&opDesc);
-
-    ModelCfgInfo cfgInfo = {};
-    cfgInfo.modelCommOpListAddr = PtrToValue(&opList);
-   
-
-    AicpuModel aicpuModel;
-    const StatusCode ret = aicpuModel.PrepareHcclLink(&cfgInfo);
-    EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_CALL_HCCL);
-}
-
-TEST_F(AICPUModelExecuteTEST, PrepareHcclLinkPrepareQueryFail) {
+TEST_F(AICPUModelExecuteTEST, PrepareHcclLinkHcomStartFail)
+{
     HcomOpDesc opDesc = {};
 
     ModelCommOpList opList = {};
@@ -1456,17 +1357,32 @@ TEST_F(AICPUModelExecuteTEST, PrepareHcclLinkPrepareQueryFail) {
     ModelCfgInfo cfgInfo = {};
     cfgInfo.modelCommOpListAddr = PtrToValue(&opList);
 
-   MOCKER(StubHcomPrepareStart).stubs().will(returnValue(0));
-
-   MOCKER(StubHcomPrepareQuery)
-        .stubs()
-        .will(invoke(hcomPrepareQueryStub2));
     AicpuModel aicpuModel;
     const StatusCode ret = aicpuModel.PrepareHcclLink(&cfgInfo);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_CALL_HCCL);
 }
 
-TEST_F(AICPUModelExecuteTEST, ClearLoadInfoOutputQueue) {
+TEST_F(AICPUModelExecuteTEST, PrepareHcclLinkPrepareQueryFail)
+{
+    HcomOpDesc opDesc = {};
+
+    ModelCommOpList opList = {};
+    opList.opNum = 1;
+    opList.commOpDescsListAddr = PtrToValue(&opDesc);
+
+    ModelCfgInfo cfgInfo = {};
+    cfgInfo.modelCommOpListAddr = PtrToValue(&opList);
+
+    MOCKER(StubHcomPrepareStart).stubs().will(returnValue(0));
+
+    MOCKER(StubHcomPrepareQuery).stubs().will(invoke(hcomPrepareQueryStub2));
+    AicpuModel aicpuModel;
+    const StatusCode ret = aicpuModel.PrepareHcclLink(&cfgInfo);
+    EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_CALL_HCCL);
+}
+
+TEST_F(AICPUModelExecuteTEST, ClearLoadInfoOutputQueue)
+{
     AicpuModel aicpuModel;
     aicpuModel.queueEventSubscribedInfo_.clear();
     QueInfo qInfo = {.queueID = 1, .flag = static_cast<uint32_t>(QueueDirectionFlag::QUEUE_OUTPUT_FLAG)};
@@ -1476,7 +1392,8 @@ TEST_F(AICPUModelExecuteTEST, ClearLoadInfoOutputQueue) {
     EXPECT_EQ(aicpuModel.isDestroyModel_, true);
 }
 
-TEST_F(AICPUModelExecuteTEST, ClearLoadInfoUnknownQueue) {
+TEST_F(AICPUModelExecuteTEST, ClearLoadInfoUnknownQueue)
+{
     AicpuModel aicpuModel;
     aicpuModel.queueEventSubscribedInfo_.clear();
     QueInfo qInfo = {.queueID = 1, .flag = UINT32_MAX};
@@ -1486,7 +1403,8 @@ TEST_F(AICPUModelExecuteTEST, ClearLoadInfoUnknownQueue) {
     EXPECT_EQ(aicpuModel.isDestroyModel_, true);
 }
 
-TEST_F(AICPUModelExecuteTEST, ClearLoadInfoInputBuf) {
+TEST_F(AICPUModelExecuteTEST, ClearLoadInfoInputBuf)
+{
     AicpuModel aicpuModel;
     aicpuModel.inputBufPools_.clear();
     aicpuModel.outputBufPools_.clear();
@@ -1498,7 +1416,8 @@ TEST_F(AICPUModelExecuteTEST, ClearLoadInfoInputBuf) {
     EXPECT_EQ(aicpuModel.isDestroyModel_, true);
 }
 
-TEST_F(AICPUModelExecuteTEST, ClearLoadInfoQueueId) {
+TEST_F(AICPUModelExecuteTEST, ClearLoadInfoQueueId)
+{
     AicpuModel aicpuModel;
     aicpuModel.inputMsgQueueIds_.clear();
     aicpuModel.outputMsgQueueIds_.clear();
@@ -1509,7 +1428,8 @@ TEST_F(AICPUModelExecuteTEST, ClearLoadInfoQueueId) {
     EXPECT_EQ(aicpuModel.isDestroyModel_, true);
 }
 
-TEST_F(AICPUModelExecuteTEST, ClearLoadInfoQueueId_Success) {
+TEST_F(AICPUModelExecuteTEST, ClearLoadInfoQueueId_Success)
+{
     AicpuModel aicpuModel;
     ModelCfgInfo cfgInfo = {};
     uint16_t blockNums[] = {100U};
@@ -1518,9 +1438,10 @@ TEST_F(AICPUModelExecuteTEST, ClearLoadInfoQueueId_Success) {
     cfgInfo.inBuffPoolSizeAddr = PtrToValue(&blockNums[0U]);
     cfgInfo.inBuffSizeAddr = PtrToValue(&blockSizes[0U]);
     cfgInfo.outputNum = 1U;
-    cfgInfo.outBuffPoolSizeAddr = PtrToValue(&blockNums[0U]);;
+    cfgInfo.outBuffPoolSizeAddr = PtrToValue(&blockNums[0U]);
+    ;
     cfgInfo.outBuffSizeAddr = PtrToValue(&blockSizes[0U]);
- 
+
     MOCKER(halBuffCreatePool).stubs().will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
     auto ret = aicpuModel.InitBufPool(&cfgInfo);
     EXPECT_EQ(ret, 0);
@@ -1529,7 +1450,8 @@ TEST_F(AICPUModelExecuteTEST, ClearLoadInfoQueueId_Success) {
     EXPECT_EQ(aicpuModel.isDestroyModel_, true);
 }
 
-TEST_F(AICPUModelExecuteTEST, InitModelGroupsNullptr) {
+TEST_F(AICPUModelExecuteTEST, InitModelGroupsNullptr)
+{
     ModelCfgInfo cfgInfo = {};
     cfgInfo.commGroupsAddr = 0UL;
 
@@ -1538,7 +1460,8 @@ TEST_F(AICPUModelExecuteTEST, InitModelGroupsNullptr) {
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
 
-TEST_F(AICPUModelExecuteTEST, InitModelGroupsHcclFailed) {
+TEST_F(AICPUModelExecuteTEST, InitModelGroupsHcclFailed)
+{
     std::vector<CommGroup> groupVec = {CommGroup(), CommGroup()};
     CommGroups groupList = {};
     groupList.groupNum = 2U;
@@ -1552,7 +1475,8 @@ TEST_F(AICPUModelExecuteTEST, InitModelGroupsHcclFailed) {
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_CALL_HCCL);
 }
 
-TEST_F(AICPUModelExecuteTEST, InitModelGroupsOK) {
+TEST_F(AICPUModelExecuteTEST, InitModelGroupsOK)
+{
     CommGroup testA = {"test", 0, nullptr};
     std::vector<CommGroup> groupVec = {testA, CommGroup()};
     CommGroups groupList = {};
@@ -1567,7 +1491,8 @@ TEST_F(AICPUModelExecuteTEST, InitModelGroupsOK) {
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
 
-TEST_F(AICPUModelExecuteTEST, DestoryModelGroupsSuccess) {
+TEST_F(AICPUModelExecuteTEST, DestoryModelGroupsSuccess)
+{
     AicpuModel aicpuModel;
     aicpuModel.groupList_.push_back("test_queue");
 
@@ -1577,7 +1502,8 @@ TEST_F(AICPUModelExecuteTEST, DestoryModelGroupsSuccess) {
     EXPECT_EQ(aicpuModel.groupList_.size(), 0);
 }
 
-TEST_F(AICPUModelExecuteTEST, DestoryModelGroupsFail) {
+TEST_F(AICPUModelExecuteTEST, DestoryModelGroupsFail)
+{
     AicpuModel aicpuModel;
     aicpuModel.groupList_.push_back("test_queue");
 
@@ -1587,14 +1513,16 @@ TEST_F(AICPUModelExecuteTEST, DestoryModelGroupsFail) {
     EXPECT_EQ(aicpuModel.groupList_.size(), 0);
 }
 
-TEST_F(AICPUModelExecuteTEST, ClearAllLockedTableSuccess) {
+TEST_F(AICPUModelExecuteTEST, ClearAllLockedTableSuccess)
+{
     AicpuModel aicpuModel;
     aicpuModel.tableLocked_.emplace(100, 101);
     aicpuModel.ClearAllLockedTable();
     EXPECT_EQ(aicpuModel.tableLocked_.size(), 0);
 }
 
-TEST_F(AICPUModelExecuteTEST, ClearAllLockedTableFail) {
+TEST_F(AICPUModelExecuteTEST, ClearAllLockedTableFail)
+{
     AicpuModel aicpuModel;
     aicpuModel.tableTryLock_ = 101;
     aicpuModel.tableLocked_.emplace(100, 101);
@@ -1603,7 +1531,8 @@ TEST_F(AICPUModelExecuteTEST, ClearAllLockedTableFail) {
     EXPECT_EQ(aicpuModel.tableTryLock_, INVALID_TABLE_ID);
 }
 
-TEST_F(AICPUModelExecuteTEST, GetModelsByTableIdSuccess) {
+TEST_F(AICPUModelExecuteTEST, GetModelsByTableIdSuccess)
+{
     AicpuModelManager modelMgr;
     modelMgr.allModel_[0].isValid = true;
     const int64_t tableId = 101;
@@ -1619,10 +1548,10 @@ TEST_F(AICPUModelExecuteTEST, AddAsyncTask_success)
     AsyncTaskInfo task = {};
     MOCKER(SingleHcclWait).stubs().will(returnValue(0));
     EXPECT_EQ(aicpuModel.AddAsyncTask(task), AICPU_SCHEDULE_OK);
-    EXPECT_EQ(aicpuModel.asyncTaskThreads_.size() ,1);
+    EXPECT_EQ(aicpuModel.asyncTaskThreads_.size(), 1);
     usleep(10000);
     aicpuModel.StopAsyncThread();
-    EXPECT_EQ(aicpuModel.asyncTaskThreads_.size() ,0);
+    EXPECT_EQ(aicpuModel.asyncTaskThreads_.size(), 0);
 }
 
 TEST_F(AICPUModelExecuteTEST, DoReleaseMem_fail_SingleHcclWait)
@@ -1655,20 +1584,15 @@ TEST_F(AICPUModelExecuteTEST, ProcessDataException_fail_SendMsg)
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
 
-TEST_F(AICPUModelExecuteTEST, GetCurDequeIndex) {
+TEST_F(AICPUModelExecuteTEST, GetCurDequeIndex)
+{
     const uint32_t streamNum = 2U;
     StreamInfo stream[streamNum] = {
-        {.streamID = 1U, .streamFlag = AICPU_STREAM_INDEX|HEAD_STREAM_INDEX},
-        {.streamID = 2U, .streamFlag = AICPU_STREAM_INDEX|HEAD_STREAM_INDEX}
-    };
+        {.streamID = 1U, .streamFlag = AICPU_STREAM_INDEX | HEAD_STREAM_INDEX},
+        {.streamID = 2U, .streamFlag = AICPU_STREAM_INDEX | HEAD_STREAM_INDEX}};
 
     std::string kernelName = "endGraph";
-    AicpuTaskInfo task = {
-        .taskID = 0U,
-        .streamID = 1U,
-        .kernelType = 0,
-        .kernelName = PtrToValue(kernelName.data())
-    };
+    AicpuTaskInfo task = {.taskID = 0U, .streamID = 1U, .kernelType = 0, .kernelName = PtrToValue(kernelName.data())};
 
     AicpuModelInfo modelInfo = {
         .moduleID = 962U,
@@ -1678,8 +1602,7 @@ TEST_F(AICPUModelExecuteTEST, GetCurDequeIndex) {
         .streamInfoPtr = PtrToValue(&stream),
         .aicpuTaskPtr = PtrToValue(&task),
         .queueSize = 0,
-        .queueInfoPtr = 0UL
-    };
+        .queueInfoPtr = 0UL};
 
     AicpuModel aicpuModel;
     size_t qCnt = 6UL;
@@ -1708,20 +1631,15 @@ TEST_F(AICPUModelExecuteTEST, GetCurDequeIndex) {
     EXPECT_EQ(qIndex, 5UL);
 }
 
-TEST_F(AICPUModelExecuteTEST, GetCurDequeIndex_SmallIndex) {
+TEST_F(AICPUModelExecuteTEST, GetCurDequeIndex_SmallIndex)
+{
     const uint32_t streamNum = 2U;
     StreamInfo stream[streamNum] = {
-        {.streamID = 1U, .streamFlag = AICPU_STREAM_INDEX|HEAD_STREAM_INDEX},
-        {.streamID = 2U, .streamFlag = AICPU_STREAM_INDEX|HEAD_STREAM_INDEX}
-    };
+        {.streamID = 1U, .streamFlag = AICPU_STREAM_INDEX | HEAD_STREAM_INDEX},
+        {.streamID = 2U, .streamFlag = AICPU_STREAM_INDEX | HEAD_STREAM_INDEX}};
 
     std::string kernelName = "endGraph";
-    AicpuTaskInfo task = {
-        .taskID = 0U,
-        .streamID = 1U,
-        .kernelType = 0,
-        .kernelName = PtrToValue(kernelName.data())
-    };
+    AicpuTaskInfo task = {.taskID = 0U, .streamID = 1U, .kernelType = 0, .kernelName = PtrToValue(kernelName.data())};
 
     AicpuModelInfo modelInfo = {
         .moduleID = 962U,
@@ -1731,8 +1649,7 @@ TEST_F(AICPUModelExecuteTEST, GetCurDequeIndex_SmallIndex) {
         .streamInfoPtr = PtrToValue(&stream),
         .aicpuTaskPtr = PtrToValue(&task),
         .queueSize = 0,
-        .queueInfoPtr = 0UL
-    };
+        .queueInfoPtr = 0UL};
 
     AicpuModel aicpuModel;
     size_t qCnt = 2UL;
@@ -1746,7 +1663,8 @@ TEST_F(AICPUModelExecuteTEST, GetCurDequeIndex_SmallIndex) {
     EXPECT_EQ(qIndex, 0UL);
 }
 
-TEST_F(AICPUModelExecuteTEST, QueueMbufStore_test_Init) {
+TEST_F(AICPUModelExecuteTEST, QueueMbufStore_test_Init)
+{
     QueueMbufStore temStore;
     EXPECT_EQ(temStore.IsReady(), false);
     EXPECT_EQ(temStore.IsEmpty(), true);
@@ -1754,11 +1672,12 @@ TEST_F(AICPUModelExecuteTEST, QueueMbufStore_test_Init) {
     EXPECT_EQ(temStore.Init(1), true);
 }
 
-TEST_F(AICPUModelExecuteTEST, QueueMbufStore_test_Func) {
+TEST_F(AICPUModelExecuteTEST, QueueMbufStore_test_Func)
+{
     QueueMbufStore temStore;
     EXPECT_EQ(temStore.Init(5UL), true);
     uint64_t tmpData;
-    Mbuf *tempPtr = reinterpret_cast<Mbuf *>(&tmpData);
+    Mbuf* tempPtr = reinterpret_cast<Mbuf*>(&tmpData);
     std::map<size_t, uint64_t> gCntList;
     EXPECT_EQ(temStore.IsReady(), false);
     EXPECT_EQ(temStore.IsEmpty(), true);
@@ -1771,7 +1690,8 @@ TEST_F(AICPUModelExecuteTEST, QueueMbufStore_test_Func) {
     EXPECT_EQ(temStore.IsEmpty(), false);
 }
 
-TEST_F(AICPUModelExecuteTEST, QueueMbufStoreFailed1) {
+TEST_F(AICPUModelExecuteTEST, QueueMbufStoreFailed1)
+{
     QueueMbufStore temStore;
     std::map<size_t, uint64_t> gCntList;
     EXPECT_EQ(temStore.Store(0UL, nullptr, gCntList), false);
@@ -1804,12 +1724,8 @@ TEST_F(AICPUModelExecuteTEST, ClearExceptionStore2)
 
 TEST_F(AICPUModelExecuteTEST, StoreDequedMbufFailed)
 {
-    MOCKER_CPP(&AicpuModel::IsTransIdException)
-        .stubs()
-        .will(returnValue(false));
-    MOCKER_CPP(&QueueMbufStore::Store)
-        .stubs()
-        .will(returnValue(false));
+    MOCKER_CPP(&AicpuModel::IsTransIdException).stubs().will(returnValue(false));
+    MOCKER_CPP(&QueueMbufStore::Store).stubs().will(returnValue(false));
     AicpuModel aicpuModel;
     EXPECT_EQ(aicpuModel.StoreDequedMbuf(0U, 0U, 0U, nullptr, 1U), StoreResult::FAIL_STORE);
 }
@@ -1847,10 +1763,7 @@ TEST_F(AICPUModelExecuteTEST, InitHcclForSyncEvent_FAIL)
 
     AicpuModelManager manager;
     HcclInitType initType = HcclInitType::INIT_TYPE_NUM;
-    MOCKER(strncpy_s)
-        .stubs()
-        .will(returnValue(1))
-        .then(returnValue(0));
+    MOCKER(strncpy_s).stubs().will(returnValue(1)).then(returnValue(0));
     // fail for strncpy_s
     EXPECT_EQ(manager.InitHccl(&cfg, initType), AICPU_SCHEDULE_ERROR_INNER_ERROR);
     // fail for StubHcclCpuCommInit
@@ -1859,32 +1772,29 @@ TEST_F(AICPUModelExecuteTEST, InitHcclForSyncEvent_FAIL)
     HcclSoManager::GetInstance()->UnloadSo();
 }
 
-TEST_F(AICPUModelExecuteTEST, ProcessModelConfigMsg_FailForSetQueue) {
+TEST_F(AICPUModelExecuteTEST, ProcessModelConfigMsg_FailForSetQueue)
+{
     AicpuModelConfig cfg = {};
     cfg.inputMsgQueue = 1;
     cfg.outputMsgQueue = 2;
-    MOCKER(halQueueSet)
-        .stubs()
-        .will(returnValue(DRV_ERROR_QUEUE_INNER_ERROR));
+    MOCKER(halQueueSet).stubs().will(returnValue(DRV_ERROR_QUEUE_INNER_ERROR));
     EXPECT_EQ(AicpuModelManager::GetInstance().ProcessModelConfigMsg(cfg), AICPU_SCHEDULE_ERROR_FROM_DRV);
 }
 
-TEST_F(AICPUModelExecuteTEST, ProcessModelConfigMsg_FailForSubscribeEmptyEvent) {
+TEST_F(AICPUModelExecuteTEST, ProcessModelConfigMsg_FailForSubscribeEmptyEvent)
+{
     AicpuModelConfig cfg = {};
     cfg.inputMsgQueue = 1;
     cfg.outputMsgQueue = 2;
-    MOCKER_CPP(&AicpuDrvManager::SubscribeQueueNotEmptyEvent)
-        .stubs()
-        .will(returnValue(AICPU_SCHEDULE_ERROR_FROM_DRV));
+    MOCKER_CPP(&AicpuDrvManager::SubscribeQueueNotEmptyEvent).stubs().will(returnValue(AICPU_SCHEDULE_ERROR_FROM_DRV));
     EXPECT_EQ(AicpuModelManager::GetInstance().ProcessModelConfigMsg(cfg), AICPU_SCHEDULE_ERROR_FROM_DRV);
 }
 
-TEST_F(AICPUModelExecuteTEST, ProcessModelConfigMsg_FailForSubscribeNotFullEvent) {
+TEST_F(AICPUModelExecuteTEST, ProcessModelConfigMsg_FailForSubscribeNotFullEvent)
+{
     AicpuModelConfig cfg = {};
     cfg.inputMsgQueue = 1;
     cfg.outputMsgQueue = 2;
-    MOCKER_CPP(&AicpuDrvManager::SubscribeQueueNotFullEvent)
-        .stubs()
-        .will(returnValue(AICPU_SCHEDULE_ERROR_FROM_DRV));
+    MOCKER_CPP(&AicpuDrvManager::SubscribeQueueNotFullEvent).stubs().will(returnValue(AICPU_SCHEDULE_ERROR_FROM_DRV));
     EXPECT_EQ(AicpuModelManager::GetInstance().ProcessModelConfigMsg(cfg), AICPU_SCHEDULE_ERROR_FROM_DRV);
 }

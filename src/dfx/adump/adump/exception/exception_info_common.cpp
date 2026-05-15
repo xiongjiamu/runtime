@@ -13,9 +13,9 @@
 #include "log/hdc_log.h"
 
 namespace Adx {
-int32_t ExceptionInfoCommon::GetExceptionInfo(const rtExceptionInfo &exception,
-                                              rtExceptionExpandType_t exceptionTaskType,
-                                              rtExceptionArgsInfo_t &exceptionArgsInfo)
+int32_t ExceptionInfoCommon::GetExceptionInfo(
+    const rtExceptionInfo& exception, rtExceptionExpandType_t exceptionTaskType,
+    rtExceptionArgsInfo_t& exceptionArgsInfo)
 {
     if (exceptionTaskType == RT_EXCEPTION_AICORE) {
         exceptionArgsInfo = exception.expandInfo.u.aicoreInfo.exceptionArgs;
@@ -30,4 +30,4 @@ int32_t ExceptionInfoCommon::GetExceptionInfo(const rtExceptionInfo &exception,
 
     return ADUMP_SUCCESS;
 }
-}  // namespace Adx
+} // namespace Adx

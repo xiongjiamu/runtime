@@ -34,25 +34,15 @@ constexpr uint32_t TS_SDMA_STATUS_POISON_ERROR = 0xAU;
 } // namespace
 
 const std::map<uint32_t, std::string> g_aicOrSdmaOrHcclLocalMulBitEccEventIdBlkList = {
-    {0x80CD8008U, "L2BUFF multi bit Err."},
-    {0x80F2180DU, "HBMA/MATA Os Err."},
-    {0x80F38008U, "HBMA Multi Bit Ecc."},
-    {0x81338002U, "TS Dispatch Input Err."},
-    {0x81338004U, "TS Dispatch Config Err."},
-    {0x813B8002U, "AIC Dispatch Input Error."},
-    {0x813B8004U, "AIC Dispatch Config Error."},
-    {0x81478002U, "DVPP Dispatch Input Error."},
-    {0x81478004U, "DVPP Dispatch Config Error."},
-    {0x815F8002U, "PERI Dispatch Input Error."},
-    {0x815F8004U, "PERI Dispatch Config Error."},
-    {0x81978002U, "PCIE Dispatch Input Error."},
-    {0x81978004U, "PCIE Dispatch Config Error."},
-    {0x81B58002U, "UB Dispatch Input Error."},
-    {0x81B58004U, "UB Dispatch Config Error."},
-    {0x813D8009U, "AIC AA Bus Error."},
-    {0x81AF8008U, "UB multiple bit ecc error."},
-    {0x81B18008U, "UB PORT multiple bit ecc error."}
-};
+    {0x80CD8008U, "L2BUFF multi bit Err."},       {0x80F2180DU, "HBMA/MATA Os Err."},
+    {0x80F38008U, "HBMA Multi Bit Ecc."},         {0x81338002U, "TS Dispatch Input Err."},
+    {0x81338004U, "TS Dispatch Config Err."},     {0x813B8002U, "AIC Dispatch Input Error."},
+    {0x813B8004U, "AIC Dispatch Config Error."},  {0x81478002U, "DVPP Dispatch Input Error."},
+    {0x81478004U, "DVPP Dispatch Config Error."}, {0x815F8002U, "PERI Dispatch Input Error."},
+    {0x815F8004U, "PERI Dispatch Config Error."}, {0x81978002U, "PCIE Dispatch Input Error."},
+    {0x81978004U, "PCIE Dispatch Config Error."}, {0x81B58002U, "UB Dispatch Input Error."},
+    {0x81B58004U, "UB Dispatch Config Error."},   {0x813D8009U, "AIC AA Bus Error."},
+    {0x81AF8008U, "UB multiple bit ecc error."},  {0x81B18008U, "UB PORT multiple bit ecc error."}};
 
 const std::map<uint32_t, std::string> g_hcclLocalMulBitEccEventIdBlkList = {
     {0x80CD8008U, "L2BUFF multi bit Err."},
@@ -73,8 +63,7 @@ const std::map<uint32_t, std::string> g_hcclLocalMulBitEccEventIdBlkList = {
     {0x813D8009U, "AIC AA Bus Error."},
     {0x81AF8009U, "UB Posion Error."},
     {0x81AF8008U, "UB multiple bit ecc error."},
-    {0x81B18008U, "UB PORT multiple bit ecc error."}
-};
+    {0x81B18008U, "UB PORT multiple bit ecc error."}};
 
 const std::map<uint32_t, std::string> g_hcclRemoteMulBitEccEventIdBlkList = {
     {0x80CD8008U, "L2BUFF multi bit Err."},
@@ -98,8 +87,7 @@ const std::map<uint32_t, std::string> g_hcclRemoteMulBitEccEventIdBlkList = {
     {0x81AF8004U, "UB software configuration error."},
     {0x81AF8008U, "UB Multi Bit Ecc."},
     {0x81B18008U, "UB_PORT Multi Bit Ecc."},
-    {0x81B1800DU, "UB_PORT link error."}
-};
+    {0x81B1800DU, "UB_PORT link error."}};
 
 const std::vector<EventRasFilter> g_ubNonMemPoisonRasList = {
     {0x81AF8009U, 0x03, 0x02, 0x10000000, "poison."},
@@ -110,158 +98,111 @@ const std::vector<EventRasFilter> g_ubNonMemPoisonRasList = {
     {0x81AF8009U, 0x03, 0x03, 0x01000000, "UB IO traffic store operation poison."},
     {0x81AF8009U, 0x03, 0x03, 0x00020000, "UB: RX DMA 2-bit ECC error in IO read returns poison."},
     {0x81AF8009U, 0x03, 0x03, 0x00008000, "Read/atomic request address hitting DWQE space returns poison."},
-    {0x81AF8009U, 0x03, 0x03, 0x00002000, "Atomic write data poisoning / Atomic lookup table exception / Atomic timeout exception / Atomic packet header assembly exception returns poison."},
-    {0x81AF8009U, 0x03, 0x03, 0x00000800, "Read timeout exception / Read lookup table exception / Read packet header assembly exception returns poison."},
-    {0x81AF8009U, 0x03, 0x03, 0x00000200, "CCUA read operation returns poison."}
-};
+    {0x81AF8009U, 0x03, 0x03, 0x00002000,
+     "Atomic write data poisoning / Atomic lookup table exception / Atomic timeout exception / Atomic packet header "
+     "assembly exception returns poison."},
+    {0x81AF8009U, 0x03, 0x03, 0x00000800,
+     "Read timeout exception / Read lookup table exception / Read packet header assembly exception returns poison."},
+    {0x81AF8009U, 0x03, 0x03, 0x00000200, "CCUA read operation returns poison."}};
 
 const std::vector<EventRasFilter> g_ubMemPoisonRasList = {
     {0x81AF8009U, 0x03, 0x03, 0x80000000, "UB MEM Atomic data Poison."},
     {0x81AF8009U, 0x03, 0x03, 0x08000000, "UB MEM traffic poison."},
-    {0x81AF8009U, 0x03, 0x03, 0x00800000, "UB MEM read operation returned poison due to abnormal traffic."}
-};
+    {0x81AF8009U, 0x03, 0x03, 0x00800000, "UB MEM read operation returned poison due to abnormal traffic."}};
 
-const std::vector<EventRasFilter> g_ubMemPoisonRasOnlyPosisonList = {
-    {0x81AF8009U, 0x03, 0x02, 0x10000000, "poison."}
-};
+const std::vector<EventRasFilter> g_ubMemPoisonRasOnlyPosisonList = {{0x81AF8009U, 0x03, 0x02, 0x10000000, "poison."}};
 
 const std::map<uint32_t, std::string> g_mulBitEccEventId = {
-    {0x80CD8008U, "L2BUFF multi bit Err."},
-    {0x80F2180DU, "HBMA/MATA Os Err."},
-    {0x80F38008U, "HBMA Multi Bit Ecc."},
-    {0x81338002U, "TS Dispatch Input Err"},
-    {0x81338004U, "TS Dispatch Config Err."},
-    {0x81338008U, "TS Dispatch Multi Bit Ecc."},
-    {0x813B8002U, "AIC Dispatch Input Error"},
-    {0x813B8004U, "AIC Dispatch Config Error."},
-    {0x813B8008U, "AIC Dispatch Multi Bit Ecc."},
-    {0x81478002U, "DVPP Dispatch Input Error"},
-    {0x81478004U, "DVPP Dispatch Config Error"},
-    {0x81478008U, "DVPP Dispatch Multi Bit Ecc."},
-    {0x815F8002U, "PERI Dispatch Input Error."},
-    {0x815F8004U, "PERI Dispatch Config Error"},
-    {0x815F8008U, "PERI Dispatch Multi Bit Ecc."},
-    {0x81938002U, "DSA Dispatch Input Error."},
-    {0x81938004U, "DSA Dispatch Config Error."},
-    {0x81938008U, "DSA Dispatch Multi Bit Ecc."},
-    {0x81958002U, "NIC Dispatch Input Error."},
-    {0x81958004U, "NIC Dispatch Config Error."},
-    {0x81958008U, "NIC Dispatch Multi Bit Ecc."},
-    {0x81978002U, "PCIE Dispatch Input Error."},
-    {0x81978004U, "PCIE Dispatch Config Error."},
-    {0x81978008U, "PCIE Dispatch Multi Bit Ecc."}
-};
+    {0x80CD8008U, "L2BUFF multi bit Err."},        {0x80F2180DU, "HBMA/MATA Os Err."},
+    {0x80F38008U, "HBMA Multi Bit Ecc."},          {0x81338002U, "TS Dispatch Input Err"},
+    {0x81338004U, "TS Dispatch Config Err."},      {0x81338008U, "TS Dispatch Multi Bit Ecc."},
+    {0x813B8002U, "AIC Dispatch Input Error"},     {0x813B8004U, "AIC Dispatch Config Error."},
+    {0x813B8008U, "AIC Dispatch Multi Bit Ecc."},  {0x81478002U, "DVPP Dispatch Input Error"},
+    {0x81478004U, "DVPP Dispatch Config Error"},   {0x81478008U, "DVPP Dispatch Multi Bit Ecc."},
+    {0x815F8002U, "PERI Dispatch Input Error."},   {0x815F8004U, "PERI Dispatch Config Error"},
+    {0x815F8008U, "PERI Dispatch Multi Bit Ecc."}, {0x81938002U, "DSA Dispatch Input Error."},
+    {0x81938004U, "DSA Dispatch Config Error."},   {0x81938008U, "DSA Dispatch Multi Bit Ecc."},
+    {0x81958002U, "NIC Dispatch Input Error."},    {0x81958004U, "NIC Dispatch Config Error."},
+    {0x81958008U, "NIC Dispatch Multi Bit Ecc."},  {0x81978002U, "PCIE Dispatch Input Error."},
+    {0x81978004U, "PCIE Dispatch Config Error."},  {0x81978008U, "PCIE Dispatch Multi Bit Ecc."}};
 
 const std::map<uint32_t, std::string> g_mulBitEccEventIdBlkList = {
-    {0x80CD8008U, "L2BUFF multi bit Err."},
-    {0x80F2180DU, "HBMA/MATA Os Err."},
-    {0x80F38008U, "HBMA Multi Bit Ecc."},
-    {0x81338002U, "TS Dispatch Input Err."},
-    {0x81338004U, "TS Dispatch Config Err."},
-    {0x813B8002U, "AIC Dispatch Input Error."},
-    {0x813B8004U, "AIC Dispatch Config Error."},
-    {0x815F8002U, "PERI Dispatch Input Error."},
-    {0x815F8004U, "PERI Dispatch Config Error."},
-    {0x81978002U, "PCIE Dispatch Input Error."},
-    {0x81978004U, "PCIE Dispatch Config Error."},
-    {0x81B58002U, "UB Dispatch Input Error."},
-    {0x81B58004U, "UB Dispatch Config Error."},
-    {0x81AF8008U, "UB Multi Bit Ecc."},
-    {0x81B18008U, "UB_PORT Multi Bit Ecc."}
-};
+    {0x80CD8008U, "L2BUFF multi bit Err."},       {0x80F2180DU, "HBMA/MATA Os Err."},
+    {0x80F38008U, "HBMA Multi Bit Ecc."},         {0x81338002U, "TS Dispatch Input Err."},
+    {0x81338004U, "TS Dispatch Config Err."},     {0x813B8002U, "AIC Dispatch Input Error."},
+    {0x813B8004U, "AIC Dispatch Config Error."},  {0x815F8002U, "PERI Dispatch Input Error."},
+    {0x815F8004U, "PERI Dispatch Config Error."}, {0x81978002U, "PCIE Dispatch Input Error."},
+    {0x81978004U, "PCIE Dispatch Config Error."}, {0x81B58002U, "UB Dispatch Input Error."},
+    {0x81B58004U, "UB Dispatch Config Error."},   {0x81AF8008U, "UB Multi Bit Ecc."},
+    {0x81B18008U, "UB_PORT Multi Bit Ecc."}};
 
 const std::map<uint32_t, std::string> g_l2MulBitEccEventIdBlkList = {
-    {0x80E01801U, "HBM Multi Bit Error."},
-    {0x80F2180DU, "HBMA/MATA Os Error."},
-    {0x80F38008U, "HBMA Multi Bit Ecc."},
-    {0x81338002U, "TS Dispatch Input Error"},
-    {0x81338004U, "TS Dispatch Config Error."},
-    {0x81338008U, "TS Dispatch Multi Bit Ecc."},
-    {0x813B8002U, "AIC Dispatch Input Error"},
-    {0x813B8004U, "AIC Dispatch Config Error."},
-    {0x81478002U, "DVPP Dispatch Input Error"},
-    {0x81478004U, "DVPP Dispatch Config Error"},
-    {0x815F8002U, "PERI Dispatch Input Error."},
-    {0x815F8004U, "PERI Dispatch Config Error"},
-    {0x81978002U, "PCIE Dispatch Input Error."},
-    {0x81978004U, "PCIE Dispatch Config Error."},
-    {0x81B58002U, "UB Dispatch Input Error."},
-    {0x81B58004U, "UB Dispatch Config Error."},
-    {0x813D8009U, "AIC AA Ring Parity Error."},
-    {0x81AF8009U, "UB Posion Error."}
-};
+    {0x80E01801U, "HBM Multi Bit Error."},       {0x80F2180DU, "HBMA/MATA Os Error."},
+    {0x80F38008U, "HBMA Multi Bit Ecc."},        {0x81338002U, "TS Dispatch Input Error"},
+    {0x81338004U, "TS Dispatch Config Error."},  {0x81338008U, "TS Dispatch Multi Bit Ecc."},
+    {0x813B8002U, "AIC Dispatch Input Error"},   {0x813B8004U, "AIC Dispatch Config Error."},
+    {0x81478002U, "DVPP Dispatch Input Error"},  {0x81478004U, "DVPP Dispatch Config Error"},
+    {0x815F8002U, "PERI Dispatch Input Error."}, {0x815F8004U, "PERI Dispatch Config Error"},
+    {0x81978002U, "PCIE Dispatch Input Error."}, {0x81978004U, "PCIE Dispatch Config Error."},
+    {0x81B58002U, "UB Dispatch Input Error."},   {0x81B58004U, "UB Dispatch Config Error."},
+    {0x813D8009U, "AIC AA Ring Parity Error."},  {0x81AF8009U, "UB Posion Error."}};
 
 const std::map<uint32_t, std::string> g_ubMemTimeoutEventIdBlkList = {
-    {0x81B58002U, "UB Dispatch Input Error."},
-    {0x81B58004U, "UB Dispatch Config Error."},
-    {0x81B78009U, "UB AA Bus Error."},
-    {0x81AF8000U, "UB Module Excerption."},
-    {0x81AF8004U, "UB Software Config Error."},
-    {0x81AF8008U, "UB Multi Bit Ecc."},
-    {0x81B18008U, "UB_PORT Multi Bit Ecc."},
-    {0x81B1800DU, "UB_PORT Link Error."}
-};
+    {0x81B58002U, "UB Dispatch Input Error."},  {0x81B58004U, "UB Dispatch Config Error."},
+    {0x81B78009U, "UB AA Bus Error."},          {0x81AF8000U, "UB Module Excerption."},
+    {0x81AF8004U, "UB Software Config Error."}, {0x81AF8008U, "UB Multi Bit Ecc."},
+    {0x81B18008U, "UB_PORT Multi Bit Ecc."},    {0x81B1800DU, "UB_PORT Link Error."}};
 
 const std::map<uint32_t, std::string> g_ccuTimeoutEventIdBlkList = {
-    {0x81B58002U, "UB Dispatch Input Error."},
-    {0x81B58004U, "UB Dispatch Config Error."},
-    {0x81B78009U, "UB AA Bus Error."},
-    {0x81AF8000U, "UB Module Excerption."},
-    {0x81AF8004U, "UB Software Config Error."},
-    {0x81AF8008U, "UB Multi Bit Ecc."},
-    {0x81AF8009U, "UB Posion Error."},
-    {0x81B18008U, "UB_PORT Multi Bit Ecc."},
-    {0x81B1800DU, "UB_PORT Link Error."}
-};
+    {0x81B58002U, "UB Dispatch Input Error."},  {0x81B58004U, "UB Dispatch Config Error."},
+    {0x81B78009U, "UB AA Bus Error."},          {0x81AF8000U, "UB Module Excerption."},
+    {0x81AF8004U, "UB Software Config Error."}, {0x81AF8008U, "UB Multi Bit Ecc."},
+    {0x81AF8009U, "UB Posion Error."},          {0x81B18008U, "UB_PORT Multi Bit Ecc."},
+    {0x81B1800DU, "UB_PORT Link Error."}};
 
 const EventRasFilter g_ubMemTrafficTimeoutFilter = {
     .eventId = UB_POISON_ERROR_EVENT_ID,
     .subModuleId = 0x03,
     .errorRegisterIndex = 0x03,
     .bitMask = 0x100000,
-    .description = "UB MEM traffic timeout exception"
-};
+    .description = "UB MEM traffic timeout exception"};
 
-void DeviceErrorProc::PrintCoreErrorInfo(const DeviceErrorInfo *const coreInfo,
-                                         const uint64_t errorNumber,
-                                         const std::string &coreType,
-                                         const uint64_t coreIdx,
-                                         const Device *const dev,
-                                         const std::string &errorStr)
+void DeviceErrorProc::PrintCoreErrorInfo(
+    const DeviceErrorInfo* const coreInfo, const uint64_t errorNumber, const std::string& coreType,
+    const uint64_t coreIdx, const Device* const dev, const std::string& errorStr)
 {
     /* logs for aic tools, do not modify the item befor making a new agreement with tools */
-    RT_LOG_CALL_MSG(ERR_MODULE_TBE,
-           "The error from device(%hu), serial number is %" PRIu64 ", "
-           "there is an error of %s, core id is %" PRIu64 ", "
-           "error code = %#" PRIx64 ", dump info: "
-           "pc start: %#" PRIx64 ", current: %#" PRIx64 ", "
-           "vec error info: %#" PRIx64 ", mte error info: %#" PRIx64 ", "
-           "ifu error info: %#" PRIx64 ", ccu error info: %#" PRIx64 ", "
-           "cube error info: %#" PRIx64 ", biu error info: %#" PRIx64 ", "
-           "aic error mask: %#" PRIx64 ", para base: %#" PRIx64 ", errorStr: %s",
-           coreInfo->u.coreErrorInfo.deviceId, errorNumber,
-           coreType.c_str(), coreInfo->u.coreErrorInfo.info[coreIdx].coreId,
-           coreInfo->u.coreErrorInfo.info[coreIdx].aicError,
-           coreInfo->u.coreErrorInfo.info[coreIdx].pcStart, coreInfo->u.coreErrorInfo.info[coreIdx].currentPC,
-           coreInfo->u.coreErrorInfo.info[coreIdx].vecErrInfo, coreInfo->u.coreErrorInfo.info[coreIdx].mteErrInfo,
-           coreInfo->u.coreErrorInfo.info[coreIdx].ifuErrInfo, coreInfo->u.coreErrorInfo.info[coreIdx].ccuErrInfo,
-           coreInfo->u.coreErrorInfo.info[coreIdx].cubeErrInfo, coreInfo->u.coreErrorInfo.info[coreIdx].biuErrInfo,
-           coreInfo->u.coreErrorInfo.info[coreIdx].aicErrorMask, coreInfo->u.coreErrorInfo.info[coreIdx].paraBase,
-           errorStr.c_str());
+    RT_LOG_CALL_MSG(
+        ERR_MODULE_TBE,
+        "The error from device(%hu), serial number is %" PRIu64 ", "
+        "there is an error of %s, core id is %" PRIu64 ", "
+        "error code = %#" PRIx64 ", dump info: "
+        "pc start: %#" PRIx64 ", current: %#" PRIx64 ", "
+        "vec error info: %#" PRIx64 ", mte error info: %#" PRIx64 ", "
+        "ifu error info: %#" PRIx64 ", ccu error info: %#" PRIx64 ", "
+        "cube error info: %#" PRIx64 ", biu error info: %#" PRIx64 ", "
+        "aic error mask: %#" PRIx64 ", para base: %#" PRIx64 ", errorStr: %s",
+        coreInfo->u.coreErrorInfo.deviceId, errorNumber, coreType.c_str(),
+        coreInfo->u.coreErrorInfo.info[coreIdx].coreId, coreInfo->u.coreErrorInfo.info[coreIdx].aicError,
+        coreInfo->u.coreErrorInfo.info[coreIdx].pcStart, coreInfo->u.coreErrorInfo.info[coreIdx].currentPC,
+        coreInfo->u.coreErrorInfo.info[coreIdx].vecErrInfo, coreInfo->u.coreErrorInfo.info[coreIdx].mteErrInfo,
+        coreInfo->u.coreErrorInfo.info[coreIdx].ifuErrInfo, coreInfo->u.coreErrorInfo.info[coreIdx].ccuErrInfo,
+        coreInfo->u.coreErrorInfo.info[coreIdx].cubeErrInfo, coreInfo->u.coreErrorInfo.info[coreIdx].biuErrInfo,
+        coreInfo->u.coreErrorInfo.info[coreIdx].aicErrorMask, coreInfo->u.coreErrorInfo.info[coreIdx].paraBase,
+        errorStr.c_str());
     if ((dev != nullptr) && (coreInfo->u.coreErrorInfo.type == static_cast<uint16_t>(AICORE_ERROR)) &&
         (dev->GetTschVersion() >= static_cast<uint32_t>(TS_VERSION_AIC_ERR_REG_EXT))) {
-        RT_LOG_CALL_MSG(ERR_MODULE_TBE,
+        RT_LOG_CALL_MSG(
+            ERR_MODULE_TBE,
             "The extend info from device(%hu), serial number is %" PRIu64 ", there is %s error, core id is %" PRIu64
             ", aicore int: %#" PRIx64 ", aicore error2: %#" PRIx64 ", axi clamp ctrl: %#" PRIx64
-            ", axi clamp state: %#" PRIx64
-            ", biu status0: %#" PRIx64 ", biu status1: %#" PRIx64
-            ", clk gate mask: %#" PRIx64 ", dbg addr: %#" PRIx64
-            ", ecc en: %#" PRIx64 ", mte ccu ecc 1bit error: %#" PRIx64
-            ", vector cube ecc 1bit error: %#" PRIx64 ", run stall: %#" PRIx64
-            ", dbg data0: %#" PRIx64 ", dbg data1: %#" PRIx64
-            ", dbg data2: %#" PRIx64 ", dbg data3: %#" PRIx64 ", dfx data: %#" PRIx64,
-            coreInfo->u.coreErrorInfo.deviceId, errorNumber,
-            coreType.c_str(), coreInfo->u.coreErrorInfo.extend_info[coreIdx].coreId,
+            ", axi clamp state: %#" PRIx64 ", biu status0: %#" PRIx64 ", biu status1: %#" PRIx64
+            ", clk gate mask: %#" PRIx64 ", dbg addr: %#" PRIx64 ", ecc en: %#" PRIx64
+            ", mte ccu ecc 1bit error: %#" PRIx64 ", vector cube ecc 1bit error: %#" PRIx64 ", run stall: %#" PRIx64
+            ", dbg data0: %#" PRIx64 ", dbg data1: %#" PRIx64 ", dbg data2: %#" PRIx64 ", dbg data3: %#" PRIx64
+            ", dfx data: %#" PRIx64,
+            coreInfo->u.coreErrorInfo.deviceId, errorNumber, coreType.c_str(),
+            coreInfo->u.coreErrorInfo.extend_info[coreIdx].coreId,
             coreInfo->u.coreErrorInfo.extend_info[coreIdx].aiCoreInt,
             coreInfo->u.coreErrorInfo.extend_info[coreIdx].aicError2,
             coreInfo->u.coreErrorInfo.extend_info[coreIdx].axiClampCtrl,
@@ -282,14 +223,14 @@ void DeviceErrorProc::PrintCoreErrorInfo(const DeviceErrorInfo *const coreInfo,
     }
 }
 
-void DeviceErrorProc::PrintCoreInfoErrMsg(const DeviceErrorInfo *const coreInfo)
+void DeviceErrorProc::PrintCoreInfoErrMsg(const DeviceErrorInfo* const coreInfo)
 {
     std::string errLevel(RT_TBE_INNER_ERROR);
     const auto it = errMsgCommMap_.find(coreInfo->u.coreErrorInfo.type);
     if (unlikely(it != errMsgCommMap_.end())) {
         errLevel = it->second;
     }
-    std::array<char_t, MSG_LENGTH> buffer {};
+    std::array<char_t, MSG_LENGTH> buffer{};
 
     std::string errorCode;
     if (coreInfo->u.coreErrorInfo.coreNum == 0U) {
@@ -298,35 +239,36 @@ void DeviceErrorProc::PrintCoreInfoErrMsg(const DeviceErrorInfo *const coreInfo)
         errorCode = std::string("0-") + std::to_string(coreInfo->u.coreErrorInfo.coreNum - 1U);
     }
 
-    (void)snprintf_truncated_s(&(buffer[0]), static_cast<size_t>(MSG_LENGTH),
+    (void)snprintf_truncated_s(
+        &(buffer[0]), static_cast<size_t>(MSG_LENGTH),
         "The device(%u), core list[%s], error code is:", static_cast<uint32_t>(coreInfo->u.coreErrorInfo.deviceId),
         errorCode.c_str());
     uint16_t coreIdx;
     int32_t countTotal = 0;
     int32_t cnt = 0;
     for (coreIdx = 0U; coreIdx < coreInfo->u.coreErrorInfo.coreNum; ++coreIdx) {
-        if ((static_cast<int32_t>(coreIdx) % 4) == 0) {   // 4 表示每4个core一组
+        if ((static_cast<int32_t>(coreIdx) % 4) == 0) { // 4 表示每4个core一组
             REPORT_INNER_ERROR(errLevel.c_str(), "%s", &(buffer[0]));
-            countTotal = sprintf_s(&(buffer[0]), static_cast<size_t>(MSG_LENGTH), "coreId(%2lu):",
-                static_cast<uint64_t>(coreIdx));
+            countTotal = sprintf_s(
+                &(buffer[0]), static_cast<size_t>(MSG_LENGTH), "coreId(%2lu):", static_cast<uint64_t>(coreIdx));
             COND_RETURN_VOID(countTotal < 0, "sprintf_s failed, cnt=%d.", cnt);
         }
         if ((countTotal >= MSG_LENGTH) || (coreIdx >= MAX_RECORD_CORE_NUM)) {
             break;
         }
-        cnt = sprintf_s(&(buffer[countTotal]), static_cast<size_t>(MSG_LENGTH) - static_cast<size_t>(countTotal),
-                        "%#16" PRIx64 "    ", coreInfo->u.coreErrorInfo.info[coreIdx].aicError);
+        cnt = sprintf_s(
+            &(buffer[countTotal]), static_cast<size_t>(MSG_LENGTH) - static_cast<size_t>(countTotal),
+            "%#16" PRIx64 "    ", coreInfo->u.coreErrorInfo.info[coreIdx].aicError);
         COND_RETURN_VOID(cnt < 0, "sprintf_s failed, cnt=%d, countTotal=%d.", cnt, countTotal);
         countTotal += cnt;
     }
-    if (static_cast<int32_t>(coreIdx) > 0) {   // 4 表示每4个core一组, 最后只要cordIdx > 0, 总是会有最后一组没打印
+    if (static_cast<int32_t>(coreIdx) > 0) { // 4 表示每4个core一组, 最后只要cordIdx > 0, 总是会有最后一组没打印
         REPORT_INNER_ERROR(errLevel.c_str(), "%s", &(buffer[0]));
     }
 }
 
-rtError_t DeviceErrorProc::ProcessCoreErrorInfo(const DeviceErrorInfo * const coreInfo,
-                                                const uint64_t errorNumber,
-                                                const Device *const dev)
+rtError_t DeviceErrorProc::ProcessCoreErrorInfo(
+    const DeviceErrorInfo* const coreInfo, const uint64_t errorNumber, const Device* const dev)
 {
     std::string coreType;
     uint32_t offset = 0U;
@@ -371,13 +313,13 @@ rtError_t DeviceErrorProc::ProcessCoreErrorInfo(const DeviceErrorInfo * const co
         PrintCoreErrorInfo(coreInfo, errorNumber, coreType, static_cast<uint64_t>(coreIdx), dev, errorString);
     }
 
-    if ((dev != nullptr) && (coreInfo->u.coreErrorInfo.type == static_cast<uint16_t>(AICORE_ERROR))
-        && (dev->GetTschVersion() >= static_cast<uint32_t>(TS_VERSION_AIC_ERR_DHA_INFO))) {
+    if ((dev != nullptr) && (coreInfo->u.coreErrorInfo.type == static_cast<uint16_t>(AICORE_ERROR)) &&
+        (dev->GetTschVersion() >= static_cast<uint32_t>(TS_VERSION_AIC_ERR_DHA_INFO))) {
         const uint16_t dhaNum = coreInfo->u.coreErrorInfo.dhaNum;
         RT_LOG(RT_LOG_DEBUG, "dha num:%hu", dhaNum);
         for (uint16_t dhaIndex = 0U; (dhaIndex < dhaNum) && (dhaIndex < MAX_RECORD_DHA_NUM); ++dhaIndex) {
-            RT_LOG_CALL_MSG(ERR_MODULE_TBE,
-                "The dha(mata) info from device(%hu), dha id is %u, dha status 1 info:0x%x",
+            RT_LOG_CALL_MSG(
+                ERR_MODULE_TBE, "The dha(mata) info from device(%hu), dha id is %u, dha status 1 info:0x%x",
                 coreInfo->u.coreErrorInfo.deviceId, coreInfo->u.coreErrorInfo.dhaInfo[dhaIndex].regId,
                 coreInfo->u.coreErrorInfo.dhaInfo[dhaIndex].status1);
         }
@@ -408,14 +350,14 @@ const std::string GetStarsRingBufferHeadMsg(const uint16_t errType)
 }
 
 /* 检查200ms内是否存在HBM RAS告警 */
-bool HasMteErr(const Device * const dev)
+bool HasMteErr(const Device* const dev)
 {
     // 检测到告警后200ms，会设置device状态
     bool hasMteErr = dev->GetDeviceRas();
     uint32_t count = 0;
-    while ((!hasMteErr) && (count < GetMteErrWaitCount()) &&  // 每10ms判断一次，最多等待1.2s或0.2s (算子ms超时不等待)
-        (!Runtime::Instance()->IsSupportOpTimeoutMs())) {
-        (void)mmSleep(10U); // 每10ms判断一次
+    while ((!hasMteErr) && (count < GetMteErrWaitCount()) && // 每10ms判断一次，最多等待1.2s或0.2s (算子ms超时不等待)
+           (!Runtime::Instance()->IsSupportOpTimeoutMs())) {
+        (void)mmSleep(10U);                                  // 每10ms判断一次
         hasMteErr = dev->GetDeviceRas();
         count++;
     }
@@ -454,7 +396,7 @@ bool IsSmmuFault(const uint32_t deviceId)
 bool IsHitBlacklist(const uint32_t deviceId, const std::map<uint32_t, std::string>& eventIdBlkList)
 {
     constexpr uint32_t maxFaultNum = 128U;
-    rtDmsFaultEvent *faultEventInfo = new (std::nothrow)rtDmsFaultEvent[maxFaultNum];
+    rtDmsFaultEvent* faultEventInfo = new (std::nothrow) rtDmsFaultEvent[maxFaultNum];
     COND_PROC((faultEventInfo == nullptr), return false);
     const std::function<void()> releaseFunc = [&faultEventInfo]() { DELETE_A(faultEventInfo); };
     ScopeGuard faultEventInfoRelease(releaseFunc);
@@ -482,7 +424,7 @@ bool IsHitBlacklist(const uint32_t deviceId, const std::map<uint32_t, std::strin
 bool HasBlacklistEventOnDevice(const uint32_t deviceId, const std::map<uint32_t, std::string>& eventIdBlkList)
 {
     constexpr uint32_t maxFaultNum = 128U;
-    rtDmsFaultEvent *faultEventInfo = new (std::nothrow)rtDmsFaultEvent[maxFaultNum];
+    rtDmsFaultEvent* faultEventInfo = new (std::nothrow) rtDmsFaultEvent[maxFaultNum];
     COND_RETURN_ERROR((faultEventInfo == nullptr), false, "new rtDmsFaultEvent failed.");
     const size_t totalSize = maxFaultNum * sizeof(rtDmsFaultEvent);
     (void)memset_s(faultEventInfo, totalSize, 0, totalSize);
@@ -500,7 +442,7 @@ bool HasBlacklistEventOnDevice(const uint32_t deviceId, const std::map<uint32_t,
 /* 检查是否存在黑名单中的UCE错误 */
 bool HasMemUceErr(const uint32_t deviceId, const std::map<uint32_t, std::string>& eventIdBlkList)
 {
-    Context *curCtx = Runtime::Instance()->CurrentContext();
+    Context* curCtx = Runtime::Instance()->CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, false);
     NULL_PTR_RETURN(curCtx->Device_(), false);
     if (curCtx->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
@@ -509,7 +451,9 @@ bool HasMemUceErr(const uint32_t deviceId, const std::map<uint32_t, std::string>
     return HasBlacklistEventOnDevice(deviceId, eventIdBlkList) || CheckSmmuFault(deviceId);
 }
 
-bool IsHitBlacklist(const rtDmsFaultEvent *faultEventInfo, const uint32_t eventCount, const std::map<uint32_t, std::string>& eventIdBlkList)
+bool IsHitBlacklist(
+    const rtDmsFaultEvent* faultEventInfo, const uint32_t eventCount,
+    const std::map<uint32_t, std::string>& eventIdBlkList)
 {
     if (faultEventInfo == nullptr) {
         RT_LOG(RT_LOG_ERROR, "faultEventInfo is nullptr.");
@@ -528,7 +472,8 @@ bool IsHitBlacklist(const rtDmsFaultEvent *faultEventInfo, const uint32_t eventC
     return false;
 }
 
-bool IsFaultEventOccur(const uint32_t faultEventId, const rtDmsFaultEvent * const faultEventInfo, const uint32_t eventCount)
+bool IsFaultEventOccur(
+    const uint32_t faultEventId, const rtDmsFaultEvent* const faultEventInfo, const uint32_t eventCount)
 {
     if (faultEventInfo == nullptr) {
         RT_LOG(RT_LOG_ERROR, "faultEventInfo is nullptr.");
@@ -542,58 +487,59 @@ bool IsFaultEventOccur(const uint32_t faultEventId, const rtDmsFaultEvent * cons
     return false;
 }
 
-rtError_t GetDeviceFaultEvents(const uint32_t deviceId, rtDmsFaultEvent* const faultEventInfo,
-    uint32_t &eventCount, const uint32_t maxFaultNum)
+rtError_t GetDeviceFaultEvents(
+    const uint32_t deviceId, rtDmsFaultEvent* const faultEventInfo, uint32_t& eventCount, const uint32_t maxFaultNum)
 {
     rtError_t error = RT_ERROR_NONE;
     error = NpuDriver::GetAllFaultEvent(deviceId, faultEventInfo, maxFaultNum, &eventCount);
-    COND_RETURN_ERROR(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "Not support get fault event.");
-    COND_RETURN_ERROR((error != RT_ERROR_NONE) || (eventCount > maxFaultNum), (error == RT_ERROR_NONE) ? RT_ERROR_DRV_ERR : error,
-        "Get fault event error, device_id=%u, eventCount=%u, maxFaultNum=%u, error=%#x.", deviceId,
-            eventCount, maxFaultNum, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR(
+        error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "Not support get fault event.");
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE) || (eventCount > maxFaultNum), (error == RT_ERROR_NONE) ? RT_ERROR_DRV_ERR : error,
+        "Get fault event error, device_id=%u, eventCount=%u, maxFaultNum=%u, error=%#x.", deviceId, eventCount,
+        maxFaultNum, static_cast<uint32_t>(error));
     return error;
 }
 
-void ProcessSdmaError(TaskInfo *taskInfo)
+void ProcessSdmaError(TaskInfo* taskInfo)
 {
-    Stream * const stream = taskInfo->stream;
+    Stream* const stream = taskInfo->stream;
     NULL_PTR_RETURN_DIRECTLY(stream);
-    Device * const dev = stream->Device_();
+    Device* const dev = stream->Device_();
     NULL_PTR_RETURN_DIRECTLY(dev);
     if (HasMteErr(stream->Device_())) {
         taskInfo->errorCode = TS_ERROR_SDMA_POISON_ERROR;
-        (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
+        (RtPtrToUnConstPtr<Device*>(dev))->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
     } else if (!HasMemUceErr(stream->Device_()->Id_())) {
         taskInfo->errorCode = TS_ERROR_SDMA_LINK_ERROR;
-        (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
+        (RtPtrToUnConstPtr<Device*>(dev))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
     } else {
         taskInfo->errorCode = TS_ERROR_SDMA_ERROR;
     }
 }
 
-static void SetDeviceFaultTypeByErrorType(const Device * const dev, const rtErrorType errorType, bool &isMteError)
+static void SetDeviceFaultTypeByErrorType(const Device* const dev, const rtErrorType errorType, bool& isMteError)
 {
     UNUSED(errorType);
     if ((!IsHitBlacklist(dev->Id_(), g_mulBitEccEventId)) && (!IsSmmuFault(dev->Id_()))) {
-        (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
+        (RtPtrToUnConstPtr<Device*>(dev))->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
         isMteError = true;
     }
 }
 
-static void MteErrorProc(const TaskInfo * const errTaskPtr, const Device * const dev, const int32_t errorCode, bool &isMteError)
+static void MteErrorProc(
+    const TaskInfo* const errTaskPtr, const Device* const dev, const int32_t errorCode, bool& isMteError)
 {
     if ((errTaskPtr->stream != nullptr) && (errTaskPtr->stream->Context_() != nullptr) &&
         (errTaskPtr->stream->Device_() != nullptr) && (errorCode == RT_ERROR_DEVICE_MEM_ERROR)) {
-        (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream->SetAbortStatus(errorCode);
-        (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream->Context_()->SetFailureError(errorCode);
-        (RtPtrToUnConstPtr<TaskInfo *>(errTaskPtr))->stream->Device_()->SetDeviceStatus(errorCode);
+        (RtPtrToUnConstPtr<TaskInfo*>(errTaskPtr))->stream->SetAbortStatus(errorCode);
+        (RtPtrToUnConstPtr<TaskInfo*>(errTaskPtr))->stream->Context_()->SetFailureError(errorCode);
+        (RtPtrToUnConstPtr<TaskInfo*>(errTaskPtr))->stream->Device_()->SetDeviceStatus(errorCode);
     }
     SetDeviceFaultTypeByErrorType(dev, AICORE_ERROR, isMteError);
 }
 
-void SetTaskMteErr(TaskInfo *errTaskPtr, const Device * const dev,
-    const std::map<uint32_t, std::string>& eventIdBlkList)
+void SetTaskMteErr(TaskInfo* errTaskPtr, const Device* const dev, const std::map<uint32_t, std::string>& eventIdBlkList)
 {
     // 若不支持ras上报接口，直接返回内存错误
     bool isMteError = false;
@@ -609,12 +555,13 @@ void SetTaskMteErr(TaskInfo *errTaskPtr, const Device * const dev,
         } else if (HasMemUceErr(dev->Id_(), eventIdBlkList)) {
             errTaskPtr->mte_error = 0U;
         } else {
-            (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
+            (RtPtrToUnConstPtr<Device*>(dev))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
         }
     }
 }
 
-void GetMteErrFromCqeStatus(TaskInfo *errTaskPtr, const Device * const dev, const uint32_t cqeStatus,
+void GetMteErrFromCqeStatus(
+    TaskInfo* errTaskPtr, const Device* const dev, const uint32_t cqeStatus,
     const std::map<uint32_t, std::string>& eventIdBlkList)
 {
     if ((cqeStatus == TS_SDMA_STATUS_DDRC_ERROR) || (cqeStatus == TS_SDMA_STATUS_LINK_ERROR) ||
@@ -632,13 +579,13 @@ void GetMteErrFromCqeStatus(TaskInfo *errTaskPtr, const Device * const dev, cons
             } else if (HasMemUceErr(dev->Id_(), eventIdBlkList)) {
                 errTaskPtr->mte_error = 0U;
             } else {
-                (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
+                (RtPtrToUnConstPtr<Device*>(dev))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
             }
         }
     }
 }
 
-bool IsEventRasMatch(const rtDmsFaultEvent &event, const EventRasFilter &filter)
+bool IsEventRasMatch(const rtDmsFaultEvent& event, const EventRasFilter& filter)
 {
     uint32_t rasCode = 0;
     rasCode |= static_cast<uint32_t>(event.rasCode[0]) << 24;
@@ -649,10 +596,10 @@ bool IsEventRasMatch(const rtDmsFaultEvent &event, const EventRasFilter &filter)
            (event.errorRegisterIndex == filter.errorRegisterIndex) && ((filter.bitMask & rasCode) != 0);
 }
 
-bool IsEventIdAndRasCodeMatch( const uint32_t deviceId, const std::vector<EventRasFilter>& ubNonMemPoisonRasList)
+bool IsEventIdAndRasCodeMatch(const uint32_t deviceId, const std::vector<EventRasFilter>& ubNonMemPoisonRasList)
 {
     constexpr uint32_t maxFaultNum = 128U;
-    rtDmsFaultEvent *faultEventInfo = new (std::nothrow)rtDmsFaultEvent[maxFaultNum];
+    rtDmsFaultEvent* faultEventInfo = new (std::nothrow) rtDmsFaultEvent[maxFaultNum];
     COND_RETURN_ERROR((faultEventInfo == nullptr), false, "new rtDmsFaultEvent failed.");
     const size_t totalSize = maxFaultNum * sizeof(rtDmsFaultEvent);
     (void)memset_s(faultEventInfo, totalSize, 0, totalSize);
@@ -676,12 +623,11 @@ bool IsEventIdAndRasCodeMatch( const uint32_t deviceId, const std::vector<EventR
         }
         for (const auto& filter : ubNonMemPoisonRasList) {
             if (IsEventRasMatch(currentEvent, filter)) {
-                RT_LOG(RT_LOG_INFO,
-                    "[UB Security Event] Device: %u, Event ID: %#" PRIx32 ", subModuleId: 0x%02X, errorRegisterIndex: 0x%02X, bitMask: %u",
-                    deviceId,
-                    currentEvent.eventId,
-                    currentEvent.subModuleId,
-                    currentEvent.errorRegisterIndex, 
+                RT_LOG(
+                    RT_LOG_INFO,
+                    "[UB Security Event] Device: %u, Event ID: %#" PRIx32
+                    ", subModuleId: 0x%02X, errorRegisterIndex: 0x%02X, bitMask: %u",
+                    deviceId, currentEvent.eventId, currentEvent.subModuleId, currentEvent.errorRegisterIndex,
                     filter.bitMask);
 
                 return true;
@@ -691,16 +637,20 @@ bool IsEventIdAndRasCodeMatch( const uint32_t deviceId, const std::vector<EventR
     return false;
 }
 
-static void AddExceptionRegInfo(const StarsDeviceErrorInfo * const starsInfo, const uint32_t coreIdx,
-    const uint16_t type, const TaskInfo *errTaskPtr)
+static void AddExceptionRegInfo(
+    const StarsDeviceErrorInfo* const starsInfo, const uint32_t coreIdx, const uint16_t type,
+    const TaskInfo* errTaskPtr)
 {
-    COND_RETURN_NORMAL(type != AICORE_ERROR && type != AIVECTOR_ERROR && type != FFTS_PLUS_AICORE_ERROR &&
-        type != FFTS_PLUS_AIVECTOR_ERROR, "the type[%hu] not match", type);
-    COND_RETURN_VOID(errTaskPtr == nullptr || errTaskPtr->stream == nullptr ||
-        errTaskPtr->stream->Device_() == nullptr, "cannot get the device by errTaskPtr");
+    COND_RETURN_NORMAL(
+        type != AICORE_ERROR && type != AIVECTOR_ERROR && type != FFTS_PLUS_AICORE_ERROR &&
+            type != FFTS_PLUS_AIVECTOR_ERROR,
+        "the type[%hu] not match", type);
+    COND_RETURN_VOID(
+        errTaskPtr == nullptr || errTaskPtr->stream == nullptr || errTaskPtr->stream->Device_() == nullptr,
+        "cannot get the device by errTaskPtr");
 
-    const uint8_t errCoreType = (type == AICORE_ERROR || type == FFTS_PLUS_AICORE_ERROR) ?
-        AICORE_ERROR : AIVECTOR_ERROR;
+    const uint8_t errCoreType =
+        (type == AICORE_ERROR || type == FFTS_PLUS_AICORE_ERROR) ? AICORE_ERROR : AIVECTOR_ERROR;
     const StarsOneCoreErrorInfo& info = starsInfo->u.coreErrorInfo.info[coreIdx];
     rtExceptionErrRegInfo_t regInfo = {};
     regInfo.coreId = static_cast<uint32_t>(info.coreId);
@@ -729,7 +679,7 @@ static void AddExceptionRegInfo(const StarsDeviceErrorInfo * const starsInfo, co
     regInfo.errReg[RT_V100_FIXP_ERR_0] = info.fixPError0;
     regInfo.errReg[RT_V100_FIXP_ERR_1] = info.fixPError1;
 
-    Device *dev = errTaskPtr->stream->Device_();
+    Device* dev = errTaskPtr->stream->Device_();
     uint32_t taskId = starsInfo->u.coreErrorInfo.comm.taskId;
     uint32_t streamId = starsInfo->u.coreErrorInfo.comm.streamId;
     RT_LOG(RT_LOG_ERROR, "add error register: core_id=%u, stream_id=%u, task_id=%u", regInfo.coreId, streamId, taskId);
@@ -739,11 +689,13 @@ static void AddExceptionRegInfo(const StarsDeviceErrorInfo * const starsInfo, co
     exceptionRegMap[key].push_back(regInfo);
 }
 
-static void PrintCoreInfo(const StarsDeviceErrorInfo * const info, const uint32_t coreIdx, const uint64_t errorNumber,
+static void PrintCoreInfo(
+    const StarsDeviceErrorInfo* const info, const uint32_t coreIdx, const uint64_t errorNumber,
     std::string& errorString, std::string& headMsg)
 {
     /* logs for aic tools, do not modify the item befor making a new agreement with tools */
-    RT_LOG_CALL_MSG(ERR_MODULE_TBE,
+    RT_LOG_CALL_MSG(
+        ERR_MODULE_TBE,
         "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
         "there is an exception of %s, core id is %" PRIu64 ", "
         "error code = %#" PRIx64 ", dump info: "
@@ -760,7 +712,8 @@ static void PrintCoreInfo(const StarsDeviceErrorInfo * const info, const uint32_
         info->u.coreErrorInfo.info[coreIdx].cubeErrInfo, info->u.coreErrorInfo.info[coreIdx].biuErrInfo,
         info->u.coreErrorInfo.info[coreIdx].aicErrorMask, info->u.coreErrorInfo.info[coreIdx].paraBase);
 
-    RT_LOG_CALL_MSG(ERR_MODULE_TBE,
+    RT_LOG_CALL_MSG(
+        ERR_MODULE_TBE,
         "The extend info: errcode:(%#" PRIx64 ", %#" PRIx64 ", %#" PRIx64 ") "
         "errorStr: %s "
         "fixp_error0 info: %#x, fixp_error1 info: %#x, "
@@ -774,8 +727,9 @@ static void PrintCoreInfo(const StarsDeviceErrorInfo * const info, const uint32_
         info->u.coreErrorInfo.info[coreIdx].subErrType);
 }
 
-static void ProcessMteAndFfts(const StarsDeviceErrorInfo * const info, const uint32_t coreIdx, bool& isMteErr,
-    const bool isCloudV2, const bool isFftsPlusTask, TaskInfo *errTaskPtr)
+static void ProcessMteAndFfts(
+    const StarsDeviceErrorInfo* const info, const uint32_t coreIdx, bool& isMteErr, const bool isCloudV2,
+    const bool isFftsPlusTask, TaskInfo* errTaskPtr)
 {
     // 取mteErrInfo[26:24]
     const uint64_t mteErrBit = (info->u.coreErrorInfo.info[coreIdx].mteErrInfo >> 24U) & 0x7U;
@@ -792,24 +746,25 @@ static void ProcessMteAndFfts(const StarsDeviceErrorInfo * const info, const uin
         fftsPlusErrInfo.threadId = static_cast<uint16_t>(info->u.coreErrorInfo.info[coreIdx].fsmThreadId);
         fftsPlusErrInfo.errType = info->u.coreErrorInfo.comm.type;
         fftsPlusErrInfo.pcStart = info->u.coreErrorInfo.info[coreIdx].pcStart;
-        PushBackErrInfo(errTaskPtr, static_cast<const void *>(&fftsPlusErrInfo),
-                        static_cast<uint32_t>(sizeof(rtFftsPlusTaskErrInfo_t)));
+        PushBackErrInfo(
+            errTaskPtr, static_cast<const void*>(&fftsPlusErrInfo),
+            static_cast<uint32_t>(sizeof(rtFftsPlusTaskErrInfo_t)));
     }
 }
 
-rtError_t DeviceErrorProc::ProcessStarsCoreErrorInfo(const StarsDeviceErrorInfo * const info,
-                                                     const uint64_t errorNumber,
-                                                     const Device * const dev, const DeviceErrorProc * const insPtr)
+rtError_t DeviceErrorProc::ProcessStarsCoreErrorInfo(
+    const StarsDeviceErrorInfo* const info, const uint64_t errorNumber, const Device* const dev,
+    const DeviceErrorProc* const insPtr)
 {
     UNUSED(insPtr);
     bool isFftsPlusTask = false;
     const uint16_t type = info->u.coreErrorInfo.comm.type;
 
-    TaskInfo *errTaskPtr = dev->GetTaskFactory()->GetTask(static_cast<int32_t>(info->u.coreErrorInfo.comm.streamId),
-        info->u.coreErrorInfo.comm.taskId);
+    TaskInfo* errTaskPtr = dev->GetTaskFactory()->GetTask(
+        static_cast<int32_t>(info->u.coreErrorInfo.comm.streamId), info->u.coreErrorInfo.comm.taskId);
     if (errTaskPtr != nullptr) {
         errTaskPtr->isRingbufferGet = true;
-        if ((errTaskPtr->type ==  TS_TASK_TYPE_FFTS_PLUS) &&
+        if ((errTaskPtr->type == TS_TASK_TYPE_FFTS_PLUS) &&
             ((type == FFTS_PLUS_AICORE_ERROR) || (type == FFTS_PLUS_AIVECTOR_ERROR))) {
             isFftsPlusTask = true;
         }
@@ -819,17 +774,20 @@ rtError_t DeviceErrorProc::ProcessStarsCoreErrorInfo(const StarsDeviceErrorInfo 
         }
     }
 
-    const bool isSupportFastRecover = dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DFX_FAST_RECOVER_MTE_ERROR);
+    const bool isSupportFastRecover =
+        dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DFX_FAST_RECOVER_MTE_ERROR);
     const uint32_t inputcoreNum = info->u.coreErrorInfo.comm.coreNum;
     // info->u.coreErrorInfo.comm.flag等于1的场景在上述流程已经判断过，不需要再重复判断
-    bool isMteErr = (inputcoreNum > 0U) && (info->u.coreErrorInfo.comm.flag != 1U) && isSupportFastRecover; 
+    bool isMteErr = (inputcoreNum > 0U) && (info->u.coreErrorInfo.comm.flag != 1U) && isSupportFastRecover;
     for (uint32_t coreIdx = 0U; coreIdx < inputcoreNum; coreIdx++) {
         if (isFftsPlusTask == false && errTaskPtr != nullptr && errTaskPtr->u.aicTaskInfo.kernel == nullptr) {
-            AicTaskInfo *aicTask = &errTaskPtr->u.aicTaskInfo;
-            RT_LOG(RT_LOG_ERROR, "stream_id=%u, task_id=%u not with kernel info.", info->u.coreErrorInfo.comm.streamId,
+            AicTaskInfo* aicTask = &errTaskPtr->u.aicTaskInfo;
+            RT_LOG(
+                RT_LOG_ERROR, "stream_id=%u, task_id=%u not with kernel info.", info->u.coreErrorInfo.comm.streamId,
                 info->u.coreErrorInfo.comm.taskId);
             if (aicTask->progHandle != nullptr && coreIdx < MAX_CORE_BLOCK_NUM) {
-                aicTask->kernel =aicTask->progHandle->SearchKernelByPcAddr(info->u.coreErrorInfo.info[coreIdx].pcStart);
+                aicTask->kernel =
+                    aicTask->progHandle->SearchKernelByPcAddr(info->u.coreErrorInfo.info[coreIdx].pcStart);
             }
         }
         std::string errorString;
@@ -842,13 +800,14 @@ rtError_t DeviceErrorProc::ProcessStarsCoreErrorInfo(const StarsDeviceErrorInfo 
     // 本地没有其他告警，且报错写mte错误，认为疑似是远端出错
     if (isMteErr && (errTaskPtr != nullptr) && (!HasMteErr(dev)) && (!HasMemUceErr(dev->Id_()))) {
         errTaskPtr->mte_error = TS_ERROR_SDMA_LINK_ERROR;
-        (RtPtrToUnConstPtr<Device *>(dev))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
+        (RtPtrToUnConstPtr<Device*>(dev))->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
     }
     if (errTaskPtr != nullptr) {
-        RT_LOG(RT_LOG_ERROR, "devId=%u, streamId=%u, taskId=%u, MTE errorCode=%u.", dev->Id_(),
-               info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId, errTaskPtr->mte_error);
+        RT_LOG(
+            RT_LOG_ERROR, "devId=%u, streamId=%u, taskId=%u, MTE errorCode=%u.", dev->Id_(),
+            info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId, errTaskPtr->mte_error);
     }
     return RT_ERROR_NONE;
 }
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

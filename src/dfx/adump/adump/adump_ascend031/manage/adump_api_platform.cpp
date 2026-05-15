@@ -18,9 +18,9 @@ uint64_t g_chunk[RING_CHUNK_SIZE + MAX_TENSOR_NUM] = {0};
 namespace {
 std::atomic<uint64_t> g_writeIdx{0};
 uint32_t g_atomicIndex = 0x2000;
-}  // namespace
+} // namespace
 
-void *AdumpGetSizeInfoAddr(uint32_t space, uint32_t &atomicIndex)
+void* AdumpGetSizeInfoAddr(uint32_t space, uint32_t& atomicIndex)
 {
     if (space > MAX_TENSOR_NUM) {
         return nullptr;
@@ -35,7 +35,7 @@ int32_t AdumpRegisterCallback(uint32_t moduleId, AdumpCallback enableFunc, Adump
 {
     return DumpManager::Instance().RegisterCallback(moduleId, enableFunc, disableFunc);
 }
-}  // namespace Adx
+} // namespace Adx
 
 /**
  * @ingroup AscendCL

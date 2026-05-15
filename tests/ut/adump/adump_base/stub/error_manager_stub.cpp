@@ -12,23 +12,25 @@
 #include <iostream>
 
 namespace {
-const char *const kErrorCodePath = "../conf/error_manager/error_code.json";
-const char *const kErrorList = "error_info_list";
-const char *const kErrCode = "ErrCode";
-const char *const kErrMessage = "ErrMessage";
-const char *const kArgList = "Arglist";
+const char* const kErrorCodePath = "../conf/error_manager/error_code.json";
+const char* const kErrorList = "error_info_list";
+const char* const kErrCode = "ErrCode";
+const char* const kErrMessage = "ErrMessage";
+const char* const kArgList = "Arglist";
 const uint64_t kLength = 2;
 
 static std::string g_lastErrorCode;
 static std::mutex g_errorMutex;
-}  // namespace
+} // namespace
 
-std::string GetLastReportedErrorCode() {
+std::string GetLastReportedErrorCode()
+{
     std::lock_guard<std::mutex> lock(g_errorMutex);
     return g_lastErrorCode;
 }
 
-void ClearLastReportedErrorCode() {
+void ClearLastReportedErrorCode()
+{
     std::lock_guard<std::mutex> lock(g_errorMutex);
     g_lastErrorCode.clear();
 }
@@ -37,18 +39,15 @@ void ClearLastReportedErrorCode() {
 /// @brief Obtain ErrorManager instance
 /// @return ErrorManager instance
 ///
-ErrorManager &ErrorManager::GetInstance() {
-  static ErrorManager instance;
-  return instance;
+ErrorManager& ErrorManager::GetInstance()
+{
+    static ErrorManager instance;
+    return instance;
 }
 
-int ErrorManager::Init(std::string /* path */) {
-  return 0;
-}
+int ErrorManager::Init(std::string /* path */) { return 0; }
 
-int ErrorManager::Init() {
-  return 0;
-}
+int ErrorManager::Init() { return 0; }
 
 ///
 /// @brief report error message
@@ -56,8 +55,10 @@ int ErrorManager::Init() {
 /// @param [in] args_map: parameter map
 /// @return int 0(success) -1(fail)
 ///
-int ErrorManager::ReportErrMessage(std::string /* error_code */, const std::map<std::string, std::string> &/* args_map */) {
-  return 0;
+int ErrorManager::ReportErrMessage(
+    std::string /* error_code */, const std::map<std::string, std::string>& /* args_map */)
+{
+    return 0;
 }
 
 ///
@@ -65,27 +66,21 @@ int ErrorManager::ReportErrMessage(std::string /* error_code */, const std::map<
 /// @param [in] handle: print handle
 /// @return int 0(success) -1(fail)
 ///
-int ErrorManager::OutputErrMessage(int /* handle */) {
-  return 0;
-}
+int ErrorManager::OutputErrMessage(int /* handle */) { return 0; }
 
 ///
 /// @brief output message
 /// @param [in] handle: print handle
 /// @return int 0(success) -1(fail)
 ///
-int ErrorManager::OutputMessage(int /* handle */) {
-  return 0;
-}
+int ErrorManager::OutputMessage(int /* handle */) { return 0; }
 
 ///
 /// @brief parse json file
 /// @param [in] path: json path
 /// @return int 0(success) -1(fail)
 ///
-int ErrorManager::ParseJsonFile(std::string /* path */) {
-  return 0;
-}
+int ErrorManager::ParseJsonFile(std::string /* path */) { return 0; }
 
 ///
 /// @brief read json file
@@ -93,9 +88,7 @@ int ErrorManager::ParseJsonFile(std::string /* path */) {
 /// @param [in] handle:  print handle
 /// @return int 0(success) -1(fail)
 ///
-int ErrorManager::ReadJsonFile(const std::string &/* file_path */, void */* handle */) {
-  return 0;
-}
+int ErrorManager::ReadJsonFile(const std::string& /* file_path */, void* /* handle */) { return 0; }
 
 ///
 /// @brief report error message
@@ -103,9 +96,9 @@ int ErrorManager::ReadJsonFile(const std::string &/* file_path */, void */* hand
 /// @param [in] vector parameter ky, vector parameter value
 /// @return int 0(success) -1(fail)
 ///
-static std::string FormatErrorCode(const std::string &error_code,
-                                   const std::vector<std::string> &key,
-                                   const std::vector<std::string> &value) {
+static std::string FormatErrorCode(
+    const std::string& error_code, const std::vector<std::string>& key, const std::vector<std::string>& value)
+{
     static const std::map<std::string, std::string> errorTemplates = {
         {"EP0001", "The content of configuration item %s in configuration file %s is invalid. Reason: %s."},
         {"EP0002", "Value %s for configuration item %s in configuration file %s is invalid. Expected value: %s."},
@@ -114,19 +107,18 @@ static std::string FormatErrorCode(const std::string &error_code,
         {"EP0005", "Conflict of configuration items in configuration file %s. Reason: %s."},
         {"EP0006", "%s failed. Value %s for parameter %s is invalid. Reason: %s"},
         {"EP0007", "%s failed because %s cannot be a NULL pointer."},
-        {"EP0008", "%s failed. Reason: %s."}
-    };
-    
+        {"EP0008", "%s failed. Reason: %s."}};
+
     auto it = errorTemplates.find(error_code);
     if (it == errorTemplates.end()) {
         return error_code + ": Unknown error.";
     }
-    
+
     std::string templateStr = it->second;
     if (key.size() != value.size()) {
         return error_code + ": " + templateStr;
     }
-    
+
     // Replace placeholders with actual values using %s format
     size_t placeholderPos = 0;
     for (size_t i = 0; i < value.size(); ++i) {
@@ -136,15 +128,16 @@ static std::string FormatErrorCode(const std::string &error_code,
             placeholderPos += value[i].length();
         }
     }
-    
+
     return error_code + ": " + templateStr;
 }
 
-void ErrorManager::ATCReportErrMessage(std::string error_code, const std::vector<std::string> &key,
-                                       const std::vector<std::string> &value) {
+void ErrorManager::ATCReportErrMessage(
+    std::string error_code, const std::vector<std::string>& key, const std::vector<std::string>& value)
+{
     std::lock_guard<std::mutex> lock(g_errorMutex);
     g_lastErrorCode = error_code;
-    
+
     std::string errMsg = FormatErrorCode(error_code, key, value);
     std::cout << "[ERROR] " << errMsg << std::endl;
 }
@@ -155,20 +148,24 @@ void ErrorManager::ATCReportErrMessage(std::string error_code, const std::vector
 /// @param [out] msg_map: failed message map, ky is error code, value is op_name list
 /// @return int 0(success) -1(fail)
 ///
-int ErrorManager::GetMstuneCompileFailedMsg(const std::string &/* graph_name */, std::map<std::string,
-  std::vector<std::string>> &/* msg_map */) {
-  return 0;
+int ErrorManager::GetMstuneCompileFailedMsg(
+    const std::string& /* graph_name */, std::map<std::string, std::vector<std::string>>& /* msg_map */)
+{
+    return 0;
 }
 
-int32_t ErrorManager::ReportInterErrMessage(const std::string /* error_code */, const std::string &/* error_msg */) {
-  return 0;
+int32_t ErrorManager::ReportInterErrMessage(const std::string /* error_code */, const std::string& /* error_msg */)
+{
+    return 0;
 }
 
-int32_t error_message::FormatErrorMessage(char_t */* str_dst */, size_t /* dst_max */, const char_t */* format */, ...) {
-  return 0;
+int32_t error_message::FormatErrorMessage(char_t* /* str_dst */, size_t /* dst_max */, const char_t* /* format */, ...)
+{
+    return 0;
 }
 
-void error_message::ReportInnerError(const char_t *file_name, const char_t *func, uint32_t line, const std::string error_code,
-                      const char_t *format, ...) {
-  return;
+void error_message::ReportInnerError(
+    const char_t* file_name, const char_t* func, uint32_t line, const std::string error_code, const char_t* format, ...)
+{
+    return;
 }

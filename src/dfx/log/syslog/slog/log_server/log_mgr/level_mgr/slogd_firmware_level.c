@@ -17,38 +17,34 @@
 #ifdef OS_SLOG
 
 #include <sys/ioctl.h>
-#define LEVEL_CONFIG_BUF_SIZE   56U
-#define MODULE_ID_NUM           64U
-#define SET_CONFIG_RES_SIZE     12U
+#define LEVEL_CONFIG_BUF_SIZE 56U
+#define MODULE_ID_NUM 64U
+#define SET_CONFIG_RES_SIZE 12U
 
-struct SlogSetConfig{
+struct SlogSetConfig {
     uint32_t level;
     uint32_t levelMagic;
     uint32_t res[SET_CONFIG_RES_SIZE];
 };
 
-struct SlogConfigMsg{
+struct SlogConfigMsg {
     uint32_t modId;
     uint32_t configSize;
     char configBuf[LEVEL_CONFIG_BUF_SIZE];
 };
 
-struct SlogDevBufInfo{
+struct SlogDevBufInfo {
     uint32_t bufNum;
     uint32_t modId[MODULE_ID_NUM];
 };
 
-enum SlogIoctlCmd{
-	IOCTL_USER_READ_INF = 1,
-	IOCTL_USER_WRITE_CFG = 2,
-	IOCTL_USER_READ_CFG = 3
-};
+enum SlogIoctlCmd { IOCTL_USER_READ_INF = 1, IOCTL_USER_WRITE_CFG = 2, IOCTL_USER_READ_CFG = 3 };
 
-#define PROC_SLOG_LEVEL_PATH    "/proc/slog/loglevel"
-#define SLOG_IOC_MAGIC           'S'
-#define SLOG_IOC_RINF             _IOR(SLOG_IOC_MAGIC, IOCTL_USER_READ_INF, struct SlogDevBufInfo)
-#define SLOG_IOC_RCFG             _IOR(SLOG_IOC_MAGIC, IOCTL_USER_READ_CFG, struct SlogConfigMsg)
-#define SLOG_IOC_WCFG             _IOW(SLOG_IOC_MAGIC, IOCTL_USER_WRITE_CFG, struct SlogConfigMsg)
+#define PROC_SLOG_LEVEL_PATH "/proc/slog/loglevel"
+#define SLOG_IOC_MAGIC 'S'
+#define SLOG_IOC_RINF _IOR(SLOG_IOC_MAGIC, IOCTL_USER_READ_INF, struct SlogDevBufInfo)
+#define SLOG_IOC_RCFG _IOR(SLOG_IOC_MAGIC, IOCTL_USER_READ_CFG, struct SlogConfigMsg)
+#define SLOG_IOC_WCFG _IOW(SLOG_IOC_MAGIC, IOCTL_USER_WRITE_CFG, struct SlogConfigMsg)
 
 LogRt SetDlogLevel(int32_t devId)
 {
@@ -139,15 +135,15 @@ STATIC int32_t GetLevelByChnl(int32_t devId, int32_t channelType)
  */
 LogRt SetDlogLevel(int32_t devId)
 {
-    int32_t deviceId[LOG_DEVICE_ID_MAX] = { 0 };
-    int32_t deviceChnlType[LOG_CHANNEL_NUM_MAX] = { 0 };
+    int32_t deviceId[LOG_DEVICE_ID_MAX] = {0};
+    int32_t deviceChnlType[LOG_CHANNEL_NUM_MAX] = {0};
     int32_t deviceNum = 0;
     int32_t channelTypeNum = 0;
- 
+
     int32_t ret = log_get_device_id(deviceId, &deviceNum, LOG_DEVICE_ID_MAX);
     if ((ret != SYS_OK) || (deviceNum > LOG_DEVICE_ID_MAX)) {
-        SELF_LOG_ERROR("get device id failed, result=%d, device_number=%d, max_device_id=%d.",
-                       ret, deviceNum, LOG_DEVICE_ID_MAX);
+        SELF_LOG_ERROR(
+            "get device id failed, result=%d, device_number=%d, max_device_id=%d.", ret, deviceNum, LOG_DEVICE_ID_MAX);
         return GET_DEVICE_ID_ERR;
     }
 
@@ -159,9 +155,10 @@ LogRt SetDlogLevel(int32_t devId)
         }
         ret = log_get_channel_type(deviceId[i], deviceChnlType, &channelTypeNum, LOG_CHANNEL_NUM_MAX);
         if ((ret != SYS_OK) || (channelTypeNum > LOG_CHANNEL_NUM_MAX)) {
-            SELF_LOG_ERROR("get device channel type failed, result=%d, device_id=%d, " \
-                           "channel_type_number=%d, max_channel_number=%d.",
-                           ret, deviceId[i], channelTypeNum, LOG_CHANNEL_NUM_MAX);
+            SELF_LOG_ERROR(
+                "get device channel type failed, result=%d, device_id=%d, "
+                "channel_type_number=%d, max_channel_number=%d.",
+                ret, deviceId[i], channelTypeNum, LOG_CHANNEL_NUM_MAX);
             res = SET_LEVEL_ERR;
             continue;
         }
@@ -177,8 +174,9 @@ LogRt SetDlogLevel(int32_t devId)
             }
             ret = log_set_level(deviceId[i], deviceChnlType[j], (unsigned int)level);
             if (ret != SYS_OK) {
-                SELF_LOG_ERROR("set device level failed, result=%d, device_id=%d, channel_type=%d, level=%s.",
-                               ret, deviceId[i], deviceChnlType[j], GetBasicLevelNameById(level));
+                SELF_LOG_ERROR(
+                    "set device level failed, result=%d, device_id=%d, channel_type=%d, level=%s.", ret, deviceId[i],
+                    deviceChnlType[j], GetBasicLevelNameById(level));
                 res = SET_LEVEL_ERR;
             }
         }

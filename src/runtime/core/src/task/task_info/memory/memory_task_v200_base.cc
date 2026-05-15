@@ -23,14 +23,14 @@
 namespace cce {
 namespace runtime {
 
-static void ConstructDavidMemcpySqePtr(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr)
+static void ConstructDavidMemcpySqePtr(TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
-    MemcpyAsyncTaskInfo * const memcpyAsyncTaskInfo = &(taskInfo->u.memcpyAsyncTaskInfo);
-    Stream * const stream = taskInfo->stream;
+    MemcpyAsyncTaskInfo* const memcpyAsyncTaskInfo = &(taskInfo->u.memcpyAsyncTaskInfo);
+    Stream* const stream = taskInfo->stream;
 
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidStarsMemcpyPtrSqe * const sqe = &(davidSqe->memcpyAsyncPtrSqe);
+    RtDavidStarsMemcpyPtrSqe* const sqe = &(davidSqe->memcpyAsyncPtrSqe);
     sqe->header.type = RT_DAVID_SQE_TYPE_SDMA;
     sqe->header.ptrMode = 1U;
     sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
@@ -40,14 +40,15 @@ static void ConstructDavidMemcpySqePtr(TaskInfo * const taskInfo, rtDavidSqe_t *
     sqe->sdmaSqeBaseAddrHigh = static_cast<uint32_t>(
         (RtPtrToValue(memcpyAsyncTaskInfo->memcpyAddrInfo) & 0x0001FFFF00000000UL) >> UINT32_BIT_NUM);
     PrintDavidSqe(davidSqe, "MemcpyAsyncPtr");
-    RT_LOG(RT_LOG_INFO, "device_id=%u, stream_id=%d, task_id=%hu, memcpyAddrInfo=%p .",
-        taskInfo->stream->Device_()->Id_(), stream->Id_(), taskInfo->id, memcpyAsyncTaskInfo->memcpyAddrInfo);
+    RT_LOG(
+        RT_LOG_INFO, "device_id=%u, stream_id=%d, task_id=%hu, memcpyAddrInfo=%p .", taskInfo->stream->Device_()->Id_(),
+        stream->Id_(), taskInfo->id, memcpyAsyncTaskInfo->memcpyAddrInfo);
 }
 
-void ConstructDavidMemcpySqe(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
+void ConstructDavidMemcpySqe(TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
-    MemcpyAsyncTaskInfo * const memcpyAsyncTaskInfo = &(taskInfo->u.memcpyAsyncTaskInfo);
-    Stream * const stream = taskInfo->stream;
+    MemcpyAsyncTaskInfo* const memcpyAsyncTaskInfo = &(taskInfo->u.memcpyAsyncTaskInfo);
+    Stream* const stream = taskInfo->stream;
     const uint32_t copyType = memcpyAsyncTaskInfo->copyType;
     const uint32_t copyKind = memcpyAsyncTaskInfo->copyKind;
 
@@ -58,7 +59,7 @@ void ConstructDavidMemcpySqe(TaskInfo * const taskInfo, rtDavidSqe_t *const davi
 
     RT_LOG(RT_LOG_INFO, "ConstructDavidMemcpySqe, type=%d.", taskInfo->type);
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidStarsMemcpySqe *const sqe = &(davidSqe->memcpyAsyncSqe);
+    RtDavidStarsMemcpySqe* const sqe = &(davidSqe->memcpyAsyncSqe);
     sqe->header.type = RT_DAVID_SQE_TYPE_SDMA;
     /* b605-b606 do not support ADDR D2D SDMA */
     if (copyType == RT_MEMCPY_ADDR_D2D_SDMA) {
@@ -71,11 +72,11 @@ void ConstructDavidMemcpySqe(TaskInfo * const taskInfo, rtDavidSqe_t *const davi
     sqe->kernelCredit = GetSdmaKernelCredit();
 
     sqe->srcStreamId = 0x1FU; // get sid and ssid from sq, leave 0 here
-    sqe->u.strideMode0.dstStreamId =  0x1FU;
+    sqe->u.strideMode0.dstStreamId = 0x1FU;
     sqe->srcSubStreamId = 1U;
     sqe->u.strideMode0.dstSubStreamId = 1U;
-    RT_LOG(RT_LOG_INFO, "ConstructDavidSqe, dstSubStreamId=%u",
-        static_cast<uint32_t>(sqe->u.strideMode0.dstSubStreamId));
+    RT_LOG(
+        RT_LOG_INFO, "ConstructDavidSqe, dstSubStreamId=%u", static_cast<uint32_t>(sqe->u.strideMode0.dstSubStreamId));
     sqe->u.strideMode0.lengthMove = memcpyAsyncTaskInfo->size;
     sqe->u.strideMode0.srcAddrLow = static_cast<uint32_t>(RtPtrToValue(memcpyAsyncTaskInfo->src) & 0x00000000FFFFFFFFU);
     sqe->u.strideMode0.srcAddrHigh =
@@ -85,14 +86,14 @@ void ConstructDavidMemcpySqe(TaskInfo * const taskInfo, rtDavidSqe_t *const davi
     sqe->u.strideMode0.dstAddrHigh =
         static_cast<uint32_t>((RtPtrToValue(memcpyAsyncTaskInfo->destPtr) & 0xFFFFFFFF00000000U) >> UINT32_BIT_NUM);
     sqe->vaValid = 0U;
-    sqe->ie2  = 0U;
+    sqe->ie2 = 0U;
     sqe->sssv = 1U;
     sqe->dssv = 1U;
-    sqe->sns  = 1U;
-    sqe->dns  = 1U;
-    sqe->qos  = memcpyAsyncTaskInfo->qos;
-    sqe->sro  = 0U;
-    sqe->dro  = 0U;
+    sqe->sns = 1U;
+    sqe->dns = 1U;
+    sqe->qos = memcpyAsyncTaskInfo->qos;
+    sqe->sro = 0U;
+    sqe->dro = 0U;
     sqe->mapamPartId = memcpyAsyncTaskInfo->partId;
     sqe->mpamns = 0U;
     sqe->stride = 0U;
@@ -120,7 +121,7 @@ void ConstructDavidMemcpySqe(TaskInfo * const taskInfo, rtDavidSqe_t *const davi
     }
 }
 
-void InitStarsSdmaSqeForDavid(RtDavidStarsMemcpySqe *sdmaSqe, const rtTaskCfgInfo_t * const cfgInfo, const Stream *stm)
+void InitStarsSdmaSqeForDavid(RtDavidStarsMemcpySqe* sdmaSqe, const rtTaskCfgInfo_t* const cfgInfo, const Stream* stm)
 {
     sdmaSqe->header.type = RT_DAVID_SQE_TYPE_SDMA;
     if (cfgInfo != nullptr) {
@@ -132,10 +133,10 @@ void InitStarsSdmaSqeForDavid(RtDavidStarsMemcpySqe *sdmaSqe, const rtTaskCfgInf
     sdmaSqe->qos = 6U;
     sdmaSqe->sssv = 1U;
     sdmaSqe->dssv = 1U;
-    sdmaSqe->sns  = 1U;
-    sdmaSqe->dns  = 1U;
-    sdmaSqe->sro  = 0U;
-    sdmaSqe->dro  = 0U;
+    sdmaSqe->sns = 1U;
+    sdmaSqe->dns = 1U;
+    sdmaSqe->sro = 0U;
+    sdmaSqe->dro = 0U;
     sdmaSqe->mpamns = 0U;
     sdmaSqe->stride = 0U;
     sdmaSqe->compEn = 0U;
@@ -148,10 +149,10 @@ void InitStarsSdmaSqeForDavid(RtDavidStarsMemcpySqe *sdmaSqe, const rtTaskCfgInf
 }
 
 #if F_DESC("MemcpyAsyncTask")
-void ReleaseCpyTmpMemForDavid(TaskInfo * const taskInfo)
+void ReleaseCpyTmpMemForDavid(TaskInfo* const taskInfo)
 {
-    MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo = &(taskInfo->u.memcpyAsyncTaskInfo);
-    Driver * const driver = taskInfo->stream->Device_()->Driver_();
+    MemcpyAsyncTaskInfo* memcpyAsyncTaskInfo = &(taskInfo->u.memcpyAsyncTaskInfo);
+    Driver* const driver = taskInfo->stream->Device_()->Driver_();
 
     if (memcpyAsyncTaskInfo->srcPtr != nullptr) {
         (void)driver->HostMemFree(memcpyAsyncTaskInfo->srcPtr);
@@ -163,9 +164,9 @@ void ReleaseCpyTmpMemForDavid(TaskInfo * const taskInfo)
     }
 }
 
-void StarsV2DoCompleteSuccessForMemcpyAsyncTask(TaskInfo * const taskInfo, const uint32_t devId)
+void StarsV2DoCompleteSuccessForMemcpyAsyncTask(TaskInfo* const taskInfo, const uint32_t devId)
 {
-    Stream * const stream = taskInfo->stream;
+    Stream* const stream = taskInfo->stream;
     uint32_t errorCode = taskInfo->errorCode;
 
     if (unlikely(errorCode != static_cast<uint32_t>(RT_ERROR_NONE))) {
@@ -185,24 +186,26 @@ void StarsV2DoCompleteSuccessForMemcpyAsyncTask(TaskInfo * const taskInfo, const
         if (errorCode != TS_ERROR_SDMA_OVERFLOW) {
             RT_LOG(RT_LOG_ERROR, "mem async copy error, retCode=%#x, [%s].", errorCode, GetTsErrCodeDesc(errorCode));
             PrintErrorInfoForMemcpyAsyncTask(taskInfo, devId);
-            TaskFailCallBack(static_cast<uint32_t>(stream->Id_()), static_cast<uint32_t>(taskInfo->id),
-            taskInfo->tid, errorCode, stream->Device_());
+            TaskFailCallBack(
+                static_cast<uint32_t>(stream->Id_()), static_cast<uint32_t>(taskInfo->id), taskInfo->tid, errorCode,
+                stream->Device_());
         }
     }
 }
 
-rtError_t ConvertAsyncDmaBatch(TaskInfo * const taskInfo, void** const dsts, 
-    void** const srcs, const uint64_t* const sizes, const uint64_t count, const uint64_t fixedCnt)
+rtError_t ConvertAsyncDmaBatch(
+    TaskInfo* const taskInfo, void** const dsts, void** const srcs, const uint64_t* const sizes, const uint64_t count,
+    const uint64_t fixedCnt)
 {
     bool isUbMode = Runtime::Instance()->GetConnectUbFlag() ? true : false;
     if (!isUbMode) {
         RT_LOG(RT_LOG_ERROR, "pcie does not support");
         return RT_ERROR_INVALID_VALUE;
-    }   
+    }
 
-    MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo = &(taskInfo->u.memcpyAsyncTaskInfo);
-    Stream * const stream = taskInfo->stream;
-    Driver * const driver = taskInfo->stream->Device_()->Driver_();
+    MemcpyAsyncTaskInfo* memcpyAsyncTaskInfo = &(taskInfo->u.memcpyAsyncTaskInfo);
+    Stream* const stream = taskInfo->stream;
+    Driver* const driver = taskInfo->stream->Device_()->Driver_();
     const uint32_t devId = stream->Device_()->Id_();
     AsyncDmaWqeInputInfoBatch input;
     (void)memset_s(&input, sizeof(AsyncDmaWqeInputInfoBatch), 0, sizeof(AsyncDmaWqeInputInfoBatch));
@@ -212,7 +215,7 @@ rtError_t ConvertAsyncDmaBatch(TaskInfo * const taskInfo, void** const dsts,
     input.sqId = stream->GetSqId();
     input.dsts = dsts;
     input.srcs = srcs;
-    input.lens = const_cast<uint64_t *>(sizes);    
+    input.lens = const_cast<uint64_t*>(sizes);
     input.count = count;
     input.fixedCnt = fixedCnt;
     AsyncDmaWqeOutputInfo output;
@@ -229,30 +232,31 @@ rtError_t ConvertAsyncDmaBatch(TaskInfo * const taskInfo, void** const dsts,
     return RT_ERROR_NONE;
 }
 
-rtError_t MemcpyAsyncBatchTaskInit(TaskInfo * const taskInfo, void** const dsts, 
-    void** const srcs, const uint64_t* const sizes, const uint64_t count, const uint64_t fixedSize)
+rtError_t MemcpyAsyncBatchTaskInit(
+    TaskInfo* const taskInfo, void** const dsts, void** const srcs, const uint64_t* const sizes, const uint64_t count,
+    const uint64_t fixedSize)
 {
     rtError_t error = MemcpyAsyncTaskCommonInit(taskInfo);
     ERROR_RETURN_MSG_INNER(error, "MemcpyAsyncTaskCommonInit V3 failed, retCode=%#x.", error);
 
-    MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo = &(taskInfo->u.memcpyAsyncTaskInfo);
+    MemcpyAsyncTaskInfo* memcpyAsyncTaskInfo = &(taskInfo->u.memcpyAsyncTaskInfo);
 
-    if (IsDavidUbDma(memcpyAsyncTaskInfo->copyType)) { 
+    if (IsDavidUbDma(memcpyAsyncTaskInfo->copyType)) {
         error = ConvertAsyncDmaBatch(taskInfo, dsts, srcs, sizes, count, fixedSize);
         ERROR_RETURN_MSG_INNER(error, "ConvertAsyncDmaBatch failed, retCode=%#x.", error);
         memcpyAsyncTaskInfo->dmaKernelConvertFlag = true;
     } else {
         // 除DavidUbDma之外的其他情况不处理
     }
-    
+
     return RT_ERROR_NONE;
 }
 
-static void AsyncDmaWqe2DProc(MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo, const Stream * const stream)
+static void AsyncDmaWqe2DProc(MemcpyAsyncTaskInfo* memcpyAsyncTaskInfo, const Stream* const stream)
 {
     bool ubFlag = IsDavidUbDma(memcpyAsyncTaskInfo->copyType);
     if (!ubFlag) {
-        return;     
+        return;
     }
 
     AsyncDmaWqeDestroyInfo2D destroyParm;
@@ -260,18 +264,17 @@ static void AsyncDmaWqe2DProc(MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo, const St
     destroyParm.tsId = stream->Device_()->DevGetTsId();
     destroyParm.sqId = stream->GetSqId();
     destroyParm.ci = memcpyAsyncTaskInfo->ubDma.pi;
-    
+
     rtError_t error = stream->Device_()->Driver_()->DestroyAsyncDmaWqe2D(stream->Device_()->Id_(), &destroyParm);
     COND_RETURN_VOID(error != RT_ERROR_NONE, "drv destroy asyncDmaWqe2d failed, retCode=%#x.", error);
-    RT_LOG(RT_LOG_INFO, "ub wqe async 2d release success, ci=%u, sq_id=%u.",
-            destroyParm.ci, destroyParm.sqId);
+    RT_LOG(RT_LOG_INFO, "ub wqe async 2d release success, ci=%u, sq_id=%u.", destroyParm.ci, destroyParm.sqId);
 }
 
-static void AsyncDmaWqeBatchProc(MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo, const Stream * const stream)
+static void AsyncDmaWqeBatchProc(MemcpyAsyncTaskInfo* memcpyAsyncTaskInfo, const Stream* const stream)
 {
     bool ubFlag = IsDavidUbDma(memcpyAsyncTaskInfo->copyType);
     if (!ubFlag) {
-        return;     
+        return;
     }
 
     AsyncDmaWqeDestroyInfoBatch destroyParm;
@@ -279,15 +282,13 @@ static void AsyncDmaWqeBatchProc(MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo, const
     destroyParm.tsId = stream->Device_()->DevGetTsId();
     destroyParm.sqId = stream->GetSqId();
     destroyParm.ci = memcpyAsyncTaskInfo->ubDma.pi;
-    
+
     rtError_t error = stream->Device_()->Driver_()->DestroyAsyncDmaWqeBatch(stream->Device_()->Id_(), &destroyParm);
     COND_RETURN_VOID(error != RT_ERROR_NONE, "drv destroy asyncDmaWqeBatch failed, retCode=%#x.", error);
-    RT_LOG(RT_LOG_INFO, "ub wqe async batch release success, ci=%u, sq_id=%u.",
-            destroyParm.ci, destroyParm.sqId);
+    RT_LOG(RT_LOG_INFO, "ub wqe async batch release success, ci=%u, sq_id=%u.", destroyParm.ci, destroyParm.sqId);
 }
 
-
-static void AsyncDmaWqeBasicProc(MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo, const Stream * const stream)
+static void AsyncDmaWqeBasicProc(MemcpyAsyncTaskInfo* memcpyAsyncTaskInfo, const Stream* const stream)
 {
     bool ubFlag = IsDavidUbDma(memcpyAsyncTaskInfo->copyType);
     if ((!ubFlag) && (!memcpyAsyncTaskInfo->isSqeUpdateH2D)) {
@@ -311,14 +312,15 @@ static void AsyncDmaWqeBasicProc(MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo, const
             return;
         }
     }
-    rtError_t error = stream->Device_()->Driver_()->DestroyAsyncDmaWqe(stream->Device_()->Id_(), &destroyParm,
-            isUbMode);
+    rtError_t error =
+        stream->Device_()->Driver_()->DestroyAsyncDmaWqe(stream->Device_()->Id_(), &destroyParm, isUbMode);
     COND_RETURN_VOID(error != RT_ERROR_NONE, "drv destroy asyncDmaWqe failed, retCode=%#x.", error);
-    RT_LOG(RT_LOG_INFO, "ub wqe or pcie dma release success, is_ub_mode=%d, is_update=%d, sq_id=%u.",
-        isUbMode, memcpyAsyncTaskInfo->isSqeUpdateH2D, destroyParm.sqId);
+    RT_LOG(
+        RT_LOG_INFO, "ub wqe or pcie dma release success, is_ub_mode=%d, is_update=%d, sq_id=%u.", isUbMode,
+        memcpyAsyncTaskInfo->isSqeUpdateH2D, destroyParm.sqId);
 }
 
-static void AsyncDmaWqeProc(MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo, const Stream * const stream)
+static void AsyncDmaWqeProc(MemcpyAsyncTaskInfo* memcpyAsyncTaskInfo, const Stream* const stream)
 {
     if (memcpyAsyncTaskInfo->copyMethod == RT_ASYNC_CPY_2D) {
         AsyncDmaWqe2DProc(memcpyAsyncTaskInfo, stream);
@@ -329,11 +331,11 @@ static void AsyncDmaWqeProc(MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo, const Stre
     }
 }
 
-void StarsV2MemcpyAsyncTaskUnInit(TaskInfo * const taskInfo)
+void StarsV2MemcpyAsyncTaskUnInit(TaskInfo* const taskInfo)
 {
-    MemcpyAsyncTaskInfo *memcpyAsyncTaskInfo = &(taskInfo->u.memcpyAsyncTaskInfo);
-    Stream * const stream = taskInfo->stream;
-    Driver * const driver = taskInfo->stream->Device_()->Driver_();
+    MemcpyAsyncTaskInfo* memcpyAsyncTaskInfo = &(taskInfo->u.memcpyAsyncTaskInfo);
+    Stream* const stream = taskInfo->stream;
+    Driver* const driver = taskInfo->stream->Device_()->Driver_();
 
     (void)RecycleTaskResourceForMemcpyAsyncTask(taskInfo);
     // release guard mem.
@@ -350,8 +352,8 @@ void StarsV2MemcpyAsyncTaskUnInit(TaskInfo * const taskInfo)
         if (IsPcieDma(memcpyAsyncTaskInfo->copyType) && !(Runtime::Instance()->GetConnectUbFlag()) &&
             !(memcpyAsyncTaskInfo->isSqeUpdateH2D)) {
             error = driver->MemDestroyAddr(&(memcpyAsyncTaskInfo->dmaAddr));
-            COND_RETURN_VOID(error != RT_ERROR_NONE,
-                "free dma addr failed after convert memory address, retCode=%#x.", error);
+            COND_RETURN_VOID(
+                error != RT_ERROR_NONE, "free dma addr failed after convert memory address, retCode=%#x.", error);
             RT_LOG(RT_LOG_INFO, "pcie dma release success.");
         }
 
@@ -360,7 +362,7 @@ void StarsV2MemcpyAsyncTaskUnInit(TaskInfo * const taskInfo)
             memcpyAsyncTaskInfo->src = nullptr;
         }
 
-        DavidStream *davidStm = static_cast<DavidStream *>(stream);
+        DavidStream* davidStm = static_cast<DavidStream*>(stream);
         if (memcpyAsyncTaskInfo->releaseArgHandle != nullptr) {
             if (davidStm->ArgManagePtr() != nullptr) {
                 davidStm->ArgManagePtr()->RecycleDevLoader(memcpyAsyncTaskInfo->releaseArgHandle);
@@ -383,20 +385,21 @@ void StarsV2MemcpyAsyncTaskUnInit(TaskInfo * const taskInfo)
 #endif
 
 #if F_DESC("MemWaitValueTask")
-void ConstructDavidSqeForMemWaitValueTask(TaskInfo* taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
+void ConstructDavidSqeForMemWaitValueTask(TaskInfo* taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
     constexpr uint8_t MEM_WAIT_SQE_INDEX_1 = 1U;
     constexpr uint8_t MEM_WAIT_SQE_INDEX_2 = 2U;
 
     RtStarsMemWaitValueInstrFcPara fcPara = {};
-    MemWaitValueTaskInfo *memWaitValueTask = &taskInfo->u.memWaitValueTask;
-    Stream * const stream = taskInfo->stream;
+    MemWaitValueTaskInfo* memWaitValueTask = &taskInfo->u.memWaitValueTask;
+    Stream* const stream = taskInfo->stream;
 
-    const uint32_t taskPosTail = (stream->taskResMang_ == nullptr) ? (static_cast<Stream *>(stream))->GetCurSqPos() : taskInfo->id;
+    const uint32_t taskPosTail =
+        (stream->taskResMang_ == nullptr) ? (static_cast<Stream*>(stream))->GetCurSqPos() : taskInfo->id;
     fcPara.devAddr = memWaitValueTask->devAddr;
     fcPara.value = memWaitValueTask->value;
     fcPara.flag = memWaitValueTask->flag;
-    fcPara.maxLoop = 15ULL;  /* the max loop num */
+    fcPara.maxLoop = 15ULL; /* the max loop num */
     fcPara.sqId = stream->GetSqId();
     fcPara.sqHeadPre = (taskPosTail + 1) % stream->GetSqDepth();
     fcPara.awSize = memWaitValueTask->awSize;
@@ -405,14 +408,14 @@ void ConstructDavidSqeForMemWaitValueTask(TaskInfo* taskInfo, rtDavidSqe_t *cons
     // two sqes probably trigger a software constraint when the stream is full, add a nop sqe to evade
     ConstructNopSqeForMemWaitValueTask(taskInfo, davidSqe);
 
-    rtDavidSqe_t *writeSqeAddr = &davidSqe[MEM_WAIT_SQE_INDEX_1];
+    rtDavidSqe_t* writeSqeAddr = &davidSqe[MEM_WAIT_SQE_INDEX_1];
     if (sqBaseAddr != 0ULL) {
         const uint32_t pos = taskInfo->id + MEM_WAIT_SQE_INDEX_1;
         writeSqeAddr = GetSqPosAddr(sqBaseAddr, pos);
     }
     ConstructFirstDavidSqeForMemWaitValueTask(taskInfo, writeSqeAddr);
 
-    rtDavidSqe_t *condSqeAddr = &davidSqe[MEM_WAIT_SQE_INDEX_2];
+    rtDavidSqe_t* condSqeAddr = &davidSqe[MEM_WAIT_SQE_INDEX_2];
     if (sqBaseAddr != 0ULL) {
         const uint32_t pos = taskInfo->id + MEM_WAIT_SQE_INDEX_2;
         condSqeAddr = GetSqPosAddr(sqBaseAddr, pos);
@@ -420,23 +423,23 @@ void ConstructDavidSqeForMemWaitValueTask(TaskInfo* taskInfo, rtDavidSqe_t *cons
     ConstructSecondDavidSqeForMemWaitValueTask(taskInfo, condSqeAddr, fcPara);
 }
 
-void ConstructNopSqeForMemWaitValueTask(TaskInfo* taskInfo, rtDavidSqe_t *const davidSqe)
+void ConstructNopSqeForMemWaitValueTask(TaskInfo* taskInfo, rtDavidSqe_t* const davidSqe)
 {
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
 
-    RtDavidPlaceHolderSqe *const sqe = &(davidSqe->phSqe);
+    RtDavidPlaceHolderSqe* const sqe = &(davidSqe->phSqe);
     sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
     sqe->taskType = TS_TASK_TYPE_NOP;
     sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
     PrintDavidSqe(davidSqe, "MemWaitValueTask nop sqe");
 }
 
-void ConstructFirstDavidSqeForMemWaitValueTask(TaskInfo* taskInfo, rtDavidSqe_t *const davidSqe)
+void ConstructFirstDavidSqeForMemWaitValueTask(TaskInfo* taskInfo, rtDavidSqe_t* const davidSqe)
 {
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
 
-    Stream * const stream = taskInfo->stream;
-    RtDavidStarsWriteValueSqe *sqe = &(davidSqe->writeValueSqe);
+    Stream* const stream = taskInfo->stream;
+    RtDavidStarsWriteValueSqe* sqe = &(davidSqe->writeValueSqe);
 
     sqe->header.type = RT_DAVID_SQE_TYPE_WRITE_VALUE;
     sqe->va = 1U;
@@ -455,17 +458,20 @@ void ConstructFirstDavidSqeForMemWaitValueTask(TaskInfo* taskInfo, rtDavidSqe_t 
     sqe->writeAddrHigh = static_cast<uint32_t>((devAddr >> UINT32_BIT_NUM) & MASK_17_BIT);
 
     PrintDavidSqe(davidSqe, "MemWaitValueTask value write sqe");
-    RT_LOG(RT_LOG_INFO, "MemWaitValueTask value write sqe, stream_id=%d, task_id=%hu, devAddr=0x%llx, "
-        "value=0x%llx, taskSn=%u", stream->Id_(), taskInfo->id, devAddr, value, taskInfo->taskSn);
+    RT_LOG(
+        RT_LOG_INFO,
+        "MemWaitValueTask value write sqe, stream_id=%d, task_id=%hu, devAddr=0x%llx, "
+        "value=0x%llx, taskSn=%u",
+        stream->Id_(), taskInfo->id, devAddr, value, taskInfo->taskSn);
 }
 
-void ConstructSecondDavidSqeForMemWaitValueTask(TaskInfo* taskInfo, rtDavidSqe_t *const davidSqe,
-    const RtStarsMemWaitValueInstrFcPara &fcPara)
+void ConstructSecondDavidSqeForMemWaitValueTask(
+    TaskInfo* taskInfo, rtDavidSqe_t* const davidSqe, const RtStarsMemWaitValueInstrFcPara& fcPara)
 {
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
 
-    MemWaitValueTaskInfo *memWaitValueTask = &taskInfo->u.memWaitValueTask;
-    RtDavidStarsFunctionCallSqe &sqe = davidSqe->fuctionCallSqe;
+    MemWaitValueTaskInfo* memWaitValueTask = &taskInfo->u.memWaitValueTask;
+    RtDavidStarsFunctionCallSqe& sqe = davidSqe->fuctionCallSqe;
 
     rtError_t ret;
     uint64_t funcCallSize;
@@ -473,17 +479,17 @@ void ConstructSecondDavidSqeForMemWaitValueTask(TaskInfo* taskInfo, rtDavidSqe_t
         RtStarsMemWaitValueLastInstrFcExWithoutProf fcEx = {};
         funcCallSize = static_cast<uint64_t>(sizeof(RtStarsMemWaitValueLastInstrFcExWithoutProf));
         ConstructMemWaitValueInstr2ExWithoutProf(fcEx, fcPara);
-        ret = taskInfo->stream->Device_()->Driver_()->MemCopySync(memWaitValueTask->funcCallSvmMem2,
-            memWaitValueTask->funCallMemSize2, &fcEx, funcCallSize,
+        ret = taskInfo->stream->Device_()->Driver_()->MemCopySync(
+            memWaitValueTask->funcCallSvmMem2, memWaitValueTask->funCallMemSize2, &fcEx, funcCallSize,
             RT_MEMCPY_HOST_TO_DEVICE);
     } else {
         RtStarsMemWaitValueLastInstrFcWithoutProf fc = {};
         funcCallSize = static_cast<uint64_t>(sizeof(RtStarsMemWaitValueLastInstrFcWithoutProf));
         ConstructMemWaitValueInstr2WithoutProf(fc, fcPara);
-        ret = taskInfo->stream->Device_()->Driver_()->MemCopySync(memWaitValueTask->funcCallSvmMem2,
-            memWaitValueTask->funCallMemSize2, &fc, funcCallSize,
+        ret = taskInfo->stream->Device_()->Driver_()->MemCopySync(
+            memWaitValueTask->funcCallSvmMem2, memWaitValueTask->funCallMemSize2, &fc, funcCallSize,
             RT_MEMCPY_HOST_TO_DEVICE);
-    }    
+    }
     if (ret != RT_ERROR_NONE) {
         sqe.header.type = RT_DAVID_SQE_TYPE_INVALID;
         return;
@@ -500,20 +506,23 @@ void ConstructSecondDavidSqeForMemWaitValueTask(TaskInfo* taskInfo, rtDavidSqe_t
     ConstructFunctionCallInstr(funcAddr, (funcCallSize / 4UL), sqe);
 
     PrintDavidSqe(davidSqe, "MemWaitValueTask condition sqe");
-    RT_LOG(RT_LOG_INFO, "MemWaitValueTask condition sqe, stream_id=%d, task_id=%hu, devAddr=0x%llx, "
-        "value=0x%llx, sqHeadPre=%u, flag=%u, taskSn=%u", taskInfo->stream->Id_(), taskInfo->id,
-        fcPara.devAddr, fcPara.value, fcPara.sqHeadPre, fcPara.flag, taskInfo->taskSn);
+    RT_LOG(
+        RT_LOG_INFO,
+        "MemWaitValueTask condition sqe, stream_id=%d, task_id=%hu, devAddr=0x%llx, "
+        "value=0x%llx, sqHeadPre=%u, flag=%u, taskSn=%u",
+        taskInfo->stream->Id_(), taskInfo->id, fcPara.devAddr, fcPara.value, fcPara.sqHeadPre, fcPara.flag,
+        taskInfo->taskSn);
 }
 #endif
 
 #if F_DESC("MemWriteValueTask")
-void ConstructDavidSqeForMemWriteValueTask(TaskInfo *const taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr)
+void ConstructDavidSqeForMemWriteValueTask(TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
-    MemWriteValueTaskInfo *const writeValTsk = &(taskInfo->u.memWriteValueTask);
+    MemWriteValueTaskInfo* const writeValTsk = &(taskInfo->u.memWriteValueTask);
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
 
-    RtDavidStarsWriteValueSqe * const sqe = &(davidSqe->writeValueSqe);
+    RtDavidStarsWriteValueSqe* const sqe = &(davidSqe->writeValueSqe);
     sqe->header.type = RT_DAVID_SQE_TYPE_WRITE_VALUE;
     sqe->va = 1U;
     sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
@@ -528,17 +537,18 @@ void ConstructDavidSqeForMemWriteValueTask(TaskInfo *const taskInfo, rtDavidSqe_
         sqe->header.type = RT_DAVID_SQE_TYPE_INVALID;
         return;
     }
-    
+
     sqe->writeAddrLow = static_cast<uint32_t>(devAddr & MASK_32_BIT);
     sqe->writeAddrHigh = static_cast<uint32_t>((devAddr >> UINT32_BIT_NUM) & MASK_17_BIT);
     sqe->writeValuePart[0] = static_cast<uint32_t>(value & MASK_32_BIT);
     sqe->writeValuePart[1] = static_cast<uint32_t>((value >> UINT32_BIT_NUM) & MASK_32_BIT);
 
     PrintDavidSqe(davidSqe, "MemWriteValueTask");
-    RT_LOG(RT_LOG_INFO, "MemWriteValueTask stream_id=%d, awsize=%d ,task_id=%hu, devAddr=%#" PRIx64
-        ", value:%#" PRIx64, taskInfo->stream->Id_(), sqe->awsize, taskInfo->id, devAddr, value);
+    RT_LOG(
+        RT_LOG_INFO, "MemWriteValueTask stream_id=%d, awsize=%d ,task_id=%hu, devAddr=%#" PRIx64 ", value:%#" PRIx64,
+        taskInfo->stream->Id_(), sqe->awsize, taskInfo->id, devAddr, value);
 }
 #endif
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

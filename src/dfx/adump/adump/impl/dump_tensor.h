@@ -15,15 +15,15 @@
 namespace Adx {
 class DumpTensor {
 public:
-    DumpTensor(const TensorInfoV2 &tensorInfo);
+    DumpTensor(const TensorInfoV2& tensorInfo);
     ~DumpTensor() = default;
     int32_t GetDataType() const;
     int32_t GetFormat() const;
     std::vector<int64_t> GetShape() const;
     std::vector<int64_t> GetOriginShape() const;
     size_t GetSize() const;
-    const void *GetAddress() const;
-    void SetAddress(const void *address);
+    const void* GetAddress() const;
+    void SetAddress(const void* address);
     AddressType GetAddressType() const;
     uint32_t GetArgsOffSet() const;
 
@@ -33,7 +33,7 @@ private:
     std::vector<int64_t> shape_;
     std::vector<int64_t> originShape_;
     size_t size_;
-    const void *address_;
+    const void* address_;
     AddressType addrType_;
     uint32_t argsOffSet_;
 };

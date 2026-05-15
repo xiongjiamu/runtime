@@ -23,9 +23,9 @@ static std::mutex g_setAssertMtx;
 namespace {
 uint32_t g_atomicIndex = 0x2000;
 std::atomic<uint64_t> g_writeIdx{0};
-}  // namespace
+} // namespace
 
-void *AdumpGetSizeInfoAddr(uint32_t space, uint32_t &atomicIndex)
+void* AdumpGetSizeInfoAddr(uint32_t space, uint32_t& atomicIndex)
 {
     if (!g_setAssert) {
         const std::lock_guard<std::mutex> lock(g_setAssertMtx);
@@ -48,11 +48,11 @@ int32_t AdumpRegisterCallback(uint32_t moduleId, AdumpCallback enableFunc, Adump
     return DumpManager::Instance().RegisterCallback(moduleId, enableFunc, disableFunc);
 }
 
-int32_t AdumpSaveToFile(const char *data, size_t dataLen, const char *filename, SaveType type)
+int32_t AdumpSaveToFile(const char* data, size_t dataLen, const char* filename, SaveType type)
 {
     return DumpManager::Instance().SaveFile(data, dataLen, filename, type);
 }
-}  // namespace Adx
+} // namespace Adx
 
 /**
  * @ingroup AscendCL
@@ -64,22 +64,20 @@ int32_t AdumpSaveToFile(const char *data, size_t dataLen, const char *filename, 
  * @retval ACL_SUCCESS The function is successfully executed.
  * @retval OtherValues Failure
  */
-aclError aclopStartDumpArgs(uint32_t dumpType, const char *path)
+aclError aclopStartDumpArgs(uint32_t dumpType, const char* path)
 {
     if (path == nullptr) {
-        REPORT_EP0007_NULL_POINTER(
-            Adx::FUNC_NAME_ACL_OP_START_DUMP_ARGS, Adx::FUNC_ACL_OP_START_DUMP_ARGS_PARAM_PATH);
+        REPORT_EP0007_NULL_POINTER(Adx::FUNC_NAME_ACL_OP_START_DUMP_ARGS, Adx::FUNC_ACL_OP_START_DUMP_ARGS_PARAM_PATH);
         return ACL_ERROR_FAILURE;
     }
 
     if ((dumpType & ACL_OP_DUMP_OP_AICORE_ARGS) != ACL_OP_DUMP_OP_AICORE_ARGS) {
         std::string dumpTypeStr = std::to_string(dumpType);
         std::string expTypeStr = std::to_string(ACL_OP_DUMP_OP_AICORE_ARGS);
-        std::string reason = Adx::StrUtils::Format(
-            Adx::ADUMP_REASON_RESERVED_PARAM_MUST_EQUAL, expTypeStr.c_str());
+        std::string reason = Adx::StrUtils::Format(Adx::ADUMP_REASON_RESERVED_PARAM_MUST_EQUAL, expTypeStr.c_str());
         REPORT_EP0006_INVALID_ARGUMENT(
-            Adx::FUNC_NAME_ACL_OP_START_DUMP_ARGS, dumpTypeStr,
-            Adx::FUNC_ACL_OP_START_DUMP_ARGS_PARAM_DUMPTYPE, reason);
+            Adx::FUNC_NAME_ACL_OP_START_DUMP_ARGS, dumpTypeStr, Adx::FUNC_ACL_OP_START_DUMP_ARGS_PARAM_DUMPTYPE,
+            reason);
         return ACL_ERROR_FAILURE;
     }
 

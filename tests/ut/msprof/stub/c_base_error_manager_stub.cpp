@@ -9,10 +9,6 @@
  */
 #include "error_manager.h"
 
-void ReportErrMessage(const char *errorCode, char *args[], char *argValues[], int32_t argsNum)
-{
-}
+void ReportErrMessage(const char* errorCode, char* args[], char* argValues[], int32_t argsNum) {}
 
-void FormatReportInner(const char *errorCode, const char *fmt, ...)
-{
-}
+void FormatReportInner(const char* errorCode, const char* fmt, ...) {}

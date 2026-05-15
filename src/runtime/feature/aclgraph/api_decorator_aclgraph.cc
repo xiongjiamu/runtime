@@ -13,63 +13,54 @@
 namespace cce {
 namespace runtime {
 
-rtError_t ApiDecorator::StreamBeginCapture(Stream * const stm, const rtStreamCaptureMode mode)
+rtError_t ApiDecorator::StreamBeginCapture(Stream* const stm, const rtStreamCaptureMode mode)
 {
     return impl_->StreamBeginCapture(stm, mode);
 }
 
-rtError_t ApiDecorator::StreamEndCapture(Stream * const stm, Model ** const captureMdl)
+rtError_t ApiDecorator::StreamEndCapture(Stream* const stm, Model** const captureMdl)
 {
     return impl_->StreamEndCapture(stm, captureMdl);
 }
 
-rtError_t ApiDecorator::StreamGetCaptureInfo(const Stream * const stm, rtStreamCaptureStatus * const status,
-                                             Model ** const captureMdl)
+rtError_t ApiDecorator::StreamGetCaptureInfo(
+    const Stream* const stm, rtStreamCaptureStatus* const status, Model** const captureMdl)
 {
     return impl_->StreamGetCaptureInfo(stm, status, captureMdl);
 }
 
-rtError_t ApiDecorator::StreamBeginTaskUpdate(Stream * const stm, TaskGroup * handle)
+rtError_t ApiDecorator::StreamBeginTaskUpdate(Stream* const stm, TaskGroup* handle)
 {
     return impl_->StreamBeginTaskUpdate(stm, handle);
 }
 
-rtError_t ApiDecorator::StreamEndTaskUpdate(Stream * const stm)
-{
-    return impl_->StreamEndTaskUpdate(stm);
-}
+rtError_t ApiDecorator::StreamEndTaskUpdate(Stream* const stm) { return impl_->StreamEndTaskUpdate(stm); }
 
-rtError_t ApiDecorator::ModelGetNodes(const Model * const mdl, uint32_t * const num)
+rtError_t ApiDecorator::ModelGetNodes(const Model* const mdl, uint32_t* const num)
 {
     return impl_->ModelGetNodes(mdl, num);
 }
 
-rtError_t ApiDecorator::ModelDebugDotPrint(const Model * const mdl)
-{
-    return impl_->ModelDebugDotPrint(mdl);
-}
+rtError_t ApiDecorator::ModelDebugDotPrint(const Model* const mdl) { return impl_->ModelDebugDotPrint(mdl); }
 
-rtError_t ApiDecorator::ModelDebugJsonPrint(const Model * const mdl, const char* path, const uint32_t flags)
+rtError_t ApiDecorator::ModelDebugJsonPrint(const Model* const mdl, const char* path, const uint32_t flags)
 {
     return impl_->ModelDebugJsonPrint(mdl, path, flags);
 }
 
-rtError_t ApiDecorator::StreamAddToModel(Stream * const stm, Model * const captureMdl)
+rtError_t ApiDecorator::StreamAddToModel(Stream* const stm, Model* const captureMdl)
 {
     return impl_->StreamAddToModel(stm, captureMdl);
 }
 
-rtError_t ApiDecorator::ThreadExchangeCaptureMode(rtStreamCaptureMode * const mode)
+rtError_t ApiDecorator::ThreadExchangeCaptureMode(rtStreamCaptureMode* const mode)
 {
     return impl_->ThreadExchangeCaptureMode(mode);
 }
 
-rtError_t ApiDecorator::StreamBeginTaskGrp(Stream * const stm)
-{
-    return impl_->StreamBeginTaskGrp(stm);
-}
+rtError_t ApiDecorator::StreamBeginTaskGrp(Stream* const stm) { return impl_->StreamBeginTaskGrp(stm); }
 
-rtError_t ApiDecorator::StreamEndTaskGrp(Stream * const stm, TaskGroup ** const handle)
+rtError_t ApiDecorator::StreamEndTaskGrp(Stream* const stm, TaskGroup** const handle)
 {
     return impl_->StreamEndTaskGrp(stm, handle);
 }

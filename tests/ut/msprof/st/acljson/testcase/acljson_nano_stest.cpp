@@ -34,12 +34,9 @@ int32_t OsalSleepStub(uint32_t milliSecond)
     return OSAL_EN_OK;
 }
 // Get OsalSleep time
-uint32_t GetSleepCount()
-{
-    return g_sleepCount;
-}
+uint32_t GetSleepCount() { return g_sleepCount; }
 
-class AclJsonNanoStest: public testing::Test {
+class AclJsonNanoStest : public testing::Test {
 protected:
     virtual void SetUp()
     {
@@ -196,10 +193,9 @@ TEST_F(AclJsonNanoStest, AclJsonTaskTraceLevel2)
     std::vector<std::string> dataList = {"nano_stars_profile.data"};
     MsprofMgr().SetDeviceCheckList(dataList);
     std::vector<std::string> hostDataList = {
-        "unaging.api_event.data", "unaging.additional.type_info_dic", "unaging.additional.hash_dic",
+        "unaging.api_event.data",           "unaging.additional.type_info_dic",   "unaging.additional.hash_dic",
         "aging.additional.context_id_info", "unaging.additional.context_id_info", "aging.compact.node_basic_info",
-        "unaging.compact.node_basic_info", "unaging.compact.task_track", "unaging.compact.task_track"
-    };
+        "unaging.compact.node_basic_info",  "unaging.compact.task_track",         "unaging.compact.task_track"};
     MsprofMgr().SetHostCheckList(hostDataList);
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().AclJsonStart(1, data));
 }

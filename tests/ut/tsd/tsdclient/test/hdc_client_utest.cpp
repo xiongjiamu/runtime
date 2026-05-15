@@ -28,7 +28,7 @@ using namespace tsd;
 using namespace std;
 
 namespace {
-drvError_t HalHdcGetSessionAttrCloseStub(HDC_SESSION session, int attr, int *value)
+drvError_t HalHdcGetSessionAttrCloseStub(HDC_SESSION session, int attr, int* value)
 {
     (void)session;
     (void)attr;
@@ -43,7 +43,7 @@ uint32_t GetNextTestDeviceId()
     static uint32_t nextDeviceId = 0U;
     return nextDeviceId++;
 }
-}
+} // namespace
 
 class HdcClientTest : public testing::Test {
 protected:
@@ -124,8 +124,8 @@ TEST_F(HdcClientTest, CreateHdcSession_Success)
 {
     HdcClient client(devId_);
     client.InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     TSD_StatusT ret = client.CommCreateSession(sessionId);
     EXPECT_EQ(ret, TSD_OK);
@@ -144,11 +144,11 @@ TEST_F(HdcClientTest, GetHdcSession_Success)
 {
     HdcClient client(devId_);
     client.InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     client.CommCreateSession(sessionId);
-    
+
     HDC_SESSION session = nullptr;
     TSD_StatusT ret = client.GetHdcSession(sessionId, session);
     EXPECT_EQ(ret, TSD_OK);
@@ -158,8 +158,8 @@ TEST_F(HdcClientTest, GetHdcSession_DefaultSessionIdZero_ReturnFirstSession)
 {
     HdcClient client(devId_);
     client.InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     client.CommCreateSession(sessionId);
 
@@ -174,11 +174,11 @@ TEST_F(HdcClientTest, GetVersionVerify_Success)
 {
     HdcClient client(devId_);
     client.InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     client.CommCreateSession(sessionId);
-    
+
     std::shared_ptr<VersionVerify> inspector = nullptr;
     TSD_StatusT ret = client.CommGetVersionVerify(sessionId, inspector);
     EXPECT_EQ(ret, TSD_OK);
@@ -189,8 +189,8 @@ TEST_F(HdcClientTest, GetVersionVerify_DefaultSessionIdZero_ReturnFirstInspector
 {
     HdcClient client(devId_);
     client.InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     client.CommCreateSession(sessionId);
 
@@ -204,11 +204,11 @@ TEST_F(HdcClientTest, GetHdcConctStatus_Success)
 {
     auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(0, DeviceCommType::HDC));
     client->InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     client->CommCreateSession(sessionId);
-    
+
     int32_t hdcSessStat = 0;
     TSD_StatusT ret = client->CommGetConctStatus(hdcSessStat);
     EXPECT_EQ(ret, TSD_OK);
@@ -234,11 +234,11 @@ TEST_F(HdcClientTest, Destroy_Success)
 {
     auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(devId_, DeviceCommType::HDC));
     client->InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     client->CommCreateSession(sessionId);
-    
+
     client->CommDestroy();
     EXPECT_EQ(client->isClientClose_, true);
 }
@@ -247,11 +247,11 @@ TEST_F(HdcClientTest, ClearAllSession_Success)
 {
     HdcClient client(devId_);
     client.InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     client.CommCreateSession(sessionId);
-    
+
     client.ClearAllSession();
     EXPECT_EQ(client.hdcClientSessionMap_.empty(), true);
 }
@@ -261,7 +261,7 @@ TEST_F(HdcClientTest, ClearClientPtr_Success)
     auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(devId_, DeviceCommType::HDC));
     client->InitPre();
 
-    HdcClient *oldPtr = client.get();
+    HdcClient* oldPtr = client.get();
     client->ClearClientPtr();
     auto newClient = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(devId_, DeviceCommType::HDC));
     ASSERT_NE(newClient, nullptr);
@@ -273,7 +273,7 @@ TEST_F(HdcClientTest, CommDestroy_ClearDeviceCommMap_Success)
     auto client = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(devId_, DeviceCommType::HDC));
     client->InitPre();
 
-    HdcClient *oldPtr = client.get();
+    HdcClient* oldPtr = client.get();
     client->CommDestroy();
     EXPECT_EQ(client->isClientClose_, true);
     auto newClient = std::dynamic_pointer_cast<HdcClient>(DeviceComm::GetInstance(devId_, DeviceCommType::HDC));
@@ -296,11 +296,11 @@ TEST_F(HdcClientTest, TsdRecvData_Success)
 {
     HdcClient client(devId_);
     client.InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     client.CommCreateSession(sessionId);
-    
+
     TSD_StatusT ret = client.CommRecvData(sessionId, false, 1000);
     EXPECT_EQ(ret, TSD_OK);
 }
@@ -309,8 +309,8 @@ TEST_F(HdcClientTest, TsdRecvData_IgnoreRecvErr_ReturnRecvError)
 {
     HdcClient client(devId_);
     client.InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     client.CommCreateSession(sessionId);
 
@@ -335,9 +335,7 @@ TEST_F(HdcClientTest, InitPre_DrvHdcClientCreate_AllRetryFail)
 TEST_F(HdcClientTest, InitPre_DrvHdcClientCreate_RetryThenSuccess)
 {
     HdcClient client(devId_);
-    MOCKER(&drvHdcClientCreate).stubs()
-        .will(returnValue(DRV_ERROR_INNER_ERR))
-        .then(returnValue(DRV_ERROR_NONE));
+    MOCKER(&drvHdcClientCreate).stubs().will(returnValue(DRV_ERROR_INNER_ERR)).then(returnValue(DRV_ERROR_NONE));
     MOCKER(&mmSleep).stubs().will(returnValue(0));
     TSD_StatusT ret = client.InitPre();
     EXPECT_EQ(ret, TSD_OK);
@@ -445,8 +443,8 @@ TEST_F(HdcClientTest, CommGetConctStatus_GetSessionAttrFail)
 {
     HdcClient client(devId_);
     client.InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     client.CommCreateSession(sessionId);
 
@@ -460,8 +458,8 @@ TEST_F(HdcClientTest, CommGetConctStatus_CloseSession_RecycleSessionId)
 {
     HdcClient client(devId_);
     client.InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     client.CommCreateSession(sessionId);
 
@@ -483,8 +481,8 @@ TEST_F(HdcClientTest, ClearAllSession_SessionCloseFail)
 {
     HdcClient client(devId_);
     client.InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     client.CommCreateSession(sessionId);
 
@@ -512,8 +510,8 @@ TEST_F(HdcClientTest, CommSendMsg_SpecialFeatureCheckFail)
 {
     HdcClient client(devId_);
     client.InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     client.CommCreateSession(sessionId);
 
@@ -545,8 +543,8 @@ TEST_F(HdcClientTest, CommSendMsg_Success)
     // CommSendMsg 全路径成功：session 存在、SpecialFeatureCheck 通过、halHdcSend 成功
     HdcClient client(devId_);
     client.InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     client.CommCreateSession(sessionId);
 
@@ -561,8 +559,8 @@ TEST_F(HdcClientTest, CommRecvData_RecvFail_NotIgnoreErr_ReturnError)
     // recv 返回非 socket-closed 错误，ignoreRecvErr=false 时应返回该错误码
     HdcClient client(devId_);
     client.InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     client.CommCreateSession(sessionId);
 
@@ -577,8 +575,8 @@ TEST_F(HdcClientTest, CommRecvData_SocketClosed_IgnoreErr_ReturnSocketClosed)
     // ignoreRecvErr=true 时直接返回该错误码，不打印 ERROR 级别日志
     HdcClient client(devId_);
     client.InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     client.CommCreateSession(sessionId);
 
@@ -592,8 +590,8 @@ TEST_F(HdcClientTest, CommRecvData_SocketClosed_NotIgnoreErr_ReturnSocketClosed)
     // recv 返回 DRV_ERROR_SOCKET_CLOSE，ignoreRecvErr=false 时同样返回 SOCKET_CLOSED
     HdcClient client(devId_);
     client.InitPre();
-    StubServerReply::GetInstance()->RegisterCallBack(HDCMessage::TEST_HDC_SEND,
-        StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
+    StubServerReply::GetInstance()->RegisterCallBack(
+        HDCMessage::TEST_HDC_SEND, StubServerMsgImpl::DefaultVersionNegotiateMsgProc);
     uint32_t sessionId = 0;
     client.CommCreateSession(sessionId);
 

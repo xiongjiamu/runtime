@@ -28,7 +28,7 @@ static const char DAVID_V121_RM_RF[] = "rm -rf ./acljsonDavidV121stest_workspace
 static const char DAVID_V121_MKDIR[] = "mkdir ./acljsonDavidV121stest_workspace";
 static const char DAVID_V121_OUTPUT_DIR[] = "./acljsonDavidV121stest_workspace/output";
 
-class AclJsonDavidV121Stest: public testing::Test {
+class AclJsonDavidV121Stest : public testing::Test {
 protected:
     virtual void SetUp()
     {
@@ -66,8 +66,8 @@ TEST_F(AclJsonDavidV121Stest, AclJsonDefault)
     std::vector<std::string> deviceDataList = {"ts_track.data", "ccu0.instr", "ccu1.instr"};
     MsprofMgr().SetDeviceCheckList(deviceDataList);
     std::vector<std::string> hostDataList = {
-        "unaging.api_event.data", "unaging.compact.node_basic_info", "unaging.compact.task_track", "unaging.additional.context_id_info"
-    };
+        "unaging.api_event.data", "unaging.compact.node_basic_info", "unaging.compact.task_track",
+        "unaging.additional.context_id_info"};
     MsprofMgr().SetHostCheckList(hostDataList);
     std::vector<uint64_t> bitList = {PROF_ACL_API, PROF_TASK_TIME_L1, PROF_AICORE_METRICS};
     MsprofMgr().SetBitSwitchCheckList(bitList);

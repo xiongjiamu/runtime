@@ -15,14 +15,14 @@
 
 #define LOG_RECV_TIMEOUT 1000
 #ifndef FIRMWARE_LOG_PATH
-#define FIRMWARE_LOG_PATH                 "/proc/slog/debug"
+#define FIRMWARE_LOG_PATH "/proc/slog/debug"
 #endif
 
 #ifdef OS_SLOG
 #include <poll.h>
 STATIC struct pollfd g_recvPollFd = {0};
 
-LogRt LogRecvSafeRead(int32_t deviceId, LogMsgHead **recvBuf, uint32_t maxLen)
+LogRt LogRecvSafeRead(int32_t deviceId, LogMsgHead** recvBuf, uint32_t maxLen)
 {
     (void)deviceId;
     uint32_t bufLen = maxLen;
@@ -30,8 +30,9 @@ LogRt LogRecvSafeRead(int32_t deviceId, LogMsgHead **recvBuf, uint32_t maxLen)
 
     if (g_recvPollFd.fd <= 0) {
         g_recvPollFd.fd = open(FIRMWARE_LOG_PATH, O_RDONLY | O_NONBLOCK, 0);
-        TWO_ACT_ERR_LOG(g_recvPollFd.fd == INVALID, (void)ToolSleep(LOG_RECV_TIMEOUT), return LOG_RECV_NULL,
-        "open file failed, file=%s, strerr=%s.", FIRMWARE_LOG_PATH, strerror(ToolGetErrorCode()))
+        TWO_ACT_ERR_LOG(
+            g_recvPollFd.fd == INVALID, (void)ToolSleep(LOG_RECV_TIMEOUT), return LOG_RECV_NULL,
+            "open file failed, file=%s, strerr=%s.", FIRMWARE_LOG_PATH, strerror(ToolGetErrorCode()))
         g_recvPollFd.events = POLLIN;
     } else {
         ret = poll(&g_recvPollFd, 1, LOG_RECV_TIMEOUT);
@@ -49,7 +50,7 @@ LogRt LogRecvSafeRead(int32_t deviceId, LogMsgHead **recvBuf, uint32_t maxLen)
         }
     }
 
-    LogMsgHead *tmpNode = (LogMsgHead *)LogMalloc(bufLen);
+    LogMsgHead* tmpNode = (LogMsgHead*)LogMalloc(bufLen);
     if (tmpNode == NULL) {
         SELF_LOG_ERROR("malloc failed, strerr=%s.", strerror(ToolGetErrorCode()));
         return MALLOC_FAILED;
@@ -57,7 +58,8 @@ LogRt LogRecvSafeRead(int32_t deviceId, LogMsgHead **recvBuf, uint32_t maxLen)
 
     ret = (int32_t)read(g_recvPollFd.fd, tmpNode->data, bufLen - sizeof(LogMsgHead));
     if ((ret == -1) && (ToolGetErrorCode() != EAGAIN)) {
-        SELF_LOG_ERROR("read file(%s) failed, result=%d, strerr=%s.", FIRMWARE_LOG_PATH, ret, strerror(ToolGetErrorCode()));
+        SELF_LOG_ERROR(
+            "read file(%s) failed, result=%d, strerr=%s.", FIRMWARE_LOG_PATH, ret, strerror(ToolGetErrorCode()));
         XFREE(tmpNode);
         return LOG_RECV_FAILED;
     }
@@ -73,22 +75,22 @@ LogRt LogRecvSafeRead(int32_t deviceId, LogMsgHead **recvBuf, uint32_t maxLen)
 
 #else
 
-LogRt LogRecvSafeRead(int32_t deviceId, LogMsgHead **recvBuf, uint32_t maxLen)
+LogRt LogRecvSafeRead(int32_t deviceId, LogMsgHead** recvBuf, uint32_t maxLen)
 {
     ONE_ACT_WARN_LOG(recvBuf == NULL, return ARGV_NULL, "[input] input recvBuf is null.");
 
     uint32_t bufLen = maxLen;
-    LogMsgHead *tmpNode = (LogMsgHead *)LogMalloc(bufLen);
+    LogMsgHead* tmpNode = (LogMsgHead*)LogMalloc(bufLen);
     if (tmpNode == NULL) {
         SELF_LOG_ERROR("malloc failed, strerr=%s.", strerror(ToolGetErrorCode()));
         return MALLOC_FAILED;
     }
 
-    int32_t ret = log_read(deviceId, (char *)tmpNode, &bufLen, LOG_RECV_TIMEOUT);
+    int32_t ret = log_read(deviceId, (char*)tmpNode, &bufLen, LOG_RECV_TIMEOUT);
     TWO_ACT_NO_LOG(ret == (int32_t)LOG_NOT_READY, XFREE(tmpNode), return LOG_RECV_NULL);
     if (ret != SYS_OK) {
-        SELF_LOG_ERROR("receive log failed, device_id=%d, result=%d, strerr=%s.",
-                       deviceId, ret, strerror(ToolGetErrorCode()));
+        SELF_LOG_ERROR(
+            "receive log failed, device_id=%d, result=%d, strerr=%s.", deviceId, ret, strerror(ToolGetErrorCode()));
         XFREE(tmpNode);
         return LOG_RECV_FAILED;
     }

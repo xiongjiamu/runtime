@@ -26,10 +26,10 @@ extern "C" {
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsGetInterCoreSyncAddr(uint64_t *addr, uint32_t *len);
+RTS_API rtError_t rtsGetInterCoreSyncAddr(uint64_t* addr, uint32_t* len);
 
 #if defined(__cplusplus)
 }
 #endif
 
-#endif  // CCE_RUNTIME_RTS_FFTS_H
+#endif // CCE_RUNTIME_RTS_FFTS_H

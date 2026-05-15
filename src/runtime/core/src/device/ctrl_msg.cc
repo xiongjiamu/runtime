@@ -28,7 +28,7 @@
 namespace cce {
 namespace runtime {
 
-rtError_t CtrlMsgStreamClearInit(TaskInfo *const taskInfo, const RtCtrlMsgParam &param)
+rtError_t CtrlMsgStreamClearInit(TaskInfo* const taskInfo, const RtCtrlMsgParam& param)
 {
     RtCommonCmdParam taskParam = param.commonCmdParam;
     CommonCmdTaskInfo cmdInfo;
@@ -38,19 +38,16 @@ rtError_t CtrlMsgStreamClearInit(TaskInfo *const taskInfo, const RtCtrlMsgParam 
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlMsgStreamRecycleInit(TaskInfo * taskInfo, const RtCtrlMsgParam &param)
+rtError_t CtrlMsgStreamRecycleInit(TaskInfo* taskInfo, const RtCtrlMsgParam& param)
 {
     RtMaintainceParam taskParam = param.maintenanceParam;
     (void)MaintenanceTaskInit(
-        taskInfo,
-        MT_STREAM_RECYCLE_TASK, 
-        static_cast<uint32_t>(taskParam.streamId), 
-        taskParam.isForceRecycle);
+        taskInfo, MT_STREAM_RECYCLE_TASK, static_cast<uint32_t>(taskParam.streamId), taskParam.isForceRecycle);
     taskInfo->u.maintenanceTaskInfo.waitCqId = static_cast<uint16_t>(taskParam.logicCqId);
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlMsgNotifyResetInit(TaskInfo *const taskInfo, const RtCtrlMsgParam &param)
+rtError_t CtrlMsgNotifyResetInit(TaskInfo* const taskInfo, const RtCtrlMsgParam& param)
 {
     RtCommonCmdParam taskParam = param.commonCmdParam;
     CommonCmdTaskInfo cmdInfo;
@@ -59,56 +56,57 @@ rtError_t CtrlMsgNotifyResetInit(TaskInfo *const taskInfo, const RtCtrlMsgParam 
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlMsgModelTaskInit(TaskInfo * const taskInfo, const RtCtrlMsgParam &param)
+rtError_t CtrlMsgModelTaskInit(TaskInfo* const taskInfo, const RtCtrlMsgParam& param)
 {
     RtModelMaintainceParam taskParam = param.modelMaintenanceParam;
-    (void)ModelMaintainceTaskInit(taskInfo, taskParam.mType, taskParam.modelPtr, taskParam.opStreamPtr,
-        taskParam.modelStreamType, taskParam.firstTaskIndex);
+    (void)ModelMaintainceTaskInit(
+        taskInfo, taskParam.mType, taskParam.modelPtr, taskParam.opStreamPtr, taskParam.modelStreamType,
+        taskParam.firstTaskIndex);
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlMsgAicpuModelInit(TaskInfo *taskInfo, const RtCtrlMsgParam &param)
+rtError_t CtrlMsgAicpuModelInit(TaskInfo* taskInfo, const RtCtrlMsgParam& param)
 {
     RtAicpuModelParam taskParam = param.aicpuModelParam;
-    (void)ModelToAicpuTaskInit(taskInfo, taskParam.modelIndex, taskParam.controlType,
-        taskParam.exeFlag, taskParam.modelPtr);
+    (void)ModelToAicpuTaskInit(
+        taskInfo, taskParam.modelIndex, taskParam.controlType, taskParam.exeFlag, taskParam.modelPtr);
     return RT_ERROR_NONE;
 }
 
-rtError_t CtrlMsgDumpLoadInfoInit(TaskInfo *taskInfo, const RtCtrlMsgParam &param)
+rtError_t CtrlMsgDumpLoadInfoInit(TaskInfo* taskInfo, const RtCtrlMsgParam& param)
 {
     RtDataDumpLoadInfoParam taskParam = param.datadumpLoadInfoParam;
     return DataDumpLoadInfoTaskInit(taskInfo, taskParam.dumpInfo, taskParam.length, taskParam.kernelType);
 }
 
-rtError_t CtrlMsgAicpuInfoLoadInit(TaskInfo *taskInfo, const RtCtrlMsgParam &param)
+rtError_t CtrlMsgAicpuInfoLoadInit(TaskInfo* taskInfo, const RtCtrlMsgParam& param)
 {
     RtAicpuInfoLoadParam taskParam = param.aicpuInfoLoadParam;
     return AicpuInfoLoadTaskInit(taskInfo, taskParam.aicpuInfo, taskParam.length);
 }
 
-rtError_t CtrlMsgDebugRegisteInit(TaskInfo *taskInfo, const RtCtrlMsgParam &param)
+rtError_t CtrlMsgDebugRegisteInit(TaskInfo* taskInfo, const RtCtrlMsgParam& param)
 {
     RtDebugRegisterParam taskParam = param.debugRegisterParam;
     return DebugRegisterTaskInit(taskInfo, taskParam.modelId, taskParam.addr, taskParam.flag);
 }
 
-rtError_t CtrlMsgDebugUnRegisteInit(TaskInfo *taskInfo, const RtCtrlMsgParam &param)
+rtError_t CtrlMsgDebugUnRegisteInit(TaskInfo* taskInfo, const RtCtrlMsgParam& param)
 {
     RtDebugUnRegisterParam taskParam = param.debugUnRegisterParam;
     return DebugUnRegisterTaskInit(taskInfo, taskParam.modelId);
 }
 
-rtError_t CtrlMsgOverflowSwitchSetInit(TaskInfo *taskInfo, const RtCtrlMsgParam &param)
+rtError_t CtrlMsgOverflowSwitchSetInit(TaskInfo* taskInfo, const RtCtrlMsgParam& param)
 {
     RtOverflowSwitchSetParam taskParam = param.overflowSwitchSetParam;
     return OverflowSwitchSetTaskInit(taskInfo, taskParam.targetStm, taskParam.switchFlag);
 }
 
-rtError_t CtrlMsgSetStreamTagInit(TaskInfo *const taskInfo, const RtCtrlMsgParam &param)
+rtError_t CtrlMsgSetStreamTagInit(TaskInfo* const taskInfo, const RtCtrlMsgParam& param)
 {
     RtSetStreamTagParam taskParam = param.setStreamTagParam;
     return StreamTagSetTaskInit(taskInfo, taskParam.targetStm, taskParam.geOpTag);
 }
-}
-}
+} // namespace runtime
+} // namespace cce

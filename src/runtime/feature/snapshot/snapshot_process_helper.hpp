@@ -17,11 +17,11 @@ namespace cce {
 namespace runtime {
 class Device;
 
-rtError_t SnapShotPreProcessBackup(ContextDataManage &ctxMan);
+rtError_t SnapShotPreProcessBackup(ContextDataManage& ctxMan);
 rtError_t SnapShotDeviceRestore();
-rtError_t SnapShotResourceRestore(ContextDataManage &ctxMan);
-rtError_t SnapShotAclGraphRestore(Device * const dev);
-}
-}
+rtError_t SnapShotResourceRestore(ContextDataManage& ctxMan);
+rtError_t SnapShotAclGraphRestore(Device* const dev);
+} // namespace runtime
+} // namespace cce
 
-#endif  // CCE_RUNTIME_SNAPSHOT_PROCESS_HELPER_HPP
+#endif // CCE_RUNTIME_SNAPSHOT_PROCESS_HELPER_HPP

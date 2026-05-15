@@ -16,7 +16,7 @@ using namespace cce::runtime;
 
 #ifdef __cplusplus
 extern "C" {
-#endif  // __cplusplus
+#endif // __cplusplus
 
 static rtError_t CheckSnapShotFeatureSupport()
 {
@@ -35,11 +35,11 @@ VISIBILITY_DEFAULT
 rtError_t rtSnapShotProcessLock()
 {
     rtError_t error = CheckSnapShotFeatureSupport();
-    if(error != RT_ERROR_NONE) {
+    if (error != RT_ERROR_NONE) {
         return error;
     }
 
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     error = apiInstance->SnapShotProcessLock();
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
@@ -50,11 +50,11 @@ VISIBILITY_DEFAULT
 rtError_t rtSnapShotProcessUnlock()
 {
     rtError_t error = CheckSnapShotFeatureSupport();
-    if(error != RT_ERROR_NONE) {
+    if (error != RT_ERROR_NONE) {
         return error;
     }
 
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     error = apiInstance->SnapShotProcessUnlock();
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
@@ -62,10 +62,10 @@ rtError_t rtSnapShotProcessUnlock()
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtSnapShotProcessGetState(rtProcessState *state)
+rtError_t rtSnapShotProcessGetState(rtProcessState* state)
 {
     const rtError_t error = CheckSnapShotFeatureSupport();
-    if(error != RT_ERROR_NONE) {
+    if (error != RT_ERROR_NONE) {
         return error;
     }
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(state, RT_ERROR_INVALID_VALUE);
@@ -77,11 +77,11 @@ VISIBILITY_DEFAULT
 rtError_t rtSnapShotProcessBackup()
 {
     rtError_t error = CheckSnapShotFeatureSupport();
-    if(error != RT_ERROR_NONE) {
+    if (error != RT_ERROR_NONE) {
         return error;
     }
 
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     error = apiInstance->SnapShotProcessBackup();
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -93,11 +93,11 @@ VISIBILITY_DEFAULT
 rtError_t rtSnapShotProcessRestore()
 {
     rtError_t error = CheckSnapShotFeatureSupport();
-    if(error != RT_ERROR_NONE) {
+    if (error != RT_ERROR_NONE) {
         return error;
     }
 
-    Api *const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     error = apiInstance->SnapShotProcessRestore();
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -106,14 +106,14 @@ rtError_t rtSnapShotProcessRestore()
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void *args)
+rtError_t rtSnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void* args)
 {
     rtError_t error = CheckSnapShotFeatureSupport();
-    if(error != RT_ERROR_NONE) {
+    if (error != RT_ERROR_NONE) {
         return error;
     }
 
-    Api *const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     error = apiInstance->SnapShotCallbackRegister(stage, callback, args);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
@@ -124,11 +124,11 @@ VISIBILITY_DEFAULT
 RTS_API rtError_t rtSnapShotCallbackUnregister(rtSnapShotStage stage, rtSnapShotCallBack callback)
 {
     rtError_t error = CheckSnapShotFeatureSupport();
-    if(error != RT_ERROR_NONE) {
+    if (error != RT_ERROR_NONE) {
         return error;
     }
 
-    Api *const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     error = apiInstance->SnapShotCallbackUnregister(stage, callback);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
@@ -137,4 +137,4 @@ RTS_API rtError_t rtSnapShotCallbackUnregister(rtSnapShotStage stage, rtSnapShot
 
 #ifdef __cplusplus
 }
-#endif  // __cplusplus
+#endif // __cplusplus

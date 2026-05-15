@@ -17,16 +17,16 @@
 
 namespace cce {
 namespace runtime {
-bool IsEventCapturing(const Event * const evt, const Stream * const stm);
-void TerminateCapture(const Event * const evt, const Stream * const stm);
-bool IsCrossCaptureModel(const Event * const evt, const Stream * const stm);
-bool IsCapturedTask(const Stream * const launchStm, const TaskInfo *submitTask);
-rtError_t GetCaptureStream(Context * const ctx, Stream * const stm, const Event * const evt, Stream ** const captureStm);
-rtError_t CheckCaptureStreamThreadIsMatch(const Stream * const stm);
+bool IsEventCapturing(const Event* const evt, const Stream* const stm);
+void TerminateCapture(const Event* const evt, const Stream* const stm);
+bool IsCrossCaptureModel(const Event* const evt, const Stream* const stm);
+bool IsCapturedTask(const Stream* const launchStm, const TaskInfo* submitTask);
+rtError_t GetCaptureStream(Context* const ctx, Stream* const stm, const Event* const evt, Stream** const captureStm);
+rtError_t CheckCaptureStreamThreadIsMatch(const Stream* const stm);
 rtError_t CheckCaptureModelSupportSoftwareSq(Device* const dev);
 rtError_t CheckCaptureModelForUpdate(const Stream* stm);
-bool IsSoftwareSqCaptureModel(Model * const mdl);
-}
-}
+bool IsSoftwareSqCaptureModel(Model* const mdl);
+} // namespace runtime
+} // namespace cce
 
 #endif

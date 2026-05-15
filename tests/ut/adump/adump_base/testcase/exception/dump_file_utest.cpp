@@ -26,10 +26,7 @@ static std::vector<std::string> logRecord;
 class DumpFileUtest : public testing::Test {
 protected:
     virtual void SetUp() {}
-    virtual void TearDown()
-    {
-        GlobalMockObject::verify();
-    }
+    virtual void TearDown() { GlobalMockObject::verify(); }
 };
 
 TEST_F(DumpFileUtest, Test_DumpData)

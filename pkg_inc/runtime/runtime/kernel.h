@@ -25,15 +25,15 @@ extern "C" {
  * @brief shared memory data control
  */
 typedef struct tagRtSmData {
-    uint64_t L2_mirror_addr;          // preload or swap source addr
-    uint32_t L2_data_section_size;    // every data size
-    uint8_t L2_preload;               // 1 - preload from mirrorAddr, 0 - no preload
-    uint8_t modified;                 // 1 - data will be modified by kernel, 0 - no modified
-    uint8_t priority;                 // data priority
-    int8_t prev_L2_page_offset_base;  // remap source section offset
-    uint8_t L2_page_offset_base;      // remap destination section offset
-    uint8_t L2_load_to_ddr;           // 1 - need load out, 0 - no need
-    uint8_t reserved[2];              // reserved
+    uint64_t L2_mirror_addr;         // preload or swap source addr
+    uint32_t L2_data_section_size;   // every data size
+    uint8_t L2_preload;              // 1 - preload from mirrorAddr, 0 - no preload
+    uint8_t modified;                // 1 - data will be modified by kernel, 0 - no modified
+    uint8_t priority;                // data priority
+    int8_t prev_L2_page_offset_base; // remap source section offset
+    uint8_t L2_page_offset_base;     // remap destination section offset
+    uint8_t L2_load_to_ddr;          // 1 - need load out, 0 - no need
+    uint8_t reserved[2];             // reserved
 } rtSmData_t;
 
 /**
@@ -41,11 +41,11 @@ typedef struct tagRtSmData {
  * @brief shared memory description
  */
 typedef struct tagRtSmCtrl {
-    rtSmData_t data[8];  // data description
-    uint64_t size;       // max page Num
-    uint8_t remap[64];   /* just using for static remap mode, default:0xFF
-                          array index: virtual l2 page id, array value: physic l2 page id */
-    uint8_t l2_in_main;  // 0-DDR, 1-L2, default:0xFF
+    rtSmData_t data[8]; // data description
+    uint64_t size;      // max page Num
+    uint8_t remap[64];  /* just using for static remap mode, default:0xFF
+                         array index: virtual l2 page id, array value: physic l2 page id */
+    uint8_t l2_in_main; // 0-DDR, 1-L2, default:0xFF
     uint8_t reserved[3];
 } rtSmDesc_t;
 
@@ -56,24 +56,24 @@ typedef rtSmDesc_t rtL2Ctrl_t;
  * @brief device binary type
  */
 typedef struct tagRtDevBinary {
-    uint32_t magic;    // magic number
-    uint32_t version;  // version of binary
-    const void *data;  // binary data
-    uint64_t length;   // binary length
+    uint32_t magic;   // magic number
+    uint32_t version; // version of binary
+    const void* data; // binary data
+    uint64_t length;  // binary length
 } rtDevBinary_t;
 
 /**
-  * @ingroup rt_kernel
-  * @brief function mode type
-  */
+ * @ingroup rt_kernel
+ * @brief function mode type
+ */
 #define ONLINE_PROF_MAX_PMU_NUM (8)
 
 typedef struct ProfilefDataInfo {
-    const void *stubFunc;
+    const void* stubFunc;
     uint32_t blockDim;
-    const void *args;
+    const void* args;
     uint32_t argsSize;
-    rtSmDesc_t *smDesc;
+    rtSmDesc_t* smDesc;
     rtStream_t stream;
     uint64_t totalcycle;
     uint64_t ovcycle;
@@ -98,29 +98,29 @@ typedef enum {
  * @brief kernel info
  */
 typedef struct rtKernelInfo {
-    uint64_t task_offset;  // kernel offset in module
+    uint64_t task_offset; // kernel offset in module
     /* flowtable */
-    void *arg;  // launch kernel arg
+    void* arg; // launch kernel arg
     uint32_t arg_size;
     /* module */
-    void *module_addr;  // module::baseaddr_
+    void* module_addr; // module::baseaddr_
     uint32_t module_size;
-} *rtKernelInfo_t;
+}* rtKernelInfo_t;
 
 /**
  * @ingroup rt_kernel
  * @brief op name
  */
 typedef struct rtKernelLaunchNames {
-    const char_t *soName;      // defined for so name
-    const char_t *kernelName;  // defined for kernel type name
-    const char_t *opName;      // defined for operator name
+    const char_t* soName;     // defined for so name
+    const char_t* kernelName; // defined for kernel type name
+    const char_t* opName;     // defined for operator name
 } rtKernelLaunchNames_t;
 
 typedef struct rtFunctionInfo {
-    void *pcAddr;
+    void* pcAddr;
     uint32_t prefetchCnt;
-    uint8_t mixType;                  // 0:NO_MIX; 1:MIX_AIC; 2:MIX_AIV; 3:MIX_AIC_AIV
+    uint8_t mixType; // 0:NO_MIX; 1:MIX_AIC; 2:MIX_AIV; 3:MIX_AIC_AIV
     uint8_t reserved[3];
 } rtFunctionInfo_t;
 
@@ -135,7 +135,7 @@ typedef struct tagRtKernelInfo {
  * @brief args struct
  */
 typedef struct tagRtArgsWithTiling {
-    void *args;                     // args host mem addr
+    void* args;                     // args host mem addr
     uint32_t argsSize;              // input + output + tiling addr size + tiling data size
     uint32_t argsSizeWithoutTiling; // input + output + tiling addr size
     uint16_t tilingAddrOffset;      // tiling addr offset
@@ -163,30 +163,30 @@ typedef struct rtHostInputInfo {
  * @brief args struct
  */
 typedef struct tagRtArgsEx {
-    void *args;                     // args host mem addr
-    rtHostInputInfo_t *hostInputInfoPtr;     // nullptr means no host mem input
-    uint32_t argsSize;              // input + output + tiling addr size + tiling data size + host mem
-    uint32_t tilingAddrOffset;      // tiling addr offset
-    uint32_t tilingDataOffset;      // tiling data offset
-    uint16_t hostInputInfoNum;      // hostInputInfo num
-    uint8_t hasTiling;              // if has tiling: 0 means no tiling
-    uint8_t isNoNeedH2DCopy;        // is no need host to device copy: 0 means need H2D copy,
-                                    // others means doesn't need H2D copy.
+    void* args;                          // args host mem addr
+    rtHostInputInfo_t* hostInputInfoPtr; // nullptr means no host mem input
+    uint32_t argsSize;                   // input + output + tiling addr size + tiling data size + host mem
+    uint32_t tilingAddrOffset;           // tiling addr offset
+    uint32_t tilingDataOffset;           // tiling data offset
+    uint16_t hostInputInfoNum;           // hostInputInfo num
+    uint8_t hasTiling;                   // if has tiling: 0 means no tiling
+    uint8_t isNoNeedH2DCopy;             // is no need host to device copy: 0 means need H2D copy,
+                                         // others means doesn't need H2D copy.
     uint8_t reserved[4];
 } rtArgsEx_t;
 
 typedef struct tagRtAicpuArgsEx {
-    void *args; // args host mem addr
-    rtHostInputInfo_t *hostInputInfoPtr; // nullptr means no host mem input
-    rtHostInputInfo_t *kernelOffsetInfoPtr; // KernelOffsetInfo, it is different for CCE Kernel and fwk kernel
+    void* args;                             // args host mem addr
+    rtHostInputInfo_t* hostInputInfoPtr;    // nullptr means no host mem input
+    rtHostInputInfo_t* kernelOffsetInfoPtr; // KernelOffsetInfo, it is different for CCE Kernel and fwk kernel
     uint32_t argsSize;
-    uint16_t hostInputInfoNum; // hostInputInfo num
-    uint16_t kernelOffsetInfoNum; // KernelOffsetInfo num
-    uint32_t soNameAddrOffset; // just for CCE Kernel, default value is 0xffff for FWK kernel
-    uint32_t kernelNameAddrOffset; // just for CCE Kernel, default value is 0xffff for FWK kernel
-    bool isNoNeedH2DCopy; // is no need host to device copy: 0 means need H2D copy,
-                               // other means doesn't need H2D copy.
-    uint16_t timeout;  // timeout for aicpu exit
+    uint16_t hostInputInfoNum;              // hostInputInfo num
+    uint16_t kernelOffsetInfoNum;           // KernelOffsetInfo num
+    uint32_t soNameAddrOffset;              // just for CCE Kernel, default value is 0xffff for FWK kernel
+    uint32_t kernelNameAddrOffset;          // just for CCE Kernel, default value is 0xffff for FWK kernel
+    bool isNoNeedH2DCopy;                   // is no need host to device copy: 0 means need H2D copy,
+                                            // other means doesn't need H2D copy.
+    uint16_t timeout;                       // timeout for aicpu exit
     uint8_t reserved;
 } rtAicpuArgsEx_t;
 
@@ -198,7 +198,7 @@ typedef struct {
 
 typedef struct tagRtDvppTaskDesc {
     rtStarsCommonSqe_t sqe;
-    uint16_t aicpuTaskPos ; // rtsq max dep is 1024
+    uint16_t aicpuTaskPos; // rtsq max dep is 1024
     uint16_t reserved;
 } rtDvppTaskDesc_t;
 
@@ -236,7 +236,7 @@ typedef struct tagRtTaskDesc {
 
 typedef struct tagRtMultipleTaskInfo {
     uint32_t taskNum;
-    rtTaskDesc_t *taskDesc; // must memset0 after new obj
+    rtTaskDesc_t* taskDesc; // must memset0 after new obj
 } rtMultipleTaskInfo_t;
 
 typedef struct tagRtUncommonAicpuParams {
@@ -297,13 +297,13 @@ typedef union rtLaunchAttributeValue_union {
     uint8_t partId;
     uint8_t schemMode; // rtschemModeType_t 0:normal;1:batch;2:sync
     uint32_t blockDimOffset;
-    uint8_t dumpflag; // dumpflag 0:fault 2:RT_KERNEL_DUMPFLAG
+    uint8_t dumpflag;  // dumpflag 0:fault 2:RT_KERNEL_DUMPFLAG
 } rtLaunchAttributeValue_t;
 
 typedef enum rtLaunchAttributeId {
     RT_LAUNCH_ATTRIBUTE_BLOCKDIM = 0,
-    RT_LAUNCH_ATTRIBUTE_DYNAMIC_SHARE_MEM_SIZE
-        RT_DEPRECATED_MESSAGE("Use RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE instead") = 1, // DEPRECATED: Use RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE
+    RT_LAUNCH_ATTRIBUTE_DYNAMIC_SHARE_MEM_SIZE RT_DEPRECATED_MESSAGE("Use RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE instead") =
+        1, // DEPRECATED: Use RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE
     RT_LAUNCH_ATTRIBUTE_DYN_UBUF_SIZE = 1,
     RT_LAUNCH_ATTRIBUTE_GROUP = 2,
     RT_LAUNCH_ATTRIBUTE_QOS = 3,
@@ -324,28 +324,28 @@ typedef struct rtLaunchConfig {
     uint32_t numAttrs;
 } rtLaunchConfig_t;
 
-#define FUSION_SUB_TASK_MAX_NUM     (2U)
+#define FUSION_SUB_TASK_MAX_NUM (2U)
 #define FUSION_SUB_TASK_MAX_CPU_NUM (1U)
 typedef struct tagRtAicpuArgs {
-    uint16_t kfcArgsFmtOffset;      // default value is 0xffff
-    uint16_t soNameAddrOffset;      // just for CCE Kernel, default value is 0xffff for FWK kernel
-    uint16_t kernelNameAddrOffset;  // just for CCE Kernel, default value is 0xffff for FWK kernel
+    uint16_t kfcArgsFmtOffset;     // default value is 0xffff
+    uint16_t soNameAddrOffset;     // just for CCE Kernel, default value is 0xffff for FWK kernel
+    uint16_t kernelNameAddrOffset; // just for CCE Kernel, default value is 0xffff for FWK kernel
     uint16_t rev;
 } rtAicpuArgs_t;
 
 typedef struct tagRtFusionArgsEx {
-    void *args;                     // args host mem addr
-    rtHostInputInfo_t *hostInputInfoPtr;     // nullptr means no host mem input
-    uint32_t argsSize;              // input + output + host mem
-    uint16_t hostInputInfoNum;      // hostInputInfo num
-    uint8_t aicpuNum;               // aicpu task num
-    uint8_t isNoNeedH2DCopy;        // is no need host to device copy: 0 means need H2D copy,
-                                    // others means doesn't need H2D copy.
+    void* args;                                           // args host mem addr
+    rtHostInputInfo_t* hostInputInfoPtr;                  // nullptr means no host mem input
+    uint32_t argsSize;                                    // input + output + host mem
+    uint16_t hostInputInfoNum;                            // hostInputInfo num
+    uint8_t aicpuNum;                                     // aicpu task num
+    uint8_t isNoNeedH2DCopy;                              // is no need host to device copy: 0 means need H2D copy,
+                                                          // others means doesn't need H2D copy.
     rtAicpuArgs_t aicpuArgs[FUSION_SUB_TASK_MAX_CPU_NUM]; // aicpuArgsInfo
 } rtFusionArgsEx_t;
 
 #define RT_CCU_INST_CNT_INVALID (0U)
-#define RT_CCU_INST_START_MAX   (32768U)
+#define RT_CCU_INST_START_MAX (32768U)
 typedef struct tagRtCcuTaskInfo {
     uint8_t dieId;
     uint8_t missionId;
@@ -353,7 +353,7 @@ typedef struct tagRtCcuTaskInfo {
     uint16_t instStartId;
     uint16_t instCnt;
     uint32_t key;
-    uint32_t argSize;    // 1 or 13. 1 means 32B ccu sqe; 13 means 128B ccu sqe
+    uint32_t argSize; // 1 or 13. 1 means 32B ccu sqe; 13 means 128B ccu sqe
     uint64_t args[RT_CCU_SQE_ARGS_LEN];
 } rtCcuTaskInfo_t;
 
@@ -363,10 +363,10 @@ typedef struct tagRtCcuTaskGroup {
 } rtCcuTaskGroup_t;
 
 typedef struct tagRtAicoreTaskInfo {
-    void *hdl;
+    void* hdl;
     uint64_t tilingKey;
     rtLaunchConfig_t* config;
-    void *stubFunc;
+    void* stubFunc;
 } rtAicoreFusionInfo_t;
 
 typedef struct tagRtAicpuTaskInfo {
@@ -383,9 +383,9 @@ typedef union {
 
 typedef enum {
     RT_FUSION_HCOM_CPU = 0,
-    RT_FUSION_AICPU    = 1,
-    RT_FUSION_AICORE   = 2,
-    RT_FUSION_CCU      = 3,
+    RT_FUSION_AICPU = 1,
+    RT_FUSION_AICORE = 2,
+    RT_FUSION_CCU = 3,
     RT_FUSION_END
 } rtFusionType_t;
 
@@ -479,10 +479,10 @@ typedef rtError_t (*rtKernelReportCallback)(rtStream_t stm, rtKernelInfo_t kerne
 #define RT_FUSION_KERNEL_DUMPFLAG (0x04U)
 #define RT_KERNEL_CUSTOM_AICPU (0x08U)
 #define RT_KERNEL_FFTSPLUS_DYNAMIC_SHAPE_DUMPFLAG (0x10U)
-#define RT_KERNEL_FFTSPLUS_STATIC_SHAPE_DUMPFLAG  (0x20U)
+#define RT_KERNEL_FFTSPLUS_STATIC_SHAPE_DUMPFLAG (0x20U)
 // cmdlist does not need to be released by the runtime.
-#define RT_KERNEL_CMDLIST_NOT_FREE                (0x40U)
-#define RT_KERNEL_USE_SPECIAL_TIMEOUT             (0x100U)
+#define RT_KERNEL_CMDLIST_NOT_FREE (0x40U)
+#define RT_KERNEL_USE_SPECIAL_TIMEOUT (0x100U)
 
 // STARS topic scheduler sqe : topic_type
 #define RT_KERNEL_DEVICE_FIRST (0x10U)
@@ -493,7 +493,7 @@ typedef rtError_t (*rtKernelReportCallback)(rtStream_t stm, rtKernelInfo_t kerne
 /**
  * @ingroup rt_kernel
  * @brief kernel mode
-**/
+ **/
 #define RT_DEFAULT_KERNEL_MODE (0x00U)
 #define RT_NORMAL_KERNEL_MODE (0x01U)
 #define RT_ALL_KERNEL_MODE (0x02U)
@@ -501,7 +501,7 @@ typedef rtError_t (*rtKernelReportCallback)(rtStream_t stm, rtKernelInfo_t kerne
 /**
  * @ingroup rt_kernel
  * @brief SHAPE kernel type
-**/
+ **/
 #define RT_STATIC_SHAPE_KERNEL (0x00U)
 #define RT_DYNAMIC_SHAPE_KERNEL (0x01U)
 
@@ -519,9 +519,9 @@ typedef rtError_t (*rtKernelReportCallback)(rtStream_t stm, rtKernelInfo_t kerne
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtDevBinaryRegister(const rtDevBinary_t *bin, void **hdl);
+RTS_API rtError_t rtDevBinaryRegister(const rtDevBinary_t* bin, void** hdl);
 
-RTS_API rtError_t  rtGetNotifyAddress(rtNotify_t notify, uint64_t * const notifyAddres);
+RTS_API rtError_t rtGetNotifyAddress(rtNotify_t notify, uint64_t* const notifyAddres);
 
 /**
  * @ingroup rt_kernel
@@ -531,7 +531,7 @@ RTS_API rtError_t  rtGetNotifyAddress(rtNotify_t notify, uint64_t * const notify
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtRegisterAllKernel(const rtDevBinary_t *bin, void **hdl);
+RTS_API rtError_t rtRegisterAllKernel(const rtDevBinary_t* bin, void** hdl);
 
 /**
  * @ingroup rt_kernel
@@ -540,7 +540,7 @@ RTS_API rtError_t rtRegisterAllKernel(const rtDevBinary_t *bin, void **hdl);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtBinaryRegisterToFastMemory(void *hdl);
+RTS_API rtError_t rtBinaryRegisterToFastMemory(void* hdl);
 
 /**
  * @ingroup rt_kernel
@@ -549,7 +549,7 @@ RTS_API rtError_t rtBinaryRegisterToFastMemory(void *hdl);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtDevBinaryUnRegister(void *hdl);
+RTS_API rtError_t rtDevBinaryUnRegister(void* hdl);
 
 /**
  * @ingroup rt_kernel
@@ -559,7 +559,7 @@ RTS_API rtError_t rtDevBinaryUnRegister(void *hdl);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtMetadataRegister(void *hdl, const char_t *metadata);
+RTS_API rtError_t rtMetadataRegister(void* hdl, const char_t* metadata);
 
 /**
  * @ingroup rt_kernel
@@ -569,7 +569,7 @@ RTS_API rtError_t rtMetadataRegister(void *hdl, const char_t *metadata);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtDependencyRegister(void *mHandle, void *sHandle);
+RTS_API rtError_t rtDependencyRegister(void* mHandle, void* sHandle);
 
 /**
  * @ingroup rt_kernel
@@ -582,8 +582,8 @@ RTS_API rtError_t rtDependencyRegister(void *mHandle, void *sHandle);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtFunctionRegister(void *binHandle, const void *stubFunc, const char_t *stubName,
-                                     const void *kernelInfoExt, uint32_t funcMode);
+RTS_API rtError_t rtFunctionRegister(
+    void* binHandle, const void* stubFunc, const char_t* stubName, const void* kernelInfoExt, uint32_t funcMode);
 
 /**
  * @ingroup rt_kernel
@@ -593,7 +593,7 @@ RTS_API rtError_t rtFunctionRegister(void *binHandle, const void *stubFunc, cons
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetFunctionByName(const char_t *stubName, void **stubFunc);
+RTS_API rtError_t rtGetFunctionByName(const char_t* stubName, void** stubFunc);
 
 /**
  * @ingroup rt_kernel
@@ -603,7 +603,7 @@ RTS_API rtError_t rtGetFunctionByName(const char_t *stubName, void **stubFunc);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetAddrByFun(const void *stubFunc, void **addr);
+RTS_API rtError_t rtGetAddrByFun(const void* stubFunc, void** addr);
 /**
  * @ingroup rt_kernel
  * @brief query registered or not by stubName
@@ -611,7 +611,7 @@ RTS_API rtError_t rtGetAddrByFun(const void *stubFunc, void **addr);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtQueryFunctionRegistered(const char_t *stubName);
+RTS_API rtError_t rtQueryFunctionRegistered(const char_t* stubName);
 
 /**
  * @ingroup rt_kernel
@@ -622,46 +622,48 @@ RTS_API rtError_t rtQueryFunctionRegistered(const char_t *stubName);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtKernelConfigDump(uint32_t kind, uint32_t dumpSizePerBlock, uint32_t blockDim, void **dumpBaseAddr,
-                                     rtStream_t stm);
+RTS_API rtError_t
+rtKernelConfigDump(uint32_t kind, uint32_t dumpSizePerBlock, uint32_t blockDim, void** dumpBaseAddr, rtStream_t stm);
 
 /**
-* @ingroup rt_kernel
-* @brief get kernel address and prefetchCnt
-* @param [in] hdl           program for dynamic shape
-* @param [in] tilingKey     tilingKey for dynamic shape
-* @param [in] stubFunc      stubFunc for static shape
-* @param [in] flag          flag for distinguishing between dynamic shape and static shape
-* @param [out] addr         address of kernel function
-* @param [out] prefetchCnt  prefetchCnt of kernel function
-* @return RT_ERROR_NONE for ok
-* @return RT_ERROR_INVALID_VALUE for error input
-*/
-RTS_API rtError_t rtKernelGetAddrAndPrefCnt(void *hdl, const uint64_t tilingKey, const void * const stubFunc,
-                                            const uint32_t flag, void **addr, uint32_t *prefetchCnt);
+ * @ingroup rt_kernel
+ * @brief get kernel address and prefetchCnt
+ * @param [in] hdl           program for dynamic shape
+ * @param [in] tilingKey     tilingKey for dynamic shape
+ * @param [in] stubFunc      stubFunc for static shape
+ * @param [in] flag          flag for distinguishing between dynamic shape and static shape
+ * @param [out] addr         address of kernel function
+ * @param [out] prefetchCnt  prefetchCnt of kernel function
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtKernelGetAddrAndPrefCnt(
+    void* hdl, const uint64_t tilingKey, const void* const stubFunc, const uint32_t flag, void** addr,
+    uint32_t* prefetchCnt);
 
 /**
-* @ingroup rt_kernel
-* @brief get kernel address and prefetchCnt
-* @param [in] hdl           program for dynamic shape
-* @param [in] tilingKey     tilingKey for dynamic shape
-* @param [in] stubFunc      stubFunc for static shape
-* @param [in] flag          flag for distinguishing between dynamic shape and static shape
-* @param [out] kernelInfo   address & prefetchCnt of kernel function
-* @return RT_ERROR_NONE for ok
-* @return RT_ERROR_INVALID_VALUE for error input
-*/
-RTS_API rtError_t rtKernelGetAddrAndPrefCntV2(void *hdl, const uint64_t tilingKey, const void * const stubFunc,
-                                              const uint32_t flag, rtKernelDetailInfo_t *kernelInfo);
+ * @ingroup rt_kernel
+ * @brief get kernel address and prefetchCnt
+ * @param [in] hdl           program for dynamic shape
+ * @param [in] tilingKey     tilingKey for dynamic shape
+ * @param [in] stubFunc      stubFunc for static shape
+ * @param [in] flag          flag for distinguishing between dynamic shape and static shape
+ * @param [out] kernelInfo   address & prefetchCnt of kernel function
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtKernelGetAddrAndPrefCntV2(
+    void* hdl, const uint64_t tilingKey, const void* const stubFunc, const uint32_t flag,
+    rtKernelDetailInfo_t* kernelInfo);
 
 /**
-* @ingroup rt_kernel
-* @brief set input argments size for exception
-* @param [in] sizeInfo argments size info
-* @return RT_ERROR_NONE for ok
-* @return RT_ERROR_INVALID_VALUE for error input
-*/
-RTS_API rtError_t rtSetExceptionExtInfo(const rtArgsSizeInfo_t * const sizeInfo);
+ * @ingroup rt_kernel
+ * @brief set input argments size for exception
+ * @param [in] sizeInfo argments size info
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtSetExceptionExtInfo(const rtArgsSizeInfo_t* const sizeInfo);
 
 /**
  * @ingroup rt_kernel
@@ -675,8 +677,8 @@ RTS_API rtError_t rtSetExceptionExtInfo(const rtArgsSizeInfo_t * const sizeInfo)
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtKernelLaunch(const void *stubFunc, uint32_t numBlocks, void *args, uint32_t argsSize,
-                                 rtSmDesc_t *smDesc, rtStream_t stm);
+RTS_API rtError_t rtKernelLaunch(
+    const void* stubFunc, uint32_t numBlocks, void* args, uint32_t argsSize, rtSmDesc_t* smDesc, rtStream_t stm);
 
 /**
  * @ingroup rt_kernel
@@ -691,9 +693,9 @@ RTS_API rtError_t rtKernelLaunch(const void *stubFunc, uint32_t numBlocks, void 
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtKernelLaunchWithHandle(void *hdl, const uint64_t tilingKey, uint32_t numBlocks,
-                                           rtArgsEx_t *argsInfo, rtSmDesc_t *smDesc, rtStream_t stm,
-                                           const void *kernelInfo);
+RTS_API rtError_t rtKernelLaunchWithHandle(
+    void* hdl, const uint64_t tilingKey, uint32_t numBlocks, rtArgsEx_t* argsInfo, rtSmDesc_t* smDesc, rtStream_t stm,
+    const void* kernelInfo);
 
 /**
  * @ingroup rt_kernel
@@ -708,8 +710,9 @@ RTS_API rtError_t rtKernelLaunchWithHandle(void *hdl, const uint64_t tilingKey, 
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtKernelLaunchWithHandleV2(void *hdl, const uint64_t tilingKey, uint32_t numBlocks,
-    rtArgsEx_t *argsInfo, rtSmDesc_t *smDesc, rtStream_t stm, const rtTaskCfgInfo_t *cfgInfo);
+RTS_API rtError_t rtKernelLaunchWithHandleV2(
+    void* hdl, const uint64_t tilingKey, uint32_t numBlocks, rtArgsEx_t* argsInfo, rtSmDesc_t* smDesc, rtStream_t stm,
+    const rtTaskCfgInfo_t* cfgInfo);
 
 /**
  * @ingroup rtKernelLaunchWithFlag
@@ -723,8 +726,8 @@ RTS_API rtError_t rtKernelLaunchWithHandleV2(void *hdl, const uint64_t tilingKey
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtKernelLaunchWithFlag(const void *stubFunc, uint32_t numBlocks, rtArgsEx_t *argsInfo,
-                                         rtSmDesc_t *smDesc, rtStream_t stm, uint32_t flags);
+RTS_API rtError_t rtKernelLaunchWithFlag(
+    const void* stubFunc, uint32_t numBlocks, rtArgsEx_t* argsInfo, rtSmDesc_t* smDesc, rtStream_t stm, uint32_t flags);
 
 /**
  * @ingroup rtKernelLaunchWithFlag
@@ -739,8 +742,9 @@ RTS_API rtError_t rtKernelLaunchWithFlag(const void *stubFunc, uint32_t numBlock
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtKernelLaunchWithFlagV2(const void *stubFunc, uint32_t numBlocks, rtArgsEx_t *argsInfo,
-    rtSmDesc_t *smDesc, rtStream_t stm, uint32_t flags, const rtTaskCfgInfo_t *cfgInfo);
+RTS_API rtError_t rtKernelLaunchWithFlagV2(
+    const void* stubFunc, uint32_t numBlocks, rtArgsEx_t* argsInfo, rtSmDesc_t* smDesc, rtStream_t stm, uint32_t flags,
+    const rtTaskCfgInfo_t* cfgInfo);
 
 /**
  * @ingroup rt_kernel(abandoned)
@@ -752,7 +756,7 @@ RTS_API rtError_t rtKernelLaunchWithFlagV2(const void *stubFunc, uint32_t numBlo
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtKernelLaunchEx(void *args, uint32_t argsSize, uint32_t flags, rtStream_t stm);
+RTS_API rtError_t rtKernelLaunchEx(void* args, uint32_t argsSize, uint32_t flags, rtStream_t stm);
 
 /**
  * @ingroup rt_kernel(in use)
@@ -765,8 +769,8 @@ RTS_API rtError_t rtKernelLaunchEx(void *args, uint32_t argsSize, uint32_t flags
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtKernelLaunchFwk(const char_t *opName, void *args, uint32_t argsSize, uint32_t flags,
-                                    rtStream_t rtStream);
+RTS_API rtError_t
+rtKernelLaunchFwk(const char_t* opName, void* args, uint32_t argsSize, uint32_t flags, rtStream_t rtStream);
 
 /**
  * @ingroup rtCpuKernelLaunchWithFlag(abandoned)
@@ -781,9 +785,9 @@ RTS_API rtError_t rtKernelLaunchFwk(const char_t *opName, void *args, uint32_t a
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtCpuKernelLaunchWithFlag(const void *soName, const void *kernelName, uint32_t numBlocks,
-                                            const rtArgsEx_t *argsInfo, rtSmDesc_t *smDesc, rtStream_t stm,
-                                            uint32_t flags);
+RTS_API rtError_t rtCpuKernelLaunchWithFlag(
+    const void* soName, const void* kernelName, uint32_t numBlocks, const rtArgsEx_t* argsInfo, rtSmDesc_t* smDesc,
+    rtStream_t stm, uint32_t flags);
 
 /**
  * @ingroup rtAicpuKernelLaunchWithFlag(in use)
@@ -797,9 +801,9 @@ RTS_API rtError_t rtCpuKernelLaunchWithFlag(const void *soName, const void *kern
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtAicpuKernelLaunchWithFlag(const rtKernelLaunchNames_t *launchNames, uint32_t numBlocks,
-                                              const rtArgsEx_t *argsInfo, rtSmDesc_t *smDesc, rtStream_t stm,
-                                              uint32_t flags);
+RTS_API rtError_t rtAicpuKernelLaunchWithFlag(
+    const rtKernelLaunchNames_t* launchNames, uint32_t numBlocks, const rtArgsEx_t* argsInfo, rtSmDesc_t* smDesc,
+    rtStream_t stm, uint32_t flags);
 
 /**
  * @ingroup rtAicpuKernelLaunchExWithArgs
@@ -814,10 +818,9 @@ RTS_API rtError_t rtAicpuKernelLaunchWithFlag(const rtKernelLaunchNames_t *launc
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtAicpuKernelLaunchExWithArgs(const uint32_t kernelType, const char_t * const opName,
-                                                const uint32_t numBlocks, const rtAicpuArgsEx_t *argsInfo,
-                                                rtSmDesc_t * const smDesc, const rtStream_t stm,
-                                                const uint32_t flags);
+RTS_API rtError_t rtAicpuKernelLaunchExWithArgs(
+    const uint32_t kernelType, const char_t* const opName, const uint32_t numBlocks, const rtAicpuArgsEx_t* argsInfo,
+    rtSmDesc_t* const smDesc, const rtStream_t stm, const uint32_t flags);
 
 /**
  * @ingroup rt_kernel
@@ -829,7 +832,7 @@ RTS_API rtError_t rtAicpuKernelLaunchExWithArgs(const uint32_t kernelType, const
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtDumpAddrSet(rtModel_t mdl, void *addr, uint32_t dumpSize, uint32_t flag);
+RTS_API rtError_t rtDumpAddrSet(rtModel_t mdl, void* addr, uint32_t dumpSize, uint32_t flag);
 
 /**
  * @ingroup rt_kernel
@@ -839,7 +842,7 @@ RTS_API rtError_t rtDumpAddrSet(rtModel_t mdl, void *addr, uint32_t dumpSize, ui
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtDatadumpInfoLoad(const void *dumpInfo, uint32_t length);
+RTS_API rtError_t rtDatadumpInfoLoad(const void* dumpInfo, uint32_t length);
 
 /**
  * @ingroup rt_kernel
@@ -849,7 +852,7 @@ RTS_API rtError_t rtDatadumpInfoLoad(const void *dumpInfo, uint32_t length);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtAicpuInfoLoad(const void *aicpuInfo, uint32_t length);
+RTS_API rtError_t rtAicpuInfoLoad(const void* aicpuInfo, uint32_t length);
 
 /**
  * @ingroup rt_kernel
@@ -860,7 +863,7 @@ RTS_API rtError_t rtAicpuInfoLoad(const void *aicpuInfo, uint32_t length);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtDatadumpInfoLoadWithFlag(const void *dumpInfo, const uint32_t length, const uint32_t flag);
+RTS_API rtError_t rtDatadumpInfoLoadWithFlag(const void* dumpInfo, const uint32_t length, const uint32_t flag);
 
 /**
  * @ingroup rt_kernel
@@ -872,7 +875,7 @@ RTS_API rtError_t rtDatadumpInfoLoadWithFlag(const void *dumpInfo, const uint32_
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtNpuGetFloatStatus(void *outputAddrPtr, uint64_t outputSize, uint32_t checkMode, rtStream_t stm);
+RTS_API rtError_t rtNpuGetFloatStatus(void* outputAddrPtr, uint64_t outputSize, uint32_t checkMode, rtStream_t stm);
 
 /**
  * @ingroup rt_kernel
@@ -894,8 +897,8 @@ RTS_API rtError_t rtNpuClearFloatStatus(uint32_t checkMode, rtStream_t stm);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtNpuGetFloatDebugStatus(void *outputAddrPtr, uint64_t outputSize, uint32_t checkMode,
-                                           rtStream_t stm);
+RTS_API rtError_t
+rtNpuGetFloatDebugStatus(void* outputAddrPtr, uint64_t outputSize, uint32_t checkMode, rtStream_t stm);
 
 /**
  * @ingroup rt_kernel
@@ -919,12 +922,12 @@ RTS_API rtError_t rtNpuClearFloatDebugStatus(uint32_t checkMode, rtStream_t stm)
  * @return RT_ERROR_INVALID_VALUE for error input
  */
 #ifdef __cplusplus
-RTS_API rtError_t rtConfigureCall(uint32_t numBlocks, rtSmDesc_t *smDesc = nullptr, rtStream_t stm = nullptr);
+RTS_API rtError_t rtConfigureCall(uint32_t numBlocks, rtSmDesc_t* smDesc = nullptr, rtStream_t stm = nullptr);
 #else
-RTS_API rtError_t rtConfigureCall(uint32_t numBlocks, rtSmDesc_t *smDesc, rtStream_t stm);
+RTS_API rtError_t rtConfigureCall(uint32_t numBlocks, rtSmDesc_t* smDesc, rtStream_t stm);
 
 #endif
-#endif  // __CLANG_CCE_RUNTIME_H__
+#endif // __CLANG_CCE_RUNTIME_H__
 
 /**
  * @ingroup rt_kernel
@@ -935,7 +938,7 @@ RTS_API rtError_t rtConfigureCall(uint32_t numBlocks, rtSmDesc_t *smDesc, rtStre
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtSetupArgument(const void *args, uint32_t size, uint32_t offset);
+RTS_API rtError_t rtSetupArgument(const void* args, uint32_t size, uint32_t offset);
 
 /**
  * @ingroup rt_kernel
@@ -945,7 +948,7 @@ RTS_API rtError_t rtSetupArgument(const void *args, uint32_t size, uint32_t offs
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtLaunch(const void *stubFunc);
+RTS_API rtError_t rtLaunch(const void* stubFunc);
 
 /**
  * @ingroup rt_kernel
@@ -958,7 +961,7 @@ RTS_API rtError_t rtLaunch(const void *stubFunc);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtKernelConfigTransArg(const void *ptr, uint64_t size, uint32_t flag, void **args);
+RTS_API rtError_t rtKernelConfigTransArg(const void* ptr, uint64_t size, uint32_t flag, void** args);
 
 /**
  * @ingroup rt_kernel
@@ -1008,7 +1011,7 @@ RTS_API rtError_t rtSubscribeReport(uint64_t threadId, rtStream_t stm);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtCallbackLaunch(rtCallback_t callBackFunc, void *fnData, rtStream_t stm, bool isBlock);
+RTS_API rtError_t rtCallbackLaunch(rtCallback_t callBackFunc, void* fnData, rtStream_t stm, bool isBlock);
 
 /**
  * @ingroup rt_kernel
@@ -1057,7 +1060,7 @@ RTS_API rtError_t rtStopOnlineProf(rtStream_t stm);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetOnlineProfData(rtStream_t stm, rtProfDataInfo_t *pProfData, uint32_t profDataNum);
+RTS_API rtError_t rtGetOnlineProfData(rtStream_t stm, rtProfDataInfo_t* pProfData, uint32_t profDataNum);
 
 /**
  * @ingroup profiling_base
@@ -1065,7 +1068,7 @@ RTS_API rtError_t rtGetOnlineProfData(rtStream_t stm, rtProfDataInfo_t *pProfDat
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtStartADCProfiler(void **addr, uint32_t length);
+RTS_API rtError_t rtStartADCProfiler(void** addr, uint32_t length);
 
 /**
  * @ingroup profiling_base
@@ -1073,7 +1076,7 @@ RTS_API rtError_t rtStartADCProfiler(void **addr, uint32_t length);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtStopADCProfiler(void *addr);
+RTS_API rtError_t rtStopADCProfiler(void* addr);
 
 /**
  * @ingroup rt_kernel
@@ -1085,8 +1088,7 @@ RTS_API rtError_t rtStopADCProfiler(void *addr);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-rtError_t rtCalcLaunchArgsSize(size_t argsSize, size_t hostInfoTotalSize, size_t hostInfoNum,
-                               size_t *launchArgsSize);
+rtError_t rtCalcLaunchArgsSize(size_t argsSize, size_t hostInfoTotalSize, size_t hostInfoNum, size_t* launchArgsSize);
 
 /**
  * @ingroup rt_kernel
@@ -1099,8 +1101,8 @@ rtError_t rtCalcLaunchArgsSize(size_t argsSize, size_t hostInfoTotalSize, size_t
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-rtError_t rtCreateLaunchArgs(size_t argsSize, size_t hostInfoTotalSize, size_t hostInfoNum,
-                             void* argsData, rtLaunchArgsHandle* argsHandle);
+rtError_t rtCreateLaunchArgs(
+    size_t argsSize, size_t hostInfoTotalSize, size_t hostInfoNum, void* argsData, rtLaunchArgsHandle* argsHandle);
 
 /**
  * @ingroup rt_kernel
@@ -1128,7 +1130,7 @@ rtError_t rtResetLaunchArgs(rtLaunchArgsHandle argsHandle);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-rtError_t rtAppendLaunchAddrInfo(rtLaunchArgsHandle argsHandle, void *addrInfo);
+rtError_t rtAppendLaunchAddrInfo(rtLaunchArgsHandle argsHandle, void* addrInfo);
 
 /**
  * @ingroup rt_kernel
@@ -1139,7 +1141,7 @@ rtError_t rtAppendLaunchAddrInfo(rtLaunchArgsHandle argsHandle, void *addrInfo);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-rtError_t rtAppendLaunchHostInfo(rtLaunchArgsHandle argsHandle, size_t hostInfoSize, void **hostInfo);
+rtError_t rtAppendLaunchHostInfo(rtLaunchArgsHandle argsHandle, size_t hostInfoSize, void** hostInfo);
 
 /**
  * @ingroup rt_kernel
@@ -1149,18 +1151,18 @@ rtError_t rtAppendLaunchHostInfo(rtLaunchArgsHandle argsHandle, size_t hostInfoS
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-rtError_t rtBinaryLoad(const rtDevBinary_t *bin, rtBinHandle *binHandle);
+rtError_t rtBinaryLoad(const rtDevBinary_t* bin, rtBinHandle* binHandle);
 
 /**
  * @ingroup rt_kernel
  * @brief Find funcHandle based on binHandle and tilingKey.
  * @param [in] binHandle  funcHandle
-  * @param [in] tilingKey   tilingKey
+ * @param [in] tilingKey   tilingKey
  * @param [out] funcHandle   funcHandle
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-rtError_t rtBinaryGetFunction(const rtBinHandle binHandle, const uint64_t tilingKey, rtFuncHandle *funcHandle);
+rtError_t rtBinaryGetFunction(const rtBinHandle binHandle, const uint64_t tilingKey, rtFuncHandle* funcHandle);
 
 /**
  * @ingroup rt_kernel
@@ -1180,7 +1182,7 @@ rtError_t rtBinaryUnLoad(rtBinHandle binHandle);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtBinaryGetMetaNum(const rtBinHandle binHandle, const rtBinaryMetaType type, size_t *numOfMeta);
+RTS_API rtError_t rtBinaryGetMetaNum(const rtBinHandle binHandle, const rtBinaryMetaType type, size_t* numOfMeta);
 
 /**
  * @ingroup rt_kernel
@@ -1193,8 +1195,9 @@ RTS_API rtError_t rtBinaryGetMetaNum(const rtBinHandle binHandle, const rtBinary
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtBinaryGetMetaInfo(const rtBinHandle binHandle, const rtBinaryMetaType type, const size_t numOfMeta,
-    void **data, const size_t *dataSize);
+RTS_API rtError_t rtBinaryGetMetaInfo(
+    const rtBinHandle binHandle, const rtBinaryMetaType type, const size_t numOfMeta, void** data,
+    const size_t* dataSize);
 
 /**
  * @ingroup rt_kernel
@@ -1206,7 +1209,8 @@ RTS_API rtError_t rtBinaryGetMetaInfo(const rtBinHandle binHandle, const rtBinar
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-rtError_t rtFunctionGetMetaInfo(const rtFuncHandle funcHandle, const rtFunctionMetaType type, void *data, const uint32_t length);
+rtError_t rtFunctionGetMetaInfo(
+    const rtFuncHandle funcHandle, const rtFunctionMetaType type, void* data, const uint32_t length);
 
 /**
  * @ingroup rt_kernel
@@ -1218,8 +1222,8 @@ rtError_t rtFunctionGetMetaInfo(const rtFuncHandle funcHandle, const rtFunctionM
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-rtError_t rtLaunchKernelByFuncHandle(rtFuncHandle funcHandle, uint32_t numBlocks, rtLaunchArgsHandle argsHandle,
-                                     rtStream_t stm);
+rtError_t rtLaunchKernelByFuncHandle(
+    rtFuncHandle funcHandle, uint32_t numBlocks, rtLaunchArgsHandle argsHandle, rtStream_t stm);
 
 /**
  * @ingroup rt_kernel
@@ -1232,8 +1236,9 @@ rtError_t rtLaunchKernelByFuncHandle(rtFuncHandle funcHandle, uint32_t numBlocks
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-rtError_t rtLaunchKernelByFuncHandleV2(rtFuncHandle funcHandle, uint32_t numBlocks, rtLaunchArgsHandle argsHandle,
-                                       rtStream_t stm, const rtTaskCfgInfo_t *cfgInfo);
+rtError_t rtLaunchKernelByFuncHandleV2(
+    rtFuncHandle funcHandle, uint32_t numBlocks, rtLaunchArgsHandle argsHandle, rtStream_t stm,
+    const rtTaskCfgInfo_t* cfgInfo);
 
 /**
  * @ingroup rt_kernel
@@ -1243,7 +1248,7 @@ rtError_t rtLaunchKernelByFuncHandleV2(rtFuncHandle funcHandle, uint32_t numBloc
  * @param [in] stm  associated stream
  * @return RT_ERROR_NONE for ok, errno for failed
  */
-RTS_API rtError_t rtGetDeviceSatStatus(void * const outputAddrPtr, const uint64_t outputSize, rtStream_t stm);
+RTS_API rtError_t rtGetDeviceSatStatus(void* const outputAddrPtr, const uint64_t outputSize, rtStream_t stm);
 
 /**
  * @ingroup rt_kernel
@@ -1263,8 +1268,7 @@ RTS_API rtError_t rtCleanDeviceSatStatus(rtStream_t stm);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetKernelBin(const char_t * const binFileName, char_t **const buffer, uint32_t *length);
-
+RTS_API rtError_t rtGetKernelBin(const char_t* const binFileName, char_t** const buffer, uint32_t* length);
 
 /**
  * @ingroup rt_kernel
@@ -1276,8 +1280,8 @@ RTS_API rtError_t rtGetKernelBin(const char_t * const binFileName, char_t **cons
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetBinBuffer(const rtBinHandle binHandle, const rtBinBufferType_t type, void **bin,
-                                 uint32_t *binSize);
+RTS_API rtError_t
+rtGetBinBuffer(const rtBinHandle binHandle, const rtBinBufferType_t type, void** bin, uint32_t* binSize);
 
 /**
  * @ingroup rt_kernel
@@ -1286,7 +1290,7 @@ RTS_API rtError_t rtGetBinBuffer(const rtBinHandle binHandle, const rtBinBufferT
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtFreeKernelBin(char_t * const buffer);
+RTS_API rtError_t rtFreeKernelBin(char_t* const buffer);
 
 /**
  * @ingroup dvrt_mem
@@ -1299,7 +1303,7 @@ RTS_API rtError_t rtFreeKernelBin(char_t * const buffer);
  * @return RT_ERROR_INVALID_VALUE for error input
  * @return RT_ERROR_DRV_ERR for driver error
  */
-RTS_API rtError_t rtGetDevArgsAddr(rtStream_t stm, rtArgsEx_t *argsInfo, void **devArgsAddr, void **argsHandle);
+RTS_API rtError_t rtGetDevArgsAddr(rtStream_t stm, rtArgsEx_t* argsInfo, void** devArgsAddr, void** argsHandle);
 
 /**
  * @ingroup rt_kernel
@@ -1339,7 +1343,7 @@ RTS_API rtError_t rtUnSubscribeHostFunc(uint64_t threadId, rtStream_t stream);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-rtError_t rtBinaryGetFunctionByName(const rtBinHandle binHandle, const char *kernelName, rtFuncHandle *funcHandle);
+rtError_t rtBinaryGetFunctionByName(const rtBinHandle binHandle, const char* kernelName, rtFuncHandle* funcHandle);
 
 /**
  * @ingroup rt_kernel
@@ -1350,7 +1354,7 @@ rtError_t rtBinaryGetFunctionByName(const rtBinHandle binHandle, const char *ker
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-rtError_t rtBinaryLoadWithoutTilingKey(const void *data, const uint64_t length, rtBinHandle *binHandle);
+rtError_t rtBinaryLoadWithoutTilingKey(const void* data, const uint64_t length, rtBinHandle* binHandle);
 
 /**
  * @ingroup rt_kernel
@@ -1363,8 +1367,9 @@ rtError_t rtBinaryLoadWithoutTilingKey(const void *data, const uint64_t length, 
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-rtError_t rtLaunchKernelByFuncHandleV3(rtFuncHandle funcHandle, uint32_t numBlocks, const rtArgsEx_t * const argsInfo,
-                                       rtStream_t stm, const rtTaskCfgInfo_t * const cfgInfo);
+rtError_t rtLaunchKernelByFuncHandleV3(
+    rtFuncHandle funcHandle, uint32_t numBlocks, const rtArgsEx_t* const argsInfo, rtStream_t stm,
+    const rtTaskCfgInfo_t* const cfgInfo);
 
 /**
  * @ingroup rt_kernel
@@ -1379,8 +1384,9 @@ rtError_t rtLaunchKernelByFuncHandleV3(rtFuncHandle funcHandle, uint32_t numBloc
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtVectorCoreKernelLaunchWithHandle(void *hdl, const uint64_t tilingKey, uint32_t numBlocks,
-    rtArgsEx_t *argsInfo, rtSmDesc_t *smDesc, rtStream_t stm, const rtTaskCfgInfo_t *cfgInfo);
+RTS_API rtError_t rtVectorCoreKernelLaunchWithHandle(
+    void* hdl, const uint64_t tilingKey, uint32_t numBlocks, rtArgsEx_t* argsInfo, rtSmDesc_t* smDesc, rtStream_t stm,
+    const rtTaskCfgInfo_t* cfgInfo);
 
 /**
  * @ingroup rt_kernel
@@ -1393,8 +1399,9 @@ RTS_API rtError_t rtVectorCoreKernelLaunchWithHandle(void *hdl, const uint64_t t
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtVectorCoreKernelLaunch(const void *stubFunc, uint32_t numBlocks, rtArgsEx_t *argsInfo,
-    rtSmDesc_t *smDesc, rtStream_t stm, uint32_t flags, const rtTaskCfgInfo_t *cfgInfo);
+RTS_API rtError_t rtVectorCoreKernelLaunch(
+    const void* stubFunc, uint32_t numBlocks, rtArgsEx_t* argsInfo, rtSmDesc_t* smDesc, rtStream_t stm, uint32_t flags,
+    const rtTaskCfgInfo_t* cfgInfo);
 /**
  * @ingroup rt_kernel
  * @brief CCU Kernel Launch to device
@@ -1403,7 +1410,7 @@ RTS_API rtError_t rtVectorCoreKernelLaunch(const void *stubFunc, uint32_t numBlo
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtCCULaunch(rtCcuTaskInfo_t *taskInfo,  rtStream_t const stm);
+RTS_API rtError_t rtCCULaunch(rtCcuTaskInfo_t* taskInfo, rtStream_t const stm);
 
 /**
  * @brief Fusion Kernel Launch to device
@@ -1413,7 +1420,7 @@ RTS_API rtError_t rtCCULaunch(rtCcuTaskInfo_t *taskInfo,  rtStream_t const stm);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtFusionLaunch(void * const fusionInfo, rtStream_t const stm, rtFusionArgsEx_t *argsInfo);
+RTS_API rtError_t rtFusionLaunch(void* const fusionInfo, rtStream_t const stm, rtFusionArgsEx_t* argsInfo);
 
 /**
  * @brief Cache shape data for profiling in aclgraph
@@ -1422,7 +1429,7 @@ RTS_API rtError_t rtFusionLaunch(void * const fusionInfo, rtStream_t const stm, 
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtCacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize);
+RTS_API rtError_t rtCacheLastTaskOpInfo(const void* const infoPtr, const size_t infoSize);
 
 /**
  * @brief get function attribute by attribute type.
@@ -1432,7 +1439,7 @@ RTS_API rtError_t rtCacheLastTaskOpInfo(const void * const infoPtr, const size_t
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue);
+RTS_API rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t* attrValue);
 
 /**
  * @ingroup rt_kernel
@@ -1442,7 +1449,7 @@ RTS_API rtError_t rtFunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribut
  * @param [in] userData exception userData of binary bin handle
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtBinarySetExceptionCallback(rtBinHandle binHandle, rtOpExceptionCallback callback, void *userData);
+RTS_API rtError_t rtBinarySetExceptionCallback(rtBinHandle binHandle, rtOpExceptionCallback callback, void* userData);
 
 /**
  * @ingroup rt_kernel
@@ -1451,11 +1458,10 @@ RTS_API rtError_t rtBinarySetExceptionCallback(rtBinHandle binHandle, rtOpExcept
  * @param [in] func kernel func of exception information
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtGetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, rtFuncHandle *func);
+RTS_API rtError_t rtGetFuncHandleFromExceptionInfo(const rtExceptionInfo_t* info, rtFuncHandle* func);
 
 #if defined(__cplusplus)
 }
 #endif
 
-#endif  // CCE_RUNTIME_KERNEL_H
-
+#endif // CCE_RUNTIME_KERNEL_H

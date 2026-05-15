@@ -28,68 +28,57 @@
 #include "soma.hpp"
 #undef private
 
-
 using namespace testing;
 using namespace cce::runtime;
 
-class CloudV2ApiDeviceTest : public testing::Test
-{
+class CloudV2ApiDeviceTest : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        std::cout<<"CloudV2ApiDeviceTest test start start. "<<std::endl;
-    }
+    static void SetUpTestCase() { std::cout << "CloudV2ApiDeviceTest test start start. " << std::endl; }
 
-    static void TearDownTestCase()
-    {
-        std::cout<<"CloudV2ApiDeviceTest test start end. "<<std::endl;
+    static void TearDownTestCase() { std::cout << "CloudV2ApiDeviceTest test start end. " << std::endl; }
 
-    }
-
-    virtual void SetUp()
-    {
-        (void)rtSetDevice(0);
-    }
+    virtual void SetUp() { (void)rtSetDevice(0); }
 
     virtual void TearDown()
     {
         GlobalMockObject::verify();
         rtDeviceReset(0);
     }
+
 private:
 };
 
-drvError_t drvGetPlatformInfo_rts1(uint32_t *info)
+drvError_t drvGetPlatformInfo_rts1(uint32_t* info)
 {
     *info = RT_RUN_MODE_ONLINE;
     return DRV_ERROR_NONE;
 }
 
-drvError_t drvGetPlatformInfo_rts2(uint32_t *info)
+drvError_t drvGetPlatformInfo_rts2(uint32_t* info)
 {
     *info = RT_RUN_MODE_AICPU_SCHED;
     return DRV_ERROR_NONE;
 }
 
-drvError_t halGetDeviceSplitMode_rts1(unsigned int dev_id, unsigned int *split_mode)
+drvError_t halGetDeviceSplitMode_rts1(unsigned int dev_id, unsigned int* split_mode)
 {
     *split_mode = 0;
     return DRV_ERROR_NONE;
 }
 
-drvError_t halGetDeviceSplitMode_rts2(unsigned int dev_id, unsigned int *split_mode)
+drvError_t halGetDeviceSplitMode_rts2(unsigned int dev_id, unsigned int* split_mode)
 {
     *split_mode = 1;
     return DRV_ERROR_NONE;
 }
 
-drvError_t halGetDeviceSplitMode_rts3(unsigned int dev_id, unsigned int *split_mode)
+drvError_t halGetDeviceSplitMode_rts3(unsigned int dev_id, unsigned int* split_mode)
 {
     *split_mode = 2;
     return DRV_ERROR_NONE;
 }
 
-drvError_t halGetDeviceSplitMode_rts4(unsigned int dev_id, unsigned int *split_mode)
+drvError_t halGetDeviceSplitMode_rts4(unsigned int dev_id, unsigned int* split_mode)
 {
     *split_mode = 3;
     return DRV_ERROR_NONE;
@@ -119,13 +108,13 @@ public:
     }
 
 private:
-    Runtime *rt_{nullptr};
+    Runtime* rt_{nullptr};
     DevProperties origProps_{};
     DevProperties testProps_{};
     bool valid_{false};
 };
 
-void CheckDeviceInfoCommonAttrs(int32_t devid, int64_t &val)
+void CheckDeviceInfoCommonAttrs(int32_t devid, int64_t& val)
 {
     rtError_t error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_AICPU_CORE_NUM, &val);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -140,8 +129,9 @@ void CheckDeviceInfoCommonAttrs(int32_t devid, int64_t &val)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     std::string literalStr = "20";
-    MOCKER_CPP(&fe::PlatFormInfos::GetPlatformResWithLock,
-        bool(fe::PlatFormInfos::*)(const std::string &, const std::string &, std::string &))
+    MOCKER_CPP(
+        &fe::PlatFormInfos::GetPlatformResWithLock,
+        bool(fe::PlatFormInfos::*)(const std::string&, const std::string&, std::string&))
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), outBound(literalStr))
         .will(returnValue(true));
@@ -160,15 +150,14 @@ void CheckDeviceInfoCommonAttrs(int32_t devid, int64_t &val)
         RT_DEV_ATTR_SUPER_POD_SERVER_ID,
         RT_DEV_ATTR_SUPER_POD_ID,
         RT_DEV_ATTR_CUST_OP_PRIVILEGE,
-        RT_DEV_ATTR_MAINBOARD_ID
-    };
+        RT_DEV_ATTR_MAINBOARD_ID};
     for (const auto attr : attrs) {
         error = rtsDeviceGetInfo(devid, attr, &val);
         EXPECT_EQ(error, RT_ERROR_NONE);
     }
 }
 
-void CheckDeviceInfoNpuArch(int32_t devid, int64_t &val)
+void CheckDeviceInfoNpuArch(int32_t devid, int64_t& val)
 {
     ScopedNpuArchProps propsGuard(2201);
     const rtError_t error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_NPU_ARCH, &val);
@@ -176,7 +165,7 @@ void CheckDeviceInfoNpuArch(int32_t devid, int64_t &val)
     EXPECT_GT(val, static_cast<int64_t>(0));
 }
 
-void CheckDeviceInfoVirtualAttrs(int32_t devid, int64_t &val)
+void CheckDeviceInfoVirtualAttrs(int32_t devid, int64_t& val)
 {
     MOCKER(halGetDeviceSplitMode).stubs().will(invoke(halGetDeviceSplitMode_rts1));
     rtError_t error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_IS_VIRTUAL, &val);
@@ -211,15 +200,15 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsSetOpWaitTimeOut)
 TEST_F(CloudV2ApiDeviceTest, TestWaitForParsePrint)
 {
     rtError_t error;
-    Device* device = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+    Device* device = ((Runtime*)Runtime::Instance())->DeviceRetain(0, 0);
     RawDevice* rawdevice = dynamic_cast<RawDevice*>(device);
-    void * const printf = ValueToPtr(THREAD_PRINTF);
+    void* const printf = ValueToPtr(THREAD_PRINTF);
     constexpr const char_t* threadName = "PRINTF";
-    auto * stars_engine = dynamic_cast<StarsEngine*>(rawdevice->engine_);
+    auto* stars_engine = dynamic_cast<StarsEngine*>(rawdevice->engine_);
     stars_engine->printfThread_.reset(OsalFactory::CreateThread(threadName, stars_engine, printf));
     rawdevice->WaitForParsePrintf();
     stars_engine->printfThread_.reset(nullptr);
-    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+    ((Runtime*)Runtime::Instance())->DeviceRelease(device);
 }
 
 TEST_F(CloudV2ApiDeviceTest, AddAddrKernelNameMapTableTest)
@@ -242,27 +231,19 @@ TEST_F(CloudV2ApiDeviceTest, AddAddrKernelNameMapTableTest)
 
 TEST_F(CloudV2ApiDeviceTest, streamMemPoolCreate_failed)
 {
-    RawDevice *device = new RawDevice(0);
+    RawDevice* device = new RawDevice(0);
     device->Init();
 
     rtMemPool_t memPool = nullptr;
     rtMemPoolProps poolProps = {
-        .side = 1,
-        .devId = 0,
-        .handleType = RT_MEM_HANDLE_TYPE_POSIX,
-        .maxSize = 0,
-        .reserve = 0
-    };
+        .side = 1, .devId = 0, .handleType = RT_MEM_HANDLE_TYPE_POSIX, .maxSize = 0, .reserve = 0};
     size_t totalSize = (20U * 1024 * 1024 * 1024);
-    Segment *seg = nullptr;
+    Segment* seg = nullptr;
     MOCKER_CPP_VIRTUAL(*device->driver_, &Driver::MemGetInfoEx)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&totalSize, sizeof(totalSize)))
         .will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP(&SegmentManager::SegmentAlloc)
-        .stubs()
-        .with(mockcpp::any())
-        .will(returnValue(RT_ERROR_MEM_POOL_ALLOC));
+    MOCKER_CPP(&SegmentManager::SegmentAlloc).stubs().with(mockcpp::any()).will(returnValue(RT_ERROR_MEM_POOL_ALLOC));
     rtError_t error = SomaApi::StreamMemPoolCreate(&memPool, &poolProps);
     EXPECT_EQ(error, RT_ERROR_MEM_POOL_ALLOC);
     rtMemPoolProps poolProps_new = {
@@ -270,8 +251,7 @@ TEST_F(CloudV2ApiDeviceTest, streamMemPoolCreate_failed)
         .devId = 0,
         .handleType = RT_MEM_HANDLE_TYPE_POSIX,
         .maxSize = (30U * 1024 * 1024 * 1024),
-        .reserve = 0
-    };
+        .reserve = 0};
     error = SomaApi::StreamMemPoolCreate(&memPool, &poolProps_new);
     EXPECT_EQ(error, RT_ERROR_MEMORY_ALLOCATION);
     delete device;
@@ -279,15 +259,12 @@ TEST_F(CloudV2ApiDeviceTest, streamMemPoolCreate_failed)
 
 TEST_F(CloudV2ApiDeviceTest, StreamMemPoolSetAttr_failed)
 {
-    RawDevice *device = new RawDevice(0);
+    RawDevice* device = new RawDevice(0);
     device->Init();
 
     rtMemPool_t memPool = nullptr;
-    void* ptr = RtPtrToPtr<void *>(0x1234);
-    MOCKER_CPP(&PoolRegistry::QueryMemPool)
-        .stubs()
-        .with(mockcpp::any())
-        .will(returnValue(false));
+    void* ptr = RtPtrToPtr<void*>(0x1234);
+    MOCKER_CPP(&PoolRegistry::QueryMemPool).stubs().with(mockcpp::any()).will(returnValue(false));
     rtError_t error = SomaApi::StreamMemPoolSetAttr(&memPool, rtMemPoolReuseFollowEventDependencies, ptr);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
     delete device;
@@ -295,15 +272,12 @@ TEST_F(CloudV2ApiDeviceTest, StreamMemPoolSetAttr_failed)
 
 TEST_F(CloudV2ApiDeviceTest, StreamMemPoolGetAttr_failed)
 {
-    RawDevice *device = new RawDevice(0);
+    RawDevice* device = new RawDevice(0);
     device->Init();
 
     rtMemPool_t memPool = nullptr;
-    void* ptr = RtPtrToPtr<void *>(0x1234);
-    MOCKER_CPP(&PoolRegistry::QueryMemPool)
-        .stubs()
-        .with(mockcpp::any())
-        .will(returnValue(false));
+    void* ptr = RtPtrToPtr<void*>(0x1234);
+    MOCKER_CPP(&PoolRegistry::QueryMemPool).stubs().with(mockcpp::any()).will(returnValue(false));
     rtError_t error = SomaApi::StreamMemPoolGetAttr(&memPool, rtMemPoolReuseFollowEventDependencies, ptr);
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
     delete device;
@@ -324,9 +298,7 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetInfo_abnormal_1)
     int32_t devid = 0;
     int64_t val = 0;
 
-    MOCKER_CPP(&fe::PlatformInfoManager::InitRuntimePlatformInfos)
-        .stubs()
-        .will(returnValue(0xFFFFFFFF));
+    MOCKER_CPP(&fe::PlatformInfoManager::InitRuntimePlatformInfos).stubs().will(returnValue(0xFFFFFFFF));
 
     error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_L2_CACHE_SIZE, &val);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
@@ -339,9 +311,7 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetInfo_abnormal_2)
     int64_t val = 0;
 
     std::string literalStr = "20";
-    MOCKER_CPP(&fe::PlatformInfoManager::GetRuntimePlatformInfosByDevice)
-        .stubs()
-        .will(returnValue(0xFFFFFFFF));
+    MOCKER_CPP(&fe::PlatformInfoManager::GetRuntimePlatformInfosByDevice).stubs().will(returnValue(0xFFFFFFFF));
 
     error = rtsDeviceGetInfo(devid, RT_DEV_ATTR_L2_CACHE_SIZE, &val);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
@@ -354,8 +324,9 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetInfo_abnormal_3)
     int64_t val = 0;
 
     std::string literalStr = "20";
-    MOCKER_CPP(&fe::PlatFormInfos::GetPlatformResWithLock,
-        bool(fe::PlatFormInfos::*)(const std::string &, const std::string &, std::string &))
+    MOCKER_CPP(
+        &fe::PlatFormInfos::GetPlatformResWithLock,
+        bool(fe::PlatFormInfos::*)(const std::string&, const std::string&, std::string&))
         .stubs()
         .will(returnValue(false));
 
@@ -368,10 +339,11 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetInfo_abnormal_4)
     rtError_t error;
     int32_t devid = 0;
     int64_t val = 0;
-    
+
     std::string literalStr = "xyz";
-    MOCKER_CPP(&fe::PlatFormInfos::GetPlatformResWithLock,
-        bool(fe::PlatFormInfos::*)(const std::string &, const std::string &, std::string &))
+    MOCKER_CPP(
+        &fe::PlatFormInfos::GetPlatformResWithLock,
+        bool(fe::PlatFormInfos::*)(const std::string&, const std::string&, std::string&))
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), outBound(literalStr))
         .will(returnValue(true));
@@ -405,7 +377,7 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetInfo_npu_arch_without_set_device)
 
 TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetInfo_npu_arch_not_initialized)
 {
-    Runtime *rt = Runtime::Instance();
+    Runtime* rt = Runtime::Instance();
     ASSERT_NE(rt, nullptr);
     DevProperties origProps;
     ASSERT_EQ(GET_DEV_PROPERTIES(rt->GetChipType(), origProps), RT_ERROR_NONE);
@@ -435,7 +407,7 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetCapabilityUpdate)
 {
     rtError_t error;
 
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     int32_t value = 0;
 
     error = rtsDeviceGetCapability(0, RT_FEATURE_TSCPU_TASK_UPDATE_SUPPORT_AIC_AIV, &value);
@@ -447,7 +419,7 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetCapabilityCross)
 {
     rtError_t error;
 
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     int32_t value = 0;
 
     error = rtsDeviceGetCapability(0, RT_FEATURE_SYSTEM_MEMQ_EVENT_CROSS_DEV, &value);
@@ -457,7 +429,7 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetCapabilityCross)
 
 TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetCapabilityTaskIdBitWidth)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     int32_t value = 0;
 
     rtError_t error = rtsDeviceGetCapability(0, RT_FEATURE_SYSTEM_TASKID_BIT_WIDTH, &value);
@@ -469,7 +441,7 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetCapabilityInvalied)
 {
     rtError_t error;
 
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     int32_t value = 0;
 
     error = rtsDeviceGetCapability(0, 20, &value);
@@ -480,7 +452,7 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetCapabilityFailed)
 {
     rtError_t error;
 
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     int32_t value = 0;
 
     error = rtsDeviceGetCapability(0, -1, &value);
@@ -499,9 +471,9 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetStreamPriorityRange)
 
 TEST_F(CloudV2ApiDeviceTest, TestRtsDeviceGetCapabilityTaskIdBitWidthOnDavid)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     int32_t value = 0;
- 
+
     rtError_t error = rtsDeviceGetCapability(0, RT_FEATURE_SYSTEM_TASKID_BIT_WIDTH, &value);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     EXPECT_EQ(value, 16);
@@ -549,9 +521,7 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsGetDeviceUtilizations)
 {
     rtError_t error;
     uint8_t utilValue = 0;
-    MOCKER(halGetDeviceInfo)
-        .stubs()
-        .will(returnValue(DRV_ERROR_NONE));
+    MOCKER(halGetDeviceInfo).stubs().will(returnValue(DRV_ERROR_NONE));
     error = rtsGetDeviceUtilizations(0, RT_UTIL_TYPE_AICORE, &utilValue);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
@@ -561,7 +531,7 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsGetDeviceUtilizations)
     error = rtsGetDeviceUtilizations(0, RT_UTIL_TYPE_AICPU, &utilValue);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     error = rtsGetDeviceUtilizations(0, RT_UTIL_TYPE_MAX, &utilValue);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
@@ -624,7 +594,7 @@ TEST_F(CloudV2ApiDeviceTest, TestRtsNewDeviceId)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
-rtError_t ApiGetDeviceUuidStub(Api *api, int32_t devId, rtUuid_t *uuid)
+rtError_t ApiGetDeviceUuidStub(Api* api, int32_t devId, rtUuid_t* uuid)
 {
     UNUSED(api);
     UNUSED(devId);
@@ -634,13 +604,11 @@ rtError_t ApiGetDeviceUuidStub(Api *api, int32_t devId, rtUuid_t *uuid)
 }
 
 TEST_F(CloudV2ApiDeviceTest, get_device_uuid_success)
-{ 
+{
     int32_t devId = 0;
     rtUuid_t uuid;
 
-    MOCKER_CPP_VIRTUAL(Runtime::Instance()->Api_(), &Api::GetDeviceUuid)
-        .stubs()
-        .will(invoke(ApiGetDeviceUuidStub));
+    MOCKER_CPP_VIRTUAL(Runtime::Instance()->Api_(), &Api::GetDeviceUuid).stubs().will(invoke(ApiGetDeviceUuidStub));
 
     auto error = rtGetDeviceUuid(devId, &uuid);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -697,10 +665,7 @@ TEST_F(CloudV2ApiDeviceTest, rtDeviceGetP2PAtomicCapabilities)
     int32_t devId = 0;
     uint32_t capabilities[3] = {0};
     rtAtomicOperation operations[3] = {
-        RT_ATOMIC_OPERATION_DMA_ADD,
-        RT_ATOMIC_OPERATION_DMA_MIN,
-        RT_ATOMIC_OPERATION_INTEGER_ADD
-    };
+        RT_ATOMIC_OPERATION_DMA_ADD, RT_ATOMIC_OPERATION_DMA_MIN, RT_ATOMIC_OPERATION_INTEGER_ADD};
 
     int64_t topoType = TOPOLOGY_HCCS;
     Driver* driver_ = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);

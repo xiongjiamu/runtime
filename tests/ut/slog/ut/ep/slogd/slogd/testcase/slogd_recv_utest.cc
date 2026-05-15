@@ -31,8 +31,7 @@ extern ReceiveMgr g_receiveMgr;
 }
 #endif
 
-class SLOGD_RECEIVE_UTEST : public testing::Test
-{
+class SLOGD_RECEIVE_UTEST : public testing::Test {
 protected:
     virtual void SetUp()
     {
@@ -51,20 +50,11 @@ protected:
     }
 };
 
-static bool TestCheckLogType(const LogInfo *info)
-{
-    return true;
-}
+static bool TestCheckLogType(const LogInfo* info) { return true; }
 
-static int32_t TestWrite(const char *msg, uint32_t msgLen, const LogInfo *info)
-{
-    return LOG_SUCCESS;
-}
+static int32_t TestWrite(const char* msg, uint32_t msgLen, const LogInfo* info) { return LOG_SUCCESS; }
 
-static void TestReceive(void *args)
-{
-    g_writeProcess++;
-}
+static void TestReceive(void* args) { g_writeProcess++; }
 
 static void MOCKER_ServerPooling(void)
 {
@@ -117,12 +107,13 @@ TEST_F(SLOGD_RECEIVE_UTEST, SlogdDistributeRegisterError)
     EXPECT_EQ(LOG_SUCCESS, SlogdDistributeRegister(&distributeNode));
 }
 
-int32_t SlogdRmtServerRecv_stub(uint32_t fileNum, char *buf, uint32_t bufLen, int32_t *logType)
+int32_t SlogdRmtServerRecv_stub(uint32_t fileNum, char* buf, uint32_t bufLen, int32_t* logType)
 {
     (void)fileNum;
     static int count = 0;
     if (count == 0) {
-        char msg[100] = "H\0\0\0\0\0\0$\0\0\0\0\0\0\0\0\0\0\0\0)\0\0\0SELECT NVR_CODE FROM TBL_NVR_STORAGE_INFO\0\0";
+        char msg[100] =
+            "H\0\0\0\0\0\0$\0\0\0\0\0\0\0\0\0\0\0\0)\0\0\0SELECT NVR_CODE FROM TBL_NVR_STORAGE_INFO\0\0";
         memcpy(buf, msg, 100);
         *logType = 0;
         count++;

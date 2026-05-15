@@ -15,13 +15,12 @@
 #include "plog_buffer_mgr.h"
 
 extern "C" {
-    int32_t PlogWriteCallback(const char *data, uint32_t dataLen, LogType type);
+int32_t PlogWriteCallback(const char* data, uint32_t dataLen, LogType type);
 }
 
 using namespace std;
 using namespace testing;
-class EP_PLOG_HOST_LOG_UTEST : public testing::Test
-{
+class EP_PLOG_HOST_LOG_UTEST : public testing::Test {
 protected:
     virtual void SetUp()
     {

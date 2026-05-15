@@ -18,11 +18,11 @@
 #include "trace_system_api.h"
 #include "adiag_print.h"
 
-STATIC int32_t ScdWaitPid(pid_t pid, int32_t *status, int32_t flags)
+STATIC int32_t ScdWaitPid(pid_t pid, int32_t* status, int32_t flags)
 {
     int32_t ret;
     do {
-        ret = waitpid (pid, status, flags);
+        ret = waitpid(pid, status, flags);
     } while (ret == -1 && errno == EINTR);
     return ret;
 }
@@ -41,7 +41,7 @@ TraStatus DumperThreadWaitTidStopped(pid_t tid)
             LOGE("[%d]failed to stop, status %x", tid, status);
             return TRACE_FAILURE;
         }
-        if (WSTOPSIG (status) == SIGSTOP) {
+        if (WSTOPSIG(status) == SIGSTOP) {
             break;
         }
         LOGW("waitpid ret %d status %x from %d", ret, status, tid);
@@ -74,14 +74,14 @@ void DumperThreadResume(pid_t tid)
     (void)ptrace(PTRACE_DETACH, tid, NULL, NULL);
 }
 
-void DumperThreadGetName(pid_t pid, pid_t tid, char *threadName, uint32_t nameLen)
+void DumperThreadGetName(pid_t pid, pid_t tid, char* threadName, uint32_t nameLen)
 {
     if (threadName == NULL || nameLen == 0) {
         LOGE("input pointer is invalid");
         return;
     }
     (void)memcpy_s(threadName, nameLen, "unknown", sizeof("unknown"));
-    char path[CORE_BUFFER_LEN] = { 0 };
+    char path[CORE_BUFFER_LEN] = {0};
     int32_t ret = snprintf_s(path, sizeof(path), sizeof(path) - 1U, "/proc/%d/task/%d/comm", pid, tid);
     if (ret == -1) {
         LOGW("snprintf_s comm path failed");
@@ -93,10 +93,10 @@ void DumperThreadGetName(pid_t pid, pid_t tid, char *threadName, uint32_t nameLe
         return;
     }
 
-    char data[CORE_BUFFER_LEN] = { 0 };
+    char data[CORE_BUFFER_LEN] = {0};
     ssize_t readLen = TraceSafeReadLine(fd, data, CORE_BUFFER_LEN);
     if (readLen > 1 && readLen <= (ssize_t)nameLen) {
-        if(data[readLen - 1] == '\n') {
+        if (data[readLen - 1] == '\n') {
             data[readLen - 1] = '\0';
         }
         (void)memcpy_s(threadName, nameLen, data, nameLen);
@@ -104,7 +104,7 @@ void DumperThreadGetName(pid_t pid, pid_t tid, char *threadName, uint32_t nameLe
     TraceClose(&fd);
 }
 
-TraStatus DumperThreadGetRegs(pid_t tid, uintptr_t *regArray, uint32_t regNum)
+TraStatus DumperThreadGetRegs(pid_t tid, uintptr_t* regArray, uint32_t regNum)
 {
     if (regArray == NULL) {
         LOGE("input pointer is null");
@@ -114,11 +114,11 @@ TraStatus DumperThreadGetRegs(pid_t tid, uintptr_t *regArray, uint32_t regNum)
         LOGW("tid %d is invalid", tid);
         return TRACE_FAILURE;
     }
-    uintptr_t regs[TRACE_CORE_REG_NUM + 1U]; //big enough for all architectures
+    uintptr_t regs[TRACE_CORE_REG_NUM + 1U]; // big enough for all architectures
     size_t regLen = 0;
-    
+
 #ifdef PTRACE_GETREGS
-    if(ptrace(PTRACE_GETREGS, tid, NULL, &regs) != 0) {
+    if (ptrace(PTRACE_GETREGS, tid, NULL, &regs) != 0) {
         LOGE("THREAD[%d]: ptrace GETREGS failed, errno=%d", tid, errno);
         return TRACE_FAILURE;
     }
@@ -127,7 +127,7 @@ TraStatus DumperThreadGetRegs(pid_t tid, uintptr_t *regArray, uint32_t regNum)
     struct iovec iovec;
     iovec.iov_base = &regs;
     iovec.iov_len = sizeof(regs);
-    if(ptrace(PTRACE_GETREGSET, tid, NT_PRSTATUS, &iovec) != 0) {
+    if (ptrace(PTRACE_GETREGSET, tid, NT_PRSTATUS, &iovec) != 0) {
         LOGE("THREAD[%d]: ptrace GETREGSET failed, errno=%d", tid, errno);
         return TRACE_FAILURE;
     }

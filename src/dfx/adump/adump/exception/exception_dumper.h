@@ -24,40 +24,40 @@ class ExceptionDumper {
 public:
     ExceptionDumper() = default;
     ~ExceptionDumper();
-    int32_t ExceptionDumperInit(DumpType dumpType, const DumpConfig &dumpConfig);
+    int32_t ExceptionDumperInit(DumpType dumpType, const DumpConfig& dumpConfig);
     inline bool GetExceptionStatus() const;
     inline bool GetArgsExceptionStatus() const;
     inline bool GetCoredumpStatus() const;
-    void SetDumpPath(const std::string &dumpPath);
+    void SetDumpPath(const std::string& dumpPath);
     std::string CreateExtraDumpPath();
     const char* GetExtraDumpCPath() const;
-    void AddDumpOperator(const OperatorInfo &opInfo);
-    void AddDumpOperatorV2(const OperatorInfoV2 &opInfo);
+    void AddDumpOperator(const OperatorInfo& opInfo);
+    void AddDumpOperatorV2(const OperatorInfoV2& opInfo);
     int32_t DelDumpOperator(uint32_t deviceId, uint32_t streamId);
-    int32_t DumpException(const rtExceptionInfo &exception);
+    int32_t DumpException(const rtExceptionInfo& exception);
     void ExceptionModeDowngrade();
-    bool IsRepeatEnableException(DumpType type, const DumpConfig &dumpConfig);
+    bool IsRepeatEnableException(DumpType type, const DumpConfig& dumpConfig);
 
 #ifdef __ADUMP_LLT
     void Reset();
 #endif
 
 private:
-    std::string CreateDumpPath(Path &dumpPath) const;
+    std::string CreateDumpPath(Path& dumpPath) const;
     std::string CreateDeviceDumpPath(uint32_t deviceId) const;
-    bool FindExceptionOperator(const rtExceptionInfo &exception, DumpOperator &excOp);
-    int32_t DumpArgsException(const rtExceptionInfo &exception, const std::string &dumpPath) const;
-    int32_t DumpArgsExceptionInner(const rtExceptionInfo &exception, const std::string &dumpPath) const;
-    int32_t DumpArgsExceptionFastRecovery(const rtExceptionInfo &exception) const;
-    int32_t DumpNormalException(const rtExceptionInfo &exception, const std::string &dumpPath);
-    int32_t DumpDetailException(const rtExceptionInfo &exception, const std::string &dumpPath);
+    bool FindExceptionOperator(const rtExceptionInfo& exception, DumpOperator& excOp);
+    int32_t DumpArgsException(const rtExceptionInfo& exception, const std::string& dumpPath) const;
+    int32_t DumpArgsExceptionInner(const rtExceptionInfo& exception, const std::string& dumpPath) const;
+    int32_t DumpArgsExceptionFastRecovery(const rtExceptionInfo& exception) const;
+    int32_t DumpNormalException(const rtExceptionInfo& exception, const std::string& dumpPath);
+    int32_t DumpDetailException(const rtExceptionInfo& exception, const std::string& dumpPath);
     int32_t LoadTensorPluginLib();
     bool InitArgsExceptionMemory() const;
     void Exit() const;
-    bool coredumpStatus_{ false };
-    bool coredumpEnableComplete_{ true };
-    bool exceptionStatus_{ false };
-    bool argsExceptionStatus_{ false };
+    bool coredumpStatus_{false};
+    bool coredumpEnableComplete_{true};
+    bool exceptionStatus_{false};
+    bool argsExceptionStatus_{false};
     bool destructionFlag_{false};
     std::string dumpPath_;
     std::string extraDumpPath_;
@@ -67,19 +67,10 @@ private:
     std::map<uint32_t, std::map<uint32_t, std::deque<DumpOperator>>> residentOperators_;
 };
 
-inline bool ExceptionDumper::GetExceptionStatus() const
-{
-    return exceptionStatus_;
-}
+inline bool ExceptionDumper::GetExceptionStatus() const { return exceptionStatus_; }
 
-inline bool ExceptionDumper::GetArgsExceptionStatus() const
-{
-    return argsExceptionStatus_;
-}
+inline bool ExceptionDumper::GetArgsExceptionStatus() const { return argsExceptionStatus_; }
 
-inline bool ExceptionDumper::GetCoredumpStatus() const
-{
-    return coredumpStatus_;
-}
+inline bool ExceptionDumper::GetCoredumpStatus() const { return coredumpStatus_; }
 } // namespace Adx
 #endif // EXCEPTION_DUMPER_H

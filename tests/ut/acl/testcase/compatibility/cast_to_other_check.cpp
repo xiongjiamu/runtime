@@ -21,24 +21,23 @@
 #undef private
 #endif
 
-class UTEST_ACL_compatibility_cast_check : public testing::Test
-{
-    public:
-        UTEST_ACL_compatibility_cast_check() {}
+class UTEST_ACL_compatibility_cast_check : public testing::Test {
+public:
+    UTEST_ACL_compatibility_cast_check() {}
 
-    protected:
-        virtual void SetUp() {}
-        virtual void TearDown() {}
+protected:
+    virtual void SetUp() {}
+    virtual void TearDown() {}
 };
 
 TEST_F(UTEST_ACL_compatibility_cast_check, aclrtErrorType)
 {
     EXPECT_EQ((uint64_t)ACL_RT_NO_ERROR, (uint64_t)RT_NO_ERROR);
     EXPECT_EQ((uint64_t)ACL_RT_ERROR_MEMORY, (uint64_t)RT_ERROR_MEMORY);
-    EXPECT_EQ((uint64_t)ACL_RT_ERROR_L2 , (uint64_t)RT_ERROR_L2);
-    EXPECT_EQ((uint64_t)ACL_RT_ERROR_AICORE , (uint64_t)RT_ERROR_AICORE);
-    EXPECT_EQ((uint64_t)ACL_RT_ERROR_LINK , (uint64_t)RT_ERROR_LINK);
-    EXPECT_EQ((uint64_t)ACL_RT_ERROR_OTHERS , (uint64_t)RT_ERROR_OTHERS);
+    EXPECT_EQ((uint64_t)ACL_RT_ERROR_L2, (uint64_t)RT_ERROR_L2);
+    EXPECT_EQ((uint64_t)ACL_RT_ERROR_AICORE, (uint64_t)RT_ERROR_AICORE);
+    EXPECT_EQ((uint64_t)ACL_RT_ERROR_LINK, (uint64_t)RT_ERROR_LINK);
+    EXPECT_EQ((uint64_t)ACL_RT_ERROR_OTHERS, (uint64_t)RT_ERROR_OTHERS);
     EXPECT_EQ(sizeof(aclrtErrorType), sizeof(rtErrType));
 }
 
@@ -54,7 +53,8 @@ TEST_F(UTEST_ACL_compatibility_cast_check, aclrtErrorInfoDetail)
 {
     size_t acl_offset, rts_offset;
     acl_offset = OFFSET_OF_MEMBER(aclrtErrorInfoDetail, uceInfo);
-    rts_offset = OFFSET_OF_MEMBER(rtErrorInfoDetail, uceInfo); EXPECT_EQ(acl_offset, rts_offset);
+    rts_offset = OFFSET_OF_MEMBER(rtErrorInfoDetail, uceInfo);
+    EXPECT_EQ(acl_offset, rts_offset);
 
     acl_offset = OFFSET_OF_MEMBER(aclrtErrorInfoDetail, aicoreErrType);
     rts_offset = OFFSET_OF_MEMBER(rtErrorInfoDetail, aicoreErrType);
@@ -63,15 +63,15 @@ TEST_F(UTEST_ACL_compatibility_cast_check, aclrtErrorInfoDetail)
     EXPECT_EQ(sizeof(aclrtErrorInfoDetail), sizeof(size_t) + ACL_RT_MEM_UCE_INFO_MAX_NUM * sizeof(aclrtMemUceInfo));
 }
 
-TEST_F(UTEST_ACL_compatibility_cast_check, aclrtErrorInfo) 
-{ 
-    size_t acl_offset, rts_offset; 
-    acl_offset = OFFSET_OF_MEMBER(aclrtErrorInfo, tryRepair); 
-    rts_offset = OFFSET_OF_MEMBER(rtErrorInfo, tryRepair); 
+TEST_F(UTEST_ACL_compatibility_cast_check, aclrtErrorInfo)
+{
+    size_t acl_offset, rts_offset;
+    acl_offset = OFFSET_OF_MEMBER(aclrtErrorInfo, tryRepair);
+    rts_offset = OFFSET_OF_MEMBER(rtErrorInfo, tryRepair);
     EXPECT_EQ(acl_offset, rts_offset);
 
-    acl_offset = OFFSET_OF_MEMBER(aclrtErrorInfo, hasDetail); 
-    rts_offset = OFFSET_OF_MEMBER(rtErrorInfo, hasDetail); 
+    acl_offset = OFFSET_OF_MEMBER(aclrtErrorInfo, hasDetail);
+    rts_offset = OFFSET_OF_MEMBER(rtErrorInfo, hasDetail);
     EXPECT_EQ(acl_offset, rts_offset);
 
     acl_offset = OFFSET_OF_MEMBER(aclrtErrorInfo, detail);
@@ -97,7 +97,8 @@ TEST_F(UTEST_ACL_compatibility_cast_check, aclrtLaunchKernelAttrId)
     EXPECT_EQ((uint64_t)ACL_RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE, (uint64_t)RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE);
     EXPECT_EQ((uint64_t)ACL_RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE, (uint64_t)RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE);
     EXPECT_EQ((uint64_t)ACL_RT_LAUNCH_KERNEL_ATTR_BLOCKDIM_OFFSET, (uint64_t)RT_LAUNCH_KERNEL_ATTR_BLOCKDIM_OFFSET);
-    EXPECT_EQ((uint64_t)ACL_RT_LAUNCH_KERNEL_ATTR_BLOCK_TASK_PREFETCH, (uint64_t)RT_LAUNCH_KERNEL_ATTR_BLOCK_TASK_PREFETCH);
+    EXPECT_EQ(
+        (uint64_t)ACL_RT_LAUNCH_KERNEL_ATTR_BLOCK_TASK_PREFETCH, (uint64_t)RT_LAUNCH_KERNEL_ATTR_BLOCK_TASK_PREFETCH);
     EXPECT_EQ((uint64_t)ACL_RT_LAUNCH_KERNEL_ATTR_DATA_DUMP, (uint64_t)RT_LAUNCH_KERNEL_ATTR_DATA_DUMP);
     EXPECT_EQ((uint64_t)ACL_RT_LAUNCH_KERNEL_ATTR_TIMEOUT, (uint64_t)RT_LAUNCH_KERNEL_ATTR_TIMEOUT);
     EXPECT_EQ((uint64_t)ACL_RT_LAUNCH_KERNEL_ATTR_TIMEOUT_US, (uint64_t)RT_LAUNCH_KERNEL_ATTR_TIMEOUT_US);
@@ -121,7 +122,7 @@ TEST_F(UTEST_ACL_compatibility_cast_check, aclrtMemcpyKind)
 
 TEST_F(UTEST_ACL_compatibility_cast_check, aclrtBinaryLoadOption)
 {
-    EXPECT_EQ(OFFSET_OF_MEMBER(aclrtBinaryLoadOption, type), OFFSET_OF_MEMBER(rtLoadBinaryOption_t , optionId));
+    EXPECT_EQ(OFFSET_OF_MEMBER(aclrtBinaryLoadOption, type), OFFSET_OF_MEMBER(rtLoadBinaryOption_t, optionId));
     EXPECT_EQ(OFFSET_OF_MEMBER(aclrtBinaryLoadOption, value), OFFSET_OF_MEMBER(rtLoadBinaryOption_t, value));
 
     EXPECT_EQ(sizeof(aclrtBinaryLoadOption), sizeof(rtLoadBinaryOption_t));
@@ -137,7 +138,7 @@ TEST_F(UTEST_ACL_compatibility_cast_check, aclrtBinaryLoadOptions)
 
 TEST_F(UTEST_ACL_compatibility_cast_check, aclrtLaunchKernelAttr)
 {
-    EXPECT_EQ(OFFSET_OF_MEMBER(aclrtLaunchKernelAttr, id), OFFSET_OF_MEMBER(rtLaunchKernelAttr_t , id));
+    EXPECT_EQ(OFFSET_OF_MEMBER(aclrtLaunchKernelAttr, id), OFFSET_OF_MEMBER(rtLaunchKernelAttr_t, id));
     EXPECT_EQ(OFFSET_OF_MEMBER(aclrtLaunchKernelAttr, value), OFFSET_OF_MEMBER(rtLaunchKernelAttr_t, value));
 
     EXPECT_EQ(sizeof(aclrtLaunchKernelAttr), sizeof(rtLaunchKernelAttr_t));
@@ -145,7 +146,7 @@ TEST_F(UTEST_ACL_compatibility_cast_check, aclrtLaunchKernelAttr)
 
 TEST_F(UTEST_ACL_compatibility_cast_check, aclrtLaunchKernelCfg)
 {
-    EXPECT_EQ(OFFSET_OF_MEMBER(aclrtLaunchKernelCfg, attrs), OFFSET_OF_MEMBER(rtKernelLaunchCfg_t , attrs));
+    EXPECT_EQ(OFFSET_OF_MEMBER(aclrtLaunchKernelCfg, attrs), OFFSET_OF_MEMBER(rtKernelLaunchCfg_t, attrs));
     EXPECT_EQ(OFFSET_OF_MEMBER(aclrtLaunchKernelCfg, numAttrs), OFFSET_OF_MEMBER(rtKernelLaunchCfg_t, numAttrs));
 
     EXPECT_EQ(sizeof(aclrtLaunchKernelCfg), sizeof(rtKernelLaunchCfg_t));
@@ -343,7 +344,9 @@ TEST_F(UTEST_ACL_compatibility_cast_check, aclrtDevAttr)
 
 TEST_F(UTEST_ACL_compatibility_cast_check, aclrtDevFeatureType)
 {
-    EXPECT_EQ((uint64_t)ACL_FEATURE_TSCPU_TASK_UPDATE_SUPPORT_AIC_AIV, (uint64_t)RT_FEATURE_TSCPU_TASK_UPDATE_SUPPORT_AIC_AIV);
+    EXPECT_EQ(
+        (uint64_t)ACL_FEATURE_TSCPU_TASK_UPDATE_SUPPORT_AIC_AIV,
+        (uint64_t)RT_FEATURE_TSCPU_TASK_UPDATE_SUPPORT_AIC_AIV);
     EXPECT_EQ((uint64_t)ACL_FEATURE_SYSTEM_MEMQ_EVENT_CROSS_DEV, (uint64_t)RT_FEATURE_SYSTEM_MEMQ_EVENT_CROSS_DEV);
 
     // check total size
@@ -557,7 +560,9 @@ TEST_F(UTEST_ACL_compatibility_cast_check, aclrtRandomNumFuncType)
     EXPECT_EQ((uint64_t)ACL_RT_RANDOM_NUM_FUNC_TYPE_DROPOUT_BITMASK, (uint64_t)RT_RANDOM_NUM_FUNC_TYPE_DROPOUT_BITMASK);
     EXPECT_EQ((uint64_t)ACL_RT_RANDOM_NUM_FUNC_TYPE_UNIFORM_DIS, (uint64_t)RT_RANDOM_NUM_FUNC_TYPE_UNIFORM_DIS);
     EXPECT_EQ((uint64_t)ACL_RT_RANDOM_NUM_FUNC_TYPE_NORMAL_DIS, (uint64_t)RT_RANDOM_NUM_FUNC_TYPE_NORMAL_DIS);
-    EXPECT_EQ((uint64_t)ACL_RT_RANDOM_NUM_FUNC_TYPE_TRUNCATED_NORMAL_DIS, (uint64_t)RT_RANDOM_NUM_FUNC_TYPE_TRUNCATED_NORMAL_DIS);
+    EXPECT_EQ(
+        (uint64_t)ACL_RT_RANDOM_NUM_FUNC_TYPE_TRUNCATED_NORMAL_DIS,
+        (uint64_t)RT_RANDOM_NUM_FUNC_TYPE_TRUNCATED_NORMAL_DIS);
     // check total size
     EXPECT_EQ(sizeof(aclrtRandomNumFuncType), sizeof(rtRandomNumFuncType));
 }
@@ -576,7 +581,6 @@ TEST_F(UTEST_ACL_compatibility_cast_check, aclrtRandomNumFuncParaInfo)
     // check total size
     EXPECT_EQ(sizeof(aclrtRandomNumFuncParaInfo), sizeof(rtRandomNumFuncParaInfo_t));
 }
-
 
 TEST_F(UTEST_ACL_compatibility_cast_check, aclrtRandomNumTaskInfo)
 {
@@ -757,19 +761,26 @@ TEST_F(UTEST_ACL_compatibility_cast_check, aclrtCntNotifyWaitInfo)
 TEST_F(UTEST_ACL_compatibility_cast_check, ipc_flag)
 {
     EXPECT_EQ((uint64_t)ACL_RT_NOTIFY_EXPORT_FLAG_DEFAULT, (uint64_t)RT_NOTIFY_FLAG_DEFAULT);
-    EXPECT_EQ((uint64_t)ACL_RT_NOTIFY_EXPORT_FLAG_DISABLE_PID_VALIDATION, (uint64_t)RT_NOTIFY_EXPORT_FLAG_DISABLE_PID_VALIDATION);
+    EXPECT_EQ(
+        (uint64_t)ACL_RT_NOTIFY_EXPORT_FLAG_DISABLE_PID_VALIDATION,
+        (uint64_t)RT_NOTIFY_EXPORT_FLAG_DISABLE_PID_VALIDATION);
 
     EXPECT_EQ((uint64_t)ACL_RT_NOTIFY_IMPORT_FLAG_DEFAULT, (uint64_t)RT_NOTIFY_FLAG_DEFAULT);
-    EXPECT_EQ((uint64_t)ACL_RT_NOTIFY_IMPORT_FLAG_ENABLE_PEER_ACCESS, (uint64_t)RT_NOTIFY_IMPORT_FLAG_ENABLE_PEER_ACCESS);
+    EXPECT_EQ(
+        (uint64_t)ACL_RT_NOTIFY_IMPORT_FLAG_ENABLE_PEER_ACCESS, (uint64_t)RT_NOTIFY_IMPORT_FLAG_ENABLE_PEER_ACCESS);
 
     EXPECT_EQ((uint64_t)ACL_RT_IPC_MEM_EXPORT_FLAG_DEFAULT, (uint64_t)RT_IPC_MEM_FLAG_DEFAULT);
-    EXPECT_EQ((uint64_t)ACL_RT_IPC_MEM_EXPORT_FLAG_DISABLE_PID_VALIDATION, (uint64_t)RT_IPC_MEM_EXPORT_FLAG_DISABLE_PID_VALIDATION);
+    EXPECT_EQ(
+        (uint64_t)ACL_RT_IPC_MEM_EXPORT_FLAG_DISABLE_PID_VALIDATION,
+        (uint64_t)RT_IPC_MEM_EXPORT_FLAG_DISABLE_PID_VALIDATION);
 
     EXPECT_EQ((uint64_t)ACL_RT_IPC_MEM_IMPORT_FLAG_DEFAULT, (uint64_t)RT_IPC_MEM_FLAG_DEFAULT);
-    EXPECT_EQ((uint64_t)ACL_RT_IPC_MEM_IMPORT_FLAG_ENABLE_PEER_ACCESS, (uint64_t)RT_IPC_MEM_IMPORT_FLAG_ENABLE_PEER_ACCESS);
+    EXPECT_EQ(
+        (uint64_t)ACL_RT_IPC_MEM_IMPORT_FLAG_ENABLE_PEER_ACCESS, (uint64_t)RT_IPC_MEM_IMPORT_FLAG_ENABLE_PEER_ACCESS);
 
     EXPECT_EQ((uint64_t)ACL_RT_VMM_EXPORT_FLAG_DEFAULT, (uint64_t)RT_VMM_FLAG_DEFAULT);
-    EXPECT_EQ((uint64_t)ACL_RT_VMM_EXPORT_FLAG_DISABLE_PID_VALIDATION, (uint64_t)RT_VMM_EXPORT_FLAG_DISABLE_PID_VALIDATION);
+    EXPECT_EQ(
+        (uint64_t)ACL_RT_VMM_EXPORT_FLAG_DISABLE_PID_VALIDATION, (uint64_t)RT_VMM_EXPORT_FLAG_DISABLE_PID_VALIDATION);
 }
 
 TEST_F(UTEST_ACL_compatibility_cast_check, aclrtMemAccessFlags)
@@ -800,8 +811,8 @@ TEST_F(UTEST_ACL_compatibility_cast_check, aclrtMemAccessDesc)
 
 TEST_F(UTEST_ACL_compatibility_cast_check, process_state)
 {
-  EXPECT_EQ((uint64_t)ACL_RT_PROCESS_STATE_RUNNING, (uint64_t)RT_PROCESS_STATE_RUNNING);
-  EXPECT_EQ((uint64_t)ACL_RT_PROCESS_STATE_LOCKED, (uint64_t)RT_PROCESS_STATE_LOCKED);
+    EXPECT_EQ((uint64_t)ACL_RT_PROCESS_STATE_RUNNING, (uint64_t)RT_PROCESS_STATE_RUNNING);
+    EXPECT_EQ((uint64_t)ACL_RT_PROCESS_STATE_LOCKED, (uint64_t)RT_PROCESS_STATE_LOCKED);
 }
 
 TEST_F(UTEST_ACL_compatibility_cast_check, aclrtKernelType)
@@ -825,26 +836,25 @@ TEST_F(UTEST_ACL_compatibility_cast_check, aclrtFuncAttribute)
 }
 TEST_F(UTEST_ACL_compatibility_cast_check, aclrtHacType)
 {
-   EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_STARS, (uint32_t)RT_HAC_TYPE_STARS);
-   EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_AICPU, (uint32_t)RT_HAC_TYPE_AICPU);
-   EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_AIC, (uint32_t)RT_HAC_TYPE_AIC);
-   EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_AIV, (uint32_t)RT_HAC_TYPE_AIV);
-   EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_PCIEDMA, (uint32_t)RT_HAC_TYPE_PCIEDMA);
-   EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_RDMA, (uint32_t)RT_HAC_TYPE_RDMA);
-   EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_SDMA, (uint32_t)RT_HAC_TYPE_SDMA);
-   EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_DVPP, (uint32_t)RT_HAC_TYPE_DVPP);
-   EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_UDMA, (uint32_t)RT_HAC_TYPE_UDMA);
-   EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_CCU, (uint32_t)RT_HAC_TYPE_CCU);
-   EXPECT_EQ(sizeof(aclrtHacType), sizeof(rtHacType));
+    EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_STARS, (uint32_t)RT_HAC_TYPE_STARS);
+    EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_AICPU, (uint32_t)RT_HAC_TYPE_AICPU);
+    EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_AIC, (uint32_t)RT_HAC_TYPE_AIC);
+    EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_AIV, (uint32_t)RT_HAC_TYPE_AIV);
+    EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_PCIEDMA, (uint32_t)RT_HAC_TYPE_PCIEDMA);
+    EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_RDMA, (uint32_t)RT_HAC_TYPE_RDMA);
+    EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_SDMA, (uint32_t)RT_HAC_TYPE_SDMA);
+    EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_DVPP, (uint32_t)RT_HAC_TYPE_DVPP);
+    EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_UDMA, (uint32_t)RT_HAC_TYPE_UDMA);
+    EXPECT_EQ((uint32_t)ACL_RT_HAC_TYPE_CCU, (uint32_t)RT_HAC_TYPE_CCU);
+    EXPECT_EQ(sizeof(aclrtHacType), sizeof(rtHacType));
 }
 
 TEST_F(UTEST_ACL_compatibility_cast_check, aclrtHostMemMapCapability)
 {
-   EXPECT_EQ((uint32_t)ACL_RT_HOST_MEM_MAP_NOT_SUPPORTED, (uint32_t)RT_HOST_MEM_MAP_NOT_SUPPORTED);
-   EXPECT_EQ((uint32_t)ACL_RT_HOST_MEM_MAP_SUPPORTED, (uint32_t)RT_HOST_MEM_MAP_SUPPORTED);
+    EXPECT_EQ((uint32_t)ACL_RT_HOST_MEM_MAP_NOT_SUPPORTED, (uint32_t)RT_HOST_MEM_MAP_NOT_SUPPORTED);
+    EXPECT_EQ((uint32_t)ACL_RT_HOST_MEM_MAP_SUPPORTED, (uint32_t)RT_HOST_MEM_MAP_SUPPORTED);
 
-   EXPECT_EQ(sizeof(aclrtHostMemMapCapability), sizeof(rtHostMemMapCapability));
-
+    EXPECT_EQ(sizeof(aclrtHostMemMapCapability), sizeof(rtHostMemMapCapability));
 }
 
 TEST_F(UTEST_ACL_compatibility_cast_check, aclmdlRITaskType)

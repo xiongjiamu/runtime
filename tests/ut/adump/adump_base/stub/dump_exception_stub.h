@@ -13,10 +13,10 @@
 #include <vector>
 #include "kernel_info_collector.h"
 
-extern std::vector<void *> g_exceptionRegInfoList;
+extern std::vector<void*> g_exceptionRegInfoList;
 
 namespace Adx {
 void FreeExceptionRegInfo();
-void ParseKernelSymbolsStub(const char *elf, KernelSymbols &kernelSymbols);
-}
+void ParseKernelSymbolsStub(const char* elf, KernelSymbols& kernelSymbols);
+} // namespace Adx
 #endif // TEST_DUMP_EXCEPTION_STUB_H

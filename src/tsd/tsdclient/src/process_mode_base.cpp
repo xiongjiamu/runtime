@@ -16,11 +16,11 @@ namespace {
 constexpr int32_t ERROR_LOG = 3;
 constexpr int32_t DEBUG_LOG = 0;
 constexpr uint32_t HCCP_START_RANK_SIZE = 1U;
-}  // namespace
+} // namespace
 namespace tsd {
 ProcessModeManager::ProcessModeManager(const uint32_t deviceId, const uint32_t deviceMode)
     : ClientManager(deviceId),
-      logLevel_("003"),  // error level
+      logLevel_("003"), // error level
       tsdSessionId_(0U),
       devCommClient_(nullptr),
       rspCode_(ResponseCode::FAIL),
@@ -36,10 +36,11 @@ ProcessModeManager::ProcessModeManager(const uint32_t deviceId, const uint32_t d
       supportOmInnerDec_(false),
       pidList_(nullptr),
       adprofSupport_(false),
-      versionCheckMap_({{TSD_SUB_PROC_UDF, &ProcessModeManager::IsSupportHeterogeneousInterface},
-          {TSD_SUB_PROC_NPU, &ProcessModeManager::IsSupportHeterogeneousInterface},
-          {TSD_SUB_PROC_BUILTIN_UDF, &ProcessModeManager::IsSupportBuiltinUdfInterface},
-          {TSD_SUB_PROC_ADPROF, &ProcessModeManager::IsSupportAdprofInterface}}),
+      versionCheckMap_(
+          {{TSD_SUB_PROC_UDF, &ProcessModeManager::IsSupportHeterogeneousInterface},
+           {TSD_SUB_PROC_NPU, &ProcessModeManager::IsSupportHeterogeneousInterface},
+           {TSD_SUB_PROC_BUILTIN_UDF, &ProcessModeManager::IsSupportBuiltinUdfInterface},
+           {TSD_SUB_PROC_ADPROF, &ProcessModeManager::IsSupportAdprofInterface}}),
       getCheckCodeRetrySupport_(false),
       hccpPid_(0U),
       isStartedHccp_(false),
@@ -73,7 +74,7 @@ void ProcessModeManager::Destroy()
     aicpuPackageExistInDevice_ = false;
 }
 
-void ProcessModeManager::ParseModuleLogLevelByKey(const std::string &keyStr, const std::string &valStr)
+void ProcessModeManager::ParseModuleLogLevelByKey(const std::string& keyStr, const std::string& valStr)
 {
     int32_t val = 0;
     if (TransStrToInt(valStr, val)) {
@@ -89,7 +90,7 @@ void ProcessModeManager::ParseModuleLogLevelByKey(const std::string &keyStr, con
     }
 }
 
-void ProcessModeManager::ParseModuleLogLevel(const std::string &envModuleLogLevel)
+void ProcessModeManager::ParseModuleLogLevel(const std::string& envModuleLogLevel)
 {
     std::size_t offsetColon = 0;
     std::size_t offsetEqual = 0;
@@ -140,9 +141,10 @@ void ProcessModeManager::GetLogLevel()
         GetEnvFromMmSys(MM_ENV_ASCEND_GLOBAL_LOG_LEVEL, "ASCEND_GLOBAL_LOG_LEVEL", envLogLevel);
         GetEnvFromMmSys(MM_ENV_ASCEND_GLOBAL_EVENT_ENABLE, "ASCEND_GLOBAL_EVENT_ENABLE", envEventLevel);
         GetEnvFromMmSys(MM_ENV_ASCEND_MODULE_LOG_LEVEL, "ASCEND_MODULE_LOG_LEVEL", envModuleLogLevel);
-        TSD_RUN_INFO("[TsdClient] get ASCEND_GLOBAL_LOG_LEVEL [%s] ASCEND_GLOBAL_EVENT_ENABLE [%s] "
-                     "ASCEND_MODULE_LOG_LEVEL [%s]", envLogLevel.c_str(), envEventLevel.c_str(),
-                     envModuleLogLevel.c_str());
+        TSD_RUN_INFO(
+            "[TsdClient] get ASCEND_GLOBAL_LOG_LEVEL [%s] ASCEND_GLOBAL_EVENT_ENABLE [%s] "
+            "ASCEND_MODULE_LOG_LEVEL [%s]",
+            envLogLevel.c_str(), envEventLevel.c_str(), envModuleLogLevel.c_str());
         if (ValidateStr(envLogLevel.c_str(), logPattern.c_str())) {
             logLevelString = envLogLevel;
         }
@@ -172,7 +174,7 @@ uint32_t ProcessModeManager::SetTsdClientCapabilityLevel() const
     return curSupport;
 }
 
-bool ProcessModeManager::CheckNeedToOpen(const uint32_t rankSize, TsdStartStatusInfo &startInfo)
+bool ProcessModeManager::CheckNeedToOpen(const uint32_t rankSize, TsdStartStatusInfo& startInfo)
 {
     if (rankSize <= HCCP_START_RANK_SIZE) {
         if (tsdStartStatus_.startCp_) {
@@ -190,15 +192,16 @@ bool ProcessModeManager::CheckNeedToOpen(const uint32_t rankSize, TsdStartStatus
         startInfo.startCp_ = true;
         startInfo.startHccp_ = true;
     }
-    TSD_INFO("[TsdClient] get open para startCp[%u] startHccp[%u] (0:false 1:true)",
-             static_cast<uint32_t>(startInfo.startCp_), static_cast<uint32_t>(startInfo.startHccp_));
+    TSD_INFO(
+        "[TsdClient] get open para startCp[%u] startHccp[%u] (0:false 1:true)",
+        static_cast<uint32_t>(startInfo.startCp_), static_cast<uint32_t>(startInfo.startHccp_));
     return true;
 }
 
 std::string ProcessModeManager::GetHostSoPath() const
 {
-    Dl_info info = { };
-    if (dladdr(reinterpret_cast<void *>(drvHdcSendFile), &info) == 0) {
+    Dl_info info = {};
+    if (dladdr(reinterpret_cast<void*>(drvHdcSendFile), &info) == 0) {
         TSD_INFO("get host so path not success error[%s], errorno[%d]", SafeStrerror().c_str(), errno);
         return "";
     }
@@ -210,11 +213,11 @@ std::string ProcessModeManager::GetHostSoPath() const
     const size_t pos = path.find_last_of('/');
     std::string hostSoPath;
     if (pos != std::string::npos) {
-        hostSoPath = path.substr (0, pos + static_cast<size_t>(1));
+        hostSoPath = path.substr(0, pos + static_cast<size_t>(1));
     } else {
         hostSoPath = "./";
     }
     TSD_INFO("host so path[%s]", hostSoPath.c_str());
     return hostSoPath;
 }
-}
+} // namespace tsd

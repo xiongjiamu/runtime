@@ -27,21 +27,22 @@ const std::string ASCEND_HAL_LIB = "libascend_hal.so";
 constexpr uint32_t SUPPORT_OSC_FREQ_API_VERSION = 0x071905;
 
 template <class T>
-inline T LoadDlsymApi(VOID_PTR hanle, const std::string &name)
+inline T LoadDlsymApi(VOID_PTR hanle, const std::string& name)
 {
     return reinterpret_cast<T>(OsalDlsym(hanle, name.c_str()));
 }
 
 Platform::Platform()
-    : platformType_(SysPlatformType::INVALID), runSide_(SysPlatformType::INVALID),
-    enableHostOscFreq_(false), hostOscFreq_(""), platform_(nullptr),
-    isHelperHostSide_(false), isRpcHelper_(false)
-{
-}
+    : platformType_(SysPlatformType::INVALID),
+      runSide_(SysPlatformType::INVALID),
+      enableHostOscFreq_(false),
+      hostOscFreq_(""),
+      platform_(nullptr),
+      isHelperHostSide_(false),
+      isRpcHelper_(false)
+{}
 
-Platform::~Platform()
-{
-}
+Platform::~Platform() {}
 
 int32_t Platform::Init()
 {
@@ -118,15 +119,9 @@ bool Platform::PlatformIsNeedHelperServer() const
     return false;
 }
 
-bool Platform::CheckIfRpcHelper() const
-{
-    return isRpcHelper_;
-}
+bool Platform::CheckIfRpcHelper() const { return isRpcHelper_; }
 
-bool Platform::PlatformIsHelperHostSide() const
-{
-    return analysis::dvvp::driver::DrvCheckIfHelperHost();
-}
+bool Platform::PlatformIsHelperHostSide() const { return analysis::dvvp::driver::DrvCheckIfHelperHost(); }
 
 bool Platform::RunSocSide() const
 {
@@ -142,10 +137,7 @@ void Platform::SetPlatformSoc()
     platformType_ = SysPlatformType::DEVICE;
 }
 
-uint32_t Platform::GetPlatform(void) const
-{
-    return platformType_;
-}
+uint32_t Platform::GetPlatform(void) const { return platformType_; }
 
 int32_t Platform::PlatformInitByDriver()
 {
@@ -159,17 +151,11 @@ int32_t Platform::PlatformInitByDriver()
     return PROFILING_SUCCESS;
 }
 
-std::string Platform::PlatformGetHostOscFreq() const
-{
-    return hostOscFreq_;
-}
+std::string Platform::PlatformGetHostOscFreq() const { return hostOscFreq_; }
 
-bool Platform::PlatformHostFreqIsEnable() const
-{
-    return enableHostOscFreq_;
-}
+bool Platform::PlatformHostFreqIsEnable() const { return enableHostOscFreq_; }
 
-std::string Platform::PlatformGetDeviceOscFreq(uint32_t deviceId, const std::string &freq) const
+std::string Platform::PlatformGetDeviceOscFreq(uint32_t deviceId, const std::string& freq) const
 {
     std::string deviceOscFreq;
     bool enableDeviceOscFreq = false;
@@ -180,7 +166,7 @@ std::string Platform::PlatformGetDeviceOscFreq(uint32_t deviceId, const std::str
     return enableDeviceOscFreq ? deviceOscFreq : freq;
 }
 
-int32_t Platform::GetAicoreEvents(const std::string &aicoreMetricsType, std::string &aicoreEvents) const
+int32_t Platform::GetAicoreEvents(const std::string& aicoreMetricsType, std::string& aicoreEvents) const
 {
     if (platform_ != nullptr) {
         return platform_->GetAiPmuMetrics(aicoreMetricsType, aicoreEvents);
@@ -190,10 +176,10 @@ int32_t Platform::GetAicoreEvents(const std::string &aicoreMetricsType, std::str
 }
 
 /**
-* @brief Check whether feature/switch are supported. Currently other platform will return true.
-* @param PlatformFeature or string , representing feature to be checked.
-* @return true: feature is supported. false: feature is not supported.
-*/
+ * @brief Check whether feature/switch are supported. Currently other platform will return true.
+ * @param PlatformFeature or string , representing feature to be checked.
+ * @return true: feature is supported. false: feature is not supported.
+ */
 bool Platform::CheckIfSupport(const PlatformFeature feature) const
 {
     if (platform_ == nullptr) {
@@ -244,7 +230,7 @@ uint64_t Platform::PlatformSysCycleTime() const
     return Utils::GetClockMonotonicRaw();
 }
 
-PlatformFeature Platform::PmuToFeature(const std::string &key) const
+PlatformFeature Platform::PmuToFeature(const std::string& key) const
 {
     if (platform_ == nullptr) {
         return PlatformFeature::PLATFORM_FEATURE_INVALID;
@@ -263,13 +249,13 @@ uint32_t Platform::DrvGetApiVersion() const
     return 0;
 }
 
-int32_t Platform::HalGetDeviceInfoByBuff(uint32_t deviceId, int32_t moduleType,
-    int32_t infoType, VOID_PTR data, int32_t* length) const
+int32_t Platform::HalGetDeviceInfoByBuff(
+    uint32_t deviceId, int32_t moduleType, int32_t infoType, VOID_PTR data, int32_t* length) const
 {
     return ascendHalAdaptor_.HalGetDeviceInfoByBuff(deviceId, moduleType, infoType, data, length);
 }
 
-int32_t Platform::HalGetDeviceQosInfo(uint32_t deviceId, QosProfileInfo &info, int32_t* length) const
+int32_t Platform::HalGetDeviceQosInfo(uint32_t deviceId, QosProfileInfo& info, int32_t* length) const
 {
     int32_t ret = HalGetDeviceInfoByBuff(deviceId, MODULE_TYPE_QOS, INFO_TYPE_CONFIG, &info, length);
     if (ret != DRV_ERROR_NONE || info.streamNum == 0 || info.streamNum > QOS_STREAM_MAX_NUM) {
@@ -279,7 +265,7 @@ int32_t Platform::HalGetDeviceQosInfo(uint32_t deviceId, QosProfileInfo &info, i
     return PROFILING_SUCCESS;
 }
 
-void Platform::GetQosProfileInfo(uint32_t deviceId, std::string &qosEventInfo, std::vector<uint8_t> &qosEventId)
+void Platform::GetQosProfileInfo(uint32_t deviceId, std::string& qosEventInfo, std::vector<uint8_t>& qosEventId)
 {
     qosEventId.clear();
     if (platform_ == nullptr || !platform_->FeatureIsSupport(PLATFORM_SYS_DEVICE_QOS)) {
@@ -291,7 +277,8 @@ void Platform::GetQosProfileInfo(uint32_t deviceId, std::string &qosEventInfo, s
     info.devId = deviceId;
     if (qosEventInfo.empty()) {
         info.mode = 0; // get qos stream list
-        FUNRET_CHECK_EXPR_ACTION(HalGetDeviceQosInfo(deviceId, info, &infoLength) != PROFILING_SUCCESS, return,
+        FUNRET_CHECK_EXPR_ACTION(
+            HalGetDeviceQosInfo(deviceId, info, &infoLength) != PROFILING_SUCCESS, return,
             "halGetDeviceInfoFunc failed.");
         uint16_t streamNum = std::min(platform_->GetQosMonitorNumber(), info.streamNum);
         QosProfileInfo infoName = {0, 0, 0, {}, {}};
@@ -301,8 +288,8 @@ void Platform::GetQosProfileInfo(uint32_t deviceId, std::string &qosEventInfo, s
             infoName.streamNum = 0;
             infoName.mpamId[0] = info.mpamId[i];
             infoName.mode = 1; // get stream name by mpamId
-            int32_t ret = Platform::instance()->HalGetDeviceInfoByBuff(deviceId, MODULE_TYPE_QOS, INFO_TYPE_CONFIG,
-                &infoName, &infoLength);
+            int32_t ret = Platform::instance()->HalGetDeviceInfoByBuff(
+                deviceId, MODULE_TYPE_QOS, INFO_TYPE_CONFIG, &infoName, &infoLength);
             if (ret != DRV_ERROR_NONE) {
                 continue;
             }
@@ -319,11 +306,12 @@ void Platform::GetQosProfileInfo(uint32_t deviceId, std::string &qosEventInfo, s
             MSPROF_LOGE("Invalid qosEventInfo %s", qosEventInfo.c_str());
             return;
         }
-        for (auto &qosEvent : qosEvents) {
+        for (auto& qosEvent : qosEvents) {
             info.mode = modeGetMpamIdByStreamName;
             errno_t ret = strcpy_s(info.streamName, QOS_STREAM_NAME_MAX_LENGTH, qosEvent.c_str());
             FUNRET_CHECK_EXPR_ACTION(ret != EOK, return, "strcpy_s %s qosEventInfo failed.", qosEvent.c_str());
-            FUNRET_CHECK_EXPR_ACTION(HalGetDeviceQosInfo(deviceId, info, &infoLength) != PROFILING_SUCCESS, return,
+            FUNRET_CHECK_EXPR_ACTION(
+                HalGetDeviceQosInfo(deviceId, info, &infoLength) != PROFILING_SUCCESS, return,
                 "Failed to get mpamId by streamName from halGetDeviceInfoFunc.");
             qosEventId.push_back(info.mpamId[0]);
         }
@@ -348,7 +336,7 @@ int32_t Platform::InitOnlineAnalyzer()
     return platform_->InitOnlineAnalyzer();
 }
 
-uint32_t Platform::GetMetricsPmuNum(const std::string &name) const
+uint32_t Platform::GetMetricsPmuNum(const std::string& name) const
 {
     if (platform_ == nullptr) {
         return 0;
@@ -356,7 +344,7 @@ uint32_t Platform::GetMetricsPmuNum(const std::string &name) const
     return platform_->GetMetricsPmuNum(name);
 }
 
-std::string Platform::GetMetricsTopName(const std::string &name) const
+std::string Platform::GetMetricsTopName(const std::string& name) const
 {
     if (platform_ == nullptr) {
         return "";
@@ -364,7 +352,7 @@ std::string Platform::GetMetricsTopName(const std::string &name) const
     return platform_->GetMetricsTopName(name);
 }
 
-PmuCalculationAttr* Platform::GetMetricsFunc(const std::string &name, uint32_t index) const
+PmuCalculationAttr* Platform::GetMetricsFunc(const std::string& name, uint32_t index) const
 {
     if (platform_ == nullptr) {
         return nullptr;
@@ -380,7 +368,7 @@ float Platform::GetTotalTime(uint64_t cycle, double freq, uint16_t blockDim, int
     return platform_->GetTotalTime(cycle, freq, blockDim, coreNum);
 }
 
-void Platform::L2CacheAdaptor(std::string &npuEvents, std::string &l2Switch, std::string &l2Events) const
+void Platform::L2CacheAdaptor(std::string& npuEvents, std::string& l2Switch, std::string& l2Events) const
 {
     if (platform_ == nullptr) {
         return;
@@ -402,30 +390,22 @@ void Platform::L2CacheAdaptor(std::string &npuEvents, std::string &l2Switch, std
     }
 }
 
-std::string Platform::GetL2CacheEvents() const
-{
-    return platform_->GetL2CacheEvents();
-}
+std::string Platform::GetL2CacheEvents() const { return platform_->GetL2CacheEvents(); }
 
-std::string Platform::GetSmmuEventStr() const
-{
-    return platform_->GetSmmuEventStr();
-}
+std::string Platform::GetSmmuEventStr() const { return platform_->GetSmmuEventStr(); }
 
-int32_t Platform::HalEschedQueryInfo(uint32_t devId, ESCHED_QUERY_TYPE type,
-    struct esched_input_info *inPut, struct esched_output_info *outPut) const
+int32_t Platform::HalEschedQueryInfo(
+    uint32_t devId, ESCHED_QUERY_TYPE type, struct esched_input_info* inPut, struct esched_output_info* outPut) const
 {
     return ascendHalAdaptor_.HalEschedQueryInfo(devId, type, inPut, outPut);
 }
 
-int32_t Platform::HalEschedCreateGrpEx(uint32_t devId, struct esched_grp_para *grpPara, uint32_t *grpId) const
+int32_t Platform::HalEschedCreateGrpEx(uint32_t devId, struct esched_grp_para* grpPara, uint32_t* grpId) const
 {
     return ascendHalAdaptor_.HalEschedCreateGrpEx(devId, grpPara, grpId);
 }
 
-AscendHalAdaptor::AscendHalAdaptor()
-{
-}
+AscendHalAdaptor::AscendHalAdaptor() {}
 AscendHalAdaptor::~AscendHalAdaptor()
 {
     if (ascendHalLibHandle_ != nullptr) {
@@ -447,15 +427,15 @@ int32_t AscendHalAdaptor::Init()
 void AscendHalAdaptor::LoadApi()
 {
     halGetAPIVersion_ = LoadDlsymApi<decltype(halGetAPIVersion_)>(ascendHalLibHandle_, "halGetAPIVersion");
-    drvGetDeviceSplitMode_ = LoadDlsymApi<decltype(drvGetDeviceSplitMode_)>(ascendHalLibHandle_,
-        "drvGetDeviceSplitMode");
-    halGetDeviceInfoByBuff_ = LoadDlsymApi<decltype(halGetDeviceInfoByBuff_)>(ascendHalLibHandle_,
-        "halGetDeviceInfoByBuff");
+    drvGetDeviceSplitMode_ =
+        LoadDlsymApi<decltype(drvGetDeviceSplitMode_)>(ascendHalLibHandle_, "drvGetDeviceSplitMode");
+    halGetDeviceInfoByBuff_ =
+        LoadDlsymApi<decltype(halGetDeviceInfoByBuff_)>(ascendHalLibHandle_, "halGetDeviceInfoByBuff");
     halEschedQueryInfo_ = LoadDlsymApi<decltype(halEschedQueryInfo_)>(ascendHalLibHandle_, "halEschedQueryInfo");
     halEschedCreateGrpEx_ = LoadDlsymApi<decltype(halEschedCreateGrpEx_)>(ascendHalLibHandle_, "halEschedCreateGrpEx");
 }
 
-int32_t AscendHalAdaptor::HalGetAPIVersion(int32_t *version) const
+int32_t AscendHalAdaptor::HalGetAPIVersion(int32_t* version) const
 {
     if (halGetAPIVersion_ != nullptr) {
         return halGetAPIVersion_(version);
@@ -463,7 +443,7 @@ int32_t AscendHalAdaptor::HalGetAPIVersion(int32_t *version) const
     return 0;
 }
 
-int32_t AscendHalAdaptor::DrvGetDeviceSplitMode(uint32_t deviceId, uint32_t *mode) const
+int32_t AscendHalAdaptor::DrvGetDeviceSplitMode(uint32_t deviceId, uint32_t* mode) const
 {
     if (drvGetDeviceSplitMode_ != nullptr) {
         return drvGetDeviceSplitMode_(deviceId, mode);
@@ -471,8 +451,8 @@ int32_t AscendHalAdaptor::DrvGetDeviceSplitMode(uint32_t deviceId, uint32_t *mod
     return 0;
 }
 
-int32_t AscendHalAdaptor::HalGetDeviceInfoByBuff(uint32_t deviceId, int32_t moduleType,
-    int32_t infoType, VOID_PTR data, int32_t* length) const
+int32_t AscendHalAdaptor::HalGetDeviceInfoByBuff(
+    uint32_t deviceId, int32_t moduleType, int32_t infoType, VOID_PTR data, int32_t* length) const
 {
     if (halGetDeviceInfoByBuff_ != nullptr) {
         return halGetDeviceInfoByBuff_(deviceId, moduleType, infoType, data, length);
@@ -482,8 +462,8 @@ int32_t AscendHalAdaptor::HalGetDeviceInfoByBuff(uint32_t deviceId, int32_t modu
     return DRV_ERROR_NOT_SUPPORT;
 }
 
-int32_t AscendHalAdaptor::HalEschedQueryInfo(uint32_t devId, ESCHED_QUERY_TYPE type,
-    struct esched_input_info *inPut, struct esched_output_info *outPut) const
+int32_t AscendHalAdaptor::HalEschedQueryInfo(
+    uint32_t devId, ESCHED_QUERY_TYPE type, struct esched_input_info* inPut, struct esched_output_info* outPut) const
 {
     if (halEschedQueryInfo_ != nullptr) {
         return halEschedQueryInfo_(devId, type, inPut, outPut);
@@ -493,7 +473,7 @@ int32_t AscendHalAdaptor::HalEschedQueryInfo(uint32_t devId, ESCHED_QUERY_TYPE t
     return DRV_ERROR_NOT_SUPPORT;
 }
 
-int32_t AscendHalAdaptor::HalEschedCreateGrpEx(uint32_t devId, struct esched_grp_para *grpPara, uint32_t *grpId) const
+int32_t AscendHalAdaptor::HalEschedCreateGrpEx(uint32_t devId, struct esched_grp_para* grpPara, uint32_t* grpId) const
 {
     if (halEschedCreateGrpEx_ != nullptr) {
         return halEschedCreateGrpEx_(devId, grpPara, grpId);
@@ -503,16 +483,10 @@ int32_t AscendHalAdaptor::HalEschedCreateGrpEx(uint32_t devId, struct esched_grp
     return DRV_ERROR_NOT_SUPPORT;
 }
 
-ProfAicoreMetrics Platform::GetDefaultAicoreMetrics() const
-{
-    return platform_->GetDefaultAicoreMetrics();
-}
+ProfAicoreMetrics Platform::GetDefaultAicoreMetrics() const { return platform_->GetDefaultAicoreMetrics(); }
 
-uint64_t Platform::GetDefaultDataTypeConfig() const
-{
-    return platform_->GetDefaultDataTypeConfig();
-}
-}
-}
-}
-}
+uint64_t Platform::GetDefaultDataTypeConfig() const { return platform_->GetDefaultDataTypeConfig(); }
+} // namespace Platform
+} // namespace Common
+} // namespace Dvvp
+} // namespace Analysis

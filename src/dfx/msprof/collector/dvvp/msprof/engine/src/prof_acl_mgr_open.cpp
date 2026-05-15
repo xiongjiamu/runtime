@@ -58,8 +58,8 @@ namespace Api {
  * @param  : [in] msprofStartCfg : msprof cfg
  * @param  : [out] ProfApiStartReq : acl api struct cfg
  */
-void ProfAclMgr::TaskBasedCfgTrfToReq(const uint64_t dataTypeConfig, ProfAicoreMetrics aicMetrics,
-    SHARED_PTR_ALIA<ProfApiStartReq> feature) const
+void ProfAclMgr::TaskBasedCfgTrfToReq(
+    const uint64_t dataTypeConfig, ProfAicoreMetrics aicMetrics, SHARED_PTR_ALIA<ProfApiStartReq> feature) const
 {
     // task-based StartCfg Transfer
     MSPROF_LOGI("Begin to transfer task=based msprof StartCfg to api StartReq");
@@ -94,7 +94,7 @@ void ProfAclMgr::TaskBasedCfgTrfToReq(const uint64_t dataTypeConfig, ProfAicoreM
     }
 }
 
-void ProfAclMgr::AicoreMetricsEnumToNameTwo(ProfAicoreMetrics aicMetrics, std::string &name) const
+void ProfAclMgr::AicoreMetricsEnumToNameTwo(ProfAicoreMetrics aicMetrics, std::string& name) const
 {
     switch (aicMetrics) {
         case PROF_AICORE_L2_CACHE:
@@ -119,7 +119,7 @@ void ProfAclMgr::AicoreMetricsEnumToNameTwo(ProfAicoreMetrics aicMetrics, std::s
     }
 }
 
-void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::string &name) const
+void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::string& name) const
 {
     switch (aicMetrics) {
         case PROF_AICORE_ARITHMETIC_UTILIZATION:
@@ -148,12 +148,12 @@ void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::stri
     }
 }
 
-int32_t ProfAclMgr::MsprofAclJsonMetricsConstruct(NanoJson::Json &acljsonCfg)
+int32_t ProfAclMgr::MsprofAclJsonMetricsConstruct(NanoJson::Json& acljsonCfg)
 {
     std::string aiCoreMetrics;
     if (ConfigManager::instance()->GetPlatformType() == PlatformType::MINI_V3_TYPE) {
-        aiCoreMetrics = GetJsonMetricsParam(acljsonCfg, "aic_metrics", PIPE_EXECUTION_UTILIZATION,
-            PIPE_EXECUTION_UTILIZATION);
+        aiCoreMetrics =
+            GetJsonMetricsParam(acljsonCfg, "aic_metrics", PIPE_EXECUTION_UTILIZATION, PIPE_EXECUTION_UTILIZATION);
     } else {
         aiCoreMetrics = GetJsonMetricsParam(acljsonCfg, "aic_metrics", PIPE_UTILIZATION, PIPE_UTILIZATION);
     }
@@ -163,17 +163,18 @@ int32_t ProfAclMgr::MsprofAclJsonMetricsConstruct(NanoJson::Json &acljsonCfg)
     ret = Platform::instance()->GetAicoreEvents(aiVectMetrics, params_->aiv_profiling_events);
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("The parameter of aic_metrics in aclJsonConfig is invalid");
-        MSPROF_INPUT_ERROR("EK0003", std::vector<std::string>({"config", "value", "reason"}),
-            std::vector<std::string>({
-                "aic_metrics", aiCoreMetrics, "The parameter of aic_metrics in aclJsonConfig is invalid"
-            }));
+        MSPROF_INPUT_ERROR(
+            "EK0003", std::vector<std::string>({"config", "value", "reason"}),
+            std::vector<std::string>(
+                {"aic_metrics", aiCoreMetrics, "The parameter of aic_metrics in aclJsonConfig is invalid"}));
         return MSPROF_ERROR_CONFIG_INVALID;
     }
     params_->ai_core_metrics = aiCoreMetrics;
     params_->aiv_metrics = aiVectMetrics;
-    MSPROF_LOGI("MsprofInitAclJson, aicoreMetricsType:%s, aicoreEvents:%s, hcclTrace: %s",
-        params_->ai_core_metrics.c_str(), params_->ai_core_profiling_events.c_str(), params_->hcclTrace.c_str());
+    MSPROF_LOGI(
+        "MsprofInitAclJson, aicoreMetricsType:%s, aicoreEvents:%s, hcclTrace: %s", params_->ai_core_metrics.c_str(),
+        params_->ai_core_profiling_events.c_str(), params_->hcclTrace.c_str());
     return MSPROF_ERROR_NONE;
 }
-}   // namespace Api
-}   // namespace Msprofiler
+} // namespace Api
+} // namespace Msprofiler

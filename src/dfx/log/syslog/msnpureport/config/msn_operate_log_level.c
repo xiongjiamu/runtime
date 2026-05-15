@@ -21,22 +21,23 @@
 #include "msnpureport_print.h"
 #include "msnpureport_common.h"
 
-#define MAX_ERRSTR_LEN               128
-#define MSG_MAX_LEN                  1024
-#define COMPUTE_POWER_GROUP_FLAG     26
+#define MAX_ERRSTR_LEN 128
+#define MSG_MAX_LEN 1024
+#define COMPUTE_POWER_GROUP_FLAG 26
 #define DEVICE_LEVEL_SETTING_SUCCESS "set device_%d level success."
-#define LEVEL_SETTING_SUCCESS        "++OK++"
-#define LEVEL_GETTING_SUCCESS        "[global]"
-#define COMPUTE_POWER_GROUP          "multiple hosts use one device, prohibit operating log level"
+#define LEVEL_SETTING_SUCCESS "++OK++"
+#define LEVEL_GETTING_SUCCESS "[global]"
+#define COMPUTE_POWER_GROUP "multiple hosts use one device, prohibit operating log level"
 
-typedef void*   MsnMemHandle;
+typedef void* MsnMemHandle;
 
-#define XFREE(ptr) do {                                   \
-    if ((ptr) != NULL) {                                  \
-        free(ptr);                                        \
-    }                                                     \
-    (ptr) = NULL;                                         \
-} while (0)
+#define XFREE(ptr)           \
+    do {                     \
+        if ((ptr) != NULL) { \
+            free(ptr);       \
+        }                    \
+        (ptr) = NULL;        \
+    } while (0)
 
 /**
  * @brief       : malloc specify size space and clear
@@ -75,10 +76,10 @@ STATIC MsnMemHandle MsnXmalloc(size_t size)
  * @param [in]  : logOperatonType log operaton type
  * @return      : EN_OK: succeed; others: failed
  */
-STATIC int32_t MsnOperateDeviceLevel(const struct tlv_req *req, char *logLevelResult, \
-                                     int32_t logLevelResultLength, int32_t logOperatonType)
+STATIC int32_t MsnOperateDeviceLevel(
+    const struct tlv_req* req, char* logLevelResult, int32_t logLevelResultLength, int32_t logOperatonType)
 {
-    char *resultBuf = (char *)MsnXmalloc(MSG_MAX_LEN);
+    char* resultBuf = (char*)MsnXmalloc(MSG_MAX_LEN);
     if (resultBuf == NULL) {
         char errBuf[MAX_ERRSTR_LEN + 1];
         memset_s(errBuf, sizeof(errBuf), 0, sizeof(errBuf));
@@ -96,8 +97,9 @@ STATIC int32_t MsnOperateDeviceLevel(const struct tlv_req *req, char *logLevelRe
             err = EN_ERROR;
             char errBuf[MAX_ERRSTR_LEN + 1];
             memset_s(errBuf, sizeof(errBuf), 0, sizeof(errBuf));
-            MSNPU_ERR("Strncpy_s device level result failed, result=%d, strerr=%s.",
-                strcpyRes, mmGetErrorFormatMessage(mmGetErrorCode(), errBuf, MAX_ERRSTR_LEN));
+            MSNPU_ERR(
+                "Strncpy_s device level result failed, result=%d, strerr=%s.", strcpyRes,
+                mmGetErrorFormatMessage(mmGetErrorCode(), errBuf, MAX_ERRSTR_LEN));
         } else {
             int32_t strcmpRes = 0;
             if (logOperatonType == (int32_t)CONFIG_GET) {
@@ -123,7 +125,7 @@ STATIC int32_t MsnOperateDeviceLevel(const struct tlv_req *req, char *logLevelRe
  * @param [in]  : buf_len       the data length of frame
  * @return      : EN_OK succ;   EN_ERROR failed
  */
-STATIC int32_t MsnCreatePacket(int32_t devId, const char *value, uint32_t valueLen, void **buf, uint32_t *bufLen)
+STATIC int32_t MsnCreatePacket(int32_t devId, const char* value, uint32_t valueLen, void** buf, uint32_t* bufLen)
 {
     if (value == NULL || buf == NULL || bufLen == NULL) {
         MSNPU_ERR("input invalid parameter");
@@ -137,7 +139,7 @@ STATIC int32_t MsnCreatePacket(int32_t devId, const char *value, uint32_t valueL
 
     uint32_t mallocValueLen = valueLen + 1;
     uint32_t sendLen = sizeof(struct tlv_req) + mallocValueLen;
-    char *sendBuf = (char *)MsnXmalloc(sendLen);
+    char* sendBuf = (char*)MsnXmalloc(sendLen);
     if (sendBuf == NULL) {
         MSNPU_ERR("malloc memory failed");
         return EN_ERROR;
@@ -167,8 +169,8 @@ STATIC int32_t MsnCreatePacket(int32_t devId, const char *value, uint32_t valueL
  * @param [in]  : logOperatonType log operation type(set or get log level)
  * @return      : EN_OK success;  other failed
  */
-int32_t MsnOperateDeviceLogLevel(uint16_t devId, const char *logLevel, char *logLevelResult,
-                                 int32_t logLevelResultLength, int32_t logOperatonType)
+int32_t MsnOperateDeviceLogLevel(
+    uint16_t devId, const char* logLevel, char* logLevelResult, int32_t logLevelResultLength, int32_t logOperatonType)
 {
     int32_t err = EN_ERROR;
     if (logLevel == NULL) {
@@ -177,7 +179,7 @@ int32_t MsnOperateDeviceLogLevel(uint16_t devId, const char *logLevel, char *log
     }
 
     uint32_t sendLen = 0;
-    void *reqBuf = NULL;
+    void* reqBuf = NULL;
     err = MsnCreatePacket(devId, logLevel, (uint32_t)strlen(logLevel), &reqBuf, &sendLen);
     if (err != EN_OK) {
         MSNPU_ERR("Create Packet failed, err: %d", err);
@@ -185,13 +187,14 @@ int32_t MsnOperateDeviceLogLevel(uint16_t devId, const char *logLevel, char *log
         return EN_ERROR;
     }
 
-    struct tlv_req *req = (struct tlv_req *)reqBuf;
+    struct tlv_req* req = (struct tlv_req*)reqBuf;
     err = MsnOperateDeviceLevel(req, logLevelResult, logLevelResultLength, logOperatonType);
     if (err != EN_OK) {
         if (err == COMPUTE_POWER_GROUP_FLAG) {
             MSNPU_WAR("Multiple hosts use one device, prohibit operating log level");
         } else {
-            MSNPU_ERR("%s device log level exception! device id = %u.",
+            MSNPU_ERR(
+                "%s device log level exception! device id = %u.",
                 logOperatonType == (int32_t)CONFIG_GET ? "Get" : "Set", devId);
         }
         XFREE(reqBuf);

@@ -17,7 +17,4 @@ extern "C" __global__ __aicore__ void ShortOPf(__gm__ uint32_t* x)
     x[idx] *= 2;
 }
 
-void ShortOP(uint32_t blockDim, void *stream, uint32_t* x)
-{
-    ShortOPf<<<blockDim, nullptr, stream>>>(x);
-}
+void ShortOP(uint32_t blockDim, void* stream, uint32_t* x) { ShortOPf<<<blockDim, nullptr, stream>>>(x); }

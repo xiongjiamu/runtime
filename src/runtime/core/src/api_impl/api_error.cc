@@ -38,11 +38,9 @@ constexpr uint32_t NUMA_TYPE = 4U;
 constexpr uint32_t DRV_MEM_HOST_NUMA_SIDE = 2U;
 constexpr int32_t FEATURE_SVM_VMM_NORMAL_GRANULARITY = 6; // check drv is support alloc mem via numa id
 
-ApiErrorDecorator::ApiErrorDecorator(Api * const impl) : ApiDecorator(impl)
-{
-}
+ApiErrorDecorator::ApiErrorDecorator(Api* const impl) : ApiDecorator(impl) {}
 
-rtError_t ApiErrorDecorator::DevBinaryRegister(const rtDevBinary_t * const bin, Program ** const prog)
+rtError_t ApiErrorDecorator::DevBinaryRegister(const rtDevBinary_t* const bin, Program** const prog)
 {
     NULL_PTR_RETURN_MSG_OUTER(bin, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(prog, RT_ERROR_INVALID_VALUE);
@@ -53,7 +51,7 @@ rtError_t ApiErrorDecorator::DevBinaryRegister(const rtDevBinary_t * const bin, 
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetNotifyAddress(Notify * const notify, uint64_t * const notifyAddress)
+rtError_t ApiErrorDecorator::GetNotifyAddress(Notify* const notify, uint64_t* const notifyAddress)
 {
     NULL_PTR_RETURN_MSG_OUTER(notify, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(notifyAddress, RT_ERROR_INVALID_VALUE);
@@ -63,16 +61,19 @@ rtError_t ApiErrorDecorator::GetNotifyAddress(Notify * const notify, uint64_t * 
     return error;
 }
 
-rtError_t ApiErrorDecorator::RegisterAllKernel(const rtDevBinary_t * const bin, Program ** const prog)
+rtError_t ApiErrorDecorator::RegisterAllKernel(const rtDevBinary_t* const bin, Program** const prog)
 {
     NULL_PTR_RETURN_MSG_OUTER(bin, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(prog, RT_ERROR_INVALID_VALUE);
 
     const uint32_t magic = bin->magic;
-    const bool isElfProgram = ((magic == RT_DEV_BINARY_MAGIC_ELF) || (magic == RT_DEV_BINARY_MAGIC_ELF_AICUBE) ||
-        (magic == RT_DEV_BINARY_MAGIC_ELF_AIVEC));
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((!isElfProgram), RT_ERROR_INVALID_VALUE, magic, std::to_string(RT_DEV_BINARY_MAGIC_ELF) 
-        + " or " + std::to_string(RT_DEV_BINARY_MAGIC_ELF_AICUBE) + " or " + std::to_string(RT_DEV_BINARY_MAGIC_ELF_AIVEC));
+    const bool isElfProgram =
+        ((magic == RT_DEV_BINARY_MAGIC_ELF) || (magic == RT_DEV_BINARY_MAGIC_ELF_AICUBE) ||
+         (magic == RT_DEV_BINARY_MAGIC_ELF_AIVEC));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (!isElfProgram), RT_ERROR_INVALID_VALUE, magic,
+        std::to_string(RT_DEV_BINARY_MAGIC_ELF) + " or " + std::to_string(RT_DEV_BINARY_MAGIC_ELF_AICUBE) + " or " +
+            std::to_string(RT_DEV_BINARY_MAGIC_ELF_AIVEC));
 
     const rtError_t error = impl_->RegisterAllKernel(bin, prog);
     ERROR_RETURN(error, "Register binary failed.");
@@ -80,34 +81,35 @@ rtError_t ApiErrorDecorator::RegisterAllKernel(const rtDevBinary_t * const bin, 
     return error;
 }
 
-rtError_t ApiErrorDecorator::BinaryRegisterToFastMemory(Program * const prog)
+rtError_t ApiErrorDecorator::BinaryRegisterToFastMemory(Program* const prog)
 {
     NULL_PTR_RETURN_MSG_OUTER(prog, RT_ERROR_INVALID_VALUE);
     return impl_->BinaryRegisterToFastMemory(prog);
 }
 
-rtError_t ApiErrorDecorator::DevBinaryUnRegister(Program * const prog)
+rtError_t ApiErrorDecorator::DevBinaryUnRegister(Program* const prog)
 {
     NULL_PTR_RETURN_MSG_OUTER(prog, RT_ERROR_INVALID_VALUE);
     return impl_->DevBinaryUnRegister(prog);
 }
 
-rtError_t ApiErrorDecorator::MetadataRegister(Program * const prog, const char_t * const metadata)
+rtError_t ApiErrorDecorator::MetadataRegister(Program* const prog, const char_t* const metadata)
 {
     NULL_PTR_RETURN_MSG_OUTER(prog, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(metadata, RT_ERROR_INVALID_VALUE);
     return impl_->MetadataRegister(prog, metadata);
 }
 
-rtError_t ApiErrorDecorator::DependencyRegister(Program * const mProgram, Program * const sProgram)
+rtError_t ApiErrorDecorator::DependencyRegister(Program* const mProgram, Program* const sProgram)
 {
     NULL_PTR_RETURN_MSG_OUTER(mProgram, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(sProgram, RT_ERROR_INVALID_VALUE);
     return impl_->DependencyRegister(mProgram, sProgram);
 }
 
-rtError_t ApiErrorDecorator::FunctionRegister(Program * const prog, const void * const stubFunc,
-    const char_t * const stubName, const void * const kernelInfoExt, const uint32_t funcMode)
+rtError_t ApiErrorDecorator::FunctionRegister(
+    Program* const prog, const void* const stubFunc, const char_t* const stubName, const void* const kernelInfoExt,
+    const uint32_t funcMode)
 {
     NULL_PTR_RETURN_MSG_OUTER(prog, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(stubFunc, RT_ERROR_INVALID_VALUE);
@@ -119,17 +121,18 @@ rtError_t ApiErrorDecorator::FunctionRegister(Program * const prog, const void *
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetFunctionByName(const char_t * const stubName, void ** const stubFunc)
+rtError_t ApiErrorDecorator::GetFunctionByName(const char_t* const stubName, void** const stubFunc)
 {
     NULL_PTR_RETURN_MSG_OUTER(stubFunc, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(stubName, RT_ERROR_INVALID_VALUE);
     const rtError_t error = impl_->GetFunctionByName(stubName, stubFunc);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, error != RT_ERROR_NONE, error, "Get stub function failed, name=%s.",
+    COND_RETURN_ERROR_MSG_CALL(
+        ERR_MODULE_GE, error != RT_ERROR_NONE, error, "Get stub function failed, name=%s.",
         ((stubName != nullptr) ? stubName : "(none)"));
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetAddrByFun(const void * const stubFunc, void ** const addr)
+rtError_t ApiErrorDecorator::GetAddrByFun(const void* const stubFunc, void** const addr)
 {
     NULL_PTR_RETURN_MSG_OUTER(addr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(stubFunc, RT_ERROR_INVALID_VALUE);
@@ -138,40 +141,43 @@ rtError_t ApiErrorDecorator::GetAddrByFun(const void * const stubFunc, void ** c
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetAddrAndPrefCntWithHandle(void * const hdl, const void * const kernelInfoExt,
-                                                         void ** const addr, uint32_t * const prefetchCnt)
+rtError_t ApiErrorDecorator::GetAddrAndPrefCntWithHandle(
+    void* const hdl, const void* const kernelInfoExt, void** const addr, uint32_t* const prefetchCnt)
 {
     NULL_PTR_RETURN_MSG_OUTER(hdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(kernelInfoExt, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(addr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(prefetchCnt, RT_ERROR_INVALID_VALUE);
 
-    const auto name = reinterpret_cast<const char_t *>(kernelInfoExt);
+    const auto name = reinterpret_cast<const char_t*>(kernelInfoExt);
     const auto len = strnlen(name, static_cast<size_t>(NAME_MAX_LENGTH));
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(len >= NAME_MAX_LENGTH, RT_ERROR_INVALID_VALUE, len, 
-        "less than " + std::to_string(NAME_MAX_LENGTH));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        len >= NAME_MAX_LENGTH, RT_ERROR_INVALID_VALUE, len, "less than " + std::to_string(NAME_MAX_LENGTH));
 
     const rtError_t error = impl_->GetAddrAndPrefCntWithHandle(hdl, kernelInfoExt, addr, prefetchCnt);
     ERROR_RETURN(error, "get addr and prefCnt failed");
     return error;
 }
 
-rtError_t ApiErrorDecorator::CheckArgs(const rtArgsEx_t * const argsInfo) const
+rtError_t ApiErrorDecorator::CheckArgs(const rtArgsEx_t* const argsInfo) const
 {
     NULL_PTR_RETURN_MSG_OUTER(argsInfo, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(argsInfo->args, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(argsInfo->argsSize);
-    RT_LOG(RT_LOG_DEBUG, "hostInputInfoNum=%hu, isNoNeedH2DCopy=%hhu, argsSize=%u, hasTiling=%hhu",
+    RT_LOG(
+        RT_LOG_DEBUG, "hostInputInfoNum=%hu, isNoNeedH2DCopy=%hhu, argsSize=%u, hasTiling=%hhu",
         argsInfo->hostInputInfoNum, argsInfo->isNoNeedH2DCopy, argsInfo->argsSize, argsInfo->hasTiling);
     if (argsInfo->isNoNeedH2DCopy == 0U) {
         if (argsInfo->hasTiling != 0U) {
-            COND_RETURN_OUT_ERROR_MSG_CALL(argsInfo->tilingDataOffset >= argsInfo->argsSize, RT_ERROR_INVALID_VALUE,
+            COND_RETURN_OUT_ERROR_MSG_CALL(
+                argsInfo->tilingDataOffset >= argsInfo->argsSize, RT_ERROR_INVALID_VALUE,
                 "Parameter argsInfo->tilingDataOffset should be less than parameter argsInfo->argsSize. "
                 "Parameter argsInfo->tilingDataOffset = %u, parameter argsInfo->argsSize = %u.",
                 argsInfo->tilingDataOffset, argsInfo->argsSize);
-            COND_RETURN_OUT_ERROR_MSG_CALL(argsInfo->tilingAddrOffset >= argsInfo->argsSize, RT_ERROR_INVALID_VALUE, 
+            COND_RETURN_OUT_ERROR_MSG_CALL(
+                argsInfo->tilingAddrOffset >= argsInfo->argsSize, RT_ERROR_INVALID_VALUE,
                 "Parameter argsInfo->tilingAddrOffset should be less than parameter argsInfo->argsSize. "
-                "Parameter argsInfo->tilingAddrOffset = %u, parameter argsInfo->argsSize = %u.",              
+                "Parameter argsInfo->tilingAddrOffset = %u, parameter argsInfo->argsSize = %u.",
                 argsInfo->tilingAddrOffset, argsInfo->argsSize);
         }
 
@@ -180,12 +186,14 @@ rtError_t ApiErrorDecorator::CheckArgs(const rtArgsEx_t * const argsInfo) const
             for (uint16_t i = 0U; i < argsInfo->hostInputInfoNum; i++) {
                 COND_RETURN_OUT_ERROR_MSG_CALL(
                     argsInfo->hostInputInfoPtr[i].addrOffset >= argsInfo->argsSize, RT_ERROR_INVALID_VALUE,
-                    "Parameter argsInfo->hostInputInfoPtr[%hu].addrOffset should be less than parameter argsInfo->argsSize. "
+                    "Parameter argsInfo->hostInputInfoPtr[%hu].addrOffset should be less than parameter "
+                    "argsInfo->argsSize. "
                     "Parameter argsInfo->hostInputInfoPtr[%hu].addrOffset = %u, parameter argsInfo->argsSize = %u.",
                     i, i, argsInfo->hostInputInfoPtr[i].addrOffset, argsInfo->argsSize);
                 COND_RETURN_OUT_ERROR_MSG_CALL(
                     argsInfo->hostInputInfoPtr[i].dataOffset >= argsInfo->argsSize, RT_ERROR_INVALID_VALUE,
-                    "Parameter argsInfo->hostInputInfoPtr[%hu].dataOffset should be less than parameter argsInfo->argsSize. "
+                    "Parameter argsInfo->hostInputInfoPtr[%hu].dataOffset should be less than parameter "
+                    "argsInfo->argsSize. "
                     "Parameter argsInfo->hostInputInfoPtr[%hu].dataOffset = %u, parameter argsInfo->argsSize = %u.",
                     i, i, argsInfo->hostInputInfoPtr[i].dataOffset, argsInfo->argsSize);
             }
@@ -194,14 +202,14 @@ rtError_t ApiErrorDecorator::CheckArgs(const rtArgsEx_t * const argsInfo) const
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::CheckNonArgsHandle(const RtArgsHandle * const argsHandle) const
+rtError_t ApiErrorDecorator::CheckNonArgsHandle(const RtArgsHandle* const argsHandle) const
 {
     NULL_PTR_RETURN_MSG_OUTER(argsHandle, RT_ERROR_INVALID_VALUE);
     // 如果Finalize后，再update，只有update完成后再次调用Finalize，isParamUpdating重置为0，表示更新完成
-    COND_RETURN_OUT_ERROR_MSG_CALL((argsHandle->isFinalized == 0U) || (argsHandle->isParamUpdating == 1U),
-        RT_ERROR_INVALID_VALUE,
-        "args handle is not finalized,invalid param.isFinalized=%u,isParamUpdating=%u",
-        argsHandle->isFinalized, argsHandle->isParamUpdating);
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (argsHandle->isFinalized == 0U) || (argsHandle->isParamUpdating == 1U), RT_ERROR_INVALID_VALUE,
+        "args handle is not finalized,invalid param.isFinalized=%u,isParamUpdating=%u", argsHandle->isFinalized,
+        argsHandle->isParamUpdating);
     NULL_PTR_RETURN_MSG_OUTER(argsHandle->buffer, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(argsHandle->argsSize);
 
@@ -224,7 +232,7 @@ rtError_t ApiErrorDecorator::CheckNonArgsHandle(const RtArgsHandle * const argsH
     return RT_ERROR_NONE;
 }
 
-static rtError_t CheckCpuArgsInfo(const rtCpuKernelArgs_t * const argsInfo)
+static rtError_t CheckCpuArgsInfo(const rtCpuKernelArgs_t* const argsInfo)
 {
     NULL_PTR_RETURN_MSG_OUTER(argsInfo, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(argsInfo->baseArgs.args, RT_ERROR_INVALID_VALUE);
@@ -233,7 +241,7 @@ static rtError_t CheckCpuArgsInfo(const rtCpuKernelArgs_t * const argsInfo)
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::CheckArgsWithType(const Kernel *kernel, const RtArgsWithType * const argsWithType) const
+rtError_t ApiErrorDecorator::CheckArgsWithType(const Kernel* kernel, const RtArgsWithType* const argsWithType) const
 {
     NULL_PTR_RETURN_MSG_OUTER(argsWithType, RT_ERROR_INVALID_VALUE);
 
@@ -249,9 +257,11 @@ rtError_t ApiErrorDecorator::CheckArgsWithType(const Kernel *kernel, const RtArg
             error = CheckNonArgsHandle(argsWithType->args.argHandle);
             break;
         case RT_ARGS_ARRAY: {
-            COND_RETURN_WARN(kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT,
+            COND_RETURN_WARN(
+                kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT,
                 "aicpu kernel not support.");
-            COND_RETURN_AND_MSG_OUTER(!kernel->HasParamSummary(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
+            COND_RETURN_AND_MSG_OUTER(
+                !kernel->HasParamSummary(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
                 "kernel does not have param info.");
             if (kernel->GetParamCount() > 0U) {
                 NULL_PTR_RETURN_MSG_OUTER(argsWithType->args.argsArrayInfo, RT_ERROR_INVALID_VALUE);
@@ -270,18 +280,20 @@ rtError_t ApiErrorDecorator::CheckArgsWithType(const Kernel *kernel, const RtArg
 rtError_t ApiErrorDecorator::CheckMemcpyCfg(const RtMemcpyCfgInfo* const configInfo, const bool isAsync) const
 {
     if (isAsync) {
-        COND_RETURN_AND_MSG_OUTER_WITH_PARAM((configInfo->checkBitmap >= NOT_CHECK_KIND_BUT_CHECK_PINNED), 
-            RT_ERROR_INVALID_VALUE, configInfo->checkBitmap, "[0, 2]");
+        COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+            (configInfo->checkBitmap >= NOT_CHECK_KIND_BUT_CHECK_PINNED), RT_ERROR_INVALID_VALUE,
+            configInfo->checkBitmap, "[0, 2]");
     } else {
-        COND_RETURN_AND_MSG_OUTER_WITH_PARAM((configInfo->checkBitmap > NOT_CHECK_KIND_BUT_CHECK_PINNED), 
-            RT_ERROR_INVALID_VALUE, configInfo->checkBitmap, "[0, 3]");
+        COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+            (configInfo->checkBitmap > NOT_CHECK_KIND_BUT_CHECK_PINNED), RT_ERROR_INVALID_VALUE,
+            configInfo->checkBitmap, "[0, 3]");
     }
 
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::GetMemcpyConfigInfo(RtMemcpyCfgInfo* configInfo, const rtMemcpyConfig_t* const memcpyConfig,
-    const bool isAsync)
+rtError_t ApiErrorDecorator::GetMemcpyConfigInfo(
+    RtMemcpyCfgInfo* configInfo, const rtMemcpyConfig_t* const memcpyConfig, const bool isAsync)
 {
     rtError_t error = RT_ERROR_NONE;
     NULL_PTR_RETURN_MSG_OUTER(memcpyConfig->attrs, RT_ERROR_INVALID_VALUE);
@@ -311,14 +323,15 @@ rtError_t ApiErrorDecorator::GetMemcpyConfigAttr(rtMemcpyAttribute_t* attr, RtMe
     return error;
 }
 
-rtError_t ApiErrorDecorator::KernelGetAddrAndPrefCnt(void * const hdl, const uint64_t tilingKey,
-                                                     const void * const stubFunc, const uint32_t flag,
-                                                     void ** const addr, uint32_t * const prefetchCnt)
+rtError_t ApiErrorDecorator::KernelGetAddrAndPrefCnt(
+    void* const hdl, const uint64_t tilingKey, const void* const stubFunc, const uint32_t flag, void** const addr,
+    uint32_t* const prefetchCnt)
 {
     NULL_PTR_RETURN_MSG_OUTER(addr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(prefetchCnt, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((flag > RT_DYNAMIC_SHAPE_KERNEL), RT_ERROR_INVALID_VALUE, 
-        flag, "[0, " + std::to_string(RT_DYNAMIC_SHAPE_KERNEL) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (flag > RT_DYNAMIC_SHAPE_KERNEL), RT_ERROR_INVALID_VALUE, flag,
+        "[0, " + std::to_string(RT_DYNAMIC_SHAPE_KERNEL) + "]");
 
     if (flag == RT_STATIC_SHAPE_KERNEL) {
         NULL_PTR_RETURN_MSG_OUTER(stubFunc, RT_ERROR_INVALID_VALUE);
@@ -331,9 +344,9 @@ rtError_t ApiErrorDecorator::KernelGetAddrAndPrefCnt(void * const hdl, const uin
     return error;
 }
 
-rtError_t ApiErrorDecorator::KernelGetAddrAndPrefCntV2(void * const hdl, const uint64_t tilingKey,
-                                                       const void * const stubFunc, const uint32_t flag,
-                                                       rtKernelDetailInfo_t * const kernelInfo)
+rtError_t ApiErrorDecorator::KernelGetAddrAndPrefCntV2(
+    void* const hdl, const uint64_t tilingKey, const void* const stubFunc, const uint32_t flag,
+    rtKernelDetailInfo_t* const kernelInfo)
 {
     bool invalidFlag = false;
     if (flag == RT_STATIC_SHAPE_KERNEL) {
@@ -347,11 +360,13 @@ rtError_t ApiErrorDecorator::KernelGetAddrAndPrefCntV2(void * const hdl, const u
     }
 
     NULL_PTR_RETURN_MSG_OUTER(kernelInfo, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((flag > RT_DYNAMIC_SHAPE_KERNEL), 
-        RT_ERROR_INVALID_VALUE, flag, "[0, " + std::to_string(RT_DYNAMIC_SHAPE_KERNEL) + "]");
-    COND_RETURN_OUT_ERROR_MSG_CALL((invalidFlag == true), RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (flag > RT_DYNAMIC_SHAPE_KERNEL), RT_ERROR_INVALID_VALUE, flag,
+        "[0, " + std::to_string(RT_DYNAMIC_SHAPE_KERNEL) + "]");
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (invalidFlag == true), RT_ERROR_INVALID_VALUE,
         "If parameter flag is equal to %u, parameter stubFunc cannot be nullptr; "
-        "If parameter flag is not equal to %u, parameter hdl cannot be nullptr.", 
+        "If parameter flag is not equal to %u, parameter hdl cannot be nullptr.",
         RT_STATIC_SHAPE_KERNEL, RT_STATIC_SHAPE_KERNEL);
 
     const rtError_t error = impl_->KernelGetAddrAndPrefCntV2(hdl, tilingKey, stubFunc, flag, kernelInfo);
@@ -359,24 +374,24 @@ rtError_t ApiErrorDecorator::KernelGetAddrAndPrefCntV2(void * const hdl, const u
     return error;
 }
 
-rtError_t ApiErrorDecorator::QueryFunctionRegistered(const char_t * const stubName)
+rtError_t ApiErrorDecorator::QueryFunctionRegistered(const char_t* const stubName)
 {
     NULL_PTR_RETURN_MSG_OUTER(stubName, RT_ERROR_INVALID_VALUE);
     return impl_->QueryFunctionRegistered(stubName);
 }
 
-rtError_t ApiErrorDecorator::CheckCfg(const rtTaskCfgInfo_t * const cfgInfo) const
+rtError_t ApiErrorDecorator::CheckCfg(const rtTaskCfgInfo_t* const cfgInfo) const
 {
     if ((cfgInfo != nullptr) && (cfgInfo->schemMode >= RT_SCHEM_MODE_END)) {
         RT_LOG_OUTER_MSG_INVALID_PARAM(
-           cfgInfo->schemMode,
-           "[" + std::to_string(RT_SCHEM_MODE_NORMAL) + ", " + std::to_string(RT_SCHEM_MODE_END) + ")");
+            cfgInfo->schemMode,
+            "[" + std::to_string(RT_SCHEM_MODE_NORMAL) + ", " + std::to_string(RT_SCHEM_MODE_END) + ")");
         return RT_ERROR_INVALID_VALUE;
     }
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::AppendLaunchAddrInfo(rtLaunchArgs_t* const hdl, void * const addrInfo)
+rtError_t ApiErrorDecorator::AppendLaunchAddrInfo(rtLaunchArgs_t* const hdl, void* const addrInfo)
 {
     NULL_PTR_RETURN_MSG_OUTER(hdl, RT_ERROR_INVALID_VALUE);
     /* addrInfo == nullptr is an empty tensor scenario. No error is returned. */
@@ -384,57 +399,66 @@ rtError_t ApiErrorDecorator::AppendLaunchAddrInfo(rtLaunchArgs_t* const hdl, voi
         RT_LOG(RT_LOG_WARNING, "addrInfo == nullptr.");
     }
     const uint32_t offset = static_cast<uint32_t>(hdl->argsAddrOffset + sizeof(uint64_t));
-    COND_RETURN_OUT_ERROR_MSG_CALL(offset > hdl->argsDataOffset, RT_ERROR_INVALID_VALUE,
-        "Parameter hdl->argsDataOffset should be greater than or equal to the sum of parameter hdl->argsAddrOffset and %zu. "
-        "Parameter hdl->argsAddrOffset = %u, parameter hdl->argsDataOffset = %u.", sizeof(uint64_t), hdl->argsAddrOffset, hdl->argsDataOffset);
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        offset > hdl->argsDataOffset, RT_ERROR_INVALID_VALUE,
+        "Parameter hdl->argsDataOffset should be greater than or equal to the sum of parameter hdl->argsAddrOffset and "
+        "%zu. "
+        "Parameter hdl->argsAddrOffset = %u, parameter hdl->argsDataOffset = %u.",
+        sizeof(uint64_t), hdl->argsAddrOffset, hdl->argsDataOffset);
 
     return impl_->AppendLaunchAddrInfo(hdl, addrInfo);
 }
 
-rtError_t ApiErrorDecorator::AppendLaunchHostInfo(rtLaunchArgs_t* const hdl, size_t const hostInfoSize,
-    void ** const hostInfo)
+rtError_t ApiErrorDecorator::AppendLaunchHostInfo(
+    rtLaunchArgs_t* const hdl, size_t const hostInfoSize, void** const hostInfo)
 {
     NULL_PTR_RETURN_MSG_OUTER(hdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(hostInfo, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_OUT_ERROR_MSG_CALL(hdl->argsInfo.hostInputInfoNum >= hdl->hostInfoMaxNum, RT_ERROR_INVALID_VALUE, 
-        "Parameter hdl->argsInfo.hostInputInfoNum should be less than parameter hdl->hostInfoMaxNum. " 
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        hdl->argsInfo.hostInputInfoNum >= hdl->hostInfoMaxNum, RT_ERROR_INVALID_VALUE,
+        "Parameter hdl->argsInfo.hostInputInfoNum should be less than parameter hdl->hostInfoMaxNum. "
         "Parameter hdl->argsInfo.hostInputInfoNum = %u, parameter hdl->hostInfoMaxNum = %u.",
         hdl->argsInfo.hostInputInfoNum, hdl->hostInfoMaxNum);
     ZERO_RETURN_AND_MSG_OUTER(hostInfoSize);
     uint32_t currentDataOffset = static_cast<uint32_t>(hdl->argsHostInputOffset + hostInfoSize);
-    COND_RETURN_OUT_ERROR_MSG_CALL(currentDataOffset > hdl->argsInfo.argsSize, RT_ERROR_INVALID_VALUE, 
-        "Parameter hdl->argsInfo.argsSize should be greater than or equal to the sum of parameter hdl->argsHostInputOffset and parameter hostInfoSize. "
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        currentDataOffset > hdl->argsInfo.argsSize, RT_ERROR_INVALID_VALUE,
+        "Parameter hdl->argsInfo.argsSize should be greater than or equal to the sum of parameter "
+        "hdl->argsHostInputOffset and parameter hostInfoSize. "
         "Parameter hdl->argsInfo.argsSize = %u, parameter hdl->argsHostInputOffset = %u, parameter hostInfoSize = %zu.",
         hdl->argsInfo.argsSize, hdl->argsHostInputOffset, hostInfoSize);
 
     return impl_->AppendLaunchHostInfo(hdl, hostInfoSize, hostInfo);
 }
 
-rtError_t ApiErrorDecorator::CalcLaunchArgsSize(size_t const argsSize, size_t const hostInfoTotalSize,
-                                                size_t hostInfoNum, size_t * const launchArgsSize)
+rtError_t ApiErrorDecorator::CalcLaunchArgsSize(
+    size_t const argsSize, size_t const hostInfoTotalSize, size_t hostInfoNum, size_t* const launchArgsSize)
 {
     NULL_PTR_RETURN_MSG_OUTER(launchArgsSize, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(argsSize);
     ZERO_RETURN_AND_MSG_OUTER(hostInfoTotalSize);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((hostInfoNum == 0U || hostInfoNum > static_cast<size_t>(UINT16_MAX)), RT_ERROR_INVALID_VALUE, 
-        hostInfoNum, "[1, " + std::to_string(static_cast<size_t>(UINT16_MAX)) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (hostInfoNum == 0U || hostInfoNum > static_cast<size_t>(UINT16_MAX)), RT_ERROR_INVALID_VALUE, hostInfoNum,
+        "[1, " + std::to_string(static_cast<size_t>(UINT16_MAX)) + "]");
 
     return impl_->CalcLaunchArgsSize(argsSize, hostInfoTotalSize, hostInfoNum, launchArgsSize);
 }
 
-rtError_t ApiErrorDecorator::CreateLaunchArgs(size_t const argsSize, size_t const hostInfoTotalSize,
-                                              size_t hostInfoNum, void * const argsData,
-                                              rtLaunchArgs_t ** const argsHandle)
+rtError_t ApiErrorDecorator::CreateLaunchArgs(
+    size_t const argsSize, size_t const hostInfoTotalSize, size_t hostInfoNum, void* const argsData,
+    rtLaunchArgs_t** const argsHandle)
 {
     NULL_PTR_RETURN_MSG_OUTER(argsData, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(argsHandle, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(argsSize);
     ZERO_RETURN_AND_MSG_OUTER(hostInfoTotalSize);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((hostInfoNum == 0U || hostInfoNum > static_cast<size_t>(UINT16_MAX)), RT_ERROR_INVALID_VALUE, 
-        hostInfoNum, "[1, " + std::to_string(static_cast<size_t>(UINT16_MAX)) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (hostInfoNum == 0U || hostInfoNum > static_cast<size_t>(UINT16_MAX)), RT_ERROR_INVALID_VALUE, hostInfoNum,
+        "[1, " + std::to_string(static_cast<size_t>(UINT16_MAX)) + "]");
     const rtError_t error = impl_->CreateLaunchArgs(argsSize, hostInfoTotalSize, hostInfoNum, argsData, argsHandle);
-    ERROR_RETURN(error, "CreateLaunchArgs, argsSize=%zu, hostInfoTotalSize=%zu, hostInfoNum=%zu, argsData=0x%x",
-        argsSize, hostInfoTotalSize, hostInfoNum, argsData);
+    ERROR_RETURN(
+        error, "CreateLaunchArgs, argsSize=%zu, hostInfoTotalSize=%zu, hostInfoNum=%zu, argsData=0x%x", argsSize,
+        hostInfoTotalSize, hostInfoNum, argsData);
     return error;
 }
 
@@ -454,7 +478,7 @@ rtError_t ApiErrorDecorator::ResetLaunchArgs(rtLaunchArgs_t* argsHandle)
     return error;
 }
 
-rtError_t ApiErrorDecorator::BinaryLoad(const rtDevBinary_t * const bin, Program ** const prog)
+rtError_t ApiErrorDecorator::BinaryLoad(const rtDevBinary_t* const bin, Program** const prog)
 {
     NULL_PTR_RETURN_MSG_OUTER(bin, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(prog, RT_ERROR_INVALID_VALUE);
@@ -462,17 +486,20 @@ rtError_t ApiErrorDecorator::BinaryLoad(const rtDevBinary_t * const bin, Program
     NULL_PTR_RETURN_MSG_OUTER(bin->data, RT_ERROR_INVALID_VALUE);
 
     const uint32_t magic = bin->magic;
-    const bool isElfProgram = ((magic == RT_DEV_BINARY_MAGIC_ELF) || (magic == RT_DEV_BINARY_MAGIC_ELF_AICUBE) ||
-        (magic == RT_DEV_BINARY_MAGIC_ELF_AIVEC));
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((!isElfProgram), RT_ERROR_INVALID_VALUE, magic, std::to_string(RT_DEV_BINARY_MAGIC_ELF) 
-        + " or " + std::to_string(RT_DEV_BINARY_MAGIC_ELF_AICUBE) + " or " + std::to_string(RT_DEV_BINARY_MAGIC_ELF_AIVEC));
+    const bool isElfProgram =
+        ((magic == RT_DEV_BINARY_MAGIC_ELF) || (magic == RT_DEV_BINARY_MAGIC_ELF_AICUBE) ||
+         (magic == RT_DEV_BINARY_MAGIC_ELF_AIVEC));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (!isElfProgram), RT_ERROR_INVALID_VALUE, magic,
+        std::to_string(RT_DEV_BINARY_MAGIC_ELF) + " or " + std::to_string(RT_DEV_BINARY_MAGIC_ELF_AICUBE) + " or " +
+            std::to_string(RT_DEV_BINARY_MAGIC_ELF_AIVEC));
     const rtError_t error = impl_->BinaryLoad(bin, prog);
     ERROR_RETURN(error, "BinaryLoad failed.");
     return error;
 }
 
-rtError_t ApiErrorDecorator::BinaryGetFunction(const Program * const prog, const uint64_t tilingKey,
-                                               Kernel ** const funcHandle)
+rtError_t ApiErrorDecorator::BinaryGetFunction(
+    const Program* const prog, const uint64_t tilingKey, Kernel** const funcHandle)
 {
     NULL_PTR_RETURN_MSG_OUTER(prog, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
@@ -482,7 +509,7 @@ rtError_t ApiErrorDecorator::BinaryGetFunction(const Program * const prog, const
     return error;
 }
 
-rtError_t ApiErrorDecorator::BinaryLoadWithoutTilingKey(const void *data, const uint64_t length, Program ** const prog)
+rtError_t ApiErrorDecorator::BinaryLoadWithoutTilingKey(const void* data, const uint64_t length, Program** const prog)
 {
     NULL_PTR_RETURN_MSG_OUTER(data, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(prog, RT_ERROR_INVALID_VALUE);
@@ -493,8 +520,8 @@ rtError_t ApiErrorDecorator::BinaryLoadWithoutTilingKey(const void *data, const 
     return error;
 }
 
-rtError_t ApiErrorDecorator::BinaryGetFunctionByName(const Program * const binHandle, const char_t *kernelName,
-                                                     Kernel ** const funcHandle)
+rtError_t ApiErrorDecorator::BinaryGetFunctionByName(
+    const Program* const binHandle, const char_t* kernelName, Kernel** const funcHandle)
 {
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(kernelName, RT_ERROR_INVALID_VALUE);
@@ -505,49 +532,51 @@ rtError_t ApiErrorDecorator::BinaryGetFunctionByName(const Program * const binHa
     return error;
 }
 
-rtError_t ApiErrorDecorator::BinaryGetFunctionByEntry(const Program * const binHandle, const uint64_t funcEntry,
-                                                      Kernel ** const funcHandle)
+rtError_t ApiErrorDecorator::BinaryGetFunctionByEntry(
+    const Program* const binHandle, const uint64_t funcEntry, Kernel** const funcHandle)
 {
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
-	const KernelRegisterType kernelRegType = binHandle->GetKernelRegType();
-    COND_RETURN_OUT_ERROR_MSG_CALL(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
+    const KernelRegisterType kernelRegType = binHandle->GetKernelRegType();
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE,
         "The binHandle is invalid. binHandle obtained after registering the AICPU operator is not supported.");
 
     return impl_->BinaryGetFunctionByEntry(binHandle, funcEntry, funcHandle);
 }
 
-rtError_t ApiErrorDecorator::BinaryGetMetaNum(Program * const binHandle, const rtBinaryMetaType type,
-                                              size_t *numOfMeta)
+rtError_t ApiErrorDecorator::BinaryGetMetaNum(Program* const binHandle, const rtBinaryMetaType type, size_t* numOfMeta)
 {
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(numOfMeta, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_OUT_ERROR_MSG_CALL(binHandle->GetKernelRegType() != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE,
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        binHandle->GetKernelRegType() != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE,
         "The binHandle is invalid. binHandle obtained after registering the AICPU operator is not supported.");
     return impl_->BinaryGetMetaNum(binHandle, type, numOfMeta);
 }
 
-rtError_t ApiErrorDecorator::BinaryGetMetaInfo(Program * const binHandle, const rtBinaryMetaType type,
-                                               const size_t numOfMeta, void **data, const size_t *dataSize)
+rtError_t ApiErrorDecorator::BinaryGetMetaInfo(
+    Program* const binHandle, const rtBinaryMetaType type, const size_t numOfMeta, void** data, const size_t* dataSize)
 {
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(data, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(dataSize, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_OUT_ERROR_MSG_CALL(binHandle->GetKernelRegType() != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE,
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        binHandle->GetKernelRegType() != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE,
         "The binHandle is invalid. binHandle obtained after registering the AICPU operator is not supported.");
     return impl_->BinaryGetMetaInfo(binHandle, type, numOfMeta, data, dataSize);
 }
 
-rtError_t ApiErrorDecorator::FunctionGetMetaInfo(const Kernel * const funcHandle, const rtFunctionMetaType type, 
-                                                 void *data, const uint32_t length)
+rtError_t ApiErrorDecorator::FunctionGetMetaInfo(
+    const Kernel* const funcHandle, const rtFunctionMetaType type, void* data, const uint32_t length)
 {
     NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(data, RT_ERROR_INVALID_VALUE);
     return impl_->FunctionGetMetaInfo(funcHandle, type, data, length);
-}  
+}
 
 rtError_t ApiErrorDecorator::RegisterCpuFunc(
-    rtBinHandle binHandle, const char_t *const funcName, const char_t *const kernelName, rtFuncHandle *funcHandle)
+    rtBinHandle binHandle, const char_t* const funcName, const char_t* const kernelName, rtFuncHandle* funcHandle)
 {
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(funcName, RT_ERROR_INVALID_VALUE);
@@ -557,7 +586,7 @@ rtError_t ApiErrorDecorator::RegisterCpuFunc(
     return impl_->RegisterCpuFunc(binHandle, funcName, kernelName, funcHandle);
 }
 
-rtError_t ApiErrorDecorator::BinaryUnLoad(Program * const binHandle)
+rtError_t ApiErrorDecorator::BinaryUnLoad(Program* const binHandle)
 {
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
 
@@ -566,9 +595,8 @@ rtError_t ApiErrorDecorator::BinaryUnLoad(Program * const binHandle)
     return error;
 }
 
-rtError_t ApiErrorDecorator::BinaryLoadFromFile(const char_t * const binPath,
-                                                const rtLoadBinaryConfig_t * const optionalCfg,
-                                                Program **handle)
+rtError_t ApiErrorDecorator::BinaryLoadFromFile(
+    const char_t* const binPath, const rtLoadBinaryConfig_t* const optionalCfg, Program** handle)
 {
     NULL_PTR_RETURN_MSG_OUTER(binPath, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(handle, RT_ERROR_INVALID_VALUE);
@@ -578,8 +606,8 @@ rtError_t ApiErrorDecorator::BinaryLoadFromFile(const char_t * const binPath,
     return error;
 }
 
-rtError_t ApiErrorDecorator::BinaryLoadFromData(const void * const data, const uint64_t length,
-                                                const rtLoadBinaryConfig_t * const optionalCfg, Program **handle)
+rtError_t ApiErrorDecorator::BinaryLoadFromData(
+    const void* const data, const uint64_t length, const rtLoadBinaryConfig_t* const optionalCfg, Program** handle)
 {
     NULL_PTR_RETURN_MSG_OUTER(data, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(handle, RT_ERROR_INVALID_VALUE);
@@ -590,34 +618,37 @@ rtError_t ApiErrorDecorator::BinaryLoadFromData(const void * const data, const u
     return error;
 }
 
-rtError_t ApiErrorDecorator::FuncGetAddr(const Kernel * const funcHandle, void ** const aicAddr, void ** const aivAddr)
+rtError_t ApiErrorDecorator::FuncGetAddr(const Kernel* const funcHandle, void** const aicAddr, void** const aivAddr)
 {
     NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(aicAddr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(aivAddr, RT_ERROR_INVALID_VALUE);
     const KernelRegisterType kernelRegType = funcHandle->GetKernelRegisterType();
-    COND_RETURN_OUT_ERROR_MSG_CALL(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE,
         "The funcHandle is invalid. funcHandle obtained after registering the AICPU operator is not supported.");
     const rtError_t error = impl_->FuncGetAddr(funcHandle, aicAddr, aivAddr);
     ERROR_RETURN(error, "Get func addr by function handle failed.");
     return error;
 }
 
-rtError_t ApiErrorDecorator::FuncGetSize(const Kernel * const funcHandle, size_t * const aicSize, size_t * const aivSize)
+rtError_t ApiErrorDecorator::FuncGetSize(const Kernel* const funcHandle, size_t* const aicSize, size_t* const aivSize)
 {
     NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(aicSize, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(aivSize, RT_ERROR_INVALID_VALUE);
     const KernelRegisterType kernelRegType = funcHandle->GetKernelRegisterType();
-    COND_RETURN_OUT_ERROR_MSG_CALL(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE,
         "The funcHandle is invalid. funcHandle obtained after registering the AICPU operator is not supported.");
     const rtError_t error = impl_->FuncGetSize(funcHandle, aicSize, aivSize);
     ERROR_RETURN(error, "Get func size by function handle failed.");
     return error;
 }
 
-rtError_t ApiErrorDecorator::LaunchKernel(Kernel * const kernel, uint32_t blockDim, const rtArgsEx_t * const argsInfo,
-                                          Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo)
+rtError_t ApiErrorDecorator::LaunchKernel(
+    Kernel* const kernel, uint32_t blockDim, const rtArgsEx_t* const argsInfo, Stream* const stm,
+    const rtTaskCfgInfo_t* const cfgInfo)
 {
     NULL_PTR_RETURN_MSG_OUTER(kernel, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(blockDim);
@@ -630,16 +661,15 @@ rtError_t ApiErrorDecorator::LaunchKernel(Kernel * const kernel, uint32_t blockD
     return error;
 }
 
-static rtError_t CheckKernelLaunchCfg(const rtKernelLaunchCfg_t * const cfg, const Kernel * const kernel) 
+static rtError_t CheckKernelLaunchCfg(const rtKernelLaunchCfg_t* const cfg, const Kernel* const kernel)
 {
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
     const uint8_t mixType = kernel->GetMixType();
     const KernelRegisterType kernelRegType = kernel->GetKernelRegisterType();
-    const static bool isVectorCoreEnable = IS_SUPPORT_CHIP_FEATURE(chipType,
-        RtOptionalFeatureType::RT_FEATURE_DEVICE_EXTRA_VECTOR_CORE);
+    const static bool isVectorCoreEnable =
+        IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_DEVICE_EXTRA_VECTOR_CORE);
     // CHIP_DC的MIX算子只用于Vector core使能，按照最新约束必须得有engineType和blockDimOffset，否则校验失败
-    if (isVectorCoreEnable &&
-        (kernelRegType != RT_KERNEL_REG_TYPE_CPU) && (mixType != NO_MIX)) {
+    if (isVectorCoreEnable && (kernelRegType != RT_KERNEL_REG_TYPE_CPU) && (mixType != NO_MIX)) {
         NULL_PTR_RETURN_MSG_OUTER(cfg, RT_ERROR_INVALID_VALUE);
         NULL_PTR_RETURN_MSG_OUTER(cfg->attrs, RT_ERROR_INVALID_VALUE);
         ZERO_RETURN_AND_MSG_OUTER(cfg->numAttrs); // numAttrs=0表示没有TV参数
@@ -651,7 +681,7 @@ static rtError_t CheckKernelLaunchCfg(const rtKernelLaunchCfg_t * const cfg, con
 
     uint8_t schedMode = static_cast<uint8_t>(RT_SCHEM_MODE_NORMAL);
     uint8_t isDataDump = DATA_DUMP_DISABLE;
-    uint8_t isBlockPrefetch= BLOCK_PREFETCH_DISABLE;
+    uint8_t isBlockPrefetch = BLOCK_PREFETCH_DISABLE;
     bool blockDimOffsetExist = false;
     bool engineTypeExist = false;
     bool timeoutFlag = false;
@@ -684,31 +714,37 @@ static rtError_t CheckKernelLaunchCfg(const rtKernelLaunchCfg_t * const cfg, con
         }
     }
 
-    COND_RETURN_OUT_ERROR_MSG_CALL((timeoutFlag && timeoutUsFlag),
-        RT_ERROR_INVALID_VALUE, 
-        "The RT_LAUNCH_KERNEL_ATTR_TIMEOUT and RT_LAUNCH_KERNEL_ATTR_TIMEOUT_US attributes cannot be carried at the same time.");
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (timeoutFlag && timeoutUsFlag), RT_ERROR_INVALID_VALUE,
+        "The RT_LAUNCH_KERNEL_ATTR_TIMEOUT and RT_LAUNCH_KERNEL_ATTR_TIMEOUT_US attributes cannot be carried at the "
+        "same time.");
 
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(schedMode >= static_cast<uint8_t>(RT_SCHEM_MODE_END),
-        RT_ERROR_INVALID_VALUE, schedMode, "[0, " + std::to_string(RT_SCHEM_MODE_END) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        schedMode >= static_cast<uint8_t>(RT_SCHEM_MODE_END), RT_ERROR_INVALID_VALUE, schedMode,
+        "[0, " + std::to_string(RT_SCHEM_MODE_END) + ")");
 
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((isBlockPrefetch != BLOCK_PREFETCH_DISABLE) && (isBlockPrefetch != BLOCK_PREFETCH_ENABLE), 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (isBlockPrefetch != BLOCK_PREFETCH_DISABLE) && (isBlockPrefetch != BLOCK_PREFETCH_ENABLE),
         RT_ERROR_INVALID_VALUE, isBlockPrefetch, "[0, 1]");
 
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((isDataDump != DATA_DUMP_ENABLE) && (isDataDump != DATA_DUMP_DISABLE), 
-        RT_ERROR_INVALID_VALUE, isDataDump, "[0, 1]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (isDataDump != DATA_DUMP_ENABLE) && (isDataDump != DATA_DUMP_DISABLE), RT_ERROR_INVALID_VALUE, isDataDump,
+        "[0, 1]");
 
     // 如果是CHIP_DC vector使能场景，需要校验如果有相应TV参数， 非CHIP_DC、CPU算子、非MIX场景不做校验
-    COND_RETURN_WITH_NOLOG(!isVectorCoreEnable ||
-        (kernelRegType == RT_KERNEL_REG_TYPE_CPU) || (mixType == NO_MIX), RT_ERROR_NONE);
+    COND_RETURN_WITH_NOLOG(
+        !isVectorCoreEnable || (kernelRegType == RT_KERNEL_REG_TYPE_CPU) || (mixType == NO_MIX), RT_ERROR_NONE);
 
-    COND_RETURN_OUT_ERROR_MSG_CALL((!blockDimOffsetExist || !engineTypeExist), RT_ERROR_INVALID_VALUE,
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (!blockDimOffsetExist || !engineTypeExist), RT_ERROR_INVALID_VALUE,
         "Insufficient parameters in the vector core enabled scenario.");
-    
+
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, const RtArgsWithType * const argsWithType,
-    Stream * const stm, const rtKernelLaunchCfg_t * const cfg)
+rtError_t ApiErrorDecorator::LaunchKernelV2(
+    Kernel* const kernel, uint32_t blockDim, const RtArgsWithType* const argsWithType, Stream* const stm,
+    const rtKernelLaunchCfg_t* const cfg)
 {
     NULL_PTR_RETURN_MSG_OUTER(kernel, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(blockDim);
@@ -723,8 +759,9 @@ rtError_t ApiErrorDecorator::LaunchKernelV2(Kernel * const kernel, uint32_t bloc
     return error;
 }
 
-rtError_t ApiErrorDecorator::LaunchKernelV3(Kernel * const kernel, const rtArgsEx_t * const argsInfo,
-                                            Stream * const stm, const rtLaunchConfig_t * const launchConfig)
+rtError_t ApiErrorDecorator::LaunchKernelV3(
+    Kernel* const kernel, const rtArgsEx_t* const argsInfo, Stream* const stm,
+    const rtLaunchConfig_t* const launchConfig)
 {
     NULL_PTR_RETURN_MSG_OUTER(kernel, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(launchConfig, RT_ERROR_INVALID_VALUE);
@@ -734,15 +771,16 @@ rtError_t ApiErrorDecorator::LaunchKernelV3(Kernel * const kernel, const rtArgsE
     return impl_->LaunchKernelV3(kernel, argsInfo, stm, launchConfig);
 }
 
-rtError_t ApiErrorDecorator::KernelLaunch(const void * const stubFunc, const uint32_t coreDim,
-    const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
-    const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
+rtError_t ApiErrorDecorator::KernelLaunch(
+    const void* const stubFunc, const uint32_t coreDim, const rtArgsEx_t* const argsInfo, Stream* const stm,
+    const uint32_t flag, const rtTaskCfgInfo_t* const cfgInfo, const bool isLaunchVec)
 {
     NULL_PTR_RETURN_MSG_OUTER(stubFunc, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(coreDim);
     // coreDim is defined uint16_t by sqe
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(coreDim > static_cast<uint32_t>(UINT16_MAX), 
-        RT_ERROR_INVALID_VALUE, coreDim, "less than or equal to " + std::to_string(UINT16_MAX));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        coreDim > static_cast<uint32_t>(UINT16_MAX), RT_ERROR_INVALID_VALUE, coreDim,
+        "less than or equal to " + std::to_string(UINT16_MAX));
     rtError_t error = CheckArgs(argsInfo);
     ERROR_RETURN(error, "check argsInfo failed, retCode=%#x.", error);
     error = CheckCfg(cfgInfo);
@@ -752,9 +790,9 @@ rtError_t ApiErrorDecorator::KernelLaunch(const void * const stubFunc, const uin
     return error;
 }
 
-rtError_t ApiErrorDecorator::KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey,
-    const uint32_t coreDim, const rtArgsEx_t * const argsInfo,
-    Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
+rtError_t ApiErrorDecorator::KernelLaunchWithHandle(
+    void* const hdl, const uint64_t tilingKey, const uint32_t coreDim, const rtArgsEx_t* const argsInfo,
+    Stream* const stm, const rtTaskCfgInfo_t* const cfgInfo, const bool isLaunchVec)
 {
     ZERO_RETURN_AND_MSG_OUTER(coreDim);
     rtError_t error = CheckArgs(argsInfo);
@@ -766,48 +804,54 @@ rtError_t ApiErrorDecorator::KernelLaunchWithHandle(void * const hdl, const uint
     return error;
 }
 
-rtError_t ApiErrorDecorator::KernelLaunchEx(const char_t * const opName, const void * const args,
-    const uint32_t argsSize, const uint32_t flags, Stream * const stm)
+rtError_t ApiErrorDecorator::KernelLaunchEx(
+    const char_t* const opName, const void* const args, const uint32_t argsSize, const uint32_t flags,
+    Stream* const stm)
 {
     NULL_PTR_RETURN_MSG_OUTER(opName, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(args, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(argsSize);
 
     const rtError_t error = impl_->KernelLaunchEx(opName, args, argsSize, flags, stm);
-    ERROR_RETURN(error, "Launch kernel[extend] failed, opName=%s, argsSize=%u(bytes), flags=%u.",
-        opName, argsSize, flags);
+    ERROR_RETURN(
+        error, "Launch kernel[extend] failed, opName=%s, argsSize=%u(bytes), flags=%u.", opName, argsSize, flags);
     return error;
 }
 
-rtError_t ApiErrorDecorator::CpuKernelLaunch(const rtKernelLaunchNames_t * const launchNames, const uint32_t coreDim,
-    const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag)
+rtError_t ApiErrorDecorator::CpuKernelLaunch(
+    const rtKernelLaunchNames_t* const launchNames, const uint32_t coreDim, const rtArgsEx_t* const argsInfo,
+    Stream* const stm, const uint32_t flag)
 {
     // So name of control task is null. No need to check.
     NULL_PTR_RETURN_MSG_OUTER(launchNames, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(launchNames->opName, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(launchNames->kernelName, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(coreDim);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(coreDim >= 0x10000U, RT_ERROR_INVALID_VALUE, 
-        coreDim, "less than or equal to 0xffff");    
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        coreDim >= 0x10000U, RT_ERROR_INVALID_VALUE, coreDim, "less than or equal to 0xffff");
     rtError_t error = CheckArgs(argsInfo);
     ERROR_RETURN_MSG_CALL(ERR_MODULE_GE, error, "check argsInfo failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     error = impl_->CpuKernelLaunch(launchNames, coreDim, argsInfo, stm, flag);
-    const char_t *soName = (launchNames->soName == nullptr) ? "" : launchNames->soName;
-    ERROR_RETURN(error, "Launch cpu kernel failed, soName=%s, kernel_name=%s, opName=%s, coreDim=%u,"
-        " argsSize=%u(bytes), hostInputLen=%hu, flag=%u.", soName, launchNames->kernelName,
-        launchNames->opName, coreDim, argsInfo->argsSize, argsInfo->hostInputInfoNum, flag);
+    const char_t* soName = (launchNames->soName == nullptr) ? "" : launchNames->soName;
+    ERROR_RETURN(
+        error,
+        "Launch cpu kernel failed, soName=%s, kernel_name=%s, opName=%s, coreDim=%u,"
+        " argsSize=%u(bytes), hostInputLen=%hu, flag=%u.",
+        soName, launchNames->kernelName, launchNames->opName, coreDim, argsInfo->argsSize, argsInfo->hostInputInfoNum,
+        flag);
     return error;
 }
 
-rtError_t ApiErrorDecorator::MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t * const taskInfo, Stream * const stm,
-    const uint32_t flag)
+rtError_t ApiErrorDecorator::MultipleTaskInfoLaunch(
+    const rtMultipleTaskInfo_t* const taskInfo, Stream* const stm, const uint32_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(taskInfo->taskDesc, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(taskInfo->taskNum);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((taskInfo->taskNum > MULTIPLE_TASK_MAX_NUM), RT_ERROR_INVALID_VALUE, 
-        taskInfo->taskNum, "less than or equal to " + std::to_string(MULTIPLE_TASK_MAX_NUM));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (taskInfo->taskNum > MULTIPLE_TASK_MAX_NUM), RT_ERROR_INVALID_VALUE, taskInfo->taskNum,
+        "less than or equal to " + std::to_string(MULTIPLE_TASK_MAX_NUM));
     // MultipleTaskInfoLaunch only support RT_KERNEL_DEFAULT and RT_KERNEL_CMDLIST_NOT_FREE
     constexpr uint32_t permitFlag = (RT_KERNEL_DEFAULT | RT_KERNEL_CMDLIST_NOT_FREE);
     if ((flag & (~permitFlag)) != 0U) {
@@ -817,38 +861,43 @@ rtError_t ApiErrorDecorator::MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t *
     for (size_t idx = 0U; idx < taskInfo->taskNum; idx++) {
         if (taskInfo->taskDesc[idx].type == RT_MULTIPLE_TASK_TYPE_DVPP) {
             const uint16_t type = taskInfo->taskDesc[idx].u.dvppTaskDesc.sqe.sqeHeader.type;
-            COND_RETURN_OUT_ERROR_MSG_CALL(!IsDvppTask(type), RT_ERROR_INVALID_VALUE,
+            COND_RETURN_OUT_ERROR_MSG_CALL(
+                !IsDvppTask(type), RT_ERROR_INVALID_VALUE,
                 "Failed to launch multiple tasks in case DVPP. Invalid sqe_type: %hu", type);
             const uint32_t pos = taskInfo->taskDesc[idx].u.dvppTaskDesc.aicpuTaskPos;
-            COND_RETURN_OUT_ERROR_MSG_CALL(pos >= stm->GetSqDepth(),
-                RT_ERROR_INVALID_VALUE,
-                "Failed to launch multiple tasks in case DVPP. Invalid pos: %u, rtsqDepth : %u",
-                pos, stm->GetSqDepth());
+            COND_RETURN_OUT_ERROR_MSG_CALL(
+                pos >= stm->GetSqDepth(), RT_ERROR_INVALID_VALUE,
+                "Failed to launch multiple tasks in case DVPP. Invalid pos: %u, rtsqDepth : %u", pos,
+                stm->GetSqDepth());
         } else if (taskInfo->taskDesc[idx].type == RT_MULTIPLE_TASK_TYPE_AICPU) {
-            NULL_PTR_RETURN_MSG_OUTER(taskInfo->taskDesc[idx].u.aicpuTaskDesc.kernelLaunchNames.soName,
-                RT_ERROR_INVALID_VALUE);
-            NULL_PTR_RETURN_MSG_OUTER(taskInfo->taskDesc[idx].u.aicpuTaskDesc.kernelLaunchNames.opName,
-                RT_ERROR_INVALID_VALUE);
-            NULL_PTR_RETURN_MSG_OUTER(taskInfo->taskDesc[idx].u.aicpuTaskDesc.kernelLaunchNames.kernelName,
-                RT_ERROR_INVALID_VALUE);
+            NULL_PTR_RETURN_MSG_OUTER(
+                taskInfo->taskDesc[idx].u.aicpuTaskDesc.kernelLaunchNames.soName, RT_ERROR_INVALID_VALUE);
+            NULL_PTR_RETURN_MSG_OUTER(
+                taskInfo->taskDesc[idx].u.aicpuTaskDesc.kernelLaunchNames.opName, RT_ERROR_INVALID_VALUE);
+            NULL_PTR_RETURN_MSG_OUTER(
+                taskInfo->taskDesc[idx].u.aicpuTaskDesc.kernelLaunchNames.kernelName, RT_ERROR_INVALID_VALUE);
             const uint32_t coreDim = taskInfo->taskDesc[idx].u.aicpuTaskDesc.blockDim;
             ZERO_RETURN_AND_MSG_OUTER(coreDim);
-            COND_RETURN_AND_MSG_OUTER_WITH_PARAM(coreDim > static_cast<uint32_t>(UINT16_MAX), 
-                RT_ERROR_INVALID_VALUE, coreDim, "less than or equal to " + std::to_string(UINT16_MAX));
+            COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+                coreDim > static_cast<uint32_t>(UINT16_MAX), RT_ERROR_INVALID_VALUE, coreDim,
+                "less than or equal to " + std::to_string(UINT16_MAX));
             const rtError_t error = CheckArgs(&(taskInfo->taskDesc[idx].u.aicpuTaskDesc.argsInfo));
-            ERROR_RETURN_MSG_CALL(ERR_MODULE_GE, error, "check argsInfo failed, retCode=%#x.", static_cast<uint32_t>(error));
+            ERROR_RETURN_MSG_CALL(
+                ERR_MODULE_GE, error, "check argsInfo failed, retCode=%#x.", static_cast<uint32_t>(error));
         } else if (taskInfo->taskDesc[idx].type == RT_MULTIPLE_TASK_TYPE_AICPU_BY_HANDLE) {
-            Kernel *hdl = RtPtrToPtr<Kernel *>(taskInfo->taskDesc[idx].u.aicpuTaskDescByHandle.funcHdl);
+            Kernel* hdl = RtPtrToPtr<Kernel*>(taskInfo->taskDesc[idx].u.aicpuTaskDescByHandle.funcHdl);
             NULL_PTR_RETURN_MSG_OUTER(hdl, RT_ERROR_INVALID_VALUE);
             const uint32_t coreDim = taskInfo->taskDesc[idx].u.aicpuTaskDescByHandle.blockDim;
             ZERO_RETURN_AND_MSG_OUTER(coreDim);
-            COND_RETURN_AND_MSG_OUTER_WITH_PARAM(coreDim > static_cast<uint32_t>(UINT16_MAX), 
-                RT_ERROR_INVALID_VALUE, coreDim, "less than or equal to " + std::to_string(UINT16_MAX));
+            COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+                coreDim > static_cast<uint32_t>(UINT16_MAX), RT_ERROR_INVALID_VALUE, coreDim,
+                "less than or equal to " + std::to_string(UINT16_MAX));
             const rtError_t error = CheckArgs(&(taskInfo->taskDesc[idx].u.aicpuTaskDescByHandle.argsInfo));
-            ERROR_RETURN_MSG_CALL(ERR_MODULE_GE, error, "check argsInfo failed, retCode=%#x.", static_cast<uint32_t>(error));
+            ERROR_RETURN_MSG_CALL(
+                ERR_MODULE_GE, error, "check argsInfo failed, retCode=%#x.", static_cast<uint32_t>(error));
         } else {
-            RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1003,
-                taskInfo->taskDesc[idx].type, "taskInfo->taskDesc[" + std::to_string(idx) +"].type",
+            RT_LOG_OUTER_MSG_WITH_FUNC(
+                ErrorCode::EE1003, taskInfo->taskDesc[idx].type, "taskInfo->taskDesc[" + std::to_string(idx) + "].type",
                 "[0, " + std::to_string(RT_MULTIPLE_TASK_TYPE_MAX) + ")");
             return RT_ERROR_INVALID_VALUE;
         }
@@ -857,44 +906,45 @@ rtError_t ApiErrorDecorator::MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t *
     return error;
 }
 
-rtError_t ApiErrorDecorator::CpuKernelLaunchExWithArgs(const char_t * const opName, const uint32_t coreDim,
-    const rtAicpuArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
-    const uint32_t kernelType)
+rtError_t ApiErrorDecorator::CpuKernelLaunchExWithArgs(
+    const char_t* const opName, const uint32_t coreDim, const rtAicpuArgsEx_t* const argsInfo, Stream* const stm,
+    const uint32_t flag, const uint32_t kernelType)
 {
     // So name of control task is null. No need to check.
     NULL_PTR_RETURN_MSG_OUTER(opName, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(coreDim);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(coreDim >= 0x10000U, RT_ERROR_INVALID_VALUE, 
-        coreDim, "less than or equal to 0xffff");   
-    COND_RETURN_OUT_ERROR_MSG_CALL((stm != nullptr) &&
-        ((stm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U),
-        RT_ERROR_STREAM_INVALID,
-        "Cpu kernel launch ex with args failed, the stm can not be coprocessor stream flag=%u",
-        stm->Flags());
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        coreDim >= 0x10000U, RT_ERROR_INVALID_VALUE, coreDim, "less than or equal to 0xffff");
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (stm != nullptr) && ((stm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U), RT_ERROR_STREAM_INVALID,
+        "Cpu kernel launch ex with args failed, the stm can not be coprocessor stream flag=%u", stm->Flags());
     NULL_PTR_RETURN_MSG_OUTER(argsInfo, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(argsInfo->args, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(argsInfo->argsSize);
 
     const rtError_t error = impl_->CpuKernelLaunchExWithArgs(opName, coreDim, argsInfo, stm, flag, kernelType);
-    ERROR_RETURN(error, "Launch cpu kernel ex failed, coreDim=%u,"
-        " argsSize=%u(bytes), hostInputLen=%hu, flag=%u, kernelType=%u.", coreDim, argsInfo->argsSize,
-        argsInfo->hostInputInfoNum, flag, kernelType);
+    ERROR_RETURN(
+        error,
+        "Launch cpu kernel ex failed, coreDim=%u,"
+        " argsSize=%u(bytes), hostInputLen=%hu, flag=%u, kernelType=%u.",
+        coreDim, argsInfo->argsSize, argsInfo->hostInputInfoNum, flag, kernelType);
     return error;
 }
 
-rtError_t ApiErrorDecorator::DatadumpInfoLoad(const void * const dumpInfo, const uint32_t length, const uint32_t flag)
+rtError_t ApiErrorDecorator::DatadumpInfoLoad(const void* const dumpInfo, const uint32_t length, const uint32_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(dumpInfo, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(length);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((flag != RT_KERNEL_DEFAULT) && (flag != RT_KERNEL_CUSTOM_AICPU)), RT_ERROR_INVALID_VALUE, 
-        flag, std::to_string(RT_KERNEL_DEFAULT) + " or " + std::to_string(RT_KERNEL_CUSTOM_AICPU));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        ((flag != RT_KERNEL_DEFAULT) && (flag != RT_KERNEL_CUSTOM_AICPU)), RT_ERROR_INVALID_VALUE, flag,
+        std::to_string(RT_KERNEL_DEFAULT) + " or " + std::to_string(RT_KERNEL_CUSTOM_AICPU));
 
     const rtError_t error = impl_->DatadumpInfoLoad(dumpInfo, length, flag);
     ERROR_RETURN(error, "Load data dump info failed, length=%u, flag=%u.", length, flag);
     return error;
 }
 
-rtError_t ApiErrorDecorator::AicpuInfoLoad(const void * const aicpuInfo, const uint32_t length)
+rtError_t ApiErrorDecorator::AicpuInfoLoad(const void* const aicpuInfo, const uint32_t length)
 {
     NULL_PTR_RETURN_MSG_OUTER(aicpuInfo, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(length);
@@ -905,14 +955,14 @@ rtError_t ApiErrorDecorator::AicpuInfoLoad(const void * const aicpuInfo, const u
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
 
-    Context *curCtx = Runtime::Instance()->CurrentContext();
+    Context* curCtx = Runtime::Instance()->CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
     const uint32_t tschVersion = curCtx->Device_()->GetTschVersion();
     const bool isSupport = curCtx->Device_()->CheckFeatureSupport(TS_FEATURE_TILING_KEY_SINK);
     if (!isSupport) {
-        RT_LOG(RT_LOG_WARNING, "unsupported task type (AicpuInfoLoad) in current ts version, tschVersion=%u",
-            tschVersion);
+        RT_LOG(
+            RT_LOG_WARNING, "unsupported task type (AicpuInfoLoad) in current ts version, tschVersion=%u", tschVersion);
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
 
@@ -921,7 +971,7 @@ rtError_t ApiErrorDecorator::AicpuInfoLoad(const void * const aicpuInfo, const u
     return error;
 }
 
-rtError_t ApiErrorDecorator::SetupArgument(const void * const setupArg, const uint32_t size, const uint32_t offset)
+rtError_t ApiErrorDecorator::SetupArgument(const void* const setupArg, const uint32_t size, const uint32_t offset)
 {
     NULL_PTR_RETURN_MSG_OUTER(setupArg, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(size);
@@ -931,8 +981,8 @@ rtError_t ApiErrorDecorator::SetupArgument(const void * const setupArg, const ui
     return error;
 }
 
-rtError_t ApiErrorDecorator::KernelTransArgSet(const void * const ptr, const uint64_t size, const uint32_t flag,
-    void ** const setupArg)
+rtError_t ApiErrorDecorator::KernelTransArgSet(
+    const void* const ptr, const uint64_t size, const uint32_t flag, void** const setupArg)
 {
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(setupArg, RT_ERROR_INVALID_VALUE);
@@ -941,22 +991,22 @@ rtError_t ApiErrorDecorator::KernelTransArgSet(const void * const ptr, const uin
     return impl_->KernelTransArgSet(ptr, size, flag, setupArg);
 }
 
-rtError_t ApiErrorDecorator::KernelFusionStart(Stream * const stm)
+rtError_t ApiErrorDecorator::KernelFusionStart(Stream* const stm)
 {
     const rtError_t error = impl_->KernelFusionStart(stm);
     ERROR_RETURN(error, "Start kernel fusion failed.");
     return error;
 }
 
-rtError_t ApiErrorDecorator::KernelFusionEnd(Stream * const stm)
+rtError_t ApiErrorDecorator::KernelFusionEnd(Stream* const stm)
 {
     const rtError_t error = impl_->KernelFusionEnd(stm);
     ERROR_RETURN(error, "End kernel fusion failed.");
     return error;
 }
 
-rtError_t ApiErrorDecorator::StreamCreate(Stream ** const stm, const int32_t priority, const uint32_t flags,
-    DvppGrp *grp)
+rtError_t ApiErrorDecorator::StreamCreate(
+    Stream** const stm, const int32_t priority, const uint32_t flags, DvppGrp* grp)
 {
     NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
 
@@ -976,8 +1026,9 @@ rtError_t ApiErrorDecorator::StreamCreate(Stream ** const stm, const int32_t pri
     }
 
     if (priority != validPriority) {
-       RT_LOG(RT_LOG_INFO, "Input priority=%d is out of range [%d, %d], adjusted to %d",
-            priority, RT_STREAM_GREATEST_PRIORITY, RT_STREAM_LEAST_PRIORITY, validPriority);
+        RT_LOG(
+            RT_LOG_INFO, "Input priority=%d is out of range [%d, %d], adjusted to %d", priority,
+            RT_STREAM_GREATEST_PRIORITY, RT_STREAM_LEAST_PRIORITY, validPriority);
     }
 
     return impl_->StreamCreate(stm, validPriority, flags, grp);
@@ -985,65 +1036,73 @@ rtError_t ApiErrorDecorator::StreamCreate(Stream ** const stm, const int32_t pri
 
 rtError_t ApiErrorDecorator::CheckStreamFlags(const uint32_t flags) const
 {
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_STREAM_HUGE_DEPTH)) {
-        COND_RETURN_AND_MSG_OUTER((flags & RT_STREAM_HUGE) != 0U, RT_ERROR_FEATURE_NOT_SUPPORT, 
-            ErrorCode::EE1006, __func__, "flags=" + std::to_string(flags));
+        COND_RETURN_AND_MSG_OUTER(
+            (flags & RT_STREAM_HUGE) != 0U, RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1006, __func__,
+            "flags=" + std::to_string(flags));
     }
 
-    constexpr uint32_t maxFlags = (RT_STREAM_DEFAULT | RT_STREAM_PERSISTENT | RT_STREAM_FORCE_COPY |
-        RT_STREAM_HUGE | RT_STREAM_AICPU | RT_STREAM_FORBIDDEN_DEFAULT | RT_STREAM_HEAD | RT_STREAM_OVERFLOW |
-        RT_STREAM_FAST_LAUNCH | RT_STREAM_FAST_SYNC | RT_STREAM_CP_PROCESS_USE | RT_STREAM_VECTOR_CORE_USE|
-        RT_STREAM_ACSQ_LOCK | RT_STREAM_DQS_CTRL | RT_STREAM_DQS_INTER_CHIP);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(flags > maxFlags, RT_ERROR_INVALID_VALUE, 
-        flags, "[0, " + std::to_string(maxFlags) + "]");
+    constexpr uint32_t maxFlags =
+        (RT_STREAM_DEFAULT | RT_STREAM_PERSISTENT | RT_STREAM_FORCE_COPY | RT_STREAM_HUGE | RT_STREAM_AICPU |
+         RT_STREAM_FORBIDDEN_DEFAULT | RT_STREAM_HEAD | RT_STREAM_OVERFLOW | RT_STREAM_FAST_LAUNCH |
+         RT_STREAM_FAST_SYNC | RT_STREAM_CP_PROCESS_USE | RT_STREAM_VECTOR_CORE_USE | RT_STREAM_ACSQ_LOCK |
+         RT_STREAM_DQS_CTRL | RT_STREAM_DQS_INTER_CHIP);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        flags > maxFlags, RT_ERROR_INVALID_VALUE, flags, "[0, " + std::to_string(maxFlags) + "]");
 
-    COND_RETURN_OUT_ERROR_MSG_CALL(((flags & static_cast<uint32_t>(RT_STREAM_CP_PROCESS_USE)) != 0U) &&
-        (((flags | static_cast<uint32_t>(RT_STREAM_ACSQ_LOCK)) != (RT_STREAM_ACSQ_LOCK | RT_STREAM_CP_PROCESS_USE))),
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        ((flags & static_cast<uint32_t>(RT_STREAM_CP_PROCESS_USE)) != 0U) &&
+            (((flags | static_cast<uint32_t>(RT_STREAM_ACSQ_LOCK)) !=
+              (RT_STREAM_ACSQ_LOCK | RT_STREAM_CP_PROCESS_USE))),
         RT_ERROR_INVALID_VALUE, "Invalid flags:%u does not support OR with other flags.", flags);
 
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::StreamDestroy(Stream * const stm, bool flag)
+rtError_t ApiErrorDecorator::StreamDestroy(Stream* const stm, bool flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
 
-    COND_RETURN_AND_MSG_OUTER(stm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, 
-        ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
+    COND_RETURN_AND_MSG_OUTER(
+        stm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, ErrorCode::EE1006, __func__,
+        "stream " + std::to_string(stm->Id_()) + " during the capture stage");
 
     return impl_->StreamDestroy(stm, flag);
 }
 
-rtError_t ApiErrorDecorator::StreamWaitEvent(Stream * const stm, Event * const evt, const uint32_t timeout)
+rtError_t ApiErrorDecorator::StreamWaitEvent(Stream* const stm, Event* const evt, const uint32_t timeout)
 {
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
     COND_RETURN_AND_MSG_OUTER(
         ((evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_MC2)) ||
-        (((evt->GetEventFlag() & static_cast<uint32_t>(RT_EVENT_MC2)) != 0U) &&
-        ((evt->GetEventFlag() & (~static_cast<uint32_t>(RT_EVENT_MC2))) != 0U))),
+         (((evt->GetEventFlag() & static_cast<uint32_t>(RT_EVENT_MC2)) != 0U) &&
+          ((evt->GetEventFlag() & (~static_cast<uint32_t>(RT_EVENT_MC2))) != 0U))),
         RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__, "evt.eventFlag_=" + std::to_string(evt->GetEventFlag()));
-    COND_RETURN_WARN(((evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC)) && (stm != nullptr) &&
-        (stm->IsCapturing())), RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in capture stream flag");
-    COND_RETURN_WARN(evt->IsEventWithoutWaitTask(), RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_WARN(
+        ((evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC)) && (stm != nullptr) && (stm->IsCapturing())),
+        RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in capture stream flag");
+    COND_RETURN_WARN(
+        evt->IsEventWithoutWaitTask(), RT_ERROR_FEATURE_NOT_SUPPORT,
         "flag=%" PRIu64 " does not support, not need wait for event.", evt->GetEventFlag());
     return impl_->StreamWaitEvent(stm, evt, timeout);
 }
 
-rtError_t ApiErrorDecorator::StreamSynchronize(Stream * const stm, const int32_t timeout)
+rtError_t ApiErrorDecorator::StreamSynchronize(Stream* const stm, const int32_t timeout)
 {
     // timeout >=-1, -1:no limited
-    COND_RETURN_AND_MSG_OUTER((timeout < -1) || (timeout == 0), RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "timeout=" + std::to_string(timeout) + "ms");
-    COND_RETURN_OUT_ERROR_MSG_CALL((stm !=nullptr) &&
-        ((stm->Flags() & (RT_STREAM_AICPU | RT_STREAM_CP_PROCESS_USE)) != 0U),
-        RT_ERROR_STREAM_INVALID,
-        "StreamSynchronize failed. The stm parameter cannot be the stream whose flag is %u.",
+    COND_RETURN_AND_MSG_OUTER(
+        (timeout < -1) || (timeout == 0), RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__,
+        "timeout=" + std::to_string(timeout) + "ms");
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (stm != nullptr) && ((stm->Flags() & (RT_STREAM_AICPU | RT_STREAM_CP_PROCESS_USE)) != 0U),
+        RT_ERROR_STREAM_INVALID, "StreamSynchronize failed. The stm parameter cannot be the stream whose flag is %u.",
         stm->Flags());
 
-    COND_RETURN_AND_MSG_OUTER(((stm != nullptr) && (stm->IsCapturing())), RT_ERROR_STREAM_CAPTURED, 
-        ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
+    COND_RETURN_AND_MSG_OUTER(
+        ((stm != nullptr) && (stm->IsCapturing())), RT_ERROR_STREAM_CAPTURED, ErrorCode::EE1006, __func__,
+        "stream " + std::to_string(stm->Id_()) + " during the capture stage");
 
     int32_t streamId = 0;
     if (stm != nullptr) {
@@ -1066,76 +1125,78 @@ rtError_t ApiErrorDecorator::StreamSynchronize(Stream * const stm, const int32_t
     return error;
 }
 
-rtError_t ApiErrorDecorator::StreamQuery(Stream * const stm)
+rtError_t ApiErrorDecorator::StreamQuery(Stream* const stm)
 {
-    COND_RETURN_AND_MSG_OUTER(((stm != nullptr) && (stm->IsCapturing())), RT_ERROR_STREAM_CAPTURED, 
-        ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
+    COND_RETURN_AND_MSG_OUTER(
+        ((stm != nullptr) && (stm->IsCapturing())), RT_ERROR_STREAM_CAPTURED, ErrorCode::EE1006, __func__,
+        "stream " + std::to_string(stm->Id_()) + " during the capture stage");
     return impl_->StreamQuery(stm);
 }
 
-rtError_t ApiErrorDecorator::GetStreamId(Stream * const stm, int32_t * const streamId)
+rtError_t ApiErrorDecorator::GetStreamId(Stream* const stm, int32_t* const streamId)
 {
     NULL_PTR_RETURN_MSG_OUTER(streamId, RT_ERROR_INVALID_VALUE);
     return impl_->GetStreamId(stm, streamId);
 }
 
-rtError_t ApiErrorDecorator::GetSqId(Stream * const stm, uint32_t * const sqId)
+rtError_t ApiErrorDecorator::GetSqId(Stream* const stm, uint32_t* const sqId)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(sqId, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     return impl_->GetSqId(curStm, sqId);
 }
 
-rtError_t ApiErrorDecorator::GetCqId(Stream * const stm, uint32_t * const cqId, uint32_t * const logicCqId)
+rtError_t ApiErrorDecorator::GetCqId(Stream* const stm, uint32_t* const cqId, uint32_t* const logicCqId)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(cqId, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(logicCqId, RT_ERROR_INVALID_VALUE);
     return impl_->GetCqId(curStm, cqId, logicCqId);
 }
 
-rtError_t ApiErrorDecorator::StreamGetPriority(Stream * const stm,  uint32_t * const priority)
+rtError_t ApiErrorDecorator::StreamGetPriority(Stream* const stm, uint32_t* const priority)
 {
     NULL_PTR_RETURN_MSG_OUTER(priority, RT_ERROR_INVALID_VALUE);
     return impl_->StreamGetPriority(stm, priority);
 }
 
-rtError_t ApiErrorDecorator::StreamGetFlags(Stream * const stm,  uint32_t * const flags)
+rtError_t ApiErrorDecorator::StreamGetFlags(Stream* const stm, uint32_t* const flags)
 {
     NULL_PTR_RETURN_MSG_OUTER(flags, RT_ERROR_INVALID_VALUE);
     return impl_->StreamGetFlags(stm, flags);
 }
 
-rtError_t ApiErrorDecorator::GetMaxStreamAndTask(const uint32_t streamType, uint32_t * const maxStrCount,
-    uint32_t * const maxTaskCount)
+rtError_t ApiErrorDecorator::GetMaxStreamAndTask(
+    const uint32_t streamType, uint32_t* const maxStrCount, uint32_t* const maxTaskCount)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((streamType != RT_NORMAL_STREAM) && (streamType != RT_HUGE_STREAM), 
-        RT_ERROR_INVALID_VALUE, streamType, "[" + std::to_string(RT_NORMAL_STREAM) + ", " 
-        + std::to_string(RT_HUGE_STREAM) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (streamType != RT_NORMAL_STREAM) && (streamType != RT_HUGE_STREAM), RT_ERROR_INVALID_VALUE, streamType,
+        "[" + std::to_string(RT_NORMAL_STREAM) + ", " + std::to_string(RT_HUGE_STREAM) + "]");
     NULL_PTR_RETURN_MSG_OUTER(maxStrCount, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(maxTaskCount, RT_ERROR_INVALID_VALUE);
 
     RT_LOG(RT_LOG_DEBUG, "streamType=%u.", streamType);
     const rtError_t error = impl_->GetMaxStreamAndTask(streamType, maxStrCount, maxTaskCount);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE) && (error != RT_ERROR_FEATURE_NOT_SUPPORT), error,
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE) && (error != RT_ERROR_FEATURE_NOT_SUPPORT), error,
         "Get max stream and task failed, streamType=%u.", streamType);
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetAvailStreamNum(const uint32_t streamType, uint32_t * const streamCount)
+rtError_t ApiErrorDecorator::GetAvailStreamNum(const uint32_t streamType, uint32_t* const streamCount)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((streamType != RT_NORMAL_STREAM) && (streamType != RT_HUGE_STREAM), 
-        RT_ERROR_INVALID_VALUE, streamType, "[" + std::to_string(RT_NORMAL_STREAM) + ", " 
-        + std::to_string(RT_HUGE_STREAM) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (streamType != RT_NORMAL_STREAM) && (streamType != RT_HUGE_STREAM), RT_ERROR_INVALID_VALUE, streamType,
+        "[" + std::to_string(RT_NORMAL_STREAM) + ", " + std::to_string(RT_HUGE_STREAM) + "]");
     NULL_PTR_RETURN_MSG_OUTER(streamCount, RT_ERROR_INVALID_VALUE);
     const rtError_t error = impl_->GetAvailStreamNum(streamType, streamCount);
     ERROR_RETURN(error, "Get available stream failed, streamType=%u.", streamType);
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetFreeStreamNum(uint32_t * const streamCount)
+rtError_t ApiErrorDecorator::GetFreeStreamNum(uint32_t* const streamCount)
 {
     NULL_PTR_RETURN_MSG_OUTER(streamCount, RT_ERROR_INVALID_VALUE);
     const rtError_t error = impl_->GetFreeStreamNum(streamCount);
@@ -1143,7 +1204,7 @@ rtError_t ApiErrorDecorator::GetFreeStreamNum(uint32_t * const streamCount)
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetAvailEventNum(uint32_t * const eventCount)
+rtError_t ApiErrorDecorator::GetAvailEventNum(uint32_t* const eventCount)
 {
     NULL_PTR_RETURN_MSG_OUTER(eventCount, RT_ERROR_INVALID_VALUE);
     const rtError_t error = impl_->GetAvailEventNum(eventCount);
@@ -1151,7 +1212,7 @@ rtError_t ApiErrorDecorator::GetAvailEventNum(uint32_t * const eventCount)
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetTaskIdAndStreamID(uint32_t * const taskId, uint32_t * const streamId)
+rtError_t ApiErrorDecorator::GetTaskIdAndStreamID(uint32_t* const taskId, uint32_t* const streamId)
 {
     NULL_PTR_RETURN_MSG_OUTER(taskId, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(streamId, RT_ERROR_INVALID_VALUE);
@@ -1163,12 +1224,13 @@ rtError_t ApiErrorDecorator::SetDeviceFailureMode(uint64_t failureMode)
     return impl_->SetDeviceFailureMode(failureMode);
 }
 
-rtError_t ApiErrorDecorator::StreamSetMode(Stream * const stm, const uint64_t stmMode)
+rtError_t ApiErrorDecorator::StreamSetMode(Stream* const stm, const uint64_t stmMode)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_WARN((curStm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U, RT_ERROR_FEATURE_NOT_SUPPORT,
-                     "Not support coprocessor stream flag=%u, stream_id=%d", curStm->Flags(), curStm->Id_());
+    COND_RETURN_WARN(
+        (curStm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Not support coprocessor stream flag=%u, stream_id=%d", curStm->Flags(), curStm->Id_());
 #ifndef CFG_DEV_PLATFORM_PC
     const rtError_t error = impl_->StreamSetMode(curStm, stmMode);
     ERROR_RETURN(error, "set stream mode failed.");
@@ -1179,28 +1241,27 @@ rtError_t ApiErrorDecorator::StreamSetMode(Stream * const stm, const uint64_t st
 #endif
 }
 
-rtError_t ApiErrorDecorator::StreamGetMode(const Stream * const stm, uint64_t * const stmMode)
+rtError_t ApiErrorDecorator::StreamGetMode(const Stream* const stm, uint64_t* const stmMode)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(const_cast<Stream *>(stm));
+    Stream* curStm = Runtime::Instance()->GetCurStream(const_cast<Stream*>(stm));
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(stmMode, RT_ERROR_INVALID_VALUE);
     return impl_->StreamGetMode(curStm, stmMode);
 }
 
-rtError_t ApiErrorDecorator::EventCreate(Event ** const evt, const uint64_t flag)
+rtError_t ApiErrorDecorator::EventCreate(Event** const evt, const uint64_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
 
     constexpr uint32_t maxFlag = RT_EVENT_FLAG_MAX;
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((flag & maxFlag) == 0U) || (flag > maxFlag), 
-        RT_ERROR_INVALID_VALUE, flag, "(0, " + std::to_string(maxFlag) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        ((flag & maxFlag) == 0U) || (flag > maxFlag), RT_ERROR_INVALID_VALUE, flag,
+        "(0, " + std::to_string(maxFlag) + "]");
 
     constexpr uint64_t solelyFlag[] = {RT_EVENT_MC2, RT_EVENT_EXTERNAL};
     for (const uint64_t itemFlag : solelyFlag) {
         COND_RETURN_OUT_ERROR_MSG_CALL(
-            (((flag & (itemFlag)) != 0UL) &&
-            ((flag & (~itemFlag)) != 0UL)),
-            RT_ERROR_INVALID_VALUE,
+            (((flag & (itemFlag)) != 0UL) && ((flag & (~itemFlag)) != 0UL)), RT_ERROR_INVALID_VALUE,
             "Invalid flag, current flag = %" PRIu64 ", "
             "the flag[%" PRIu64 "] does not support OR operations with other flags.",
             flag, itemFlag);
@@ -1212,16 +1273,14 @@ rtError_t ApiErrorDecorator::EventCreate(Event ** const evt, const uint64_t flag
     return error;
 }
 
-rtError_t ApiErrorDecorator::EventCreateEx(Event ** const evt, const uint64_t flag)
+rtError_t ApiErrorDecorator::EventCreateEx(Event** const evt, const uint64_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
     constexpr uint64_t solelyFlag[] = {RT_EVENT_MC2, RT_EVENT_EXTERNAL, RT_EVENT_IPC};
     for (const uint64_t itemFlag : solelyFlag) {
         COND_RETURN_OUT_ERROR_MSG_CALL(
-            (((flag & (itemFlag)) != 0UL) &&
-            ((flag & (~itemFlag)) != 0UL)),
-            RT_ERROR_INVALID_VALUE,
+            (((flag & (itemFlag)) != 0UL) && ((flag & (~itemFlag)) != 0UL)), RT_ERROR_INVALID_VALUE,
             "Invalid flag, current flag = %" PRIu64 ", "
             "the flag[%" PRIu64 "] does not support OR operations with other flags.",
             flag, itemFlag);
@@ -1230,10 +1289,11 @@ rtError_t ApiErrorDecorator::EventCreateEx(Event ** const evt, const uint64_t fl
         RT_LOG(RT_LOG_WARNING, "chip type(%d) does not support ipc event.", static_cast<int32_t>(chipType));
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
-    constexpr uint32_t maxFlag = (RT_EVENT_DDSYNC_NS | RT_EVENT_STREAM_MARK | RT_EVENT_DDSYNC |
-                                  RT_EVENT_TIME_LINE | RT_EVENT_IPC);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((flag & maxFlag) == 0U) || (flag > maxFlag), 
-        RT_ERROR_INVALID_VALUE, flag, "(0, " + std::to_string(maxFlag) + "]");
+    constexpr uint32_t maxFlag =
+        (RT_EVENT_DDSYNC_NS | RT_EVENT_STREAM_MARK | RT_EVENT_DDSYNC | RT_EVENT_TIME_LINE | RT_EVENT_IPC);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        ((flag & maxFlag) == 0U) || (flag > maxFlag), RT_ERROR_INVALID_VALUE, flag,
+        "(0, " + std::to_string(maxFlag) + "]");
 
     const rtError_t error = impl_->EventCreateEx(evt, flag);
     ERROR_RETURN(error, "Create event failed.");
@@ -1241,173 +1301,202 @@ rtError_t ApiErrorDecorator::EventCreateEx(Event ** const evt, const uint64_t fl
     return error;
 }
 
-rtError_t ApiErrorDecorator::EventDestroy(Event *evt)
+rtError_t ApiErrorDecorator::EventDestroy(Event* evt)
 {
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
     return impl_->EventDestroy(evt);
 }
 
-rtError_t ApiErrorDecorator::EventDestroySync(Event *evt)
+rtError_t ApiErrorDecorator::EventDestroySync(Event* evt)
 {
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_WARN(evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC),
-        RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in rtEventDestroySync api");
+    COND_RETURN_WARN(
+        evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC), RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Not support ipc event in rtEventDestroySync api");
     return impl_->EventDestroySync(evt);
 }
 
-rtError_t ApiErrorDecorator::EventRecord(Event * const evt, Stream * const stm)
+rtError_t ApiErrorDecorator::EventRecord(Event* const evt, Stream* const stm)
 {
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
     COND_RETURN_AND_MSG_OUTER(
         ((evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_MC2)) ||
-        (((evt->GetEventFlag() & static_cast<uint32_t>(RT_EVENT_MC2)) != 0U) &&
-        ((evt->GetEventFlag() & (~static_cast<uint32_t>(RT_EVENT_MC2))) != 0U))),
+         (((evt->GetEventFlag() & static_cast<uint32_t>(RT_EVENT_MC2)) != 0U) &&
+          ((evt->GetEventFlag() & (~static_cast<uint32_t>(RT_EVENT_MC2))) != 0U))),
         RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__, "evt.eventFlag_=" + std::to_string(evt->GetEventFlag()));
-    COND_RETURN_WARN(((evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC)) && (stm != nullptr) &&
-        (stm->IsCapturing())), RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in capture stream flag");
+    COND_RETURN_WARN(
+        ((evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC)) && (stm != nullptr) && (stm->IsCapturing())),
+        RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in capture stream flag");
     const rtError_t error = impl_->EventRecord(evt, stm);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE) && (error != RT_ERROR_FEATURE_NOT_SUPPORT),
-        error, "Record event failed.");
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE) && (error != RT_ERROR_FEATURE_NOT_SUPPORT), error, "Record event failed.");
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetEventID(Event * const evt, uint32_t * const evtId)
+rtError_t ApiErrorDecorator::GetEventID(Event* const evt, uint32_t* const evtId)
 {
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(evtId, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_WARN(evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC),
-        RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in rtGetEventID api");
+    COND_RETURN_WARN(
+        evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC), RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Not support ipc event in rtGetEventID api");
     return impl_->GetEventID(evt, evtId);
 }
 
-rtError_t ApiErrorDecorator::EventReset(Event * const evt, Stream * const stm)
+rtError_t ApiErrorDecorator::EventReset(Event* const evt, Stream* const stm)
 {
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
     COND_RETURN_AND_MSG_OUTER(
         ((evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_MC2)) ||
-        (((evt->GetEventFlag() & static_cast<uint32_t>(RT_EVENT_MC2)) != 0U) &&
-        ((evt->GetEventFlag() & (~static_cast<uint32_t>(RT_EVENT_MC2))) != 0U))),
+         (((evt->GetEventFlag() & static_cast<uint32_t>(RT_EVENT_MC2)) != 0U) &&
+          ((evt->GetEventFlag() & (~static_cast<uint32_t>(RT_EVENT_MC2))) != 0U))),
         RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__, "evt.eventFlag_=" + std::to_string(evt->GetEventFlag()));
-    COND_RETURN_WARN(evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC),
-        RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in rtEventReset api");
-    COND_RETURN_WARN(evt->IsEventWithoutWaitTask(), RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_WARN(
+        evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC), RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Not support ipc event in rtEventReset api");
+    COND_RETURN_WARN(
+        evt->IsEventWithoutWaitTask(), RT_ERROR_FEATURE_NOT_SUPPORT,
         "flag=%" PRIu64 " does not support, not need reset for event.", evt->GetEventFlag());
     const rtError_t error = impl_->EventReset(evt, stm);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE) && (error != RT_ERROR_FEATURE_NOT_SUPPORT),
-        error, "Reset event failed.");
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE) && (error != RT_ERROR_FEATURE_NOT_SUPPORT), error, "Reset event failed.");
     return error;
 }
 
-rtError_t ApiErrorDecorator::EventSynchronize(Event * const evt, const int32_t timeout)
+rtError_t ApiErrorDecorator::EventSynchronize(Event* const evt, const int32_t timeout)
 {
     // timeout >=-1, -1:no limited
-    COND_RETURN_AND_MSG_OUTER((timeout < -1) || (timeout == 0), RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "timeout=" + std::to_string(timeout));
+    COND_RETURN_AND_MSG_OUTER(
+        (timeout < -1) || (timeout == 0), RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__,
+        "timeout=" + std::to_string(timeout));
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_WARN(evt->GetEventFlag() == RT_EVENT_EXTERNAL, RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_WARN(
+        evt->GetEventFlag() == RT_EVENT_EXTERNAL, RT_ERROR_FEATURE_NOT_SUPPORT,
         "The external event does not support synchronization.");
-    COND_RETURN_AND_MSG_OUTER(evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, 
-        ErrorCode::EE1006, __func__, "event " + std::to_string(evt->EventId_()) + " during the capture stage");
-    COND_RETURN_AND_MSG_OUTER(evt->IsEventInModel(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__,
+    COND_RETURN_AND_MSG_OUTER(
+        evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, ErrorCode::EE1006, __func__,
+        "event " + std::to_string(evt->EventId_()) + " during the capture stage");
+    COND_RETURN_AND_MSG_OUTER(
+        evt->IsEventInModel(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__,
         "the event (ID: " + std::to_string(evt->EventId_()) + ") in the stream bound to the model");
     return impl_->EventSynchronize(evt, timeout);
 }
 
-rtError_t ApiErrorDecorator::EventQuery(Event * const evt)
+rtError_t ApiErrorDecorator::EventQuery(Event* const evt)
 {
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_WARN(evt->IsNewMode(), RT_ERROR_FEATURE_NOT_SUPPORT,
-        "Not support current mode, mode=%d", static_cast<int32_t>(evt->IsNewMode()));
-    COND_RETURN_WARN(evt->GetEventFlag() == RT_EVENT_EXTERNAL, RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_WARN(
+        evt->IsNewMode(), RT_ERROR_FEATURE_NOT_SUPPORT, "Not support current mode, mode=%d",
+        static_cast<int32_t>(evt->IsNewMode()));
+    COND_RETURN_WARN(
+        evt->GetEventFlag() == RT_EVENT_EXTERNAL, RT_ERROR_FEATURE_NOT_SUPPORT,
         "The external event does not support to query status.");
-    COND_RETURN_WARN(evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC),
-        RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in rtEventQuery api");
-    COND_RETURN_AND_MSG_OUTER(evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, 
-        ErrorCode::EE1006, __func__, "event " + std::to_string(evt->EventId_()) + " during the capture stage");
+    COND_RETURN_WARN(
+        evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC), RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Not support ipc event in rtEventQuery api");
+    COND_RETURN_AND_MSG_OUTER(
+        evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, ErrorCode::EE1006, __func__,
+        "event " + std::to_string(evt->EventId_()) + " during the capture stage");
     return impl_->EventQuery(evt);
 }
 
-rtError_t ApiErrorDecorator::EventQueryStatus(Event * const evt, rtEventStatus_t * const status)
+rtError_t ApiErrorDecorator::EventQueryStatus(Event* const evt, rtEventStatus_t* const status)
 {
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(status, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_WARN(evt->GetEventFlag() == RT_EVENT_EXTERNAL, RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_WARN(
+        evt->GetEventFlag() == RT_EVENT_EXTERNAL, RT_ERROR_FEATURE_NOT_SUPPORT,
         "The external event does not support to query status.");
-    COND_RETURN_AND_MSG_OUTER(evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, 
-        ErrorCode::EE1006, __func__, "event " + std::to_string(evt->EventId_()) + " during the capture stage");
+    COND_RETURN_AND_MSG_OUTER(
+        evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, ErrorCode::EE1006, __func__,
+        "event " + std::to_string(evt->EventId_()) + " during the capture stage");
     return impl_->EventQueryStatus(evt, status);
 }
 
-rtError_t ApiErrorDecorator::EventQueryWaitStatus(Event * const evt, rtEventWaitStatus_t * const status)
+rtError_t ApiErrorDecorator::EventQueryWaitStatus(Event* const evt, rtEventWaitStatus_t* const status)
 {
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(status, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_WARN(evt->IsNewMode(), RT_ERROR_FEATURE_NOT_SUPPORT,
-        "Not support current mode, mode=%d", static_cast<int32_t>(evt->IsNewMode()));
-    COND_RETURN_WARN(evt->GetEventFlag() == RT_EVENT_EXTERNAL, RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_WARN(
+        evt->IsNewMode(), RT_ERROR_FEATURE_NOT_SUPPORT, "Not support current mode, mode=%d",
+        static_cast<int32_t>(evt->IsNewMode()));
+    COND_RETURN_WARN(
+        evt->GetEventFlag() == RT_EVENT_EXTERNAL, RT_ERROR_FEATURE_NOT_SUPPORT,
         "The external event does not support to query status.");
-    COND_RETURN_WARN(evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC),
-        RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in rtEventQueryWaitStatus api");
-    COND_RETURN_AND_MSG_OUTER(evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, 
-        ErrorCode::EE1006, __func__, "event " + std::to_string(evt->EventId_()) + " during the capture stage");
+    COND_RETURN_WARN(
+        evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC), RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Not support ipc event in rtEventQueryWaitStatus api");
+    COND_RETURN_AND_MSG_OUTER(
+        evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, ErrorCode::EE1006, __func__,
+        "event " + std::to_string(evt->EventId_()) + " during the capture stage");
     return impl_->EventQueryWaitStatus(evt, status);
 }
 
-rtError_t ApiErrorDecorator::EventElapsedTime(float32_t * const retTime, Event * const startEvt, Event * const endEvt)
+rtError_t ApiErrorDecorator::EventElapsedTime(float32_t* const retTime, Event* const startEvt, Event* const endEvt)
 {
     NULL_PTR_RETURN_MSG_OUTER(retTime, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(startEvt, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(endEvt, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(startEvt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, 
-        ErrorCode::EE1006, __func__, "startEvent " + std::to_string(startEvt->EventId_()) + " during the capture stage");
-    COND_RETURN_AND_MSG_OUTER(endEvt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, 
-        ErrorCode::EE1006, __func__, "endEvent " + std::to_string(endEvt->EventId_()) + " during the capture stage");
-    COND_RETURN_WARN((startEvt->GetEventFlag() == RT_EVENT_EXTERNAL || endEvt->GetEventFlag() == RT_EVENT_EXTERNAL),
+    COND_RETURN_AND_MSG_OUTER(
+        startEvt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, ErrorCode::EE1006, __func__,
+        "startEvent " + std::to_string(startEvt->EventId_()) + " during the capture stage");
+    COND_RETURN_AND_MSG_OUTER(
+        endEvt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, ErrorCode::EE1006, __func__,
+        "endEvent " + std::to_string(endEvt->EventId_()) + " during the capture stage");
+    COND_RETURN_WARN(
+        (startEvt->GetEventFlag() == RT_EVENT_EXTERNAL || endEvt->GetEventFlag() == RT_EVENT_EXTERNAL),
         RT_ERROR_FEATURE_NOT_SUPPORT, "The external event does not support to get elapsed time.");
-    COND_RETURN_WARN((startEvt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC) ||
-        endEvt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC)),
+    COND_RETURN_WARN(
+        (startEvt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC) ||
+         endEvt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC)),
         RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in rtEventElapsedTime api");
     return impl_->EventElapsedTime(retTime, startEvt, endEvt);
 }
 
-rtError_t ApiErrorDecorator::EventGetTimeStamp(uint64_t * const retTime, Event * const evt)
+rtError_t ApiErrorDecorator::EventGetTimeStamp(uint64_t* const retTime, Event* const evt)
 {
     NULL_PTR_RETURN_MSG_OUTER(retTime, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_WARN(evt->GetEventFlag() == RT_EVENT_EXTERNAL, RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_WARN(
+        evt->GetEventFlag() == RT_EVENT_EXTERNAL, RT_ERROR_FEATURE_NOT_SUPPORT,
         "The external event does not support to get timestamp.");
-    COND_RETURN_WARN(evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC),
-        RT_ERROR_FEATURE_NOT_SUPPORT, "Not support ipc event in rtEventGetTimeStamp api");
-    COND_RETURN_AND_MSG_OUTER(evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, 
-        ErrorCode::EE1006, __func__, "event " + std::to_string(evt->EventId_()) + " during the capture stage");
+    COND_RETURN_WARN(
+        evt->GetEventFlag() == static_cast<uint32_t>(RT_EVENT_IPC), RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Not support ipc event in rtEventGetTimeStamp api");
+    COND_RETURN_AND_MSG_OUTER(
+        evt->IsCapturing(), RT_ERROR_EVENT_CAPTURED, ErrorCode::EE1006, __func__,
+        "event " + std::to_string(evt->EventId_()) + " during the capture stage");
     return impl_->EventGetTimeStamp(retTime, evt);
 }
 
-rtError_t ApiErrorDecorator::DevMallocCached(void ** const devPtr, const uint64_t size, const rtMemType_t type,
-    const uint16_t moduleId)
+rtError_t ApiErrorDecorator::DevMallocCached(
+    void** const devPtr, const uint64_t size, const rtMemType_t type, const uint16_t moduleId)
 {
     NULL_PTR_RETURN_MSG_OUTER(devPtr, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(size);
-    const uint16_t moduleIdCov = (moduleId > DEFAULT_MODULEID) ? static_cast<uint16_t>(APP): moduleId;
+    const uint16_t moduleIdCov = (moduleId > DEFAULT_MODULEID) ? static_cast<uint16_t>(APP) : moduleId;
     const rtError_t error = impl_->DevMallocCached(devPtr, size, type, moduleIdCov);
     ERROR_RETURN(error, "Device malloc cached failed, size=%" PRIu64 "(bytes), type=%u.", size, type);
     RT_LOG(RT_LOG_INFO, "dev cached memory alloc success, size=%" PRIu64 ", type=%u.", size, type);
     return error;
 }
 
-rtError_t ApiErrorDecorator::DevMalloc(void ** const devPtr, const uint64_t size, const rtMemType_t type,
-    const uint16_t moduleId)
+rtError_t ApiErrorDecorator::DevMalloc(
+    void** const devPtr, const uint64_t size, const rtMemType_t type, const uint16_t moduleId)
 {
     NULL_PTR_RETURN_MSG_OUTER(devPtr, RT_ERROR_INVALID_VALUE);
 
-    const uint16_t moduleIdCov = (moduleId > DEFAULT_MODULEID) ? static_cast<uint16_t>(APP): moduleId;
+    const uint16_t moduleIdCov = (moduleId > DEFAULT_MODULEID) ? static_cast<uint16_t>(APP) : moduleId;
     const rtError_t error = impl_->DevMalloc(devPtr, size, type, moduleIdCov);
-    RT_LOG(RT_LOG_INFO, "device malloc, size=%" PRIu64 "(bytes), type=%d, moduleId=%hu, start ptr=0x%llx, "
-        "end ptr=0x%llx", size, type, moduleId, RtPtrToValue(*devPtr), (RtPtrToValue(*devPtr) + size));
+    RT_LOG(
+        RT_LOG_INFO,
+        "device malloc, size=%" PRIu64 "(bytes), type=%d, moduleId=%hu, start ptr=0x%llx, "
+        "end ptr=0x%llx",
+        size, type, moduleId, RtPtrToValue(*devPtr), (RtPtrToValue(*devPtr) + size));
     return error;
 }
 
-rtError_t ApiErrorDecorator::DevFree(void * const devPtr)
+rtError_t ApiErrorDecorator::DevFree(void* const devPtr)
 {
     NULL_PTR_RETURN_MSG_OUTER(devPtr, RT_ERROR_INVALID_VALUE);
 
@@ -1416,53 +1505,51 @@ rtError_t ApiErrorDecorator::DevFree(void * const devPtr)
     return error;
 }
 
-rtError_t ApiErrorDecorator::DevDvppMalloc(void ** const devPtr, const uint64_t size, const uint32_t flag,
-    const uint16_t moduleId)
+rtError_t ApiErrorDecorator::DevDvppMalloc(
+    void** const devPtr, const uint64_t size, const uint32_t flag, const uint16_t moduleId)
 {
     NULL_PTR_RETURN_MSG_OUTER(devPtr, RT_ERROR_INVALID_VALUE);
 
-    const uint16_t moduleIdCov = (moduleId > DEFAULT_MODULEID) ? static_cast<uint16_t>(APP): moduleId;
+    const uint16_t moduleIdCov = (moduleId > DEFAULT_MODULEID) ? static_cast<uint16_t>(APP) : moduleId;
     return impl_->DevDvppMalloc(devPtr, size, flag, moduleIdCov);
 }
 
-rtError_t ApiErrorDecorator::DevDvppFree(void * const devPtr)
+rtError_t ApiErrorDecorator::DevDvppFree(void* const devPtr)
 {
     NULL_PTR_RETURN_MSG_OUTER(devPtr, RT_ERROR_INVALID_VALUE);
     return impl_->DevDvppFree(devPtr);
 }
 
-rtError_t ApiErrorDecorator::HostMalloc(void ** const hostPtr, const uint64_t size, const uint16_t moduleId)
+rtError_t ApiErrorDecorator::HostMalloc(void** const hostPtr, const uint64_t size, const uint16_t moduleId)
 {
     NULL_PTR_RETURN_MSG_OUTER(hostPtr, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(size);
-    const uint16_t moduleIdCov = (moduleId > DEFAULT_MODULEID) ? static_cast<uint16_t>(APP): moduleId;
+    const uint16_t moduleIdCov = (moduleId > DEFAULT_MODULEID) ? static_cast<uint16_t>(APP) : moduleId;
     const rtError_t error = impl_->HostMalloc(hostPtr, size, moduleIdCov);
     ERROR_RETURN(error, "Host memory malloc failed, size=%" PRIu64 "(bytes), moduleId=%hu.", size, moduleId);
-    RT_LOG(RT_LOG_INFO, "Host memory malloc succeed, size=%" PRIu64 ", moduleId=%hu, host addr=%#" PRIx64 ".",
-        size, moduleId, RtPtrToValue(*hostPtr));
+    RT_LOG(
+        RT_LOG_INFO, "Host memory malloc succeed, size=%" PRIu64 ", moduleId=%hu, host addr=%#" PRIx64 ".", size,
+        moduleId, RtPtrToValue(*hostPtr));
     return error;
 }
 
-rtError_t ApiErrorDecorator::HostMallocWithCfg(void ** const hostPtr, const uint64_t size,
-    const rtMallocConfig_t *cfg)
+rtError_t ApiErrorDecorator::HostMallocWithCfg(void** const hostPtr, const uint64_t size, const rtMallocConfig_t* cfg)
 {
     return impl_->HostMallocWithCfg(hostPtr, size, cfg);
 }
 
-rtError_t ApiErrorDecorator::HostFree(void * const hostPtr)
+rtError_t ApiErrorDecorator::HostFree(void* const hostPtr)
 {
     NULL_PTR_RETURN_MSG_OUTER(hostPtr, RT_ERROR_INVALID_VALUE);
 
     const rtError_t error = impl_->HostFree(hostPtr);
-    ERROR_RETURN(error, "Free host memory failed, host addr=%#" PRIx64 ".",
-        RtPtrToValue(hostPtr));
-    RT_LOG(RT_LOG_INFO, "Free host memory succeed, host addr=%#" PRIx64 ".",
-        RtPtrToValue(hostPtr));
+    ERROR_RETURN(error, "Free host memory failed, host addr=%#" PRIx64 ".", RtPtrToValue(hostPtr));
+    RT_LOG(RT_LOG_INFO, "Free host memory succeed, host addr=%#" PRIx64 ".", RtPtrToValue(hostPtr));
     return error;
 }
 
-rtError_t ApiErrorDecorator::MallocHostSharedMemory(rtMallocHostSharedMemoryIn * const in,
-    rtMallocHostSharedMemoryOut * const out)
+rtError_t ApiErrorDecorator::MallocHostSharedMemory(
+    rtMallocHostSharedMemoryIn* const in, rtMallocHostSharedMemoryOut* const out)
 {
     NULL_PTR_RETURN_MSG_OUTER(in, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(out, RT_ERROR_INVALID_VALUE);
@@ -1470,12 +1557,15 @@ rtError_t ApiErrorDecorator::MallocHostSharedMemory(rtMallocHostSharedMemoryIn *
     ZERO_RETURN_AND_MSG_OUTER(in->size);
 
     const rtError_t error = impl_->MallocHostSharedMemory(in, out);
-    ERROR_RETURN(error, "Malloc host shared memory failed, hostPtr=%s, sharedMemSize=%" PRIu64 "(bytes), flag=%u,"
-        "fd=%u.", in->name, in->size, in->flag, out->fd);
+    ERROR_RETURN(
+        error,
+        "Malloc host shared memory failed, hostPtr=%s, sharedMemSize=%" PRIu64 "(bytes), flag=%u,"
+        "fd=%u.",
+        in->name, in->size, in->flag, out->fd);
     return error;
 }
 
-rtError_t ApiErrorDecorator::FreeHostSharedMemory(rtFreeHostSharedMemoryIn * const in)
+rtError_t ApiErrorDecorator::FreeHostSharedMemory(rtFreeHostSharedMemoryIn* const in)
 {
     NULL_PTR_RETURN_MSG_OUTER(in, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(in->name, RT_ERROR_INVALID_VALUE);
@@ -1484,18 +1574,20 @@ rtError_t ApiErrorDecorator::FreeHostSharedMemory(rtFreeHostSharedMemoryIn * con
     NULL_PTR_RETURN_MSG_OUTER(in->devPtr, RT_ERROR_INVALID_VALUE);
 
     const rtError_t error = impl_->FreeHostSharedMemory(in);
-    ERROR_RETURN(error, "Free host shared memory failed, sharedMemName=%s, sharedMemSize=%" PRIu64 "(bytes), fd=%u.",
-        in->name, in->size, in->fd);
+    ERROR_RETURN(
+        error, "Free host shared memory failed, sharedMemName=%s, sharedMemSize=%" PRIu64 "(bytes), fd=%u.", in->name,
+        in->size, in->fd);
     return error;
 }
 
-rtError_t ApiErrorDecorator::HostRegister(void *ptr, uint64_t size, rtHostRegisterType type, void **devPtr)
+rtError_t ApiErrorDecorator::HostRegister(void* ptr, uint64_t size, rtHostRegisterType type, void** devPtr)
 {
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(size);
     constexpr uint32_t validFlags = RT_HOST_REGISTER_IOMEMORY | RT_HOST_REGISTER_READONLY;
     if ((static_cast<uint32_t>(type) & (~validFlags)) != 0U) {
-        RT_LOG(RT_LOG_WARNING, "not support this type, current type=%u, valid flags are combinations of [%u, %u] or 0",
+        RT_LOG(
+            RT_LOG_WARNING, "not support this type, current type=%u, valid flags are combinations of [%u, %u] or 0",
             type, RT_HOST_REGISTER_IOMEMORY, RT_HOST_REGISTER_READONLY);
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
@@ -1506,32 +1598,29 @@ rtError_t ApiErrorDecorator::HostRegister(void *ptr, uint64_t size, rtHostRegist
     return error;
 }
 
-rtError_t ApiErrorDecorator::HostRegisterV2(void *ptr, uint64_t size, uint32_t flag)
+rtError_t ApiErrorDecorator::HostRegisterV2(void* ptr, uint64_t size, uint32_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_MSG_OUTER(size);
     constexpr uint32_t validFlags = RT_MEM_HOST_REGISTER_MAPPED | RT_MEM_HOST_REGISTER_IOMEMORY |
-        RT_MEM_HOST_REGISTER_READONLY | RT_MEM_HOST_REGISTER_PINNED;
+                                    RT_MEM_HOST_REGISTER_READONLY | RT_MEM_HOST_REGISTER_PINNED;
     const bool isValidFlag = ((flag & validFlags) != 0U) && ((flag & (~validFlags)) == 0U);
-    COND_RETURN_OUT_ERROR_MSG_CALL(!isValidFlag,
-        RT_ERROR_INVALID_VALUE,
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        !isValidFlag, RT_ERROR_INVALID_VALUE,
         "Invalid flag:%#x, valid flag range is combinations of [%#x, %#x, %#x, %#x, %#x, %#x].", flag,
-        RT_MEM_HOST_REGISTER_MAPPED,
-        RT_MEM_HOST_REGISTER_IOMEMORY,
-        RT_MEM_HOST_REGISTER_READONLY,
-        (RT_MEM_HOST_REGISTER_IOMEMORY | RT_MEM_HOST_REGISTER_READONLY),
-        RT_MEM_HOST_REGISTER_PINNED,
+        RT_MEM_HOST_REGISTER_MAPPED, RT_MEM_HOST_REGISTER_IOMEMORY, RT_MEM_HOST_REGISTER_READONLY,
+        (RT_MEM_HOST_REGISTER_IOMEMORY | RT_MEM_HOST_REGISTER_READONLY), RT_MEM_HOST_REGISTER_PINNED,
         (RT_MEM_HOST_REGISTER_MAPPED | RT_MEM_HOST_REGISTER_PINNED));
-    
+
     rtError_t error = CheckMemoryRangeRegistered(ptr, size);
- 	COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
+    COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
 
     error = impl_->HostRegisterV2(ptr, size, flag);
     ERROR_RETURN(error, "Register host memory failed, MemSize=%" PRIu64 "(bytes), flag=%#x.", size, flag);
     return error;
 }
 
-rtError_t ApiErrorDecorator::HostUnregister(void *ptr)
+rtError_t ApiErrorDecorator::HostUnregister(void* ptr)
 {
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
 
@@ -1540,7 +1629,7 @@ rtError_t ApiErrorDecorator::HostUnregister(void *ptr)
     return error;
 }
 
-rtError_t ApiErrorDecorator::HostGetDevicePointer(void *pHost, void **pDevice, uint32_t flag)
+rtError_t ApiErrorDecorator::HostGetDevicePointer(void* pHost, void** pDevice, uint32_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(pHost, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(pDevice, RT_ERROR_INVALID_VALUE);
@@ -1551,41 +1640,44 @@ rtError_t ApiErrorDecorator::HostGetDevicePointer(void *pHost, void **pDevice, u
     return error;
 }
 
-rtError_t ApiErrorDecorator::HostMemMapCapabilities(uint32_t deviceId, rtHacType hacType, rtHostMemMapCapability *capabilities)
+rtError_t ApiErrorDecorator::HostMemMapCapabilities(
+    uint32_t deviceId, rtHacType hacType, rtHostMemMapCapability* capabilities)
 {
     NULL_PTR_RETURN_MSG_OUTER(capabilities, RT_ERROR_INVALID_VALUE);
     uint32_t realDeviceId;
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(deviceId, &realDeviceId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", deviceId);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", deviceId);
 
     error = CheckDeviceIdIsValid(static_cast<int32_t>(realDeviceId));
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Device ID is invalid, drv devId=%u, retCode=%#x",
-        realDeviceId, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "Device ID is invalid, drv devId=%u, retCode=%#x", realDeviceId,
+        static_cast<uint32_t>(error));
 
-    COND_RETURN_OUT_ERROR_MSG_CALL(hacType >= RT_HAC_TYPE_MAX, RT_ERROR_INVALID_VALUE,
-        "Invalid hacType, current hacType=%u, valid hacType range is [0, %u).",
-        hacType, RT_HAC_TYPE_MAX);
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        hacType >= RT_HAC_TYPE_MAX, RT_ERROR_INVALID_VALUE,
+        "Invalid hacType, current hacType=%u, valid hacType range is [0, %u).", hacType, RT_HAC_TYPE_MAX);
     error = impl_->HostMemMapCapabilities(realDeviceId, hacType, capabilities);
     if (error == RT_ERROR_FEATURE_NOT_SUPPORT) {
         RT_LOG(RT_LOG_WARNING, "HostMemMapCapabilities not support on drv deviceId %u", realDeviceId);
     } else {
         ERROR_RETURN(error, "query host memory capabilities failed.");
-    }   
+    }
     return error;
 }
 
-rtError_t ApiErrorDecorator::ManagedMemAlloc(void ** const ptr, const uint64_t size, const uint32_t flag,
-    const uint16_t moduleId)
+rtError_t ApiErrorDecorator::ManagedMemAlloc(
+    void** const ptr, const uint64_t size, const uint32_t flag, const uint16_t moduleId)
 {
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(size);
-    const uint16_t moduleIdCov = (moduleId > DEFAULT_MODULEID) ? static_cast<uint16_t>(APP): moduleId;
+    const uint16_t moduleIdCov = (moduleId > DEFAULT_MODULEID) ? static_cast<uint16_t>(APP) : moduleId;
     const rtError_t error = impl_->ManagedMemAlloc(ptr, size, flag, moduleIdCov);
     RT_LOG(RT_LOG_INFO, "managed memory alloc, size=%" PRIu64 "(bytes), flag=%u", size, flag);
     return error;
 }
 
-rtError_t ApiErrorDecorator::ManagedMemFree(const void * const ptr)
+rtError_t ApiErrorDecorator::ManagedMemFree(const void* const ptr)
 {
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
     const rtError_t error = impl_->ManagedMemFree(ptr);
@@ -1593,7 +1685,7 @@ rtError_t ApiErrorDecorator::ManagedMemFree(const void * const ptr)
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemAdvise(void *devPtr, uint64_t count, uint32_t advise)
+rtError_t ApiErrorDecorator::MemAdvise(void* devPtr, uint64_t count, uint32_t advise)
 {
     NULL_PTR_RETURN_MSG_OUTER(devPtr, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(count);
@@ -1604,113 +1696,125 @@ rtError_t ApiErrorDecorator::MemAdvise(void *devPtr, uint64_t count, uint32_t ad
 
 rtError_t ApiErrorDecorator::FlushCache(const uint64_t base, const size_t len)
 {
-    const rtError_t error =  impl_->FlushCache(base, len);
+    const rtError_t error = impl_->FlushCache(base, len);
     ERROR_RETURN(error, "Flush cache failed, base=%" PRIu64 "(bytes), len=%zu(bytes)", base, len);
     return error;
 }
 
 rtError_t ApiErrorDecorator::InvalidCache(const uint64_t base, const size_t len)
 {
-    const rtError_t error =  impl_->InvalidCache(base, len);
+    const rtError_t error = impl_->InvalidCache(base, len);
     ERROR_RETURN(error, "Invalid cache failed, base=%" PRIu64 "(bytes), len=%zu(bytes).", base, len);
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemCopySync(void * const dst, const uint64_t destMax, const void * const src,
-    const uint64_t cnt, const rtMemcpyKind_t kind, const uint32_t checkKind)
+rtError_t ApiErrorDecorator::MemCopySync(
+    void* const dst, const uint64_t destMax, const void* const src, const uint64_t cnt, const rtMemcpyKind_t kind,
+    const uint32_t checkKind)
 {
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(src, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(destMax);
     ZERO_RETURN_AND_MSG_OUTER(cnt);
 
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(cnt > destMax, RT_ERROR_INVALID_VALUE, 
-        cnt, "(0, " + std::to_string(destMax) + "]");
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((kind >= RT_MEMCPY_RESERVED) ||
-        (kind < RT_MEMCPY_HOST_TO_HOST), RT_ERROR_INVALID_VALUE,
-        kind, "[" + std::to_string(RT_MEMCPY_HOST_TO_HOST) + ", " + std::to_string(RT_MEMCPY_RESERVED) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        cnt > destMax, RT_ERROR_INVALID_VALUE, cnt, "(0, " + std::to_string(destMax) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (kind >= RT_MEMCPY_RESERVED) || (kind < RT_MEMCPY_HOST_TO_HOST), RT_ERROR_INVALID_VALUE, kind,
+        "[" + std::to_string(RT_MEMCPY_HOST_TO_HOST) + ", " + std::to_string(RT_MEMCPY_RESERVED) + ")");
     COND_RETURN_WARN((dst == src), RT_ERROR_NONE, "The src and dst are the same, no need to copy, return.");
 
     const rtError_t error = impl_->MemCopySync(dst, destMax, src, cnt, kind, checkKind);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_NOT_SUPPORT),
-        error, "Memory copy sync failed, cnt=%" PRIu64 ", kind=%d.", cnt, static_cast<int32_t>(kind));
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_NOT_SUPPORT), error,
+        "Memory copy sync failed, cnt=%" PRIu64 ", kind=%d.", cnt, static_cast<int32_t>(kind));
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemCopySyncEx(void * const dst, const uint64_t destMax, const void * const src,
-    const uint64_t cnt, const rtMemcpyKind_t kind)
+rtError_t ApiErrorDecorator::MemCopySyncEx(
+    void* const dst, const uint64_t destMax, const void* const src, const uint64_t cnt, const rtMemcpyKind_t kind)
 {
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(src, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(destMax);
     ZERO_RETURN_AND_MSG_OUTER(cnt);
 
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(cnt > destMax, RT_ERROR_INVALID_VALUE, 
-        cnt, "(0, " + std::to_string(destMax) + "]");
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((kind >= RT_MEMCPY_RESERVED) ||
-        (kind < RT_MEMCPY_HOST_TO_HOST), RT_ERROR_INVALID_VALUE,
-        kind, "[" + std::to_string(RT_MEMCPY_HOST_TO_HOST) + ", " + std::to_string(RT_MEMCPY_RESERVED) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        cnt > destMax, RT_ERROR_INVALID_VALUE, cnt, "(0, " + std::to_string(destMax) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (kind >= RT_MEMCPY_RESERVED) || (kind < RT_MEMCPY_HOST_TO_HOST), RT_ERROR_INVALID_VALUE, kind,
+        "[" + std::to_string(RT_MEMCPY_HOST_TO_HOST) + ", " + std::to_string(RT_MEMCPY_RESERVED) + ")");
     COND_RETURN_WARN((dst == src), RT_ERROR_NONE, "The src and dst are the same, no need to copy, return.");
 
     const rtError_t error = impl_->MemCopySyncEx(dst, destMax, src, cnt, kind);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_NOT_SUPPORT),
-        error, "Memory copy sync failed, cnt=%" PRIu64 ", kind=%d.", cnt, static_cast<int32_t>(kind));
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_NOT_SUPPORT), error,
+        "Memory copy sync failed, cnt=%" PRIu64 ", kind=%d.", cnt, static_cast<int32_t>(kind));
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemcpyAsync(void *const dst, const uint64_t destMax, const void *const src,
-    const uint64_t cnt, const rtMemcpyKind_t kind, Stream *const stm, const rtTaskCfgInfo_t * const cfgInfo,
-    const rtD2DAddrCfgInfo_t * const addrCfg, bool checkKind, const rtMemcpyConfig_t * const memcpyConfig)
+rtError_t ApiErrorDecorator::MemcpyAsync(
+    void* const dst, const uint64_t destMax, const void* const src, const uint64_t cnt, const rtMemcpyKind_t kind,
+    Stream* const stm, const rtTaskCfgInfo_t* const cfgInfo, const rtD2DAddrCfgInfo_t* const addrCfg, bool checkKind,
+    const rtMemcpyConfig_t* const memcpyConfig)
 {
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(src, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(cnt);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(cnt > destMax, RT_ERROR_INVALID_VALUE, 
-        cnt, "(0, " + std::to_string(destMax) + "]");    
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((kind >= RT_MEMCPY_RESERVED) ||
-        (kind < RT_MEMCPY_HOST_TO_HOST), RT_ERROR_INVALID_VALUE, 
-        kind, "[" + std::to_string(RT_MEMCPY_HOST_TO_HOST) + ", " + std::to_string(RT_MEMCPY_RESERVED) + ")");
-    COND_RETURN_OUT_ERROR_MSG_CALL(((kind == RT_MEMCPY_ADDR_DEVICE_TO_DEVICE) && (cnt > MAX_MEMCPY_SIZE_OF_D2D)),
-        RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        cnt > destMax, RT_ERROR_INVALID_VALUE, cnt, "(0, " + std::to_string(destMax) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (kind >= RT_MEMCPY_RESERVED) || (kind < RT_MEMCPY_HOST_TO_HOST), RT_ERROR_INVALID_VALUE, kind,
+        "[" + std::to_string(RT_MEMCPY_HOST_TO_HOST) + ", " + std::to_string(RT_MEMCPY_RESERVED) + ")");
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        ((kind == RT_MEMCPY_ADDR_DEVICE_TO_DEVICE) && (cnt > MAX_MEMCPY_SIZE_OF_D2D)), RT_ERROR_INVALID_VALUE,
         "If parameter kind equals %d, the range of parameter cnt should be (0, %" PRIu64 "]. "
-        "Parameter cnt = %" PRIu64 "(bytes)", kind, MAX_MEMCPY_SIZE_OF_D2D, cnt);
+        "Parameter cnt = %" PRIu64 "(bytes)",
+        kind, MAX_MEMCPY_SIZE_OF_D2D, cnt);
     rtError_t error = MemcpyAsyncCheckParam(kind, stm);
-    ERROR_RETURN_MSG_CALL(ERR_MODULE_GE, error, "check memcpy async param failure, retCode=%#x.", static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_CALL(
+        ERR_MODULE_GE, error, "check memcpy async param failure, retCode=%#x.", static_cast<uint32_t>(error));
     if (addrCfg != nullptr) {
         error = MemcpyAsyncCheckAddrCfg(destMax, cnt, addrCfg);
         COND_RETURN_WITH_NOLOG(error != RT_ERROR_NONE, error);
     }
-    
+
     const int32_t streamId = (stm != nullptr) ? stm->Id_() : -1;
     RtMemcpyCfgInfo configInfo;
     (void)memset_s(&configInfo, sizeof(RtMemcpyCfgInfo), 0, sizeof(RtMemcpyCfgInfo));
     if (memcpyConfig != nullptr) {
         error = GetMemcpyConfigInfo(&configInfo, memcpyConfig, true);
-        COND_RETURN_OUT_ERROR_MSG_CALL(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE,
-            "MemcpyAsync get memcpyConfig failed, stream_id=%d.", streamId);
+        COND_RETURN_OUT_ERROR_MSG_CALL(
+            error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, "MemcpyAsync get memcpyConfig failed, stream_id=%d.",
+            streamId);
     }
 
     rtMemcpyKind_t copyKind = kind;
     checkKind = (configInfo.checkBitmap == WITHOUT_CHECK_KIND) ? false : checkKind;
-    COND_RETURN_OUT_ERROR_MSG_CALL(!checkKind && (kind == RT_MEMCPY_DEFAULT),
-        RT_ERROR_INVALID_VALUE, "If parameter checkKind is false, parameter kind cannot be %d.", RT_MEMCPY_DEFAULT);
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        !checkKind && (kind == RT_MEMCPY_DEFAULT), RT_ERROR_INVALID_VALUE,
+        "If parameter checkKind is false, parameter kind cannot be %d.", RT_MEMCPY_DEFAULT);
     bool isD2HorH2DInvolvePageableMemory = false;
-    if ((kind != RT_MEMCPY_HOST_TO_DEVICE_EX) && (kind != RT_MEMCPY_DEVICE_TO_HOST_EX)) { 
+    if ((kind != RT_MEMCPY_HOST_TO_DEVICE_EX) && (kind != RT_MEMCPY_DEVICE_TO_HOST_EX)) {
         const bool isUserRequireToCheckPinnedMem = (configInfo.checkBitmap == CHECK_MEMORY_PINNED);
         error = MemcpyAsyncCheckLocation(
-            checkKind, copyKind, src, dst, isUserRequireToCheckPinnedMem, isD2HorH2DInvolvePageableMemory); /* 会更新copykind */
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-            "MemcpyAsync check src or dst location failed, stream_id=%d, checkKind=%d, copyKind=%d",
-            streamId, checkKind, copyKind);
+            checkKind, copyKind, src, dst, isUserRequireToCheckPinnedMem,
+            isD2HorH2DInvolvePageableMemory); /* 会更新copykind */
+        COND_RETURN_ERROR_MSG_INNER(
+            error != RT_ERROR_NONE, error,
+            "MemcpyAsync check src or dst location failed, stream_id=%d, checkKind=%d, copyKind=%d", streamId,
+            checkKind, copyKind);
     }
 
-    Context *curCtx = Runtime::Instance()->CurrentContext();
+    Context* curCtx = Runtime::Instance()->CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     NULL_PTR_RETURN_MSG(curCtx->Device_(), RT_ERROR_DEVICE_NULL);
     const uint32_t runMode = curCtx->Device_()->Driver_()->GetRunMode();
-    COND_RETURN_WARN(((copyKind == RT_MEMCPY_HOST_TO_HOST) && (runMode == RT_RUN_MODE_ONLINE)),
-        RT_ERROR_FEATURE_NOT_SUPPORT, "Not support h2h");
-    COND_RETURN_WARN(((addrCfg == nullptr) && (dst == src)),    /* 在check kind/loc之后校验（校验顺序会影响return值） */
+    COND_RETURN_WARN(
+        ((copyKind == RT_MEMCPY_HOST_TO_HOST) && (runMode == RT_RUN_MODE_ONLINE)), RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Not support h2h");
+    COND_RETURN_WARN(
+        ((addrCfg == nullptr) && (dst == src)), /* 在check kind/loc之后校验（校验顺序会影响return值） */
         RT_ERROR_NONE, "The src and dst are the same, no need to copy, return.");
 
     if (isD2HorH2DInvolvePageableMemory) {
@@ -1720,32 +1824,38 @@ rtError_t ApiErrorDecorator::MemcpyAsync(void *const dst, const uint64_t destMax
 
         error = impl_->MemCopySync(dst, destMax, src, cnt, copyKind);
         error = (error == RT_ERROR_STREAM_CAPTURE_MODE_NOT_SUPPORT) ? RT_ERROR_STREAM_CAPTURE_MODE_BLOCK_ASYNC : error;
-        COND_RETURN_AND_MSG_OUTER(error == RT_ERROR_STREAM_CAPTURE_MODE_BLOCK_ASYNC, error, ErrorCode::EE1016, __func__,
+        COND_RETURN_AND_MSG_OUTER(
+            error == RT_ERROR_STREAM_CAPTURE_MODE_BLOCK_ASYNC, error, ErrorCode::EE1016, __func__,
             "the operation has been converted to a synchronous operation. "
             "operation not permitted when a stream is capturing and the specified capture mode is not relaxed");
     } else {
         error = impl_->MemcpyAsync(dst, destMax, src, cnt, copyKind, stm, cfgInfo, addrCfg, checkKind);
     }
 
-    COND_RETURN_ERROR((error != RT_ERROR_NONE) && (error != RT_ERROR_FEATURE_NOT_SUPPORT),
-        error, "Memcpy async failed, count=%" PRIu64 ", kind=%d, isInvolvePageableMemory=%d",
-        cnt, static_cast<int32_t>(copyKind), isD2HorH2DInvolvePageableMemory);
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE) && (error != RT_ERROR_FEATURE_NOT_SUPPORT), error,
+        "Memcpy async failed, count=%" PRIu64 ", kind=%d, isInvolvePageableMemory=%d", cnt,
+        static_cast<int32_t>(copyKind), isD2HorH2DInvolvePageableMemory);
     return error;
 }
 
-rtError_t ApiErrorDecorator::LaunchSqeUpdateTask(uint32_t streamId, uint32_t taskId, void *src, uint64_t cnt,
-    Stream * const stm, bool needCpuTask)
+rtError_t ApiErrorDecorator::LaunchSqeUpdateTask(
+    uint32_t streamId, uint32_t taskId, void* src, uint64_t cnt, Stream* const stm, bool needCpuTask)
 {
     NULL_PTR_RETURN_MSG_OUTER(src, RT_ERROR_INVALID_VALUE);
-    if (needCpuTask){
-        COND_RETURN_OUT_ERROR_MSG_CALL(cnt != sizeof(rtRandomNumTaskInfo_t), RT_ERROR_INVALID_VALUE,
+    if (needCpuTask) {
+        COND_RETURN_OUT_ERROR_MSG_CALL(
+            cnt != sizeof(rtRandomNumTaskInfo_t), RT_ERROR_INVALID_VALUE,
             "If parameter needCpuTask is equal to %u, the value of parameter cnt should be %" PRIu64 "(bytes). "
-            "Parameter cnt = %" PRIu64 "(bytes)", needCpuTask, sizeof(rtRandomNumTaskInfo_t), cnt);
-    } else{
+            "Parameter cnt = %" PRIu64 "(bytes)",
+            needCpuTask, sizeof(rtRandomNumTaskInfo_t), cnt);
+    } else {
         constexpr uint32_t dsaCopySize = 40U;
-        COND_RETURN_OUT_ERROR_MSG_CALL(cnt != static_cast<uint64_t>(dsaCopySize), RT_ERROR_INVALID_VALUE,
+        COND_RETURN_OUT_ERROR_MSG_CALL(
+            cnt != static_cast<uint64_t>(dsaCopySize), RT_ERROR_INVALID_VALUE,
             "If parameter needCpuTask is not equal to %u, the value of parameter cnt should be %u (bytes). "
-            "Parameter cnt = %" PRIu64 "(bytes)", needCpuTask, dsaCopySize, cnt);
+            "Parameter cnt = %" PRIu64 "(bytes)",
+            needCpuTask, dsaCopySize, cnt);
     }
     RT_LOG(RT_LOG_DEBUG, "update dsa sqe, cnt=%" PRIu64 "Byte, streamId=%u, taskId=%u", cnt, streamId, taskId);
     const rtError_t error = impl_->LaunchSqeUpdateTask(streamId, taskId, src, cnt, stm, needCpuTask);
@@ -1753,33 +1863,40 @@ rtError_t ApiErrorDecorator::LaunchSqeUpdateTask(uint32_t streamId, uint32_t tas
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax,
-    const uint64_t count, Stream *stm, const rtTaskCfgInfo_t * const cfgInfo, const bool isMemcpyDesc)
+rtError_t ApiErrorDecorator::MemcpyAsyncPtr(
+    void* const memcpyAddrInfo, const uint64_t destMax, const uint64_t count, Stream* stm,
+    const rtTaskCfgInfo_t* const cfgInfo, const bool isMemcpyDesc)
 {
     NULL_PTR_RETURN_MSG_OUTER(memcpyAddrInfo, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(count);
-    COND_RETURN_AND_MSG_OUTER(count > destMax, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, __func__, 
-        count, "count", "The count cannot exceed the maximum value destMax " + std::to_string(destMax));
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((count > MAX_MEMCPY_SIZE_OF_D2D), RT_ERROR_INVALID_VALUE, 
-        count, "(0, " + std::to_string(MAX_MEMCPY_SIZE_OF_D2D) + "]");
-    COND_RETURN_AND_MSG_OUTER((RtPtrToValue(memcpyAddrInfo) % 64ULL) != 0ULL, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, 
-        __func__, memcpyAddrInfo, "memcpyAddrInfo", "memcpyAddrInfo is not 64-byte aligned");
+    COND_RETURN_AND_MSG_OUTER(
+        count > destMax, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, __func__, count, "count",
+        "The count cannot exceed the maximum value destMax " + std::to_string(destMax));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (count > MAX_MEMCPY_SIZE_OF_D2D), RT_ERROR_INVALID_VALUE, count,
+        "(0, " + std::to_string(MAX_MEMCPY_SIZE_OF_D2D) + "]");
+    COND_RETURN_AND_MSG_OUTER(
+        (RtPtrToValue(memcpyAddrInfo) % 64ULL) != 0ULL, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, __func__,
+        memcpyAddrInfo, "memcpyAddrInfo", "memcpyAddrInfo is not 64-byte aligned");
 
     if (isMemcpyDesc == false) {
-        Context *curCtx = nullptr;
+        Context* curCtx = nullptr;
 
         rtError_t error = impl_->ContextGetCurrent(&curCtx);
-        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, error != RT_ERROR_NONE, error,
-            "Get current context failed, retCode=%#x", static_cast<uint32_t>(error));
+        COND_RETURN_ERROR_MSG_CALL(
+            ERR_MODULE_GE, error != RT_ERROR_NONE, error, "Get current context failed, retCode=%#x",
+            static_cast<uint32_t>(error));
         CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
         if ((curCtx->Device_()->Driver_()->GetRunMode() == RT_RUN_MODE_ONLINE)) {
             rtPtrAttributes_t attributes;
             error = impl_->PtrGetAttributes(memcpyAddrInfo, &attributes);
-            COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, error != RT_ERROR_NONE, error,
+            COND_RETURN_ERROR_MSG_CALL(
+                ERR_MODULE_GE, error != RT_ERROR_NONE, error,
                 "Memory async ptr failed, get pointer attributes failed, retCode=%#x", static_cast<uint32_t>(error));
             const rtMemLocationType srcLocationType = attributes.location.type;
-            COND_RETURN_AND_MSG_OUTER_WITH_PARAM(srcLocationType != RT_MEMORY_LOC_DEVICE, RT_ERROR_INVALID_VALUE, 
-                srcLocationType, std::to_string(RT_MEMORY_LOC_DEVICE));
+            COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+                srcLocationType != RT_MEMORY_LOC_DEVICE, RT_ERROR_INVALID_VALUE, srcLocationType,
+                std::to_string(RT_MEMORY_LOC_DEVICE));
         }
     }
     const rtError_t error = impl_->MemcpyAsyncPtr(memcpyAddrInfo, destMax, count, stm, cfgInfo, isMemcpyDesc);
@@ -1787,30 +1904,35 @@ rtError_t ApiErrorDecorator::MemcpyAsyncPtr(void * const memcpyAddrInfo, const u
     return error;
 }
 
-rtError_t ApiErrorDecorator::CheckMemcpyAttribute(const rtMemcpyKind kind, const void * const dst,
-    const void * const src) const
+rtError_t ApiErrorDecorator::CheckMemcpyAttribute(
+    const rtMemcpyKind kind, const void* const dst, const void* const src) const
 {
     rtPtrAttributes_t srcAttributes = {};
     rtPtrAttributes_t destAttributes = {};
     rtError_t error = impl_->PtrGetAttributes(dst, &destAttributes);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "Get dst pointer attributes failed, retCode=%#x.", static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "Get dst pointer attributes failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     error = impl_->PtrGetAttributes(src, &srcAttributes);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "Get src pointer attributes failed, retCode=%#x.", static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "Get src pointer attributes failed, retCode=%#x.", static_cast<uint32_t>(error));
 
-    COND_RETURN_ERROR_MSG_INNER((((kind == RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE) &&
-        (destAttributes.location.id != srcAttributes.location.id)) || 
-        ((kind == RT_MEMCPY_KIND_INTER_DEVICE_TO_DEVICE) && (destAttributes.location.id == srcAttributes.location.id))),
-        RT_ERROR_INVALID_VALUE, "DstAddr and srcAddr do not matched with the kind, kind=%u, dstAddr=%p, srcAddr=%p, "
-        "dstAddr DeviceId=%u, srcAddr DeviceId=%u.", kind, dst, src, destAttributes.location.id, srcAttributes.location.id);
+    COND_RETURN_ERROR_MSG_INNER(
+        (((kind == RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE) &&
+          (destAttributes.location.id != srcAttributes.location.id)) ||
+         ((kind == RT_MEMCPY_KIND_INTER_DEVICE_TO_DEVICE) &&
+          (destAttributes.location.id == srcAttributes.location.id))),
+        RT_ERROR_INVALID_VALUE,
+        "DstAddr and srcAddr do not matched with the kind, kind=%u, dstAddr=%p, srcAddr=%p, "
+        "dstAddr DeviceId=%u, srcAddr DeviceId=%u.",
+        kind, dst, src, destAttributes.location.id, srcAttributes.location.id);
 
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::RtsMemcpyAsync(void * const dst, const uint64_t destMax, const void * const src,
-    const uint64_t cnt, const rtMemcpyKind kind, rtMemcpyConfig_t * const config, Stream * const stm)
+rtError_t ApiErrorDecorator::RtsMemcpyAsync(
+    void* const dst, const uint64_t destMax, const void* const src, const uint64_t cnt, const rtMemcpyKind kind,
+    rtMemcpyConfig_t* const config, Stream* const stm)
 {
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(src, RT_ERROR_INVALID_VALUE);
@@ -1825,8 +1947,9 @@ rtError_t ApiErrorDecorator::RtsMemcpyAsync(void * const dst, const uint64_t des
         COND_RETURN_OUT_ERROR_MSG_CALL(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, "Get memcpyConfig failed.");
     }
 
-    COND_RETURN_OUT_ERROR_MSG_CALL(((cfgInfo.checkBitmap == WITHOUT_CHECK_KIND) && (kind == RT_MEMCPY_KIND_DEFAULT)),
-        RT_ERROR_INVALID_VALUE, "Kind is not checked, but kind cannot be default.");
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        ((cfgInfo.checkBitmap == WITHOUT_CHECK_KIND) && (kind == RT_MEMCPY_KIND_DEFAULT)), RT_ERROR_INVALID_VALUE,
+        "Kind is not checked, but kind cannot be default.");
 
     const rtMemcpyKind_t curKind = GetMemCpyKind(RT_MEMCPY_RESERVED, kind);
     if (cfgInfo.checkBitmap == INVALID_CHECK_KIND) {
@@ -1836,8 +1959,9 @@ rtError_t ApiErrorDecorator::RtsMemcpyAsync(void * const dst, const uint64_t des
     }
 }
 
-rtError_t ApiErrorDecorator::RtsMemcpy(void * const dst, const uint64_t destMax, const void * const src,
-    const uint64_t cnt, const rtMemcpyKind kind, rtMemcpyConfig_t * const config)
+rtError_t ApiErrorDecorator::RtsMemcpy(
+    void* const dst, const uint64_t destMax, const void* const src, const uint64_t cnt, const rtMemcpyKind kind,
+    rtMemcpyConfig_t* const config)
 {
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(src, RT_ERROR_INVALID_VALUE);
@@ -1852,90 +1976,107 @@ rtError_t ApiErrorDecorator::RtsMemcpy(void * const dst, const uint64_t destMax,
         COND_RETURN_OUT_ERROR_MSG_CALL(error != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, "Get memcpyConfig failed.");
     }
 
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     const rtChipType_t chipType = rtInstance->GetChipType();
-    COND_RETURN_WARN(((!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MEM_MBUF_COPY)) &&
-        ((cfgInfo.checkBitmap == WITHOUT_CHECK_KIND) || (cfgInfo.checkBitmap == NOT_CHECK_KIND_BUT_CHECK_PINNED))),
-        ACL_ERROR_RT_FEATURE_NOT_SUPPORT, "chip type(%d) not support mbuf copy, return.", static_cast<int32_t>(chipType));
+    COND_RETURN_WARN(
+        ((!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MEM_MBUF_COPY)) &&
+         ((cfgInfo.checkBitmap == WITHOUT_CHECK_KIND) || (cfgInfo.checkBitmap == NOT_CHECK_KIND_BUT_CHECK_PINNED))),
+        ACL_ERROR_RT_FEATURE_NOT_SUPPORT, "chip type(%d) not support mbuf copy, return.",
+        static_cast<int32_t>(chipType));
 
-    COND_RETURN_OUT_ERROR_MSG_CALL(((kind == RT_MEMCPY_KIND_DEFAULT) && 
-        ((cfgInfo.checkBitmap == WITHOUT_CHECK_KIND) || (cfgInfo.checkBitmap == NOT_CHECK_KIND_BUT_CHECK_PINNED))),
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        ((kind == RT_MEMCPY_KIND_DEFAULT) &&
+         ((cfgInfo.checkBitmap == WITHOUT_CHECK_KIND) || (cfgInfo.checkBitmap == NOT_CHECK_KIND_BUT_CHECK_PINNED))),
         RT_ERROR_INVALID_VALUE, "Kind is not checked, but kind cannot be default.");
 
     const rtMemcpyKind_t curKind = GetMemCpyKind(RT_MEMCPY_RESERVED, kind);
     return MemCopySync(dst, destMax, src, cnt, curKind, cfgInfo.checkBitmap);
 }
 
-rtError_t ApiErrorDecorator::SetMemcpyDesc(rtMemcpyDesc_t desc, const void * const srcAddr, const void * const dstAddr,
-    const size_t count, const rtMemcpyKind kind, rtMemcpyConfig_t * const config)
+rtError_t ApiErrorDecorator::SetMemcpyDesc(
+    rtMemcpyDesc_t desc, const void* const srcAddr, const void* const dstAddr, const size_t count,
+    const rtMemcpyKind kind, rtMemcpyConfig_t* const config)
 {
-    COND_RETURN_WARN((kind != RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE), RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_WARN(
+        (kind != RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE), RT_ERROR_FEATURE_NOT_SUPPORT,
         "Kind should be %u, but now is %u.", RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE, kind);
     NULL_PTR_RETURN_MSG_OUTER(srcAddr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(dstAddr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(desc, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_RESERVED_PARAM((config != nullptr), RT_ERROR_INVALID_VALUE, "config",
-        "config is reserved parameter and must be null");
+    COND_RETURN_AND_MSG_RESERVED_PARAM(
+        (config != nullptr), RT_ERROR_INVALID_VALUE, "config", "config is reserved parameter and must be null");
     ZERO_RETURN_AND_MSG_OUTER(count);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM((count > MAX_MEMCPY_SIZE_OF_D2D), RT_ERROR_INVALID_VALUE, 
-        count, "(0, " + std::to_string(MAX_MEMCPY_SIZE_OF_D2D) + "]");
-    COND_RETURN_AND_MSG_OUTER((RtPtrToValue(desc) % 64ULL) != 0ULL, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, 
-        __func__, desc, "desc", "desc is not 64-byte aligned");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (count > MAX_MEMCPY_SIZE_OF_D2D), RT_ERROR_INVALID_VALUE, count,
+        "(0, " + std::to_string(MAX_MEMCPY_SIZE_OF_D2D) + "]");
+    COND_RETURN_AND_MSG_OUTER(
+        (RtPtrToValue(desc) % 64ULL) != 0ULL, RT_ERROR_INVALID_VALUE, ErrorCode::EE1011, __func__, desc, "desc",
+        "desc is not 64-byte aligned");
     rtPtrAttributes_t srcAttributes;
     rtPtrAttributes_t destAttributes;
     rtPtrAttributes_t descAttributes;
     rtError_t error = impl_->PtrGetAttributes(desc, &descAttributes);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "Get desc pointer attributes failed, retCode=%#x.", static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "Get desc pointer attributes failed, retCode=%#x.",
+        static_cast<uint32_t>(error));
 
     error = impl_->PtrGetAttributes(dstAddr, &destAttributes);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "Get dstAddr pointer attributes failed, retCode=%#x.", static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "Get dstAddr pointer attributes failed, retCode=%#x.",
+        static_cast<uint32_t>(error));
 
     error = impl_->PtrGetAttributes(srcAddr, &srcAttributes);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "Get srcAddr pointer attributes failed, retCode=%#x.", static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "Get srcAddr pointer attributes failed, retCode=%#x.",
+        static_cast<uint32_t>(error));
 
-    COND_RETURN_ERROR_MSG_INNER(descAttributes.location.type != RT_MEMORY_LOC_DEVICE,
-        RT_ERROR_INVALID_VALUE, "rtsSetMemcpyDesc failed, desc addr type=%d is invalid!", descAttributes.location.type);
+    COND_RETURN_ERROR_MSG_INNER(
+        descAttributes.location.type != RT_MEMORY_LOC_DEVICE, RT_ERROR_INVALID_VALUE,
+        "rtsSetMemcpyDesc failed, desc addr type=%d is invalid!", descAttributes.location.type);
 
-    COND_RETURN_ERROR_MSG_INNER(((destAttributes.location.id != srcAttributes.location.id) ||
-        (destAttributes.location.type != RT_MEMORY_LOC_DEVICE) ||
-        (srcAttributes.location.type != RT_MEMORY_LOC_DEVICE)), RT_ERROR_INVALID_VALUE,
+    COND_RETURN_ERROR_MSG_INNER(
+        ((destAttributes.location.id != srcAttributes.location.id) ||
+         (destAttributes.location.type != RT_MEMORY_LOC_DEVICE) ||
+         (srcAttributes.location.type != RT_MEMORY_LOC_DEVICE)),
+        RT_ERROR_INVALID_VALUE,
         "DstAddr and srcAddr do not matched with the kind, kind=%u, dstAddr=%p, srcAddr=%p, "
-        "dstAddr DeviceId=%u, srcAddr DeviceId=%u, dstAddr type=%d, srcAddr type=%d.", kind, dstAddr, srcAddr,
-        destAttributes.location.id, srcAttributes.location.id, destAttributes.location.type, srcAttributes.location.type);
+        "dstAddr DeviceId=%u, srcAddr DeviceId=%u, dstAddr type=%d, srcAddr type=%d.",
+        kind, dstAddr, srcAddr, destAttributes.location.id, srcAttributes.location.id, destAttributes.location.type,
+        srcAttributes.location.type);
 
     error = impl_->SetMemcpyDesc(desc, srcAddr, dstAddr, count, kind, config);
     ERROR_RETURN_MSG_INNER(error, "SetMemcpyDesc failed");
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemcpyAsyncWithDesc(rtMemcpyDesc_t desc, Stream *stm, const rtMemcpyKind kind,
-    rtMemcpyConfig_t * const config)
+rtError_t ApiErrorDecorator::MemcpyAsyncWithDesc(
+    rtMemcpyDesc_t desc, Stream* stm, const rtMemcpyKind kind, rtMemcpyConfig_t* const config)
 {
-    COND_RETURN_WARN((kind != RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE), RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_WARN(
+        (kind != RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE), RT_ERROR_FEATURE_NOT_SUPPORT,
         "Kind should be %u, but now is %u.", RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE, kind);
     NULL_PTR_RETURN_MSG_OUTER(desc, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_RESERVED_PARAM((config != nullptr), RT_ERROR_INVALID_VALUE, "config",
-        "config is reserved parameter and must be null");
+    COND_RETURN_AND_MSG_RESERVED_PARAM(
+        (config != nullptr), RT_ERROR_INVALID_VALUE, "config", "config is reserved parameter and must be null");
 
     rtPtrAttributes_t descAttributes;
     const rtError_t error = impl_->PtrGetAttributes(desc, &descAttributes);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "Get desc pointer attributes failed, retCode=%#x.", static_cast<uint32_t>(error));
-    COND_RETURN_ERROR_MSG_INNER(descAttributes.location.type != RT_MEMORY_LOC_DEVICE, RT_ERROR_INVALID_VALUE,
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "Get desc pointer attributes failed, retCode=%#x.",
+        static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        descAttributes.location.type != RT_MEMORY_LOC_DEVICE, RT_ERROR_INVALID_VALUE,
         "rtsMemcpyAsyncWithDesc failed, desc addr type=%d is invalid!", descAttributes.location.type);
 
     rtTaskCfgInfo_t cfgInfo = {};
     (void)memset_s(&cfgInfo, sizeof(rtTaskCfgInfo_t), 0, sizeof(rtTaskCfgInfo_t));
 
-     return MemcpyAsyncPtr(reinterpret_cast<rtMemcpyAddrInfo *>(desc), UINT32_MAX, UINT32_MAX, stm, &cfgInfo, true);
+    return MemcpyAsyncPtr(reinterpret_cast<rtMemcpyAddrInfo*>(desc), UINT32_MAX, UINT32_MAX, stm, &cfgInfo, true);
 }
 
-rtError_t ApiErrorDecorator::GetDevArgsAddr(Stream *stm, rtArgsEx_t *argsInfo, void **devArgsAddr, void **argsHandle)
+rtError_t ApiErrorDecorator::GetDevArgsAddr(Stream* stm, rtArgsEx_t* argsInfo, void** devArgsAddr, void** argsHandle)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(argsInfo, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(devArgsAddr, RT_ERROR_INVALID_VALUE);
@@ -1945,52 +2086,59 @@ rtError_t ApiErrorDecorator::GetDevArgsAddr(Stream *stm, rtArgsEx_t *argsInfo, v
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemcpyAsyncCheckParam(const rtMemcpyKind_t kind, const Stream * const stm) const
+rtError_t ApiErrorDecorator::MemcpyAsyncCheckParam(const rtMemcpyKind_t kind, const Stream* const stm) const
 {
     if ((kind == RT_MEMCPY_HOST_TO_DEVICE_EX) || (kind == RT_MEMCPY_DEVICE_TO_HOST_EX)) {
         if (stm != nullptr) {
-            COND_RETURN_OUT_ERROR_MSG_CALL(stm->GetModelNum() != 0U, RT_ERROR_INVALID_VALUE,
-                "If stm is a model stream, parameter kind cannot be equal to %d for function MemcpyAsyncCheckParam.", kind);
+            COND_RETURN_OUT_ERROR_MSG_CALL(
+                stm->GetModelNum() != 0U, RT_ERROR_INVALID_VALUE,
+                "If stm is a model stream, parameter kind cannot be equal to %d for function MemcpyAsyncCheckParam.",
+                kind);
         }
     }
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::MemcpyAsyncCheckAddrCfg(const uint64_t destMax, const uint64_t cnt,
-    const rtD2DAddrCfgInfo_t * const addrCfg) const
+rtError_t ApiErrorDecorator::MemcpyAsyncCheckAddrCfg(
+    const uint64_t destMax, const uint64_t cnt, const rtD2DAddrCfgInfo_t* const addrCfg) const
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(addrCfg->srcOffset > 0xFFFFFFFFFFFFUL, RT_ERROR_INVALID_VALUE, 
-        addrCfg->srcOffset, "less than or equal to 0xFFFFFFFFFFFFUL");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        addrCfg->srcOffset > 0xFFFFFFFFFFFFUL, RT_ERROR_INVALID_VALUE, addrCfg->srcOffset,
+        "less than or equal to 0xFFFFFFFFFFFFUL");
 
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(addrCfg->dstOffset > 0xFFFFFFFFFFFFUL, RT_ERROR_INVALID_VALUE, 
-        addrCfg->dstOffset, "less than or equal to 0xFFFFFFFFFFFFUL");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        addrCfg->dstOffset > 0xFFFFFFFFFFFFUL, RT_ERROR_INVALID_VALUE, addrCfg->dstOffset,
+        "less than or equal to 0xFFFFFFFFFFFFUL");
 
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(addrCfg->dstOffset >= destMax, RT_ERROR_INVALID_VALUE, 
-        addrCfg->dstOffset, "[0, " + std::to_string(destMax) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        addrCfg->dstOffset >= destMax, RT_ERROR_INVALID_VALUE, addrCfg->dstOffset,
+        "[0, " + std::to_string(destMax) + ")");
 
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(cnt > (destMax - addrCfg->dstOffset), RT_ERROR_INVALID_VALUE, 
-        cnt, "(0, " + std::to_string(destMax - addrCfg->dstOffset) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        cnt > (destMax - addrCfg->dstOffset), RT_ERROR_INVALID_VALUE, cnt,
+        "(0, " + std::to_string(destMax - addrCfg->dstOffset) + "]");
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::GetLocationType(const void *const src, const void *const dst,
-    rtMemLocationType &srcLocationType, rtMemLocationType &srcRealLocation,
-    rtMemLocationType &dstLocationType, rtMemLocationType &dstRealLocation) const
+rtError_t ApiErrorDecorator::GetLocationType(
+    const void* const src, const void* const dst, rtMemLocationType& srcLocationType,
+    rtMemLocationType& srcRealLocation, rtMemLocationType& dstLocationType, rtMemLocationType& dstRealLocation) const
 {
     rtError_t error = RT_ERROR_NONE;
-    Context *curCtx = Runtime::Instance()->CurrentContext();
+    Context* curCtx = Runtime::Instance()->CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     NULL_PTR_RETURN_MSG(curCtx->Device_(), RT_ERROR_DEVICE_NULL);
 
     error = curCtx->Device_()->Driver_()->PtrGetRealLocation(src, srcLocationType, srcRealLocation);
     if (error == RT_ERROR_NONE) {
         error = curCtx->Device_()->Driver_()->PtrGetRealLocation(dst, dstLocationType, dstRealLocation);
-    }   /* 在调用者打印异常信息 */
+    } /* 在调用者打印异常信息 */
     return error;
 }
 
 // Helper inline function: check if vector contains element
-static inline bool contains(const std::vector<rtMemcpyKind_t>& v, rtMemcpyKind_t k) {
+static inline bool contains(const std::vector<rtMemcpyKind_t>& v, rtMemcpyKind_t k)
+{
     return std::find(v.begin(), v.end(), k) != v.end();
 }
 
@@ -2003,8 +2151,8 @@ static std::string allowed_list_to_string(const std::vector<rtMemcpyKind_t>& v)
     std::ostringstream oss;
     oss << "{";
     for (size_t i = 0; i < v.size(); ++i) {
-        oss << static_cast<int32_t>(v[i]);  
-        if (i + 1U < v.size()) {        
+        oss << static_cast<int32_t>(v[i]);
+        if (i + 1U < v.size()) {
             oss << ", ";
         }
     }
@@ -2021,7 +2169,8 @@ public:
     rtMemLocationType dst;
 };
 
-static bool operator==(MemcpyKindKey lhs, MemcpyKindKey rhs) noexcept {
+static bool operator==(MemcpyKindKey lhs, MemcpyKindKey rhs) noexcept
+{
     return lhs.src == rhs.src && lhs.dst == rhs.dst;
 }
 
@@ -2031,7 +2180,8 @@ static bool operator==(MemcpyKindKey lhs, MemcpyKindKey rhs) noexcept {
 // ===== hash (single consistent implementation) =====
 class MemcpyKindKeyHash {
 public:
-    std::size_t operator()(MemcpyKindKey k) const noexcept {
+    std::size_t operator()(MemcpyKindKey k) const noexcept
+    {
         // combine two small enums into a size_t deterministically
         // shift by 8 bits is safe because enum values are small
         return (static_cast<std::size_t>(k.src) << 8U) | static_cast<std::size_t>(k.dst);
@@ -2048,83 +2198,91 @@ public:
     std::vector<rtMemcpyKind_t> allowedKinds;
     rtMemcpyKind_t defaultKind;
     // Constructor for MemcpyKindReviseRule
-    MemcpyKindReviseRule(rtMemcpyKind_t expectKind_, const std::vector<rtMemcpyKind_t> &allowedKinds_, rtMemcpyKind_t defaultKind_)
-        : expectKind(expectKind_), allowedKinds(allowedKinds_), defaultKind(defaultKind_) {}
+    MemcpyKindReviseRule(
+        rtMemcpyKind_t expectKind_, const std::vector<rtMemcpyKind_t>& allowedKinds_, rtMemcpyKind_t defaultKind_)
+        : expectKind(expectKind_), allowedKinds(allowedKinds_), defaultKind(defaultKind_)
+    {}
 };
 
 static const std::unordered_map<MemcpyKindKey, MemcpyKindReviseRule, MemcpyKindKeyHash> MemcpyKindReviseMap = {
     // 1. Host -> Device
-    { MemcpyKindKey{RT_MEMORY_LOC_HOST, RT_MEMORY_LOC_DEVICE},
-      MemcpyKindReviseRule{RT_MEMCPY_HOST_TO_DEVICE, {}, RT_MEMCPY_HOST_TO_DEVICE} },
+    {MemcpyKindKey{RT_MEMORY_LOC_HOST, RT_MEMORY_LOC_DEVICE},
+     MemcpyKindReviseRule{RT_MEMCPY_HOST_TO_DEVICE, {}, RT_MEMCPY_HOST_TO_DEVICE}},
 
     // 2. Device -> Host
-    { MemcpyKindKey{RT_MEMORY_LOC_DEVICE, RT_MEMORY_LOC_HOST},
-      MemcpyKindReviseRule{RT_MEMCPY_DEVICE_TO_HOST, {}, RT_MEMCPY_DEVICE_TO_HOST} },
+    {MemcpyKindKey{RT_MEMORY_LOC_DEVICE, RT_MEMORY_LOC_HOST},
+     MemcpyKindReviseRule{RT_MEMCPY_DEVICE_TO_HOST, {}, RT_MEMCPY_DEVICE_TO_HOST}},
 
     // 3. Host -> Host
-    { MemcpyKindKey{RT_MEMORY_LOC_HOST, RT_MEMORY_LOC_HOST},
-      MemcpyKindReviseRule{RT_MEMCPY_HOST_TO_HOST, {}, RT_MEMCPY_HOST_TO_HOST} },
+    {MemcpyKindKey{RT_MEMORY_LOC_HOST, RT_MEMORY_LOC_HOST},
+     MemcpyKindReviseRule{RT_MEMCPY_HOST_TO_HOST, {}, RT_MEMCPY_HOST_TO_HOST}},
 
     // 4. Device -> Device
-    { MemcpyKindKey{RT_MEMORY_LOC_DEVICE, RT_MEMORY_LOC_DEVICE},
-      MemcpyKindReviseRule{RT_MEMCPY_DEVICE_TO_DEVICE, {}, RT_MEMCPY_DEVICE_TO_DEVICE} },
+    {MemcpyKindKey{RT_MEMORY_LOC_DEVICE, RT_MEMORY_LOC_DEVICE},
+     MemcpyKindReviseRule{RT_MEMCPY_DEVICE_TO_DEVICE, {}, RT_MEMCPY_DEVICE_TO_DEVICE}},
 
     // 5. Unregistered -> Device
-    { MemcpyKindKey{RT_MEMORY_LOC_UNREGISTERED, RT_MEMORY_LOC_DEVICE},
-      MemcpyKindReviseRule{RT_MEMCPY_RESERVED, {RT_MEMCPY_HOST_TO_DEVICE, RT_MEMCPY_DEVICE_TO_DEVICE}, RT_MEMCPY_HOST_TO_DEVICE} },
+    {MemcpyKindKey{RT_MEMORY_LOC_UNREGISTERED, RT_MEMORY_LOC_DEVICE},
+     MemcpyKindReviseRule{
+         RT_MEMCPY_RESERVED, {RT_MEMCPY_HOST_TO_DEVICE, RT_MEMCPY_DEVICE_TO_DEVICE}, RT_MEMCPY_HOST_TO_DEVICE}},
 
     // 6. Device -> Unregistered
-    { MemcpyKindKey{RT_MEMORY_LOC_DEVICE, RT_MEMORY_LOC_UNREGISTERED},
-      MemcpyKindReviseRule{RT_MEMCPY_RESERVED, {RT_MEMCPY_DEVICE_TO_HOST, RT_MEMCPY_DEVICE_TO_DEVICE}, RT_MEMCPY_DEVICE_TO_HOST} },
+    {MemcpyKindKey{RT_MEMORY_LOC_DEVICE, RT_MEMORY_LOC_UNREGISTERED},
+     MemcpyKindReviseRule{
+         RT_MEMCPY_RESERVED, {RT_MEMCPY_DEVICE_TO_HOST, RT_MEMCPY_DEVICE_TO_DEVICE}, RT_MEMCPY_DEVICE_TO_HOST}},
 
     // 7. Host -> Unregistered
-    { MemcpyKindKey{RT_MEMORY_LOC_HOST, RT_MEMORY_LOC_UNREGISTERED},
-      MemcpyKindReviseRule{RT_MEMCPY_RESERVED, {RT_MEMCPY_HOST_TO_HOST, RT_MEMCPY_HOST_TO_DEVICE}, RT_MEMCPY_HOST_TO_HOST} },
+    {MemcpyKindKey{RT_MEMORY_LOC_HOST, RT_MEMORY_LOC_UNREGISTERED},
+     MemcpyKindReviseRule{
+         RT_MEMCPY_RESERVED, {RT_MEMCPY_HOST_TO_HOST, RT_MEMCPY_HOST_TO_DEVICE}, RT_MEMCPY_HOST_TO_HOST}},
 
     // 8. Unregistered -> Host
-    { MemcpyKindKey{RT_MEMORY_LOC_UNREGISTERED, RT_MEMORY_LOC_HOST},
-      MemcpyKindReviseRule{RT_MEMCPY_RESERVED, {RT_MEMCPY_HOST_TO_HOST, RT_MEMCPY_DEVICE_TO_HOST}, RT_MEMCPY_HOST_TO_HOST} },
+    {MemcpyKindKey{RT_MEMORY_LOC_UNREGISTERED, RT_MEMORY_LOC_HOST},
+     MemcpyKindReviseRule{
+         RT_MEMCPY_RESERVED, {RT_MEMCPY_HOST_TO_HOST, RT_MEMCPY_DEVICE_TO_HOST}, RT_MEMCPY_HOST_TO_HOST}},
 
     // 9. Unregistered -> Unregistered
-    { MemcpyKindKey{RT_MEMORY_LOC_UNREGISTERED, RT_MEMORY_LOC_UNREGISTERED},
-      MemcpyKindReviseRule{RT_MEMCPY_RESERVED, {RT_MEMCPY_HOST_TO_HOST, RT_MEMCPY_HOST_TO_DEVICE, RT_MEMCPY_DEVICE_TO_HOST, RT_MEMCPY_DEVICE_TO_DEVICE}, RT_MEMCPY_HOST_TO_HOST} }
-};
+    {MemcpyKindKey{RT_MEMORY_LOC_UNREGISTERED, RT_MEMORY_LOC_UNREGISTERED},
+     MemcpyKindReviseRule{
+         RT_MEMCPY_RESERVED,
+         {RT_MEMCPY_HOST_TO_HOST, RT_MEMCPY_HOST_TO_DEVICE, RT_MEMCPY_DEVICE_TO_HOST, RT_MEMCPY_DEVICE_TO_DEVICE},
+         RT_MEMCPY_HOST_TO_HOST}}};
 
-rtError_t ApiErrorDecorator::MemcpyKindAutoCorrect(const rtMemLocationType srcLocationType,
-                                                   const rtMemLocationType dstLocationType,
-                                                   rtMemcpyKind_t *kind) const 
+rtError_t ApiErrorDecorator::MemcpyKindAutoCorrect(
+    const rtMemLocationType srcLocationType, const rtMemLocationType dstLocationType, rtMemcpyKind_t* kind) const
 {
-    if (*kind!=RT_MEMCPY_HOST_TO_HOST && *kind!=RT_MEMCPY_HOST_TO_DEVICE && *kind!=RT_MEMCPY_DEVICE_TO_HOST && *kind!=RT_MEMCPY_DEVICE_TO_DEVICE && *kind!=RT_MEMCPY_DEFAULT){
+    if (*kind != RT_MEMCPY_HOST_TO_HOST && *kind != RT_MEMCPY_HOST_TO_DEVICE && *kind != RT_MEMCPY_DEVICE_TO_HOST &&
+        *kind != RT_MEMCPY_DEVICE_TO_DEVICE && *kind != RT_MEMCPY_DEFAULT) {
         return RT_ERROR_NONE;
     }
     MemcpyKindKey key{srcLocationType, dstLocationType};
     auto it = MemcpyKindReviseMap.find(key);
     if (it == MemcpyKindReviseMap.end()) {
         // Uncovered combinations: return success, kind unchanged.
-        RT_LOG(RT_LOG_INFO,
-               "MemcpyKindAutoCorrect: undefined memory combination src=%d(%s), dst=%d(%s), kind=%d.",
-               srcLocationType, MemLocationTypeToStr(srcLocationType), dstLocationType, MemLocationTypeToStr(dstLocationType),
-               *kind);
+        RT_LOG(
+            RT_LOG_INFO, "MemcpyKindAutoCorrect: undefined memory combination src=%d(%s), dst=%d(%s), kind=%d.",
+            srcLocationType, MemLocationTypeToStr(srcLocationType), dstLocationType,
+            MemLocationTypeToStr(dstLocationType), *kind);
         return RT_ERROR_NONE;
     }
-    const MemcpyKindReviseRule &rule = it->second;
+    const MemcpyKindReviseRule& rule = it->second;
     // 1) Forced mapping (expectKind != RT_MEMCPY_RESERVED)
     if (rule.expectKind != RT_MEMCPY_RESERVED) {
         if (*kind != rule.expectKind) {
-            RT_LOG(RT_LOG_INFO,
-                   "MemcpyKindAutoCorrect: kind changed from %d to %d for src=%d(%s), dst=%d(%s).",
-                   *kind, rule.expectKind, srcLocationType, MemLocationTypeToStr(srcLocationType), dstLocationType,
-                   MemLocationTypeToStr(dstLocationType));
+            RT_LOG(
+                RT_LOG_INFO, "MemcpyKindAutoCorrect: kind changed from %d to %d for src=%d(%s), dst=%d(%s).", *kind,
+                rule.expectKind, srcLocationType, MemLocationTypeToStr(srcLocationType), dstLocationType,
+                MemLocationTypeToStr(dstLocationType));
             *kind = rule.expectKind;
         }
         return RT_ERROR_NONE;
     }
     // 2) If incoming is DEFAULT -> replace with defaultKind
     if (*kind == RT_MEMCPY_DEFAULT) {
-        RT_LOG(RT_LOG_INFO,
-               "MemcpyKindAutoCorrect: kind changed from %d to %d for src=%d(%s), dst=%d(%s) (default case).",
-               *kind, rule.defaultKind, srcLocationType, MemLocationTypeToStr(srcLocationType), dstLocationType,
-               MemLocationTypeToStr(dstLocationType));
+        RT_LOG(
+            RT_LOG_INFO, "MemcpyKindAutoCorrect: kind changed from %d to %d for src=%d(%s), dst=%d(%s) (default case).",
+            *kind, rule.defaultKind, srcLocationType, MemLocationTypeToStr(srcLocationType), dstLocationType,
+            MemLocationTypeToStr(dstLocationType));
         *kind = rule.defaultKind;
         return RT_ERROR_NONE;
     }
@@ -2134,21 +2292,22 @@ rtError_t ApiErrorDecorator::MemcpyKindAutoCorrect(const rtMemLocationType srcLo
     }
     // 4) Otherwise illegal -> log expected set and return error
     std::string expected = allowed_list_to_string(rule.allowedKinds);
-    RT_LOG(RT_LOG_ERROR,
-           "MemcpyKindAutoCorrect: invalid kind=%d for src=%d(%s), dst=%d(%s); expected one of [%s], actual=%d.",
-           *kind, srcLocationType, MemLocationTypeToStr(srcLocationType), dstLocationType, MemLocationTypeToStr(dstLocationType),
-           expected.c_str(), *kind);
+    RT_LOG(
+        RT_LOG_ERROR,
+        "MemcpyKindAutoCorrect: invalid kind=%d for src=%d(%s), dst=%d(%s); expected one of [%s], actual=%d.", *kind,
+        srcLocationType, MemLocationTypeToStr(srcLocationType), dstLocationType, MemLocationTypeToStr(dstLocationType),
+        expected.c_str(), *kind);
     return RT_ERROR_INVALID_VALUE;
 }
 
-static bool JudgeIsInvolvePageableMemory(bool checkKind, const rtMemcpyKind_t kind,
-    rtMemLocationType srcLocationType, rtMemLocationType dstLocationType)
+static bool JudgeIsInvolvePageableMemory(
+    bool checkKind, const rtMemcpyKind_t kind, rtMemLocationType srcLocationType, rtMemLocationType dstLocationType)
 {
-    /* 
+    /*
      * 当device内存为mbuf（不是从svm申请）时，drvMemGetAttribute会返回为host内存，转化为同步拷贝后底软会异常
      * 使用mbuf的场景：checkKind = false
      */
-    if (checkKind && (kind != RT_MEMCPY_HOST_TO_HOST) && (kind != RT_MEMCPY_DEVICE_TO_DEVICE) && 
+    if (checkKind && (kind != RT_MEMCPY_HOST_TO_HOST) && (kind != RT_MEMCPY_DEVICE_TO_DEVICE) &&
         (kind != RT_MEMCPY_ADDR_DEVICE_TO_DEVICE) &&
         ((srcLocationType == RT_MEMORY_LOC_UNREGISTERED) || (dstLocationType == RT_MEMORY_LOC_UNREGISTERED))) {
         return true;
@@ -2157,21 +2316,22 @@ static bool JudgeIsInvolvePageableMemory(bool checkKind, const rtMemcpyKind_t ki
     return false;
 }
 
-rtError_t ApiErrorDecorator::MemcpyAsyncCheckLocation(bool checkKind, rtMemcpyKind_t &copyKind,
-    const void *const src, const void *const dst, bool isUserRequireToCheckPinnedMem,
-    bool &isD2HorH2DInvolvePageableMemory) const
+rtError_t ApiErrorDecorator::MemcpyAsyncCheckLocation(
+    bool checkKind, rtMemcpyKind_t& copyKind, const void* const src, const void* const dst,
+    bool isUserRequireToCheckPinnedMem, bool& isD2HorH2DInvolvePageableMemory) const
 {
-    Context *curCtx = Runtime::Instance()->CurrentContext();
+    Context* curCtx = Runtime::Instance()->CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     NULL_PTR_RETURN_MSG(curCtx->Device_(), RT_ERROR_DEVICE_NULL);
     const bool isSupportUserMem = curCtx->Device_()->IsSupportUserMem();
     if (!isSupportUserMem) {
         if (isUserRequireToCheckPinnedMem) {
             /* 用户指定CHECK_MEMORY_PINNED，如果驱动不支持GET_USER_MALLOC_ATTR，则返回特性不支持 */
-            ERROR_RETURN(RT_ERROR_FEATURE_NOT_SUPPORT, 
+            ERROR_RETURN(
+                RT_ERROR_FEATURE_NOT_SUPPORT,
                 "Fail to check pinned memory that required by user because not support GET_USER_MALLOC_ATTR feature.");
         } else {
-            /* 
+            /*
              * 用户未指定CHECK_MEMORY_PINNED，如果驱动不支持GET_USER_MALLOC_ATTR，则打印Info，流程继续。
              * 如果用GetLocationType获取new/malloc内存的Location，drvMemGetAttribute会报错；因此无法校验该场景的Location。
              */
@@ -2189,34 +2349,39 @@ rtError_t ApiErrorDecorator::MemcpyAsyncCheckLocation(bool checkKind, rtMemcpyKi
     rtMemLocationType srcRealLocation = RT_MEMORY_LOC_MAX;
     rtMemLocationType dstRealLocation = RT_MEMORY_LOC_MAX;
     error = GetLocationType(src, dst, srcLocationType, srcRealLocation, dstLocationType, dstRealLocation);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, error != RT_ERROR_NONE, error,
-        "GetLocationType Failed, retCode=%#x, src=%p, dst=%p", static_cast<uint32_t>(error), src, dst);
-    
+    COND_RETURN_ERROR_MSG_CALL(
+        ERR_MODULE_DRV, error != RT_ERROR_NONE, error, "GetLocationType Failed, retCode=%#x, src=%p, dst=%p",
+        static_cast<uint32_t>(error), src, dst);
+
     /* 2) check memory copy kind and real location */
     const uint32_t runMode = curCtx->Device_()->Driver_()->GetRunMode();
     if ((checkKind) && (runMode == RT_RUN_MODE_ONLINE)) {
         error = MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &copyKind);
-        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, error != RT_ERROR_NONE, error,
+        COND_RETURN_ERROR_MSG_CALL(
+            ERR_MODULE_GE, error != RT_ERROR_NONE, error,
             "Memory async check kind and loc failed, retCode=%#x, copyKind=%d, srcLoc=%d, dstLoc=%d",
             static_cast<uint32_t>(error), copyKind, srcLocationType, dstLocationType);
     }
 
     /* 3) check whether involve pageable host memory */
-    isD2HorH2DInvolvePageableMemory = JudgeIsInvolvePageableMemory(checkKind, copyKind, srcLocationType, dstLocationType);
+    isD2HorH2DInvolvePageableMemory =
+        JudgeIsInvolvePageableMemory(checkKind, copyKind, srcLocationType, dstLocationType);
 
-    RT_LOG(RT_LOG_INFO, "kind=%d, checkKind= %d, copyKind=%d, srcLocType=%d(%s), srcRealLocType=%d(%s), dstLocType=%d(%s), "
-        "dstRealLocType=%d(%s), isSupportUserMem=%d, isD2HorH2DInvolvePageableMemory=%d.", kind, checkKind, copyKind,
-        srcLocationType, MemLocationTypeToStr(srcLocationType), srcRealLocation, MemLocationTypeToStr(srcRealLocation),
-        dstLocationType, MemLocationTypeToStr(dstLocationType), dstRealLocation, MemLocationTypeToStr(dstRealLocation),
-        isSupportUserMem, isD2HorH2DInvolvePageableMemory);
+    RT_LOG(
+        RT_LOG_INFO,
+        "kind=%d, checkKind= %d, copyKind=%d, srcLocType=%d(%s), srcRealLocType=%d(%s), dstLocType=%d(%s), "
+        "dstRealLocType=%d(%s), isSupportUserMem=%d, isD2HorH2DInvolvePageableMemory=%d.",
+        kind, checkKind, copyKind, srcLocationType, MemLocationTypeToStr(srcLocationType), srcRealLocation,
+        MemLocationTypeToStr(srcRealLocation), dstLocationType, MemLocationTypeToStr(dstLocationType), dstRealLocation,
+        MemLocationTypeToStr(dstRealLocation), isSupportUserMem, isD2HorH2DInvolvePageableMemory);
 
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemcpyKindAutoUpdate(const rtMemLocationType srcType, const rtMemLocationType dstType,
-    rtMemcpyKind_t *kind) const
+rtError_t ApiErrorDecorator::MemcpyKindAutoUpdate(
+    const rtMemLocationType srcType, const rtMemLocationType dstType, rtMemcpyKind_t* kind) const
 {
-    // registered memory should be treated as host memory 
+    // registered memory should be treated as host memory
     if ((srcType == RT_MEMORY_LOC_HOST)) {
         if (dstType == RT_MEMORY_LOC_HOST) {
             *kind = RT_MEMCPY_HOST_TO_HOST;
@@ -2234,21 +2399,22 @@ rtError_t ApiErrorDecorator::MemcpyKindAutoUpdate(const rtMemLocationType srcTyp
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::ReduceAsync(void * const dst, const void * const src, const uint64_t cnt,
-    const rtRecudeKind_t kind, const rtDataType_t type, Stream * const stm,
-    const rtTaskCfgInfo_t * const cfgInfo)
+rtError_t ApiErrorDecorator::ReduceAsync(
+    void* const dst, const void* const src, const uint64_t cnt, const rtRecudeKind_t kind, const rtDataType_t type,
+    Stream* const stm, const rtTaskCfgInfo_t* const cfgInfo)
 {
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(src, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(cnt);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((kind >= RT_RECUDE_KIND_END) ||
-        (kind < RT_MEMCPY_SDMA_AUTOMATIC_ADD), RT_ERROR_INVALID_VALUE, 
-        kind, "[" + std::to_string(RT_MEMCPY_SDMA_AUTOMATIC_ADD) + ", " + std::to_string(RT_RECUDE_KIND_END) + ")"); 
-    COND_RETURN_OUT_ERROR_MSG_CALL((kind == RT_MEMCPY_SDMA_AUTOMATIC_ADD) && (cnt > MAX_MEMCPY_SIZE_OF_D2D), RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (kind >= RT_RECUDE_KIND_END) || (kind < RT_MEMCPY_SDMA_AUTOMATIC_ADD), RT_ERROR_INVALID_VALUE, kind,
+        "[" + std::to_string(RT_MEMCPY_SDMA_AUTOMATIC_ADD) + ", " + std::to_string(RT_RECUDE_KIND_END) + ")");
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (kind == RT_MEMCPY_SDMA_AUTOMATIC_ADD) && (cnt > MAX_MEMCPY_SIZE_OF_D2D), RT_ERROR_INVALID_VALUE,
         "If parameter kind equals %d, the range of parameter cnt should be (0, %" PRIu64 "]. Parameter cnt = %" PRIu64,
         kind, MAX_MEMCPY_SIZE_OF_D2D, cnt);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((type >= RT_DATA_TYPE_END) ||
-        (type < RT_DATA_TYPE_FP32), RT_ERROR_INVALID_VALUE, type, 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (type >= RT_DATA_TYPE_END) || (type < RT_DATA_TYPE_FP32), RT_ERROR_INVALID_VALUE, type,
         "[" + std::to_string(RT_DATA_TYPE_FP32) + ", " + std::to_string(RT_DATA_TYPE_END) + ")");
 
     const rtError_t error = impl_->ReduceAsync(dst, src, cnt, kind, type, stm, cfgInfo);
@@ -2256,20 +2422,23 @@ rtError_t ApiErrorDecorator::ReduceAsync(void * const dst, const void * const sr
     return error;
 }
 
-rtError_t ApiErrorDecorator::ReduceAsyncV2(void * const dst, const void * const src, const uint64_t cnt,
-    const rtRecudeKind_t kind, const rtDataType_t type, Stream * const stm, void * const overflowAddr)
+rtError_t ApiErrorDecorator::ReduceAsyncV2(
+    void* const dst, const void* const src, const uint64_t cnt, const rtRecudeKind_t kind, const rtDataType_t type,
+    Stream* const stm, void* const overflowAddr)
 {
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(src, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(overflowAddr, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(cnt);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((kind != RT_MEMCPY_SDMA_AUTOMATIC_ADD), RT_ERROR_INVALID_VALUE, 
-        kind, std::to_string(RT_MEMCPY_SDMA_AUTOMATIC_ADD));
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM((cnt > MAX_MEMCPY_SIZE_OF_D2D), RT_ERROR_INVALID_VALUE, 
-        cnt, "(0, " + std::to_string(MAX_MEMCPY_SIZE_OF_D2D) + "]");
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((type >= RT_DATA_TYPE_END) || (type < RT_DATA_TYPE_FP32), 
-        RT_ERROR_INVALID_VALUE,
-        type, "[" + std::to_string(RT_DATA_TYPE_FP32) + ", " + std::to_string(RT_DATA_TYPE_END) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (kind != RT_MEMCPY_SDMA_AUTOMATIC_ADD), RT_ERROR_INVALID_VALUE, kind,
+        std::to_string(RT_MEMCPY_SDMA_AUTOMATIC_ADD));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (cnt > MAX_MEMCPY_SIZE_OF_D2D), RT_ERROR_INVALID_VALUE, cnt,
+        "(0, " + std::to_string(MAX_MEMCPY_SIZE_OF_D2D) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (type >= RT_DATA_TYPE_END) || (type < RT_DATA_TYPE_FP32), RT_ERROR_INVALID_VALUE, type,
+        "[" + std::to_string(RT_DATA_TYPE_FP32) + ", " + std::to_string(RT_DATA_TYPE_END) + ")");
 
     const rtError_t error = impl_->ReduceAsyncV2(dst, src, cnt, kind, type, stm, overflowAddr);
     ERROR_RETURN(error, "Reduce async v2 failed, count=%" PRIu64 ", kind=%d.", cnt, static_cast<int32_t>(kind));
@@ -2291,8 +2460,7 @@ rtMemcpyKind_t ApiErrorDecorator::GetMemCpyKind(const rtMemcpyKind_t kind, const
         {RT_MEMCPY_KIND_HOST_TO_BUF_TO_DEVICE, RT_MEMCPY_HOST_TO_DEVICE_EX},
         {RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE, RT_MEMCPY_DEVICE_TO_DEVICE},
         {RT_MEMCPY_KIND_INTER_DEVICE_TO_DEVICE, RT_MEMCPY_DEVICE_TO_DEVICE},
-        {RT_MEMCPY_KIND_MAX, RT_MEMCPY_RESERVED}
-    };
+        {RT_MEMCPY_KIND_MAX, RT_MEMCPY_RESERVED}};
     const auto iter = KIND_MAP.find(newKind);
     if (iter != KIND_MAP.end()) {
         return iter->second;
@@ -2301,9 +2469,9 @@ rtMemcpyKind_t ApiErrorDecorator::GetMemCpyKind(const rtMemcpyKind_t kind, const
     }
 }
 
-rtError_t ApiErrorDecorator::MemCopy2DCheckParam(const void * const dst, const uint64_t dstPitch,
-    const void * const src, const uint64_t srcPitch, const uint64_t width, const uint64_t height,
-    const rtMemcpyKind_t kind) const
+rtError_t ApiErrorDecorator::MemCopy2DCheckParam(
+    const void* const dst, const uint64_t dstPitch, const void* const src, const uint64_t srcPitch,
+    const uint64_t width, const uint64_t height, const rtMemcpyKind_t kind) const
 {
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(src, RT_ERROR_INVALID_VALUE);
@@ -2311,102 +2479,119 @@ rtError_t ApiErrorDecorator::MemCopy2DCheckParam(const void * const dst, const u
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(dstPitch == 0U, RT_ERROR_INVALID_VALUE, dstPitch, "greater than 0");
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(srcPitch == 0U, RT_ERROR_INVALID_VALUE, srcPitch, "greater than 0");
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(width == 0U, RT_ERROR_INVALID_VALUE, width, "greater than 0");
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((width > dstPitch), RT_ERROR_INVALID_VALUE, 
-        width, "less than or equal to dstPitch");  
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((width > srcPitch), RT_ERROR_INVALID_VALUE, 
-        width, "less than or equal to srcPitch");  
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(height > RT_MAX_MEMCPY2D_HEIGHT, RT_ERROR_INVALID_VALUE, 
-        height, "less than or equal to " + std::to_string(RT_MAX_MEMCPY2D_HEIGHT));  
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(width > RT_MAX_MEMCPY2D_WIDTH, RT_ERROR_INVALID_VALUE, 
-        width, "less than or equal to " + std::to_string(RT_MAX_MEMCPY2D_WIDTH)); 
-    COND_RETURN_WARN(((kind != RT_MEMCPY_DEFAULT) && (kind != RT_MEMCPY_HOST_TO_DEVICE) &&
-        (kind != RT_MEMCPY_DEVICE_TO_HOST) && (kind != RT_MEMCPY_DEVICE_TO_DEVICE)), RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (width > dstPitch), RT_ERROR_INVALID_VALUE, width, "less than or equal to dstPitch");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (width > srcPitch), RT_ERROR_INVALID_VALUE, width, "less than or equal to srcPitch");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        height > RT_MAX_MEMCPY2D_HEIGHT, RT_ERROR_INVALID_VALUE, height,
+        "less than or equal to " + std::to_string(RT_MAX_MEMCPY2D_HEIGHT));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        width > RT_MAX_MEMCPY2D_WIDTH, RT_ERROR_INVALID_VALUE, width,
+        "less than or equal to " + std::to_string(RT_MAX_MEMCPY2D_WIDTH));
+    COND_RETURN_WARN(
+        ((kind != RT_MEMCPY_DEFAULT) && (kind != RT_MEMCPY_HOST_TO_DEVICE) && (kind != RT_MEMCPY_DEVICE_TO_HOST) &&
+         (kind != RT_MEMCPY_DEVICE_TO_DEVICE)),
+        RT_ERROR_FEATURE_NOT_SUPPORT,
         "this memcpy2d feature only support kind is host2device, device2host or device2device.");
 
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::MemCopy2DSync(void * const dst, const uint64_t dstPitch, const void * const src,
-    const uint64_t srcPitch, const uint64_t width, const uint64_t height,
-    const rtMemcpyKind_t kind, const rtMemcpyKind newKind)
+rtError_t ApiErrorDecorator::MemCopy2DSync(
+    void* const dst, const uint64_t dstPitch, const void* const src, const uint64_t srcPitch, const uint64_t width,
+    const uint64_t height, const rtMemcpyKind_t kind, const rtMemcpyKind newKind)
 {
     const auto curKind = GetMemCpyKind(kind, newKind);
     rtError_t error = MemCopy2DCheckParam(dst, dstPitch, src, srcPitch, width, height, curKind);
-    ERROR_RETURN_MSG_CALL(ERR_MODULE_GE, error, "check memcpy2d param failure, retCode=%#x.", static_cast<uint32_t>(error));
-    COND_RETURN_WARN(((curKind != RT_MEMCPY_DEFAULT) && (curKind != RT_MEMCPY_HOST_TO_DEVICE) &&
-        (curKind != RT_MEMCPY_DEVICE_TO_HOST)), RT_ERROR_FEATURE_NOT_SUPPORT,
-        "this memcpy2d feature only support kind is host2device or device2host.");
+    ERROR_RETURN_MSG_CALL(
+        ERR_MODULE_GE, error, "check memcpy2d param failure, retCode=%#x.", static_cast<uint32_t>(error));
+    COND_RETURN_WARN(
+        ((curKind != RT_MEMCPY_DEFAULT) && (curKind != RT_MEMCPY_HOST_TO_DEVICE) &&
+         (curKind != RT_MEMCPY_DEVICE_TO_HOST)),
+        RT_ERROR_FEATURE_NOT_SUPPORT, "this memcpy2d feature only support kind is host2device or device2host.");
     rtMemcpyKind_t copyKind = curKind;
     rtMemLocationType srcLocationType = RT_MEMORY_LOC_MAX;
     rtMemLocationType dstLocationType = RT_MEMORY_LOC_MAX;
     rtMemLocationType srcRealLocation = RT_MEMORY_LOC_MAX;
     rtMemLocationType dstRealLocation = RT_MEMORY_LOC_MAX;
     error = GetLocationType(src, dst, srcLocationType, srcRealLocation, dstLocationType, dstRealLocation);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, error != RT_ERROR_NONE, error,
-        "GetLocationType Failed, retCode=%#x, src=%p, dst=%p", static_cast<uint32_t>(error), src, dst);
+    COND_RETURN_ERROR_MSG_CALL(
+        ERR_MODULE_DRV, error != RT_ERROR_NONE, error, "GetLocationType Failed, retCode=%#x, src=%p, dst=%p",
+        static_cast<uint32_t>(error), src, dst);
 
     /* MemcpyKindAutoUpdate需使用realLocation */
     error = MemcpyKindAutoCorrect(srcLocationType, dstLocationType, &copyKind);
-    COND_RETURN_OUT_ERROR_MSG_CALL((error != RT_ERROR_NONE) || ((copyKind != RT_MEMCPY_HOST_TO_DEVICE) &&
-        (copyKind != RT_MEMCPY_DEVICE_TO_HOST)), RT_ERROR_INVALID_VALUE,
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (error != RT_ERROR_NONE) || ((copyKind != RT_MEMCPY_HOST_TO_DEVICE) && (copyKind != RT_MEMCPY_DEVICE_TO_HOST)),
+        RT_ERROR_INVALID_VALUE,
         "Memcpy2d sync only support h2d or d2h, srcLocType=%d(%s), srcLocType=%d(%s), dstLocType=%d(%s), "
-        "dstRealLocType=%d(%s), copyKind=%d, is invalid in default kind!", srcLocationType,
-        MemLocationTypeToStr(srcLocationType), srcRealLocation, MemLocationTypeToStr(srcRealLocation), dstLocationType,
-        MemLocationTypeToStr(dstLocationType), dstRealLocation, MemLocationTypeToStr(dstRealLocation), copyKind);
+        "dstRealLocType=%d(%s), copyKind=%d, is invalid in default kind!",
+        srcLocationType, MemLocationTypeToStr(srcLocationType), srcRealLocation, MemLocationTypeToStr(srcRealLocation),
+        dstLocationType, MemLocationTypeToStr(dstLocationType), dstRealLocation, MemLocationTypeToStr(dstRealLocation),
+        copyKind);
     error = impl_->MemCopy2DSync(dst, dstPitch, src, srcPitch, width, height, copyKind);
-    ERROR_RETURN(error, "Memcpy2d sync failed, dstPitch=%" PRIu64 ", srcPitch=%" PRIu64
-                 ", width=%" PRIu64 ", height=%" PRIu64 ", kind=%d", dstPitch, srcPitch, width, height, copyKind);
+    ERROR_RETURN(
+        error,
+        "Memcpy2d sync failed, dstPitch=%" PRIu64 ", srcPitch=%" PRIu64 ", width=%" PRIu64 ", height=%" PRIu64
+        ", kind=%d",
+        dstPitch, srcPitch, width, height, copyKind);
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemCopy2DAsync(void * const dst, const uint64_t dstPitch, const void * const src,
-    const uint64_t srcPitch, const uint64_t width, const uint64_t height, Stream * const stm,
-    const rtMemcpyKind_t kind, const rtMemcpyKind newKind)
+rtError_t ApiErrorDecorator::MemCopy2DAsync(
+    void* const dst, const uint64_t dstPitch, const void* const src, const uint64_t srcPitch, const uint64_t width,
+    const uint64_t height, Stream* const stm, const rtMemcpyKind_t kind, const rtMemcpyKind newKind)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     rtMemcpyKind_t copyKind = GetMemCpyKind(kind, newKind);
     rtError_t error = MemCopy2DCheckParam(dst, dstPitch, src, srcPitch, width, height, copyKind);
     COND_RETURN_WITH_NOLOG(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT);
-    ERROR_RETURN_MSG_CALL(ERR_MODULE_GE, error, "check memcpy2d param failure, retCode=%#x.", static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_CALL(
+        ERR_MODULE_GE, error, "check memcpy2d param failure, retCode=%#x.", static_cast<uint32_t>(error));
 
     bool isD2HorH2DInvolvePageableMemory = false;
-    error = MemcpyAsyncCheckLocation(true, copyKind, src, dst, false, isD2HorH2DInvolvePageableMemory);  /* 会更新copykind */
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "MemcpyAsync check src or dst location failed, stream_id=%d.", curStm->Id_());
-    COND_RETURN_OUT_ERROR_MSG_CALL((error != RT_ERROR_NONE) ||
-        ((copyKind != RT_MEMCPY_HOST_TO_DEVICE) &&
-        (copyKind != RT_MEMCPY_DEVICE_TO_HOST) &&
-        (copyKind != RT_MEMCPY_DEVICE_TO_DEVICE)),
-        RT_ERROR_INVALID_VALUE,
-        "Memcpy2d Async only support h2d, d2h or d2d, kind=%d, reviseKind=%d", kind, copyKind);
+    error =
+        MemcpyAsyncCheckLocation(true, copyKind, src, dst, false, isD2HorH2DInvolvePageableMemory); /* 会更新copykind */
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "MemcpyAsync check src or dst location failed, stream_id=%d.", curStm->Id_());
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (error != RT_ERROR_NONE) || ((copyKind != RT_MEMCPY_HOST_TO_DEVICE) && (copyKind != RT_MEMCPY_DEVICE_TO_HOST) &&
+                                     (copyKind != RT_MEMCPY_DEVICE_TO_DEVICE)),
+        RT_ERROR_INVALID_VALUE, "Memcpy2d Async only support h2d, d2h or d2d, kind=%d, reviseKind=%d", kind, copyKind);
 
-    COND_RETURN_WARN(((copyKind != RT_MEMCPY_HOST_TO_DEVICE) && (copyKind != RT_MEMCPY_DEVICE_TO_HOST) && (copyKind != RT_MEMCPY_DEVICE_TO_DEVICE)),
+    COND_RETURN_WARN(
+        ((copyKind != RT_MEMCPY_HOST_TO_DEVICE) && (copyKind != RT_MEMCPY_DEVICE_TO_HOST) &&
+         (copyKind != RT_MEMCPY_DEVICE_TO_DEVICE)),
         RT_ERROR_FEATURE_NOT_SUPPORT, "only support h2d, d2h or d2d");
 
-    if (isD2HorH2DInvolvePageableMemory ) {
+    if (isD2HorH2DInvolvePageableMemory) {
         /* 把异步拷贝转化为隐式流同步 + 同步拷贝，以避免异步访问pageable内存引起的PA异常 */
         error = StreamSynchronize(curStm, -1);
         COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "StreamSynchronize failed, stream_id=%d.", curStm->Id_());
 
         error = impl_->MemCopy2DSync(dst, dstPitch, src, srcPitch, width, height, copyKind, newKind);
         error = (error == RT_ERROR_STREAM_CAPTURE_MODE_NOT_SUPPORT) ? RT_ERROR_STREAM_CAPTURE_MODE_BLOCK_ASYNC : error;
-        COND_RETURN_AND_MSG_OUTER(error == RT_ERROR_STREAM_CAPTURE_MODE_BLOCK_ASYNC, error, ErrorCode::EE1016, __func__,
+        COND_RETURN_AND_MSG_OUTER(
+            error == RT_ERROR_STREAM_CAPTURE_MODE_BLOCK_ASYNC, error, ErrorCode::EE1016, __func__,
             "the operation has been converted to a synchronous operation. "
             "operation not permitted when a stream is capturing and the specified capture mode is not relaxed");
-        
+
     } else {
         error = impl_->MemCopy2DAsync(dst, dstPitch, src, srcPitch, width, height, curStm, copyKind, newKind);
     }
 
-    ERROR_RETURN(error, "Memcpy2d async failed, dstPitch=%" PRIu64 ", srcPitch=%" PRIu64 ", width=%" PRIu64
-        ", height=%" PRIu64 ", kind=%d, isInvolvePageableMemory=%d", dstPitch, srcPitch, width, height, copyKind,
-        isD2HorH2DInvolvePageableMemory);
+    ERROR_RETURN(
+        error,
+        "Memcpy2d async failed, dstPitch=%" PRIu64 ", srcPitch=%" PRIu64 ", width=%" PRIu64 ", height=%" PRIu64
+        ", kind=%d, isInvolvePageableMemory=%d",
+        dstPitch, srcPitch, width, height, copyKind, isD2HorH2DInvolvePageableMemory);
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemSetSync(const void * const devPtr, const uint64_t destMax, const uint32_t val,
-    const uint64_t cnt)
+rtError_t ApiErrorDecorator::MemSetSync(
+    const void* const devPtr, const uint64_t destMax, const uint32_t val, const uint64_t cnt)
 {
     NULL_PTR_RETURN_MSG_OUTER(devPtr, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(cnt);
@@ -2416,21 +2601,20 @@ rtError_t ApiErrorDecorator::MemSetSync(const void * const devPtr, const uint64_
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t val,
-    const uint64_t cnt, Stream * const stm)
+rtError_t ApiErrorDecorator::MemsetAsync(
+    void* const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt, Stream* const stm)
 {
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(cnt);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(cnt > destMax, RT_ERROR_INVALID_VALUE, 
-        cnt, "(0, " + std::to_string(destMax) + "]");    
-    
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        cnt > destMax, RT_ERROR_INVALID_VALUE, cnt, "(0, " + std::to_string(destMax) + "]");
+
     const rtError_t error = impl_->MemsetAsync(ptr, destMax, val, cnt, stm);
-    ERROR_RETURN(error, "Memset async failed, destMax=%" PRIu64 ", value=%u, count=%" PRIu64 ".",
-        destMax, val, cnt);
+    ERROR_RETURN(error, "Memset async failed, destMax=%" PRIu64 ", value=%u, count=%" PRIu64 ".", destMax, val, cnt);
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemGetInfo(size_t * const freeSize, size_t * const totalSize)
+rtError_t ApiErrorDecorator::MemGetInfo(size_t* const freeSize, size_t* const totalSize)
 {
     NULL_PTR_RETURN_MSG_OUTER(freeSize, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(totalSize, RT_ERROR_INVALID_VALUE);
@@ -2440,72 +2624,77 @@ rtError_t ApiErrorDecorator::MemGetInfo(size_t * const freeSize, size_t * const 
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemGetInfoByType(const int32_t devId, const rtMemType_t type, rtMemInfo_t * const info)
+rtError_t ApiErrorDecorator::MemGetInfoByType(const int32_t devId, const rtMemType_t type, rtMemInfo_t* const info)
 {
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((devId < 0), RT_ERROR_DEVICE_ID, devId, "greater than or equal to 0");
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM((type >= RT_MEM_INFO_TYPE_MAX), RT_ERROR_INVALID_VALUE, 
-        type, "[" + std::to_string(RT_MEM_INFO_TYPE_DDR_SIZE) + ", " + std::to_string(RT_MEM_INFO_TYPE_MAX) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (type >= RT_MEM_INFO_TYPE_MAX), RT_ERROR_INVALID_VALUE, type,
+        "[" + std::to_string(RT_MEM_INFO_TYPE_DDR_SIZE) + ", " + std::to_string(RT_MEM_INFO_TYPE_MAX) + ")");
     NULL_PTR_RETURN_MSG_OUTER(info, RT_ERROR_INVALID_VALUE);
     rtError_t error;
     int32_t realDeviceId;
-    error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
+    error =
+        Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     error = CheckDeviceIdIsValid(realDeviceId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Device ID is invalid, drv devId=%d, retCode=%#x",
-        realDeviceId, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "Device ID is invalid, drv devId=%d, retCode=%#x", realDeviceId,
+        static_cast<uint32_t>(error));
     error = impl_->MemGetInfoByType(realDeviceId, type, info);
     ERROR_RETURN(error, "Failed to get memory info by type, devId=%d, type=%u.", devId, type);
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemGetInfoEx(const rtMemInfoType_t memInfoType, size_t * const freeSize,
-    size_t * const totalSize)
+rtError_t ApiErrorDecorator::MemGetInfoEx(
+    const rtMemInfoType_t memInfoType, size_t* const freeSize, size_t* const totalSize)
 {
     NULL_PTR_RETURN_MSG_OUTER(freeSize, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(totalSize, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((memInfoType < RT_MEMORYINFO_DDR) || (memInfoType > RT_MEMORYINFO_P2P_HUGE1G), 
-        RT_ERROR_INVALID_MEMORY_TYPE, memInfoType, 
-        "[" + std::to_string(RT_MEMORYINFO_DDR) + ", " + std::to_string(RT_MEMORYINFO_P2P_HUGE1G) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (memInfoType < RT_MEMORYINFO_DDR) || (memInfoType > RT_MEMORYINFO_P2P_HUGE1G), RT_ERROR_INVALID_MEMORY_TYPE,
+        memInfoType, "[" + std::to_string(RT_MEMORYINFO_DDR) + ", " + std::to_string(RT_MEMORYINFO_P2P_HUGE1G) + "]");
     const rtError_t error = impl_->MemGetInfoEx(memInfoType, freeSize, totalSize);
-    ERROR_RETURN(error, "Get Memory extend info failed, memInfoType=%u, free=%zu, total=%zu.",
-        memInfoType, *freeSize, *totalSize);
+    ERROR_RETURN(
+        error, "Get Memory extend info failed, memInfoType=%u, free=%zu, total=%zu.", memInfoType, *freeSize,
+        *totalSize);
     return error;
 }
 
-rtError_t ApiErrorDecorator::PointerGetAttributes(rtPointerAttributes_t * const attributes, const void * const ptr)
+rtError_t ApiErrorDecorator::PointerGetAttributes(rtPointerAttributes_t* const attributes, const void* const ptr)
 {
     NULL_PTR_RETURN_MSG_OUTER(attributes, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
 
     rtError_t error = impl_->PointerGetAttributes(attributes, ptr);
     ERROR_RETURN(error, "Get pointer attributes failed");
-    RT_LOG(RT_LOG_DEBUG,
-        "get memory attribute locationType=%d, memoryType=%d, [1:HOST,2:DEVICE,3:SVM,4:DVPP].",
-        static_cast<int32_t>(attributes->locationType),
-        static_cast<int32_t>(attributes->memoryType));
+    RT_LOG(
+        RT_LOG_DEBUG, "get memory attribute locationType=%d, memoryType=%d, [1:HOST,2:DEVICE,3:SVM,4:DVPP].",
+        static_cast<int32_t>(attributes->locationType), static_cast<int32_t>(attributes->memoryType));
     if (attributes->locationType == RT_MEMORY_LOC_DEVICE) {
         const uint32_t drvDeviceId = attributes->deviceID;
         error = Runtime::Instance()->GetUserDevIdByDeviceId(drvDeviceId, &attributes->deviceID);
-        ERROR_RETURN_MSG_INNER(error, "Failed to convert the driver device ID %u to user device ID, retCode=%#x", 
-            drvDeviceId, static_cast<uint32_t>(error));
+        ERROR_RETURN_MSG_INNER(
+            error, "Failed to convert the driver device ID %u to user device ID, retCode=%#x", drvDeviceId,
+            static_cast<uint32_t>(error));
     }
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::PtrGetAttributes(const void * const ptr, rtPtrAttributes_t * const attributes)
+rtError_t ApiErrorDecorator::PtrGetAttributes(const void* const ptr, rtPtrAttributes_t* const attributes)
 {
     NULL_PTR_RETURN_MSG_OUTER(attributes, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
 
     const rtError_t error = impl_->PtrGetAttributes(ptr, attributes);
     ERROR_RETURN(error, "Get pointer attributes failed");
-    RT_LOG(RT_LOG_DEBUG,"get memory attribute locationType=%d, [0:HOST,1:DEVICE].",
+    RT_LOG(
+        RT_LOG_DEBUG, "get memory attribute locationType=%d, [0:HOST,1:DEVICE].",
         static_cast<int32_t>(attributes->location.type));
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::MemPrefetchToDevice(const void * const devPtr, const uint64_t len, const int32_t devId)
+rtError_t ApiErrorDecorator::MemPrefetchToDevice(const void* const devPtr, const uint64_t len, const int32_t devId)
 {
     NULL_PTR_RETURN_MSG_OUTER(devPtr, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(len);
@@ -2520,29 +2709,27 @@ rtError_t ApiErrorDecorator::MemPrefetchToDevice(const void * const devPtr, cons
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetDeviceIDs(uint32_t * const devId, const uint32_t len)
+rtError_t ApiErrorDecorator::GetDeviceIDs(uint32_t* const devId, const uint32_t len)
 {
     NULL_PTR_RETURN_MSG_OUTER(devId, RT_ERROR_INVALID_VALUE);
 
     return impl_->GetDeviceIDs(devId, len);
 }
 
-rtError_t ApiErrorDecorator::OpenNetService(const rtNetServiceOpenArgs *args)
+rtError_t ApiErrorDecorator::OpenNetService(const rtNetServiceOpenArgs* args)
 {
     NULL_PTR_RETURN_MSG_OUTER(args, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(args->extParamList, RT_ERROR_INVALID_VALUE);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM((args->extParamCnt <= 0U) || (args->extParamCnt > RT_EXT_PARAM_CNT_MAX), 
-        RT_ERROR_INVALID_VALUE, args->extParamCnt, "(0, " + std::to_string(RT_EXT_PARAM_CNT_MAX) + "]");    
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (args->extParamCnt <= 0U) || (args->extParamCnt > RT_EXT_PARAM_CNT_MAX), RT_ERROR_INVALID_VALUE,
+        args->extParamCnt, "(0, " + std::to_string(RT_EXT_PARAM_CNT_MAX) + "]");
 
     return impl_->OpenNetService(args);
 }
 
-rtError_t ApiErrorDecorator::CloseNetService()
-{
-    return impl_->CloseNetService();
-}
+rtError_t ApiErrorDecorator::CloseNetService() { return impl_->CloseNetService(); }
 
-rtError_t ApiErrorDecorator::GetDeviceCount(int32_t * const cnt)
+rtError_t ApiErrorDecorator::GetDeviceCount(int32_t* const cnt)
 {
     NULL_PTR_RETURN_MSG_OUTER(cnt, RT_ERROR_INVALID_VALUE);
 
@@ -2551,54 +2738,57 @@ rtError_t ApiErrorDecorator::GetDeviceCount(int32_t * const cnt)
 
 rtError_t ApiErrorDecorator::SetDevice(const int32_t devId)
 {
-    Runtime * const rt = Runtime::Instance();
+    Runtime* const rt = Runtime::Instance();
     driverType_t rawDrvType = rt->GetDriverType();
-    Driver * const rawDrv = rt->driverFactory_.GetDriver(rawDrvType);
+    Driver* const rawDrv = rt->driverFactory_.GetDriver(rawDrvType);
     NULL_PTR_RETURN_MSG(rawDrv, RT_ERROR_DRV_NULL);
     int32_t deviceCnt;
     int32_t realDeviceId;
 
-    rtError_t error = rt->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId), true);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, 
-        "Failed to convert the user device ID %d to driver device ID. The input visible device is %s.",
-        devId, rt->inputDeviceStr);
+    rtError_t error =
+        rt->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId), true);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID,
+        "Failed to convert the user device ID %d to driver device ID. The input visible device is %s.", devId,
+        rt->inputDeviceStr);
 
     error = rawDrv->GetDeviceCount(&deviceCnt);
     ERROR_RETURN_MSG_CALL(ERR_MODULE_DRV, error, "Get device cnt failed, retCode=%#x", static_cast<uint32_t>(error));
     if ((realDeviceId < 0) || (realDeviceId >= deviceCnt)) {
-        RT_LOG_OUTER_MSG_WITH_FUNC(ErrorCode::EE1003, realDeviceId, "drv devId", "[0, " +std::to_string(deviceCnt) + ")");
+        RT_LOG_OUTER_MSG_WITH_FUNC(
+            ErrorCode::EE1003, realDeviceId, "drv devId", "[0, " + std::to_string(deviceCnt) + ")");
         return RT_ERROR_DEVICE_ID;
     }
 
     error = impl_->SetDevice(realDeviceId);
     std::string inputSocVersion = GlobalContainer::GetUserSocVersion();
-    ERROR_RETURN(error, "Set device failed, device_id=%d, the current input soc version is %s.",
-        devId, inputSocVersion.empty() ? "null" : inputSocVersion.c_str());
+    ERROR_RETURN(
+        error, "Set device failed, device_id=%d, the current input soc version is %s.", devId,
+        inputSocVersion.empty() ? "null" : inputSocVersion.c_str());
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetDevice(int32_t * const devId)
+rtError_t ApiErrorDecorator::GetDevice(int32_t* const devId)
 {
     NULL_PTR_RETURN_MSG_OUTER(devId, RT_ERROR_INVALID_VALUE);
 
     return impl_->GetDevice(devId);
 }
 
-rtError_t ApiErrorDecorator::GetDevicePhyIdByIndex(const uint32_t devIndex, uint32_t * const phyId)
+rtError_t ApiErrorDecorator::GetDevicePhyIdByIndex(const uint32_t devIndex, uint32_t* const phyId)
 {
     NULL_PTR_RETURN_MSG_OUTER(phyId, RT_ERROR_INVALID_VALUE);
 
     uint32_t realDeviceId;
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(devIndex, &realDeviceId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %u to driver device ID.", devIndex);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", devIndex);
     error = impl_->GetDevicePhyIdByIndex(realDeviceId, phyId);
     ERROR_RETURN(error, "Get device physical id by index failed, index=%u.", devIndex);
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetDeviceIndexByPhyId(const uint32_t phyId, uint32_t * const devIndex)
+rtError_t ApiErrorDecorator::GetDeviceIndexByPhyId(const uint32_t phyId, uint32_t* const devIndex)
 {
     NULL_PTR_RETURN_MSG_OUTER(devIndex, RT_ERROR_INVALID_VALUE);
 
@@ -2610,9 +2800,10 @@ rtError_t ApiErrorDecorator::GetDeviceIndexByPhyId(const uint32_t phyId, uint32_
     }
 
     error = Runtime::Instance()->GetUserDevIdByDeviceId(realDeviceId, devIndex);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "Failed to convert the driver device ID %u to user device ID, phyId=%u, retCode=%#x", 
-        realDeviceId, phyId, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error,
+        "Failed to convert the driver device ID %u to user device ID, phyId=%u, retCode=%#x", realDeviceId, phyId,
+        static_cast<uint32_t>(error));
     RT_LOG(RT_LOG_DEBUG, "realDeviceId:%u, phyId=%u, devIndex=%u.", realDeviceId, phyId, (*devIndex));
     return RT_ERROR_NONE;
 }
@@ -2621,12 +2812,13 @@ rtError_t ApiErrorDecorator::EnableP2P(const uint32_t devIdDes, const uint32_t p
 {
     uint32_t realDeviceId;
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(devIdDes, &realDeviceId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %u to driver device ID.", devIdDes);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(realDeviceId >= RT_MAX_DEV_NUM, RT_ERROR_INVALID_VALUE,
-        realDeviceId, "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(phyIdSrc >= RT_MAX_DEV_NUM, RT_ERROR_INVALID_VALUE, 
-        phyIdSrc, "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", devIdDes);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        realDeviceId >= RT_MAX_DEV_NUM, RT_ERROR_INVALID_VALUE, realDeviceId,
+        "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        phyIdSrc >= RT_MAX_DEV_NUM, RT_ERROR_INVALID_VALUE, phyIdSrc, "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
 
     error = impl_->EnableP2P(realDeviceId, phyIdSrc, flag);
     ERROR_RETURN(error, "Enable P2P failed, devIdDes=%u, phyIdSrc=%u.", devIdDes, phyIdSrc);
@@ -2637,44 +2829,48 @@ rtError_t ApiErrorDecorator::DisableP2P(const uint32_t devIdDes, const uint32_t 
 {
     uint32_t realDeviceId;
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(devIdDes, &realDeviceId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %u to driver device ID.", devIdDes);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(realDeviceId >= RT_MAX_DEV_NUM, RT_ERROR_INVALID_VALUE,
-        realDeviceId, "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(phyIdSrc >= RT_MAX_DEV_NUM, RT_ERROR_INVALID_VALUE, 
-        phyIdSrc, "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", devIdDes);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        realDeviceId >= RT_MAX_DEV_NUM, RT_ERROR_INVALID_VALUE, realDeviceId,
+        "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        phyIdSrc >= RT_MAX_DEV_NUM, RT_ERROR_INVALID_VALUE, phyIdSrc, "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
     error = impl_->DisableP2P(realDeviceId, phyIdSrc);
     ERROR_RETURN(error, "Disable P2P failed, dest deviceId=%u, src phyId=%u.", devIdDes, phyIdSrc);
     return error;
 }
 
-rtError_t ApiErrorDecorator::DeviceCanAccessPeer(int32_t * const canAccessPeer, const uint32_t devId,
-    const uint32_t peerDevice)
+rtError_t ApiErrorDecorator::DeviceCanAccessPeer(
+    int32_t* const canAccessPeer, const uint32_t devId, const uint32_t peerDevice)
 {
     uint32_t realDeviceId;
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(devId, &realDeviceId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %u to driver device ID.", devId);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(realDeviceId >= RT_MAX_DEV_NUM, RT_ERROR_INVALID_VALUE,
-        realDeviceId, "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", devId);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        realDeviceId >= RT_MAX_DEV_NUM, RT_ERROR_INVALID_VALUE, realDeviceId,
+        "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
     NULL_PTR_RETURN_MSG_OUTER(canAccessPeer, RT_ERROR_INVALID_VALUE);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(peerDevice >= RT_MAX_DEV_NUM, RT_ERROR_INVALID_VALUE, 
-        peerDevice, "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        peerDevice >= RT_MAX_DEV_NUM, RT_ERROR_INVALID_VALUE, peerDevice,
+        "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
     error = impl_->DeviceCanAccessPeer(canAccessPeer, realDeviceId, peerDevice);
     ERROR_RETURN(error, "Device can access peer failed, devId=%u, peerDevice=%u.", devId, peerDevice);
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetP2PStatus(const uint32_t devIdDes, const uint32_t phyIdSrc, uint32_t * const status)
+rtError_t ApiErrorDecorator::GetP2PStatus(const uint32_t devIdDes, const uint32_t phyIdSrc, uint32_t* const status)
 {
     uint32_t realDeviceId;
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(devIdDes, &realDeviceId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %u to driver device ID.", devIdDes);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(realDeviceId >= RT_MAX_DEV_NUM, RT_ERROR_INVALID_VALUE,
-        realDeviceId, "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(phyIdSrc >= RT_MAX_DEV_NUM, RT_ERROR_INVALID_VALUE, 
-        phyIdSrc, "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", devIdDes);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        realDeviceId >= RT_MAX_DEV_NUM, RT_ERROR_INVALID_VALUE, realDeviceId,
+        "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        phyIdSrc >= RT_MAX_DEV_NUM, RT_ERROR_INVALID_VALUE, phyIdSrc, "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
     NULL_PTR_RETURN_MSG_OUTER(status, RT_ERROR_INVALID_VALUE);
 
     error = impl_->GetP2PStatus(realDeviceId, phyIdSrc, status);
@@ -2682,7 +2878,7 @@ rtError_t ApiErrorDecorator::GetP2PStatus(const uint32_t devIdDes, const uint32_
     return error;
 }
 
-rtError_t ApiErrorDecorator::DeviceGetBareTgid(uint32_t * const pid)
+rtError_t ApiErrorDecorator::DeviceGetBareTgid(uint32_t* const pid)
 {
     NULL_PTR_RETURN_MSG_OUTER(pid, RT_ERROR_INVALID_VALUE);
 
@@ -2692,12 +2888,15 @@ rtError_t ApiErrorDecorator::DeviceGetBareTgid(uint32_t * const pid)
 rtError_t ApiErrorDecorator::DeviceReset(const int32_t devId, const bool isForceReset)
 {
     int32_t realDeviceId;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId), true);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "Failed to convert the user device ID %d to driver device ID.", devId);
+    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+        static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId), true);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "Failed to convert the user device ID %d to driver device ID.",
+        devId);
     error = CheckDeviceIdIsValid(realDeviceId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "drv devId is invalid, drv devId=%d, retCode=%#x", realDeviceId, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%d, retCode=%#x", realDeviceId,
+        static_cast<uint32_t>(error));
 
     error = impl_->DeviceReset(realDeviceId, isForceReset);
     ERROR_RETURN(error, "Device reset failed, device_id=%d.", devId);
@@ -2706,22 +2905,25 @@ rtError_t ApiErrorDecorator::DeviceReset(const int32_t devId, const bool isForce
 
 rtError_t ApiErrorDecorator::DeviceSetLimit(const int32_t devId, const rtLimitType_t type, const uint32_t val)
 {
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM((devId < 0) || (devId >= static_cast<int32_t>(RT_MAX_DEV_NUM)), 
-        RT_ERROR_INVALID_VALUE, devId, "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");    
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (devId < 0) || (devId >= static_cast<int32_t>(RT_MAX_DEV_NUM)), RT_ERROR_INVALID_VALUE, devId,
+        "[0, " + std::to_string(RT_MAX_DEV_NUM) + ")");
     int32_t realDeviceId;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
+    rtError_t error =
+        Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     error = impl_->DeviceSetLimit(realDeviceId, type, val);
-    ERROR_RETURN(error, "Device set limit failed, device_id=%d, type=%d, value=%u.",
-        devId, static_cast<int32_t>(type), val);
+    ERROR_RETURN(
+        error, "Device set limit failed, device_id=%d, type=%d, value=%u.", devId, static_cast<int32_t>(type), val);
     return error;
 }
 
 rtError_t ApiErrorDecorator::DeviceSynchronize(const int32_t timeout)
 {
-    COND_RETURN_AND_MSG_OUTER((timeout < -1) || (timeout == 0), RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "timeout=" + std::to_string(timeout));
+    COND_RETURN_AND_MSG_OUTER(
+        (timeout < -1) || (timeout == 0), RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__,
+        "timeout=" + std::to_string(timeout));
     const rtError_t error = impl_->DeviceSynchronize(timeout);
     ERROR_RETURN(error, "Device synchronize failed.");
     return error;
@@ -2729,40 +2931,37 @@ rtError_t ApiErrorDecorator::DeviceSynchronize(const int32_t timeout)
 
 rtError_t ApiErrorDecorator::DeviceTaskAbort(const int32_t devId, const uint32_t timeout)
 {
-    Runtime * const rt = Runtime::Instance();
+    Runtime* const rt = Runtime::Instance();
     const driverType_t rawDrvType = rt->GetDriverType();
-    Driver * const rawDrv = rt->driverFactory_.GetDriver(rawDrvType);
+    Driver* const rawDrv = rt->driverFactory_.GetDriver(rawDrvType);
     NULL_PTR_RETURN_MSG(rawDrv, RT_ERROR_DRV_NULL);
     int32_t deviceCnt;
     int32_t realDeviceId;
-    COND_RETURN_WITH_NOLOG(!IS_SUPPORT_CHIP_FEATURE(rt->GetChipType(), RtOptionalFeatureType::RT_FEATURE_DFX_FAST_RECOVER),
+    COND_RETURN_WITH_NOLOG(
+        !IS_SUPPORT_CHIP_FEATURE(rt->GetChipType(), RtOptionalFeatureType::RT_FEATURE_DFX_FAST_RECOVER),
         ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM((timeout > TASK_ABORT_TIMEOUT_MAX), RT_ERROR_INVALID_VALUE, 
-        timeout, "[0, " + std::to_string(TASK_ABORT_TIMEOUT_MAX) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (timeout > TASK_ABORT_TIMEOUT_MAX), RT_ERROR_INVALID_VALUE, timeout,
+        "[0, " + std::to_string(TASK_ABORT_TIMEOUT_MAX) + "]");
 
-    rtError_t error = rt->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
+    rtError_t error = rt->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
 
     error = rawDrv->GetDeviceCount(&deviceCnt);
     ERROR_RETURN_MSG_CALL(ERR_MODULE_DRV, error, "Get device cnt failed, retCode=%#x", static_cast<uint32_t>(error));
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((realDeviceId < 0) || (realDeviceId >= deviceCnt)),
-        RT_ERROR_DEVICE_ID, realDeviceId, "[0, " + std::to_string(deviceCnt) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        ((realDeviceId < 0) || (realDeviceId >= deviceCnt)), RT_ERROR_DEVICE_ID, realDeviceId,
+        "[0, " + std::to_string(deviceCnt) + ")");
 
     return impl_->DeviceTaskAbort(realDeviceId, timeout);
 }
 
-rtError_t ApiErrorDecorator::SnapShotProcessLock()
-{
-    return impl_->SnapShotProcessLock();
-}
+rtError_t ApiErrorDecorator::SnapShotProcessLock() { return impl_->SnapShotProcessLock(); }
 
-rtError_t ApiErrorDecorator::SnapShotProcessUnlock()
-{
-    return impl_->SnapShotProcessUnlock();
-}
+rtError_t ApiErrorDecorator::SnapShotProcessUnlock() { return impl_->SnapShotProcessUnlock(); }
 
-rtError_t ApiErrorDecorator::SnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void *args)
+rtError_t ApiErrorDecorator::SnapShotCallbackRegister(rtSnapShotStage stage, rtSnapShotCallBack callback, void* args)
 {
     return impl_->SnapShotCallbackRegister(stage, callback, args);
 }
@@ -2774,11 +2973,11 @@ rtError_t ApiErrorDecorator::SnapShotCallbackUnregister(rtSnapShotStage stage, r
 
 rtError_t ApiErrorDecorator::SnapShotProcessBackup()
 {
-    GlobalStateManager &globalStateManagerInstance = GlobalStateManager::GetInstance();
+    GlobalStateManager& globalStateManagerInstance = GlobalStateManager::GetInstance();
     std::unique_lock<std::mutex> lock(globalStateManagerInstance.GetStateMtx());
     if (globalStateManagerInstance.GetCurrentState() != RT_PROCESS_STATE_LOCKED) {
-        RT_LOG(RT_LOG_ERROR,
-            "current state is not the locked state, current state is %s",
+        RT_LOG(
+            RT_LOG_ERROR, "current state is not the locked state, current state is %s",
             GlobalStateManager::StateToString(globalStateManagerInstance.GetCurrentState()));
         return RT_ERROR_SNAPSHOT_BACKUP_FAILED;
     }
@@ -2787,19 +2986,18 @@ rtError_t ApiErrorDecorator::SnapShotProcessBackup()
 
 rtError_t ApiErrorDecorator::SnapShotProcessRestore()
 {
-    GlobalStateManager &globalStateManagerInstance = GlobalStateManager::GetInstance();
+    GlobalStateManager& globalStateManagerInstance = GlobalStateManager::GetInstance();
     std::unique_lock<std::mutex> lock(globalStateManagerInstance.GetStateMtx());
     if (globalStateManagerInstance.GetCurrentState() != RT_PROCESS_STATE_BACKED_UP) {
-        RT_LOG(RT_LOG_ERROR,
-            "current state is not the RT_PROCESS_STATE_BACKED_UP state, current state is %s",
+        RT_LOG(
+            RT_LOG_ERROR, "current state is not the RT_PROCESS_STATE_BACKED_UP state, current state is %s",
             GlobalStateManager::StateToString(globalStateManagerInstance.GetCurrentState()));
         return RT_ERROR_SNAPSHOT_RESTORE_FAILED;
     }
     return impl_->SnapShotProcessRestore();
 }
 
-rtError_t ApiErrorDecorator::DeviceGetStreamPriorityRange(int32_t * const leastPriority,
-    int32_t * const greatestPriority)
+rtError_t ApiErrorDecorator::DeviceGetStreamPriorityRange(int32_t* const leastPriority, int32_t* const greatestPriority)
 {
     if (leastPriority == nullptr && greatestPriority == nullptr) {
         RT_LOG(RT_LOG_INFO, "Both leastPriority and greatestPriority are null. No values returned");
@@ -2807,32 +3005,35 @@ rtError_t ApiErrorDecorator::DeviceGetStreamPriorityRange(int32_t * const leastP
     return impl_->DeviceGetStreamPriorityRange(leastPriority, greatestPriority);
 }
 
-rtError_t ApiErrorDecorator::GetDeviceInfo(const uint32_t deviceId, const int32_t moduleType, const int32_t infoType,
-    int64_t * const val)
+rtError_t ApiErrorDecorator::GetDeviceInfo(
+    const uint32_t deviceId, const int32_t moduleType, const int32_t infoType, int64_t* const val)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(moduleType == MODULE_TYPE_HOST_AICPU, RT_ERROR_INVALID_VALUE, 
-        moduleType, "not equal to " + std::to_string(MODULE_TYPE_HOST_AICPU));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        moduleType == MODULE_TYPE_HOST_AICPU, RT_ERROR_INVALID_VALUE, moduleType,
+        "not equal to " + std::to_string(MODULE_TYPE_HOST_AICPU));
     uint32_t realDeviceId;
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(deviceId, &realDeviceId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %u to driver device ID.", deviceId);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", deviceId);
     NULL_PTR_RETURN_MSG_OUTER(val, RT_ERROR_INVALID_VALUE);
     const auto npuDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
     NULL_PTR_RETURN_MSG(npuDrv, RT_ERROR_DRV_NULL);
     int32_t cnt = 1;
     error = npuDrv->GetDeviceCount(&cnt);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_DRV, error != RT_ERROR_NONE, error,
-        "Get device info failed, get device count failed, retCode=%#x", static_cast<uint32_t>(error));
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(realDeviceId >= static_cast<uint32_t>(cnt),
-        RT_ERROR_INVALID_VALUE, realDeviceId, "[0, " + std::to_string(cnt) + ")");
+    COND_RETURN_ERROR_MSG_CALL(
+        ERR_MODULE_DRV, error != RT_ERROR_NONE, error, "Get device info failed, get device count failed, retCode=%#x",
+        static_cast<uint32_t>(error));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        realDeviceId >= static_cast<uint32_t>(cnt), RT_ERROR_INVALID_VALUE, realDeviceId,
+        "[0, " + std::to_string(cnt) + ")");
 
     error = impl_->GetDeviceInfo(realDeviceId, moduleType, infoType, val);
     ERROR_RETURN(error, "Get device info failed, deviceId=%u.", deviceId);
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetPhyDeviceInfo(const uint32_t phyId, const int32_t moduleType, const int32_t infoType,
-    int64_t * const val)
+rtError_t ApiErrorDecorator::GetPhyDeviceInfo(
+    const uint32_t phyId, const int32_t moduleType, const int32_t infoType, int64_t* const val)
 {
     NULL_PTR_RETURN_MSG_OUTER(val, RT_ERROR_INVALID_VALUE);
     const auto npuDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
@@ -2845,24 +3046,25 @@ rtError_t ApiErrorDecorator::GetPhyDeviceInfo(const uint32_t phyId, const int32_
 
 rtError_t ApiErrorDecorator::DeviceSetTsId(const uint32_t tsId)
 {
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(tsId > RT_MAX_TS_ID, RT_ERROR_INVALID_VALUE, 
-        tsId, "[0, " + std::to_string(RT_MAX_TS_ID) + "]");    
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        tsId > RT_MAX_TS_ID, RT_ERROR_INVALID_VALUE, tsId, "[0, " + std::to_string(RT_MAX_TS_ID) + "]");
     return impl_->DeviceSetTsId(tsId);
 }
 
-rtError_t ApiErrorDecorator::DeviceGetTsId(uint32_t *tsId)
+rtError_t ApiErrorDecorator::DeviceGetTsId(uint32_t* tsId)
 {
     NULL_PTR_RETURN_MSG_OUTER(tsId, RT_ERROR_INVALID_VALUE);
 
     return impl_->DeviceGetTsId(tsId);
 }
 
-rtError_t ApiErrorDecorator::ContextCreate(Context ** const inCtx, const int32_t devId)
+rtError_t ApiErrorDecorator::ContextCreate(Context** const inCtx, const int32_t devId)
 {
     uint32_t realDeviceId = static_cast<uint32_t>(devId);
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), &realDeviceId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID,
-        "Failed to convert the user device ID %d to driver device ID.", devId);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "Failed to convert the user device ID %d to driver device ID.",
+        devId);
 
     NULL_PTR_RETURN_MSG_OUTER(inCtx, RT_ERROR_INVALID_VALUE);
     error = impl_->ContextCreate(inCtx, static_cast<int32_t>(realDeviceId));
@@ -2871,7 +3073,7 @@ rtError_t ApiErrorDecorator::ContextCreate(Context ** const inCtx, const int32_t
     return error;
 }
 
-rtError_t ApiErrorDecorator::ContextDestroy(Context * const inCtx)
+rtError_t ApiErrorDecorator::ContextDestroy(Context* const inCtx)
 {
     NULL_PTR_RETURN_MSG_OUTER(inCtx, RT_ERROR_INVALID_VALUE);
 
@@ -2880,7 +3082,7 @@ rtError_t ApiErrorDecorator::ContextDestroy(Context * const inCtx)
     return error;
 }
 
-rtError_t ApiErrorDecorator::ContextSetCurrent(Context * const inCtx)
+rtError_t ApiErrorDecorator::ContextSetCurrent(Context* const inCtx)
 {
     NULL_PTR_RETURN_MSG_OUTER(inCtx, RT_ERROR_INVALID_VALUE);
     CHECK_CONTEXT_VALID_WITH_RETURN(inCtx, RT_ERROR_INVALID_VALUE);
@@ -2889,69 +3091,70 @@ rtError_t ApiErrorDecorator::ContextSetCurrent(Context * const inCtx)
     return error;
 }
 
-rtError_t ApiErrorDecorator::ContextGetCurrent(Context ** const inCtx)
+rtError_t ApiErrorDecorator::ContextGetCurrent(Context** const inCtx)
 {
     NULL_PTR_RETURN_MSG_OUTER(inCtx, RT_ERROR_INVALID_VALUE);
 
     return impl_->ContextGetCurrent(inCtx);
 }
 
-rtError_t ApiErrorDecorator::ContextGetDevice(int32_t * const devId)
+rtError_t ApiErrorDecorator::ContextGetDevice(int32_t* const devId)
 {
     NULL_PTR_RETURN_MSG_OUTER(devId, RT_ERROR_INVALID_VALUE);
 
     return impl_->ContextGetDevice(devId);
 }
 
-rtError_t ApiErrorDecorator::NameStream(Stream * const stm, const char_t * const name)
+rtError_t ApiErrorDecorator::NameStream(Stream* const stm, const char_t* const name)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
 
     return impl_->NameStream(curStm, name);
 }
 
-rtError_t ApiErrorDecorator::ProfilerStart(const uint64_t profConfig, const int32_t numsDev,
-    uint32_t * const deviceList, const uint32_t cacheFlag, const uint64_t profSwitchHi)
+rtError_t ApiErrorDecorator::ProfilerStart(
+    const uint64_t profConfig, const int32_t numsDev, uint32_t* const deviceList, const uint32_t cacheFlag,
+    const uint64_t profSwitchHi)
 {
     ZERO_RETURN_AND_MSG_OUTER(profConfig);
-    COND_RETURN_OUT_ERROR_MSG_CALL((numsDev != -1) && (numsDev != 0) && (deviceList == nullptr),
-        RT_ERROR_INVALID_VALUE,
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (numsDev != -1) && (numsDev != 0) && (deviceList == nullptr), RT_ERROR_INVALID_VALUE,
         "deviceList can be null only when numsDev is -1 or 0 but numsDev is %d.", numsDev);
     return impl_->ProfilerStart(profConfig, numsDev, deviceList, cacheFlag, profSwitchHi);
 }
 
-rtError_t ApiErrorDecorator::ProfilerStop(const uint64_t profConfig, const int32_t numsDev,
-    uint32_t * const deviceList, const uint64_t profSwitchHi)
+rtError_t ApiErrorDecorator::ProfilerStop(
+    const uint64_t profConfig, const int32_t numsDev, uint32_t* const deviceList, const uint64_t profSwitchHi)
 {
     ZERO_RETURN_AND_MSG_OUTER(profConfig);
-    COND_RETURN_OUT_ERROR_MSG_CALL((numsDev != -1) && (numsDev != 0) && (deviceList == nullptr),
-        RT_ERROR_INVALID_VALUE,
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (numsDev != -1) && (numsDev != 0) && (deviceList == nullptr), RT_ERROR_INVALID_VALUE,
         "deviceList can be null only when numsDev is -1 or 0 but numsDev is %d.", numsDev);
     return impl_->ProfilerStop(profConfig, numsDev, deviceList, profSwitchHi);
 }
 
-rtError_t ApiErrorDecorator::ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags,
-    Stream * const stm)
+rtError_t ApiErrorDecorator::ProfilerTrace(
+    const uint64_t id, const bool notifyFlag, const uint32_t flags, Stream* const stm)
 {
     return impl_->ProfilerTrace(id, notifyFlag, flags, stm);
 }
 
-rtError_t ApiErrorDecorator::ProfilerTraceEx(const uint64_t id, const uint64_t modelId, const uint16_t tagId,
-    Stream * const stm)
+rtError_t ApiErrorDecorator::ProfilerTraceEx(
+    const uint64_t id, const uint64_t modelId, const uint16_t tagId, Stream* const stm)
 {
     return impl_->ProfilerTraceEx(id, modelId, tagId, stm);
 }
 
-rtError_t ApiErrorDecorator::StartOnlineProf(Stream * const stm, const uint32_t sampleNum)
+rtError_t ApiErrorDecorator::StartOnlineProf(Stream* const stm, const uint32_t sampleNum)
 {
     const rtError_t error = impl_->StartOnlineProf(stm, sampleNum);
     ERROR_RETURN(error, "Start online profiling failed, sample_num=%u.", sampleNum);
     return error;
 }
 
-rtError_t ApiErrorDecorator::StopOnlineProf(Stream * const stm)
+rtError_t ApiErrorDecorator::StopOnlineProf(Stream* const stm)
 {
     const rtError_t error = impl_->StopOnlineProf(stm);
     ERROR_RETURN(error, "Stop online profiling failed.");
@@ -2969,8 +3172,8 @@ rtError_t ApiErrorDecorator::SetMsprofReporterCallback(const MsprofReporterCallb
     return impl_->SetMsprofReporterCallback(callback);
 }
 
-rtError_t ApiErrorDecorator::GetOnlineProfData(Stream * const stm, rtProfDataInfo_t * const pProfData,
-    const uint32_t profDataNum)
+rtError_t ApiErrorDecorator::GetOnlineProfData(
+    Stream* const stm, rtProfDataInfo_t* const pProfData, const uint32_t profDataNum)
 {
     NULL_PTR_RETURN_MSG_OUTER(pProfData, RT_ERROR_INVALID_VALUE);
     const rtError_t error = impl_->GetOnlineProfData(stm, pProfData, profDataNum);
@@ -2978,8 +3181,8 @@ rtError_t ApiErrorDecorator::GetOnlineProfData(Stream * const stm, rtProfDataInf
     return error;
 }
 
-rtError_t ApiErrorDecorator::IpcSetMemoryName(const void * const ptr, const uint64_t byteCount, char_t * const name,
-    const uint32_t len, const uint64_t flags)
+rtError_t ApiErrorDecorator::IpcSetMemoryName(
+    const void* const ptr, const uint64_t byteCount, char_t* const name, const uint32_t len, const uint64_t flags)
 {
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
@@ -2987,33 +3190,33 @@ rtError_t ApiErrorDecorator::IpcSetMemoryName(const void * const ptr, const uint
     ZERO_RETURN_AND_MSG_OUTER(len);
 
     constexpr uint64_t maxFlag = RT_IPC_MEM_EXPORT_FLAG_DISABLE_PID_VALIDATION;
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM((flags > maxFlag), RT_ERROR_INVALID_VALUE, 
-        flags, "[0, " + std::to_string(maxFlag) + "]");    
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (flags > maxFlag), RT_ERROR_INVALID_VALUE, flags, "[0, " + std::to_string(maxFlag) + "]");
 
     const rtError_t error = impl_->IpcSetMemoryName(ptr, byteCount, name, len, flags);
-    ERROR_RETURN(error, "Ipc set memory name failed, name=%s, byteCount=%#" PRIx64 ", len=%u(bytes)",
-        name, byteCount, len);
+    ERROR_RETURN(
+        error, "Ipc set memory name failed, name=%s, byteCount=%#" PRIx64 ", len=%u(bytes)", name, byteCount, len);
     return error;
 }
 
-rtError_t ApiErrorDecorator::IpcSetMemoryAttr(const char *name, uint32_t type, uint64_t attr)
+rtError_t ApiErrorDecorator::IpcSetMemoryAttr(const char* name, uint32_t type, uint64_t attr)
 {
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((type >= RT_ATTR_TYPE_MAX), RT_ERROR_INVALID_VALUE, 
-        type, "[0, " + std::to_string(RT_ATTR_TYPE_MAX) + ")");
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((attr >= RT_IPC_ATTR_MAX), RT_ERROR_INVALID_VALUE, 
-        attr, "[0, " + std::to_string(RT_IPC_ATTR_MAX) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (type >= RT_ATTR_TYPE_MAX), RT_ERROR_INVALID_VALUE, type, "[0, " + std::to_string(RT_ATTR_TYPE_MAX) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (attr >= RT_IPC_ATTR_MAX), RT_ERROR_INVALID_VALUE, attr, "[0, " + std::to_string(RT_IPC_ATTR_MAX) + ")");
     return impl_->IpcSetMemoryAttr(name, type, attr);
 }
 
-rtError_t ApiErrorDecorator::NopTask(Stream * const stm)
+rtError_t ApiErrorDecorator::NopTask(Stream* const stm)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     return impl_->NopTask(curStm);
 }
 
-rtError_t ApiErrorDecorator::IpcDestroyMemoryName(const char_t * const name)
+rtError_t ApiErrorDecorator::IpcDestroyMemoryName(const char_t* const name)
 {
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
 
@@ -3022,39 +3225,39 @@ rtError_t ApiErrorDecorator::IpcDestroyMemoryName(const char_t * const name)
     return error;
 }
 
-rtError_t ApiErrorDecorator::SetIpcNotifyPid(const char_t * const name, int32_t pid[], const int32_t num)
+rtError_t ApiErrorDecorator::SetIpcNotifyPid(const char_t* const name, int32_t pid[], const int32_t num)
 {
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(pid, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(num <= 0, RT_ERROR_INVALID_VALUE, 
-        num, "(0, " + std::to_string(MAX_INT32_NUM) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        num <= 0, RT_ERROR_INVALID_VALUE, num, "(0, " + std::to_string(MAX_INT32_NUM) + "]");
     return impl_->SetIpcNotifyPid(name, pid, num);
 }
 
-rtError_t ApiErrorDecorator::SetIpcMemPid(const char_t * const name, int32_t pid[], const int32_t num)
+rtError_t ApiErrorDecorator::SetIpcMemPid(const char_t* const name, int32_t pid[], const int32_t num)
 {
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(pid, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(num <= 0, RT_ERROR_INVALID_VALUE, 
-        num, "(0, " + std::to_string(MAX_INT32_NUM) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        num <= 0, RT_ERROR_INVALID_VALUE, num, "(0, " + std::to_string(MAX_INT32_NUM) + "]");
     return impl_->SetIpcMemPid(name, pid, num);
 }
 
-rtError_t ApiErrorDecorator::IpcOpenMemory(void ** const ptr, const char_t * const name, const uint64_t flags)
+rtError_t ApiErrorDecorator::IpcOpenMemory(void** const ptr, const char_t* const name, const uint64_t flags)
 {
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
 
     constexpr uint64_t maxFlag = RT_IPC_MEM_IMPORT_FLAG_ENABLE_PEER_ACCESS;
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((flags > maxFlag), RT_ERROR_INVALID_VALUE, 
-        flags, "[0, " + std::to_string(maxFlag) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (flags > maxFlag), RT_ERROR_INVALID_VALUE, flags, "[0, " + std::to_string(maxFlag) + "]");
 
     const rtError_t error = impl_->IpcOpenMemory(ptr, name, flags);
     ERROR_RETURN(error, "Ipc open memory failed, name=%s.", name);
     return error;
 }
 
-rtError_t ApiErrorDecorator::IpcCloseMemory(const void * const ptr)
+rtError_t ApiErrorDecorator::IpcCloseMemory(const void* const ptr)
 {
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
 
@@ -3063,7 +3266,7 @@ rtError_t ApiErrorDecorator::IpcCloseMemory(const void * const ptr)
     return error;
 }
 
-rtError_t ApiErrorDecorator::IpcCloseMemoryByName(const char_t * const name)
+rtError_t ApiErrorDecorator::IpcCloseMemoryByName(const char_t* const name)
 {
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
 
@@ -3072,7 +3275,7 @@ rtError_t ApiErrorDecorator::IpcCloseMemoryByName(const char_t * const name)
     return error;
 }
 
-rtError_t ApiErrorDecorator::ModelCreate(Model ** const mdl, const uint32_t flag)
+rtError_t ApiErrorDecorator::ModelCreate(Model** const mdl, const uint32_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
 
@@ -3082,16 +3285,17 @@ rtError_t ApiErrorDecorator::ModelCreate(Model ** const mdl, const uint32_t flag
     return error;
 }
 
-rtError_t ApiErrorDecorator::ModelSetExtId(Model * const mdl, const uint32_t extId)
+rtError_t ApiErrorDecorator::ModelSetExtId(Model* const mdl, const uint32_t extId)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_ERROR_MSG_INNER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE,
+    COND_RETURN_ERROR_MSG_INNER(
+        mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE,
         "capture model does not support set extId, modelType=%d .", mdl->GetModelType());
 
     return impl_->ModelSetExtId(mdl, extId);
 }
 
-rtError_t ApiErrorDecorator::ModelDestroy(Model * const mdl)
+rtError_t ApiErrorDecorator::ModelDestroy(Model* const mdl)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     const uint32_t modelId = mdl->Id_();
@@ -3102,89 +3306,106 @@ rtError_t ApiErrorDecorator::ModelDestroy(Model * const mdl)
     return error;
 }
 
-rtError_t ApiErrorDecorator::ModelBindStream(Model * const mdl, Stream * const stm, const uint32_t flag)
+rtError_t ApiErrorDecorator::ModelBindStream(Model* const mdl, Stream* const stm, const uint32_t flag)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "ACL Graph mode");
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, 
-        ErrorCode::EE1006, __func__, "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
-    
-    COND_RETURN_AND_MSG_OUTER((curStm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U, RT_ERROR_STREAM_INVALID, ErrorCode::EE1011, 
-        __func__, "ACL_STREAM_DEVICE_USE_ONLY", "stream flag", 
-        "Stream " + std::to_string(curStm->Id_()) + " with the flag ACL_STREAM_DEVICE_USE_ONLY cannot be bound to a model");
-    COND_RETURN_ERROR_MSG_INNER(curStm->IsBindDvppGrp(), RT_ERROR_STREAM_BIND_GRP, 
-        "Stream %d of the specified DVPP group cannot be bound to a model", curStm->Id_());
-    COND_RETURN_AND_MSG_OUTER(curStm->GetFailureMode() == STOP_ON_FAILURE, RT_ERROR_FEATURE_NOT_SUPPORT, 
-        ErrorCode::EE1006, __func__, "stop mode for stream " + std::to_string(curStm->Id_()));
-    COND_RETURN_AND_MSG_OUTER(curStm->GetFailureMode() == ABORT_ON_FAILURE, RT_ERROR_FEATURE_NOT_SUPPORT, 
-        ErrorCode::EE1006, __func__, "abort mode for stream " + std::to_string(curStm->Id_()));
+    COND_RETURN_AND_MSG_OUTER(
+        mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__,
+        "ACL Graph mode");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, ErrorCode::EE1006, __func__,
+        "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
 
-    COND_RETURN_AND_MSG_OUTER((curStm->Flags() & RT_STREAM_FAST_LAUNCH) != 0, RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1011, 
-        __func__, "ACL_STREAM_FAST_LAUNCH", "stream flag", 
+    COND_RETURN_AND_MSG_OUTER(
+        (curStm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U, RT_ERROR_STREAM_INVALID, ErrorCode::EE1011, __func__,
+        "ACL_STREAM_DEVICE_USE_ONLY", "stream flag",
+        "Stream " + std::to_string(curStm->Id_()) +
+            " with the flag ACL_STREAM_DEVICE_USE_ONLY cannot be bound to a model");
+    COND_RETURN_ERROR_MSG_INNER(
+        curStm->IsBindDvppGrp(), RT_ERROR_STREAM_BIND_GRP,
+        "Stream %d of the specified DVPP group cannot be bound to a model", curStm->Id_());
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->GetFailureMode() == STOP_ON_FAILURE, RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1006, __func__,
+        "stop mode for stream " + std::to_string(curStm->Id_()));
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->GetFailureMode() == ABORT_ON_FAILURE, RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1006, __func__,
+        "abort mode for stream " + std::to_string(curStm->Id_()));
+
+    COND_RETURN_AND_MSG_OUTER(
+        (curStm->Flags() & RT_STREAM_FAST_LAUNCH) != 0, RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1011, __func__,
+        "ACL_STREAM_FAST_LAUNCH", "stream flag",
         "Stream " + std::to_string(curStm->Id_()) + " with the flag ACL_STREAM_FAST_LAUNCH cannot be bound to a model");
 
-    COND_RETURN_OUT_ERROR_MSG_CALL((curStm->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_STREAM_DOT_SYNC)) &&
-        ((curStm->Flags() & (RT_STREAM_PERSISTENT | RT_STREAM_AICPU)) == 0),
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (curStm->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_STREAM_DOT_SYNC)) &&
+            ((curStm->Flags() & (RT_STREAM_PERSISTENT | RT_STREAM_AICPU)) == 0),
         RT_ERROR_INVALID_VALUE, "Non-persistent stream cannot be bound to a model.");
 
     const uint32_t modelId = mdl->Id_();
     const int32_t streamId = curStm->Id_();
-    RT_LOG(RT_LOG_EVENT, "model_id=%u, stream_id=%d, model_name=%s, flag=%u, group_id=%u.",
-        modelId, streamId, mdl->GetName().c_str(), flag, curStm->GetGroupId());
+    RT_LOG(
+        RT_LOG_EVENT, "model_id=%u, stream_id=%d, model_name=%s, flag=%u, group_id=%u.", modelId, streamId,
+        mdl->GetName().c_str(), flag, curStm->GetGroupId());
 
     const rtError_t error = impl_->ModelBindStream(mdl, curStm, flag);
     ERROR_RETURN(error, "Bind model stream failed, model_id=%u, stream_id=%d, flag=%u.", modelId, streamId, flag);
     return error;
 }
 
-rtError_t ApiErrorDecorator::ModelUnbindStream(Model * const mdl, Stream * const stm)
+rtError_t ApiErrorDecorator::ModelUnbindStream(Model* const mdl, Stream* const stm)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "ACL Graph mode");
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, 
-        ErrorCode::EE1006, __func__, "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
-    
+    COND_RETURN_AND_MSG_OUTER(
+        mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__,
+        "ACL Graph mode");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, ErrorCode::EE1006, __func__,
+        "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
+
     const uint32_t modelId = mdl->Id_();
     const int32_t streamId = curStm->Id_();
-    RT_LOG(RT_LOG_EVENT, "model_id=%u, stream_id=%d, model_name=%s, group_id=%u.",
-        modelId, streamId, mdl->GetName().c_str(), curStm->GetGroupId());
+    RT_LOG(
+        RT_LOG_EVENT, "model_id=%u, stream_id=%d, model_name=%s, group_id=%u.", modelId, streamId,
+        mdl->GetName().c_str(), curStm->GetGroupId());
     const rtError_t error = impl_->ModelUnbindStream(mdl, curStm);
     ERROR_RETURN(error, "Unbind model stream failed, model_id=%u, stream_id=%d.", modelId, streamId);
     return error;
 }
 
-rtError_t ApiErrorDecorator::ModelLoadComplete(Model * const mdl)
+rtError_t ApiErrorDecorator::ModelLoadComplete(Model* const mdl)
 {
-    COND_RETURN_AND_MSG_OUTER((mdl != nullptr) && (mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "ACL Graph mode");
+    COND_RETURN_AND_MSG_OUTER(
+        (mdl != nullptr) && (mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_INVALID_VALUE, ErrorCode::EE1006,
+        __func__, "ACL Graph mode");
 
     const rtError_t error = impl_->ModelLoadComplete(mdl);
     ERROR_RETURN(error, "Load model complete failed.");
     return error;
 }
 
-rtError_t ApiErrorDecorator::ModelExecute(Model * const mdl, Stream * const stm, const uint32_t flag, int32_t timeout)
+rtError_t ApiErrorDecorator::ModelExecute(Model* const mdl, Stream* const stm, const uint32_t flag, int32_t timeout)
 {
     // timeout >=-1, -1:no limited
-    COND_RETURN_AND_MSG_OUTER((timeout < -1) || (timeout == 0), RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "timeout=" + std::to_string(timeout));
+    COND_RETURN_AND_MSG_OUTER(
+        (timeout < -1) || (timeout == 0), RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__,
+        "timeout=" + std::to_string(timeout));
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_OUT_ERROR_MSG_CALL((stm != nullptr) && (stm->GetModelNum() != 0),
-        RT_ERROR_INVALID_VALUE,
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (stm != nullptr) && (stm->GetModelNum() != 0), RT_ERROR_INVALID_VALUE,
         "The current stream cannot be the same as the model stream.");
-    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, 
-        ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
-    
-    if ((stm != nullptr) && (stm->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_STREAM_DOT_SYNC))) {
+    COND_RETURN_AND_MSG_OUTER(
+        (stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, ErrorCode::EE1006, __func__,
+        "stream " + std::to_string(stm->Id_()) + " during the capture stage");
+
+    if ((stm != nullptr) &&
+        (stm->Device_()->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_MODEL_STREAM_DOT_SYNC))) {
         COND_RETURN_OUT_ERROR_MSG_CALL(
-        ((stm->Flags() & (RT_STREAM_AICPU | RT_STREAM_PERSISTENT | RT_STREAM_CP_PROCESS_USE)) != 0),
-        RT_ERROR_INVALID_VALUE, "The stream whose flag is %u cannot be used for model execution.", stm->Flags());
+            ((stm->Flags() & (RT_STREAM_AICPU | RT_STREAM_PERSISTENT | RT_STREAM_CP_PROCESS_USE)) != 0),
+            RT_ERROR_INVALID_VALUE, "The stream whose flag is %u cannot be used for model execution.", stm->Flags());
     }
 
     const rtError_t error = impl_->ModelExecute(mdl, stm, flag, timeout);
@@ -3192,36 +3413,39 @@ rtError_t ApiErrorDecorator::ModelExecute(Model * const mdl, Stream * const stm,
     return error;
 }
 
-rtError_t ApiErrorDecorator::ModelExecuteSync(Model * const mdl, int32_t timeout)
+rtError_t ApiErrorDecorator::ModelExecuteSync(Model* const mdl, int32_t timeout)
 {
     // timeout >=-1, -1:no limited
-    COND_RETURN_AND_MSG_OUTER((timeout < -1) || (timeout == 0), RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "timeout=" + std::to_string(timeout));
+    COND_RETURN_AND_MSG_OUTER(
+        (timeout < -1) || (timeout == 0), RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__,
+        "timeout=" + std::to_string(timeout));
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
 
-    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "ACL Graph mode");
+    COND_RETURN_AND_MSG_OUTER(
+        mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__,
+        "ACL Graph mode");
 
     const rtError_t error = impl_->ModelExecuteSync(mdl, timeout);
     ERROR_RETURN(error, "Execute model failed.");
     return error;
 }
 
-rtError_t ApiErrorDecorator::ModelExecuteAsync(Model * const mdl, Stream * const stm)
+rtError_t ApiErrorDecorator::ModelExecuteAsync(Model* const mdl, Stream* const stm)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_OUT_ERROR_MSG_CALL((stm != nullptr) && (stm->GetModelNum() != 0),
-        RT_ERROR_INVALID_VALUE,
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (stm != nullptr) && (stm->GetModelNum() != 0), RT_ERROR_INVALID_VALUE,
         "The current stream cannot be the same as the model stream.");
-    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, 
-        ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
+    COND_RETURN_AND_MSG_OUTER(
+        (stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, ErrorCode::EE1006, __func__,
+        "stream " + std::to_string(stm->Id_()) + " during the capture stage");
 
     const rtError_t error = impl_->ModelExecuteAsync(mdl, stm);
     ERROR_RETURN(error, "Execute model failed.");
     return error;
 }
 
-rtError_t ApiErrorDecorator::ModelGetTaskId(Model * const mdl, uint32_t * const taskId, uint32_t * const streamId)
+rtError_t ApiErrorDecorator::ModelGetTaskId(Model* const mdl, uint32_t* const taskId, uint32_t* const streamId)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(taskId, RT_ERROR_INVALID_VALUE);
@@ -3229,37 +3453,40 @@ rtError_t ApiErrorDecorator::ModelGetTaskId(Model * const mdl, uint32_t * const 
     return impl_->ModelGetTaskId(mdl, taskId, streamId);
 }
 
-rtError_t ApiErrorDecorator::ModelGetId(Model * const mdl, uint32_t * const modelId)
+rtError_t ApiErrorDecorator::ModelGetId(Model* const mdl, uint32_t* const modelId)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(modelId, RT_ERROR_INVALID_VALUE);
     return impl_->ModelGetId(mdl, modelId);
 }
 
-rtError_t ApiErrorDecorator::DebugRegister(Model * const mdl, const uint32_t flag, const void * const addr,
-    uint32_t * const streamId, uint32_t * const taskId)
+rtError_t ApiErrorDecorator::DebugRegister(
+    Model* const mdl, const uint32_t flag, const void* const addr, uint32_t* const streamId, uint32_t* const taskId)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(addr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(streamId, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(taskId, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_WARN((mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_WARN(
+        (mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_FEATURE_NOT_SUPPORT,
         "Capture model does not support debug registration.");
 
     const rtError_t error = impl_->DebugRegister(mdl, flag, addr, streamId, taskId);
     const uint32_t modelId = mdl->Id_();
     RT_LOG(RT_LOG_INFO, "model_id=%u, flag=%u, streamId=%u, taskId=%u", modelId, flag, *streamId, *taskId);
-    ERROR_RETURN(error, "Debug registration failed, model_id=%u, flag=%u, streamId=%u, taskId=%u.",
-        modelId, flag, *streamId, *taskId);
+    ERROR_RETURN(
+        error, "Debug registration failed, model_id=%u, flag=%u, streamId=%u, taskId=%u.", modelId, flag, *streamId,
+        *taskId);
     return error;
 }
 
-rtError_t ApiErrorDecorator::DebugUnRegister(Model * const mdl)
+rtError_t ApiErrorDecorator::DebugUnRegister(Model* const mdl)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     const uint32_t modelId = mdl->Id_();
     RT_LOG(RT_LOG_INFO, "model_id=%u.", modelId);
-    COND_RETURN_WARN((mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_WARN(
+        (mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_FEATURE_NOT_SUPPORT,
         "Capture model does not support debug unregistration.");
 
     const rtError_t error = impl_->DebugUnRegister(mdl);
@@ -3267,10 +3494,10 @@ rtError_t ApiErrorDecorator::DebugUnRegister(Model * const mdl)
     return error;
 }
 
-rtError_t ApiErrorDecorator::DebugRegisterForStream(Stream * const stm, const uint32_t flag, const void * const addr,
-    uint32_t * const streamId, uint32_t * const taskId)
+rtError_t ApiErrorDecorator::DebugRegisterForStream(
+    Stream* const stm, const uint32_t flag, const void* const addr, uint32_t* const streamId, uint32_t* const taskId)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(addr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(streamId, RT_ERROR_INVALID_VALUE);
@@ -3279,35 +3506,41 @@ rtError_t ApiErrorDecorator::DebugRegisterForStream(Stream * const stm, const ui
     const int32_t id = curStm->Id_();
     RT_LOG(RT_LOG_INFO, "stream_id = %d, flag = %u", id, flag);
 
-    COND_RETURN_WARN(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
- 	    "Debug registration for stream tasks cannot be delivered in capture mode.");
+    COND_RETURN_WARN(
+        curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Debug registration for stream tasks cannot be delivered in capture mode.");
 
     const rtError_t error = impl_->DebugRegisterForStream(curStm, flag, addr, streamId, taskId);
-    ERROR_RETURN(error, "Debug registration for stream failed, stream_id=%d, flag=%u, "
-        "streamId=%u, taskId=%u.", id, flag, *streamId, *taskId);
+    ERROR_RETURN(
+        error,
+        "Debug registration for stream failed, stream_id=%d, flag=%u, "
+        "streamId=%u, taskId=%u.",
+        id, flag, *streamId, *taskId);
     return error;
 }
 
-rtError_t ApiErrorDecorator::DebugUnRegisterForStream(Stream * const stm)
+rtError_t ApiErrorDecorator::DebugUnRegisterForStream(Stream* const stm)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     const int32_t id = curStm->Id_();
     RT_LOG(RT_LOG_INFO, "stream_id=%d.", id);
 
-    COND_RETURN_WARN(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
- 	    "Debug unregistration for stream tasks cannot be delivered in capture mode.");
+    COND_RETURN_WARN(
+        curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Debug unregistration for stream tasks cannot be delivered in capture mode.");
 
     const rtError_t error = impl_->DebugUnRegisterForStream(curStm);
     ERROR_RETURN(error, "Debug unregistration for stream failed, stream_id=%u.", id);
     return error;
 }
 
-rtError_t ApiErrorDecorator::ModelSetSchGroupId(Model * const mdl, const int16_t schGrpId)
+rtError_t ApiErrorDecorator::ModelSetSchGroupId(Model* const mdl, const int16_t schGrpId)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     if ((schGrpId < MODEL_SCH_GROUP_ID_MIN) || (schGrpId > MODEL_SCH_GROUP_ID_MAX)) {
-        RT_LOG_OUTER_MSG_INVALID_PARAM(schGrpId,
+        RT_LOG_OUTER_MSG_INVALID_PARAM(
+            schGrpId,
             "[" + std::to_string(MODEL_SCH_GROUP_ID_MIN) + ", " + std::to_string(MODEL_SCH_GROUP_ID_MAX) + "]");
         return RT_ERROR_INVALID_VALUE;
     }
@@ -3316,8 +3549,8 @@ rtError_t ApiErrorDecorator::ModelSetSchGroupId(Model * const mdl, const int16_t
     return error;
 }
 
-rtError_t ApiErrorDecorator::ModelTaskUpdate(Stream *desStm, uint32_t desTaskId, Stream *sinkStm,
-                                             rtMdlTaskUpdateInfo_t *para)
+rtError_t ApiErrorDecorator::ModelTaskUpdate(
+    Stream* desStm, uint32_t desTaskId, Stream* sinkStm, rtMdlTaskUpdateInfo_t* para)
 {
     NULL_PTR_RETURN_MSG_OUTER(desStm, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(sinkStm, RT_ERROR_INVALID_VALUE);
@@ -3336,7 +3569,8 @@ rtError_t ApiErrorDecorator::ModelTaskUpdate(Stream *desStm, uint32_t desTaskId,
     const uint32_t tschVersion = sinkStm->Device_()->GetTschVersion();
     const bool isSupport = sinkStm->Device_()->CheckFeatureSupport(TS_FEATURE_TILING_KEY_SINK);
     if (!isSupport) {
-        RT_LOG(RT_LOG_WARNING, "unsupported task type (ModelTaskUpdate) in current ts version, tschVersion=%u",
+        RT_LOG(
+            RT_LOG_WARNING, "unsupported task type (ModelTaskUpdate) in current ts version, tschVersion=%u",
             tschVersion);
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
@@ -3347,39 +3581,43 @@ rtError_t ApiErrorDecorator::ModelTaskUpdate(Stream *desStm, uint32_t desTaskId,
     }
 
     const rtError_t error = impl_->ModelTaskUpdate(desStm, desTaskId, sinkStm, para);
-    ERROR_RETURN(error, "ModelTaskUpdate failed, desStm=%d.desTaskId=%u,sinkStm=%d",
-        desStm->Id_(), desTaskId, sinkStm->Id_());
+    ERROR_RETURN(
+        error, "ModelTaskUpdate failed, desStm=%d.desTaskId=%u,sinkStm=%d", desStm->Id_(), desTaskId, sinkStm->Id_());
     return error;
 }
 
-rtError_t ApiErrorDecorator::ModelEndGraph(Model * const mdl, Stream * const stm, const uint32_t flags)
+rtError_t ApiErrorDecorator::ModelEndGraph(Model* const mdl, Stream* const stm, const uint32_t flags)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "ACL Graph mode");
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, 
-        ErrorCode::EE1006, __func__, "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
-    
+    COND_RETURN_AND_MSG_OUTER(
+        mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__,
+        "ACL Graph mode");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, ErrorCode::EE1006, __func__,
+        "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
+
     const rtError_t error = impl_->ModelEndGraph(mdl, curStm, flags);
     ERROR_RETURN(error, "Add model end graph failed, flags=%u.", flags);
     return error;
 }
 
-rtError_t ApiErrorDecorator::ModelExecutorSet(Model * const mdl, const uint8_t flags)
+rtError_t ApiErrorDecorator::ModelExecutorSet(Model* const mdl, const uint8_t flags)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "ACL Graph mode");
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(!((flags == EXECUTOR_TS) || (flags == EXECUTOR_AICPU)), RT_ERROR_INVALID_VALUE, 
-        flags, std::to_string(EXECUTOR_TS) + " or " + std::to_string(EXECUTOR_AICPU));
+    COND_RETURN_AND_MSG_OUTER(
+        mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__,
+        "ACL Graph mode");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        !((flags == EXECUTOR_TS) || (flags == EXECUTOR_AICPU)), RT_ERROR_INVALID_VALUE, flags,
+        std::to_string(EXECUTOR_TS) + " or " + std::to_string(EXECUTOR_AICPU));
     const rtError_t error = impl_->ModelExecutorSet(mdl, flags);
     ERROR_RETURN(error, "Set model executor failed flags=%hhu.", flags);
     return error;
 }
 
-rtError_t ApiErrorDecorator::ModelAbort(Model * const mdl)
+rtError_t ApiErrorDecorator::ModelAbort(Model* const mdl)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     const rtError_t error = impl_->ModelAbort(mdl);
@@ -3387,9 +3625,9 @@ rtError_t ApiErrorDecorator::ModelAbort(Model * const mdl)
     return error;
 }
 
-rtError_t ApiErrorDecorator::ModelExit(Model * const mdl, Stream * const stm)
+rtError_t ApiErrorDecorator::ModelExit(Model* const mdl, Stream* const stm)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     const rtError_t error = impl_->ModelExit(mdl, curStm);
@@ -3399,34 +3637,34 @@ rtError_t ApiErrorDecorator::ModelExit(Model * const mdl, Stream * const stm)
     return error;
 }
 
-rtError_t ApiErrorDecorator::ModelBindQueue(Model * const mdl, const uint32_t queueId, const rtModelQueueFlag_t flag)
+rtError_t ApiErrorDecorator::ModelBindQueue(Model* const mdl, const uint32_t queueId, const rtModelQueueFlag_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "ACL Graph mode");
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((flag != RT_MODEL_INPUT_QUEUE) && (flag != RT_MODEL_OUTPUT_QUEUE), 
-        RT_ERROR_INVALID_VALUE, flag, std::to_string(RT_MODEL_INPUT_QUEUE) + " or " + std::to_string(RT_MODEL_OUTPUT_QUEUE));    
+    COND_RETURN_AND_MSG_OUTER(
+        mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL, RT_ERROR_INVALID_VALUE, ErrorCode::EE1006, __func__,
+        "ACL Graph mode");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (flag != RT_MODEL_INPUT_QUEUE) && (flag != RT_MODEL_OUTPUT_QUEUE), RT_ERROR_INVALID_VALUE, flag,
+        std::to_string(RT_MODEL_INPUT_QUEUE) + " or " + std::to_string(RT_MODEL_OUTPUT_QUEUE));
     const rtError_t error = impl_->ModelBindQueue(mdl, queueId, flag);
     ERROR_RETURN(error, "Model bind queue failed, queueId=%u, flag=%d.", queueId, static_cast<int32_t>(flag));
     return error;
 }
 
-rtError_t ApiErrorDecorator::NotifyCreate(const int32_t deviceId, Notify ** const retNotify, uint64_t flag)
+rtError_t ApiErrorDecorator::NotifyCreate(const int32_t deviceId, Notify** const retNotify, uint64_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(retNotify, RT_ERROR_INVALID_VALUE);
 
     int32_t realDeviceId;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(deviceId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %d to driver device ID.", deviceId);
+    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+        static_cast<uint32_t>(deviceId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", deviceId);
 
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((flag & static_cast<uint32_t>(~static_cast<uint32_t>(RT_NOTIFY_FLAG_MAX))) != 0U, 
-        RT_ERROR_INVALID_VALUE, flag, 
-        std::to_string(RT_NOTIFY_FLAG_DEFAULT) + " , " 
-        + std::to_string(RT_NOTIFY_FLAG_DOWNLOAD_TO_DEV) + " , "
-        + std::to_string(RT_NOTIFY_FLAG_SHR_ID_SHADOW) + " or "
-        + std::to_string(RT_NOTIFY_FLAG_MAX));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (flag & static_cast<uint32_t>(~static_cast<uint32_t>(RT_NOTIFY_FLAG_MAX))) != 0U, RT_ERROR_INVALID_VALUE, flag,
+        std::to_string(RT_NOTIFY_FLAG_DEFAULT) + " , " + std::to_string(RT_NOTIFY_FLAG_DOWNLOAD_TO_DEV) + " , " +
+            std::to_string(RT_NOTIFY_FLAG_SHR_ID_SHADOW) + " or " + std::to_string(RT_NOTIFY_FLAG_MAX));
 
     error = impl_->NotifyCreate(realDeviceId, retNotify, flag);
     ERROR_RETURN(error, "Create notify failed, device id=%d.", deviceId);
@@ -3434,7 +3672,7 @@ rtError_t ApiErrorDecorator::NotifyCreate(const int32_t deviceId, Notify ** cons
     return error;
 }
 
-rtError_t ApiErrorDecorator::NotifyDestroy(Notify * const inNotify)
+rtError_t ApiErrorDecorator::NotifyDestroy(Notify* const inNotify)
 {
     NULL_PTR_RETURN_MSG_OUTER(inNotify, RT_ERROR_INVALID_VALUE);
 
@@ -3443,7 +3681,7 @@ rtError_t ApiErrorDecorator::NotifyDestroy(Notify * const inNotify)
     return error;
 }
 
-rtError_t ApiErrorDecorator::NotifyRecord(Notify * const inNotify, Stream * const stm)
+rtError_t ApiErrorDecorator::NotifyRecord(Notify* const inNotify, Stream* const stm)
 {
     NULL_PTR_RETURN_MSG_OUTER(inNotify, RT_ERROR_INVALID_VALUE);
 
@@ -3452,7 +3690,7 @@ rtError_t ApiErrorDecorator::NotifyRecord(Notify * const inNotify, Stream * cons
     return error;
 }
 
-rtError_t ApiErrorDecorator::NotifyReset(Notify * const inNotify)
+rtError_t ApiErrorDecorator::NotifyReset(Notify* const inNotify)
 {
     NULL_PTR_RETURN_MSG_OUTER(inNotify, RT_ERROR_INVALID_VALUE);
 
@@ -3467,29 +3705,32 @@ rtError_t ApiErrorDecorator::ResourceClean(int32_t devId, rtIdType_t type)
         RT_LOG(RT_LOG_WARNING, "unsupported current type is %u, valid type is %u", type, RT_NOTIFY_ID);
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
-    Runtime * const rt = Runtime::Instance();
+    Runtime* const rt = Runtime::Instance();
     const driverType_t rawDrvType = rt->GetDriverType();
-    Driver * const rawDrv = rt->driverFactory_.GetDriver(rawDrvType);
+    Driver* const rawDrv = rt->driverFactory_.GetDriver(rawDrvType);
     NULL_PTR_RETURN_MSG(rawDrv, RT_ERROR_DRV_NULL);
-    COND_RETURN_WITH_NOLOG(!IS_SUPPORT_CHIP_FEATURE(rt->GetChipType(), 
-        RtOptionalFeatureType::RT_FEATURE_DFX_FAST_RECOVER_DOT_RESOURCE_CLEAN), RT_ERROR_FEATURE_NOT_SUPPORT);
+    COND_RETURN_WITH_NOLOG(
+        !IS_SUPPORT_CHIP_FEATURE(
+            rt->GetChipType(), RtOptionalFeatureType::RT_FEATURE_DFX_FAST_RECOVER_DOT_RESOURCE_CLEAN),
+        RT_ERROR_FEATURE_NOT_SUPPORT);
     int32_t deviceCnt;
     int32_t realDeviceId;
-    rtError_t error = rt->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
+    rtError_t error = rt->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
 
     error = rawDrv->GetDeviceCount(&deviceCnt);
     ERROR_RETURN_MSG_CALL(ERR_MODULE_DRV, error, "Get device cnt failed, retCode=%#x", static_cast<uint32_t>(error));
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((realDeviceId < 0) || (realDeviceId >= deviceCnt)),
-        RT_ERROR_DEVICE_ID, realDeviceId, "[0, " + std::to_string(deviceCnt) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        ((realDeviceId < 0) || (realDeviceId >= deviceCnt)), RT_ERROR_DEVICE_ID, realDeviceId,
+        "[0, " + std::to_string(deviceCnt) + ")");
 
     error = impl_->ResourceClean(realDeviceId, type);
     ERROR_RETURN(error, "resource clean.");
     return error;
 }
 
-rtError_t ApiErrorDecorator::NotifyWait(Notify * const inNotify, Stream * const stm, const uint32_t timeOut)
+rtError_t ApiErrorDecorator::NotifyWait(Notify* const inNotify, Stream* const stm, const uint32_t timeOut)
 {
     NULL_PTR_RETURN_MSG_OUTER(inNotify, RT_ERROR_INVALID_VALUE);
     const rtError_t error = impl_->NotifyWait(inNotify, stm, timeOut);
@@ -3497,7 +3738,7 @@ rtError_t ApiErrorDecorator::NotifyWait(Notify * const inNotify, Stream * const 
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetNotifyID(Notify * const inNotify, uint32_t * const notifyID)
+rtError_t ApiErrorDecorator::GetNotifyID(Notify* const inNotify, uint32_t* const notifyID)
 {
     NULL_PTR_RETURN_MSG_OUTER(inNotify, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(notifyID, RT_ERROR_INVALID_VALUE);
@@ -3507,7 +3748,7 @@ rtError_t ApiErrorDecorator::GetNotifyID(Notify * const inNotify, uint32_t * con
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetNotifyPhyInfo(Notify *const inNotify, rtNotifyPhyInfo *notifyInfo)
+rtError_t ApiErrorDecorator::GetNotifyPhyInfo(Notify* const inNotify, rtNotifyPhyInfo* notifyInfo)
 {
     NULL_PTR_RETURN_MSG_OUTER(inNotify, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(notifyInfo, RT_ERROR_INVALID_VALUE);
@@ -3515,13 +3756,14 @@ rtError_t ApiErrorDecorator::GetNotifyPhyInfo(Notify *const inNotify, rtNotifyPh
     return impl_->GetNotifyPhyInfo(inNotify, notifyInfo);
 }
 
-rtError_t ApiErrorDecorator::IpcSetNotifyName(Notify * const inNotify, char_t * const name, const uint32_t len, const uint64_t flag)
+rtError_t ApiErrorDecorator::IpcSetNotifyName(
+    Notify* const inNotify, char_t* const name, const uint32_t len, const uint64_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(inNotify, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(len);
 
-    const Runtime *const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_IPC_NOTIFY)) {
         RT_LOG(RT_LOG_WARNING, "chipType=%d does not support, return.", chipType);
@@ -3529,28 +3771,29 @@ rtError_t ApiErrorDecorator::IpcSetNotifyName(Notify * const inNotify, char_t * 
     }
 
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
-        ((flag != RT_NOTIFY_EXPORT_FLAG_DISABLE_PID_VALIDATION) && (flag != RT_NOTIFY_FLAG_DEFAULT)), RT_ERROR_INVALID_VALUE, 
-        flag, std::to_string(RT_NOTIFY_FLAG_DEFAULT) + " or " + std::to_string(RT_NOTIFY_EXPORT_FLAG_DISABLE_PID_VALIDATION));
+        ((flag != RT_NOTIFY_EXPORT_FLAG_DISABLE_PID_VALIDATION) && (flag != RT_NOTIFY_FLAG_DEFAULT)),
+        RT_ERROR_INVALID_VALUE, flag,
+        std::to_string(RT_NOTIFY_FLAG_DEFAULT) + " or " + std::to_string(RT_NOTIFY_EXPORT_FLAG_DISABLE_PID_VALIDATION));
 
     const rtError_t error = impl_->IpcSetNotifyName(inNotify, name, len, flag);
     ERROR_RETURN(error, "Ipc set notify name failed, name=%s, len=%u(bytes).", name, len);
     return error;
 }
 
-rtError_t ApiErrorDecorator::IpcOpenNotify(Notify ** const retNotify, const char_t * const name, uint32_t flag)
+rtError_t ApiErrorDecorator::IpcOpenNotify(Notify** const retNotify, const char_t* const name, uint32_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(retNotify, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
 
     constexpr uint32_t maxFlag = (RT_NOTIFY_FLAG_DOWNLOAD_TO_DEV | RT_NOTIFY_IMPORT_FLAG_ENABLE_PEER_ACCESS);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM((flag > maxFlag), RT_ERROR_INVALID_VALUE, 
-        flag, "[0, " + std::to_string(maxFlag) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (flag > maxFlag), RT_ERROR_INVALID_VALUE, flag, "[0, " + std::to_string(maxFlag) + "]");
     const rtError_t error = impl_->IpcOpenNotify(retNotify, name, flag);
     ERROR_RETURN(error, "Ipc open notify failed, name=%s.", name);
     return error;
 }
 
-rtError_t ApiErrorDecorator::NotifyGetAddrOffset(Notify * const inNotify, uint64_t * const devAddrOffset)
+rtError_t ApiErrorDecorator::NotifyGetAddrOffset(Notify* const inNotify, uint64_t* const devAddrOffset)
 {
     NULL_PTR_RETURN_MSG_OUTER(inNotify, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(devAddrOffset, RT_ERROR_INVALID_VALUE);
@@ -3560,28 +3803,32 @@ rtError_t ApiErrorDecorator::NotifyGetAddrOffset(Notify * const inNotify, uint64
     return error;
 }
 
-rtError_t ApiErrorDecorator::StreamSwitchEx(void * const ptr, const rtCondition_t condition, void * const valuePtr,
-    Stream * const trueStream, Stream * const stm, const rtSwitchDataType_t dataType)
+rtError_t ApiErrorDecorator::StreamSwitchEx(
+    void* const ptr, const rtCondition_t condition, void* const valuePtr, Stream* const trueStream, Stream* const stm,
+    const rtSwitchDataType_t dataType)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(valuePtr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(trueStream, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM((condition > RT_LESS_OR_EQUAL) || (condition < 0), RT_ERROR_INVALID_VALUE, 
-        condition, "[0, " + std::to_string(RT_LESS_OR_EQUAL) + "]");
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM((dataType > RT_SWITCH_INT64) || (dataType < 0), RT_ERROR_INVALID_VALUE, 
-        dataType, "[0, " + std::to_string(RT_SWITCH_INT64) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (condition > RT_LESS_OR_EQUAL) || (condition < 0), RT_ERROR_INVALID_VALUE, condition,
+        "[0, " + std::to_string(RT_LESS_OR_EQUAL) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (dataType > RT_SWITCH_INT64) || (dataType < 0), RT_ERROR_INVALID_VALUE, dataType,
+        "[0, " + std::to_string(RT_SWITCH_INT64) + "]");
     const rtError_t error = impl_->StreamSwitchEx(ptr, condition, valuePtr, trueStream, curStm, dataType);
-    ERROR_RETURN(error, "Stream switch[extend] failed, condition=%d, dataType=%d.",
-        condition, static_cast<int32_t>(dataType));
+    ERROR_RETURN(
+        error, "Stream switch[extend] failed, condition=%d, dataType=%d.", condition, static_cast<int32_t>(dataType));
     return error;
 }
 
-rtError_t ApiErrorDecorator::StreamSwitchN(void * const ptr, const uint32_t size, void * const valuePtr,
-    Stream ** const trueStreamPtr, const uint32_t elementSize, Stream * const stm, const rtSwitchDataType_t dataType)
+rtError_t ApiErrorDecorator::StreamSwitchN(
+    void* const ptr, const uint32_t size, void* const valuePtr, Stream** const trueStreamPtr,
+    const uint32_t elementSize, Stream* const stm, const rtSwitchDataType_t dataType)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(valuePtr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(trueStreamPtr, RT_ERROR_INVALID_VALUE);
@@ -3589,26 +3836,28 @@ rtError_t ApiErrorDecorator::StreamSwitchN(void * const ptr, const uint32_t size
 
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((size == 0U), RT_ERROR_INVALID_VALUE, size, "not equal to 0");
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((elementSize == 0U), RT_ERROR_INVALID_VALUE, elementSize, "not equal to 0");
-    COND_RETURN_OUT_ERROR_MSG_CALL(((UINT32_MAX / size) <= elementSize), RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        ((UINT32_MAX / size) <= elementSize), RT_ERROR_INVALID_VALUE,
         "StreamSwitchN failed. Parameter elementSize should be less than the quotient of %u and parameter size. "
-        "Parameter size = %u, parameter elementSize = %u.", 
+        "Parameter size = %u, parameter elementSize = %u.",
         UINT32_MAX, size, elementSize);
 
     for (uint32_t i = 0U; i < elementSize; i++) {
         NULL_PTR_RETURN_MSG_OUTER(trueStreamPtr[i], RT_ERROR_INVALID_VALUE);
     }
 
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM((dataType > RT_SWITCH_INT64) || (dataType < 0), RT_ERROR_INVALID_VALUE, 
-        dataType, "[0, " + std::to_string(RT_SWITCH_INT64) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (dataType > RT_SWITCH_INT64) || (dataType < 0), RT_ERROR_INVALID_VALUE, dataType,
+        "[0, " + std::to_string(RT_SWITCH_INT64) + "]");
     const rtError_t error = impl_->StreamSwitchN(ptr, size, valuePtr, trueStreamPtr, elementSize, curStm, dataType);
-    ERROR_RETURN(error, "Stream switchN failed, size=%u(bytes), elementSize=%u(bytes) dataType=%d",
-        size, elementSize, dataType);
+    ERROR_RETURN(
+        error, "Stream switchN failed, size=%u(bytes), elementSize=%u(bytes) dataType=%d", size, elementSize, dataType);
     return error;
 }
 
-rtError_t ApiErrorDecorator::StreamActive(Stream * const activeStream, Stream * const stm)
+rtError_t ApiErrorDecorator::StreamActive(Stream* const activeStream, Stream* const stm)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(activeStream, RT_ERROR_INVALID_VALUE);
     const rtError_t error = impl_->StreamActive(activeStream, curStm);
@@ -3616,18 +3865,19 @@ rtError_t ApiErrorDecorator::StreamActive(Stream * const activeStream, Stream * 
     return error;
 }
 
-rtError_t ApiErrorDecorator::LabelCreate(Label ** const lbl, Model * const mdl)
+rtError_t ApiErrorDecorator::LabelCreate(Label** const lbl, Model* const mdl)
 {
     NULL_PTR_RETURN_MSG_OUTER(lbl, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER((mdl != nullptr) && (mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "ACL Graph mode");
+    COND_RETURN_AND_MSG_OUTER(
+        (mdl != nullptr) && (mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_INVALID_VALUE, ErrorCode::EE1006,
+        __func__, "ACL Graph mode");
     const rtError_t error = impl_->LabelCreate(lbl, mdl);
     ERROR_RETURN(error, "Label create failed.");
     RT_LOG(RT_LOG_DEBUG, "label create success, labelId = %hu", (*lbl)->Id_());
     return error;
 }
 
-rtError_t ApiErrorDecorator::LabelDestroy(Label * const lbl)
+rtError_t ApiErrorDecorator::LabelDestroy(Label* const lbl)
 {
     NULL_PTR_RETURN_MSG_OUTER(lbl, RT_ERROR_INVALID_VALUE);
 
@@ -3636,9 +3886,9 @@ rtError_t ApiErrorDecorator::LabelDestroy(Label * const lbl)
     return error;
 }
 
-rtError_t ApiErrorDecorator::LabelSet(Label * const lbl, Stream * const stm)
+rtError_t ApiErrorDecorator::LabelSet(Label* const lbl, Stream* const stm)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(lbl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     const rtError_t error = impl_->LabelSet(lbl, curStm);
@@ -3646,9 +3896,9 @@ rtError_t ApiErrorDecorator::LabelSet(Label * const lbl, Stream * const stm)
     return error;
 }
 
-rtError_t ApiErrorDecorator::LabelGoto(Label * const lbl, Stream * const stm)
+rtError_t ApiErrorDecorator::LabelGoto(Label* const lbl, Stream* const stm)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(lbl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     const rtError_t error = impl_->LabelSet(lbl, curStm);
@@ -3661,20 +3911,21 @@ rtError_t ApiErrorDecorator::SetExceptCallback(const rtErrorCallback callback)
     return impl_->SetExceptCallback(callback);
 }
 
-rtError_t ApiErrorDecorator::SetTaskAbortCallBack(const char *regName, void *callback, void *args,
-    TaskAbortCallbackType type)
+rtError_t ApiErrorDecorator::SetTaskAbortCallBack(
+    const char* regName, void* callback, void* args, TaskAbortCallbackType type)
 {
     NULL_PTR_RETURN_MSG_OUTER(regName, RT_ERROR_INVALID_VALUE);
     return impl_->SetTaskAbortCallBack(regName, callback, args, type);
 }
 
-rtError_t ApiErrorDecorator::RegDeviceStateCallback(const char_t *regName, void *callback, void *args,
-    DeviceStateCallback type, rtDevCallBackDir_t notifyPos)
+rtError_t ApiErrorDecorator::RegDeviceStateCallback(
+    const char_t* regName, void* callback, void* args, DeviceStateCallback type, rtDevCallBackDir_t notifyPos)
 {
     NULL_PTR_RETURN_MSG_OUTER(regName, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_OUT_ERROR_MSG_CALL((type == DeviceStateCallback::RT_DEVICE_STATE_CALLBACK) &&
-        ((notifyPos < DEV_CB_POS_FRONT) || (notifyPos >= DEV_CB_POS_END)), RT_ERROR_INVALID_VALUE, 
-        "If parameter type equals %u, the range of parameter notifyPos should be [%d, %d).", 
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (type == DeviceStateCallback::RT_DEVICE_STATE_CALLBACK) &&
+            ((notifyPos < DEV_CB_POS_FRONT) || (notifyPos >= DEV_CB_POS_END)),
+        RT_ERROR_INVALID_VALUE, "If parameter type equals %u, the range of parameter notifyPos should be [%d, %d).",
         static_cast<uint32_t>(type), DEV_CB_POS_FRONT, DEV_CB_POS_END);
     return impl_->RegDeviceStateCallback(regName, callback, args, type, notifyPos);
 }
@@ -3684,77 +3935,89 @@ rtError_t ApiErrorDecorator::RegProfCtrlCallback(const uint32_t moduleId, const 
     return impl_->RegProfCtrlCallback(moduleId, callback);
 }
 
-rtError_t ApiErrorDecorator::GetL2CacheOffset(uint32_t deviceId, uint64_t *offset)
+rtError_t ApiErrorDecorator::GetL2CacheOffset(uint32_t deviceId, uint64_t* offset)
 {
     COND_RETURN_ERROR((offset == nullptr), RT_ERROR_INVALID_VALUE, "offset is null");
     uint32_t realDeviceId = 0;
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(deviceId, &realDeviceId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %u to driver device ID.", deviceId);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", deviceId);
     error = CheckDeviceIdIsValid(static_cast<int32_t>(realDeviceId));
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "drv devId is invalid, drv devId=%u, retCode=%#x", realDeviceId, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%u, retCode=%#x", realDeviceId,
+        static_cast<uint32_t>(error));
 
     error = impl_->GetL2CacheOffset(realDeviceId, offset);
-    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_WARN(
+        error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
         "Get L2Cache Offset fail deviceId=%u, drv devId=%u.", deviceId, realDeviceId);
     ERROR_RETURN(error, "get l2cache offset fail, deviceId=%u, drv devId=%u.", deviceId, realDeviceId);
     return error;
 }
 
-rtError_t ApiErrorDecorator::RegTaskFailCallbackByModule(const char_t *regName, void *callback, void *args,
-    TaskFailCallbackType type)
+rtError_t ApiErrorDecorator::RegTaskFailCallbackByModule(
+    const char_t* regName, void* callback, void* args, TaskFailCallbackType type)
 {
     NULL_PTR_RETURN_MSG_OUTER(regName, RT_ERROR_INVALID_VALUE);
 
     return impl_->RegTaskFailCallbackByModule(regName, callback, args, type);
 }
 
-rtError_t ApiErrorDecorator::SubscribeReport(const uint64_t threadId, Stream * const stm)
+rtError_t ApiErrorDecorator::SubscribeReport(const uint64_t threadId, Stream* const stm)
 {
-    COND_RETURN_OUT_ERROR_MSG_CALL((stm != nullptr) && (stm->GetSubscribeFlag() == StreamSubscribeFlag::SUBSCRIBE_RUNTIME), RT_ERROR_SUBSCRIBE_STREAM,
-        "The stream is in the host callback process and cannot call rtSubscribeReport. flag=SUBSCRIBE_RUNTIME, stream_id=%d, device_id=%d",
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (stm != nullptr) && (stm->GetSubscribeFlag() == StreamSubscribeFlag::SUBSCRIBE_RUNTIME),
+        RT_ERROR_SUBSCRIBE_STREAM,
+        "The stream is in the host callback process and cannot call rtSubscribeReport. flag=SUBSCRIBE_RUNTIME, "
+        "stream_id=%d, device_id=%d",
         stm->Id_(), stm->Device_()->Id_());
     return impl_->SubscribeReport(threadId, stm);
 }
 
-rtError_t ApiErrorDecorator::CallbackLaunch(const rtCallback_t callBackFunc, void * const fnData,
-    Stream * const stm, const bool isBlock)
+rtError_t ApiErrorDecorator::CallbackLaunch(
+    const rtCallback_t callBackFunc, void* const fnData, Stream* const stm, const bool isBlock)
 {
     NULL_PTR_RETURN_MSG_OUTER(callBackFunc, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_OUT_ERROR_MSG_CALL((stm != nullptr) && (stm->GetSubscribeFlag() == StreamSubscribeFlag::SUBSCRIBE_RUNTIME), RT_ERROR_SUBSCRIBE_STREAM,
-        "The stream is in the host callback process and cannot call rtCallbackLaunch, flag=SUBSCRIBE_RUNTIME, stream_id=%d, device_id=%d",
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (stm != nullptr) && (stm->GetSubscribeFlag() == StreamSubscribeFlag::SUBSCRIBE_RUNTIME),
+        RT_ERROR_SUBSCRIBE_STREAM,
+        "The stream is in the host callback process and cannot call rtCallbackLaunch, flag=SUBSCRIBE_RUNTIME, "
+        "stream_id=%d, device_id=%d",
         stm->Id_(), stm->Device_()->Id_());
     return impl_->CallbackLaunch(callBackFunc, fnData, stm, isBlock);
 }
 
 rtError_t ApiErrorDecorator::ProcessReport(const int32_t timeout, const bool noLog)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((timeout < -1) || (timeout == 0), RT_ERROR_INVALID_VALUE, 
-        timeout, "-1 or (0, " + std::to_string(MAX_INT32_NUM) +  "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (timeout < -1) || (timeout == 0), RT_ERROR_INVALID_VALUE, timeout,
+        "-1 or (0, " + std::to_string(MAX_INT32_NUM) + "]");
 
     return impl_->ProcessReport(timeout, noLog);
 }
 
-rtError_t ApiErrorDecorator::UnSubscribeReport(const uint64_t threadId, Stream * const stm)
+rtError_t ApiErrorDecorator::UnSubscribeReport(const uint64_t threadId, Stream* const stm)
 {
-    COND_RETURN_OUT_ERROR_MSG_CALL((stm != nullptr) && (stm->GetSubscribeFlag() == StreamSubscribeFlag::SUBSCRIBE_RUNTIME), RT_ERROR_SUBSCRIBE_STREAM,
-        "The stream is in the host callback process and cannot call rtUnSubscribeReport, flag=SUBSCRIBE_RUNTIME, stream_id=%d, device_id=%d",
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (stm != nullptr) && (stm->GetSubscribeFlag() == StreamSubscribeFlag::SUBSCRIBE_RUNTIME),
+        RT_ERROR_SUBSCRIBE_STREAM,
+        "The stream is in the host callback process and cannot call rtUnSubscribeReport, flag=SUBSCRIBE_RUNTIME, "
+        "stream_id=%d, device_id=%d",
         stm->Id_(), stm->Device_()->Id_());
     return impl_->UnSubscribeReport(threadId, stm);
 }
 
-rtError_t ApiErrorDecorator::GetRunMode(rtRunMode * const runMode)
+rtError_t ApiErrorDecorator::GetRunMode(rtRunMode* const runMode)
 {
     NULL_PTR_RETURN_MSG_OUTER(runMode, RT_ERROR_INVALID_VALUE);
 
     return impl_->GetRunMode(runMode);
 }
 
-rtError_t ApiErrorDecorator::LabelSwitchByIndex(void * const ptr, const uint32_t maxVal, void * const labelInfoPtr,
-    Stream * const stm)
+rtError_t ApiErrorDecorator::LabelSwitchByIndex(
+    void* const ptr, const uint32_t maxVal, void* const labelInfoPtr, Stream* const stm)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(labelInfoPtr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
@@ -3762,105 +4025,111 @@ rtError_t ApiErrorDecorator::LabelSwitchByIndex(void * const ptr, const uint32_t
     return impl_->LabelSwitchByIndex(ptr, maxVal, labelInfoPtr, curStm);
 }
 
-rtError_t ApiErrorDecorator::LabelGotoEx(Label * const lbl, Stream * const stm)
+rtError_t ApiErrorDecorator::LabelGotoEx(Label* const lbl, Stream* const stm)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(lbl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
 
     return impl_->LabelGotoEx(lbl, curStm);
 }
 
-rtError_t ApiErrorDecorator::LabelListCpy(Label ** const lbl, const uint32_t labelNumber, void * const dst,
-    const uint32_t dstMax)
+rtError_t ApiErrorDecorator::LabelListCpy(
+    Label** const lbl, const uint32_t labelNumber, void* const dst, const uint32_t dstMax)
 {
     ZERO_RETURN_AND_MSG_OUTER(labelNumber);
     NULL_PTR_RETURN_MSG_OUTER(lbl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
 
     const uint64_t labelSize = sizeof(rtLabelDevInfo) * labelNumber;
-    COND_RETURN_OUT_ERROR_MSG_CALL(labelSize != static_cast<uint64_t>(dstMax), RT_ERROR_INVALID_VALUE,
-        "Parameter dstMax should equal to the product of parameter labelNumber and %zu. Parameter dstMax = %u, parameter labelNumber = %u.",
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        labelSize != static_cast<uint64_t>(dstMax), RT_ERROR_INVALID_VALUE,
+        "Parameter dstMax should equal to the product of parameter labelNumber and %zu. Parameter dstMax = %u, "
+        "parameter labelNumber = %u.",
         sizeof(rtLabelDevInfo), dstMax, labelNumber);
 
     return impl_->LabelListCpy(lbl, labelNumber, dst, dstMax);
 }
 
-rtError_t ApiErrorDecorator::LabelCreateEx(Label ** const lbl, Model * const mdl, Stream * const stm)
+rtError_t ApiErrorDecorator::LabelCreateEx(Label** const lbl, Model* const mdl, Stream* const stm)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(lbl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER((mdl != nullptr) && (mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_INVALID_VALUE, 
-        ErrorCode::EE1006, __func__, "ACL Graph mode");
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, 
-        ErrorCode::EE1006, __func__, "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
+    COND_RETURN_AND_MSG_OUTER(
+        (mdl != nullptr) && (mdl->GetModelType() == RT_MODEL_CAPTURE_MODEL), RT_ERROR_INVALID_VALUE, ErrorCode::EE1006,
+        __func__, "ACL Graph mode");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, ErrorCode::EE1006, __func__,
+        "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
 
     return impl_->LabelCreateEx(lbl, mdl, curStm);
 }
 
-rtError_t ApiErrorDecorator::LabelSwitchListCreate(Label ** const labels, const size_t num, void ** const labelList)
+rtError_t ApiErrorDecorator::LabelSwitchListCreate(Label** const labels, const size_t num, void** const labelList)
 {
     NULL_PTR_RETURN_MSG_OUTER(labels, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(labelList, RT_ERROR_INVALID_VALUE);
     return impl_->LabelSwitchListCreate(labels, num, labelList);
 }
 
-rtError_t ApiErrorDecorator::GetAicpuDeploy(rtAicpuDeployType_t * const deployType)
+rtError_t ApiErrorDecorator::GetAicpuDeploy(rtAicpuDeployType_t* const deployType)
 {
     NULL_PTR_RETURN_MSG_OUTER(deployType, RT_ERROR_INVALID_VALUE);
 
     return impl_->GetAicpuDeploy(deployType);
 }
 
-rtError_t ApiErrorDecorator::GetAiCoreCount(uint32_t * const aiCoreCnt)
+rtError_t ApiErrorDecorator::GetAiCoreCount(uint32_t* const aiCoreCnt)
 {
     NULL_PTR_RETURN_MSG_OUTER(aiCoreCnt, RT_ERROR_INVALID_VALUE);
 
     return impl_->GetAiCoreCount(aiCoreCnt);
 }
 
-rtError_t ApiErrorDecorator::GetAiCpuCount(uint32_t * const aiCpuCnt)
+rtError_t ApiErrorDecorator::GetAiCpuCount(uint32_t* const aiCpuCnt)
 {
     NULL_PTR_RETURN_MSG_OUTER(aiCpuCnt, RT_ERROR_INVALID_VALUE);
 
     return impl_->GetAiCpuCount(aiCpuCnt);
 }
 
-rtError_t ApiErrorDecorator::GetPairDevicesInfo(const uint32_t devId, const uint32_t otherDevId, const int32_t infoType,
-    int64_t * const val)
+rtError_t ApiErrorDecorator::GetPairDevicesInfo(
+    const uint32_t devId, const uint32_t otherDevId, const int32_t infoType, int64_t* const val)
 {
     NULL_PTR_RETURN_MSG_OUTER(val, RT_ERROR_INVALID_VALUE);
     uint32_t realDeviceId;
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(devId, &realDeviceId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %u to driver device ID.", devId);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", devId);
     uint32_t readOtherDeviceId;
     error = Runtime::Instance()->ChgUserDevIdToDeviceId(otherDevId, &readOtherDeviceId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %u to driver device ID.", otherDevId);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", otherDevId);
     return impl_->GetPairDevicesInfo(realDeviceId, readOtherDeviceId, infoType, val);
 }
 
-rtError_t ApiErrorDecorator::GetPairPhyDevicesInfo(const uint32_t devId, const uint32_t otherDevId, const int32_t infoType,
-    int64_t * const val)
+rtError_t ApiErrorDecorator::GetPairPhyDevicesInfo(
+    const uint32_t devId, const uint32_t otherDevId, const int32_t infoType, int64_t* const val)
 {
     NULL_PTR_RETURN_MSG_OUTER(val, RT_ERROR_INVALID_VALUE);
-    RT_LOG(RT_LOG_INFO, "input physical devId=%u, input physical otherDevId=%u, infoType=%d", devId, otherDevId, infoType);
+    RT_LOG(
+        RT_LOG_INFO, "input physical devId=%u, input physical otherDevId=%u, infoType=%d", devId, otherDevId, infoType);
     return impl_->GetPairPhyDevicesInfo(devId, otherDevId, infoType, val);
 }
 
-rtError_t ApiErrorDecorator::GetRtCapability(const rtFeatureType_t featureType, const int32_t featureInfo,
-    int64_t * const val)
+rtError_t ApiErrorDecorator::GetRtCapability(
+    const rtFeatureType_t featureType, const int32_t featureInfo, int64_t* const val)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(featureInfo < 0, RT_ERROR_INVALID_VALUE, featureInfo, "greater than or equal to 0");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        featureInfo < 0, RT_ERROR_INVALID_VALUE, featureInfo, "greater than or equal to 0");
 
     NULL_PTR_RETURN_MSG_OUTER(val, RT_ERROR_INVALID_VALUE);
 
     return impl_->GetRtCapability(featureType, featureInfo, val);
 }
 
-rtError_t GetModTaskUpIsSupport(int32_t * const val)
+rtError_t GetModTaskUpIsSupport(int32_t* const val)
 {
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
     *val = static_cast<int32_t>(RT_DEV_CAP_NOT_SUPPORT);
@@ -3878,59 +4147,60 @@ rtError_t GetModTaskUpIsSupport(int32_t * const val)
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::GetDeviceCapability(const int32_t deviceId,
-                                                 const int32_t moduleType,
-                                                 const int32_t featureType,
-                                                 int32_t * const val)
+rtError_t ApiErrorDecorator::GetDeviceCapability(
+    const int32_t deviceId, const int32_t moduleType, const int32_t featureType, int32_t* const val)
 {
     NULL_PTR_RETURN_MSG_OUTER(val, RT_ERROR_INVALID_VALUE);
 
     if ((featureType == static_cast<int32_t>(FEATURE_TYPE_MODEL_TASK_UPDATE)) &&
-        (moduleType == static_cast<int32_t>(RT_MODULE_TYPE_TSCPU)) &&
-        (deviceId == STUB_DEVICE_ID)) {
+        (moduleType == static_cast<int32_t>(RT_MODULE_TYPE_TSCPU)) && (deviceId == STUB_DEVICE_ID)) {
         // adapt to stub device，only consider Chip type
         return GetModTaskUpIsSupport(val);
     }
     int32_t realDeviceId;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(deviceId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID,
-        "Failed to convert the user device ID %d to driver device ID.", deviceId);
+    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+        static_cast<uint32_t>(deviceId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "Failed to convert the user device ID %d to driver device ID.",
+        deviceId);
     error = CheckDeviceIdIsValid(realDeviceId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "drv devId is invalid, drv devId=%d, retCode=%#x", realDeviceId, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%d, retCode=%#x", realDeviceId,
+        static_cast<uint32_t>(error));
 
     error = impl_->GetDeviceCapability(realDeviceId, moduleType, featureType, val);
-    ERROR_RETURN(error, "Get device capability failed, deviceId=%d, moduleType=%d, featureType=%d.",
-        deviceId, moduleType, featureType);
+    ERROR_RETURN(
+        error, "Get device capability failed, deviceId=%d, moduleType=%d, featureType=%d.", deviceId, moduleType,
+        featureType);
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetFaultEvent(const int32_t deviceId, rtDmsEventFilter *filter,
-    rtDmsFaultEvent *dmsEvent, uint32_t len, uint32_t *eventCount)
+rtError_t ApiErrorDecorator::GetFaultEvent(
+    const int32_t deviceId, rtDmsEventFilter* filter, rtDmsFaultEvent* dmsEvent, uint32_t len, uint32_t* eventCount)
 {
     COND_RETURN_ERROR((filter == nullptr), RT_ERROR_INVALID_VALUE, "input filter is null");
-    Runtime * const rtInstance = Runtime::Instance();
+    Runtime* const rtInstance = Runtime::Instance();
     COND_RETURN_ERROR_MSG_INNER(rtInstance == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null");
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_DRIVER_GET_FAULT_EVENT)) {
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
     int32_t realDeviceId = 0;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(deviceId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %d to driver device ID.", deviceId);
+    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+        static_cast<uint32_t>(deviceId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", deviceId);
     error = CheckDeviceIdIsValid(realDeviceId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "drv devId is invalid, drv devId=%d, retCode=%#x", realDeviceId, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%d, retCode=%#x", realDeviceId,
+        static_cast<uint32_t>(error));
     return impl_->GetFaultEvent(realDeviceId, filter, dmsEvent, len, eventCount);
 }
 
-rtError_t ApiErrorDecorator::GetMemUceInfo(const uint32_t deviceId, rtMemUceInfo *memUceInfo)
+rtError_t ApiErrorDecorator::GetMemUceInfo(const uint32_t deviceId, rtMemUceInfo* memUceInfo)
 {
     COND_RETURN_ERROR((memUceInfo == nullptr), RT_ERROR_INVALID_VALUE, "input memUceInfo is null.");
-    Runtime * const rtInstance = Runtime::Instance();
+    Runtime* const rtInstance = Runtime::Instance();
     COND_RETURN_ERROR_MSG_INNER(rtInstance == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null.");
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_DFX_FAST_RECOVER)) {
@@ -3939,30 +4209,33 @@ rtError_t ApiErrorDecorator::GetMemUceInfo(const uint32_t deviceId, rtMemUceInfo
 
     int32_t deviceCnt = 0;
     int32_t realDeviceId = 0;
-    rtError_t error = rtInstance->ChgUserDevIdToDeviceId(static_cast<uint32_t>(deviceId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %u to driver device ID.", deviceId);
+    rtError_t error =
+        rtInstance->ChgUserDevIdToDeviceId(static_cast<uint32_t>(deviceId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", deviceId);
 
     const driverType_t rawDrvType = rtInstance->GetDriverType();
-    Driver * const rawDrv = rtInstance->driverFactory_.GetDriver(rawDrvType);
+    Driver* const rawDrv = rtInstance->driverFactory_.GetDriver(rawDrvType);
     error = rawDrv->GetDeviceCount(&deviceCnt);
     ERROR_RETURN_MSG_CALL(ERR_MODULE_DRV, error, "Get device cnt failed, retCode=%#x", static_cast<uint32_t>(error));
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((realDeviceId < 0) || (realDeviceId >= deviceCnt)),
-        RT_ERROR_DEVICE_ID, realDeviceId, "[0, " + std::to_string(deviceCnt) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        ((realDeviceId < 0) || (realDeviceId >= deviceCnt)), RT_ERROR_DEVICE_ID, realDeviceId,
+        "[0, " + std::to_string(deviceCnt) + ")");
 
     error = impl_->GetMemUceInfo(static_cast<uint32_t>(realDeviceId), memUceInfo);
     ERROR_RETURN(error, "GetMemUceInfo failed");
     const uint32_t drvDeviceId = memUceInfo->devid;
     error = Runtime::Instance()->GetUserDevIdByDeviceId(drvDeviceId, &memUceInfo->devid);
-    ERROR_RETURN_MSG_INNER(error, "Failed to convert the driver device ID %u to user device ID, retCode=%#x", drvDeviceId, static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(
+        error, "Failed to convert the driver device ID %u to user device ID, retCode=%#x", drvDeviceId,
+        static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::MemUceRepair(const uint32_t deviceId, rtMemUceInfo *memUceInfo)
+rtError_t ApiErrorDecorator::MemUceRepair(const uint32_t deviceId, rtMemUceInfo* memUceInfo)
 {
     COND_RETURN_ERROR((memUceInfo == nullptr), RT_ERROR_INVALID_VALUE, "input memUceInfo is null");
-    Runtime * const rtInstance = Runtime::Instance();
+    Runtime* const rtInstance = Runtime::Instance();
     COND_RETURN_ERROR_MSG_INNER(rtInstance == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null");
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_DFX_FAST_RECOVER)) {
@@ -3970,23 +4243,25 @@ rtError_t ApiErrorDecorator::MemUceRepair(const uint32_t deviceId, rtMemUceInfo 
     }
     int32_t deviceCnt = 0;
     int32_t realDeviceId = 0;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(deviceId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %u to driver device ID.", deviceId);
+    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+        static_cast<uint32_t>(deviceId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", deviceId);
 
     const driverType_t rawDrvType = rtInstance->GetDriverType();
-    Driver * const rawDrv = rtInstance->driverFactory_.GetDriver(rawDrvType);
+    Driver* const rawDrv = rtInstance->driverFactory_.GetDriver(rawDrvType);
     error = rawDrv->GetDeviceCount(&deviceCnt);
     ERROR_RETURN_MSG_CALL(ERR_MODULE_DRV, error, "Get device cnt failed, retCode=%#x", static_cast<uint32_t>(error));
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((realDeviceId < 0) || (realDeviceId >= deviceCnt)),
-        RT_ERROR_DEVICE_ID, realDeviceId, "[0, " + std::to_string(deviceCnt) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        ((realDeviceId < 0) || (realDeviceId >= deviceCnt)), RT_ERROR_DEVICE_ID, realDeviceId,
+        "[0, " + std::to_string(deviceCnt) + ")");
 
     const uint32_t userDeviceId = memUceInfo->devid;
     error = Runtime::Instance()->ChgUserDevIdToDeviceId(userDeviceId, &memUceInfo->devid);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %u to driver device ID.", userDeviceId);
-    COND_RETURN_OUT_ERROR_MSG_CALL((memUceInfo->devid >= static_cast<uint32_t>(deviceCnt)), RT_ERROR_DEVICE_ID,
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", userDeviceId);
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (memUceInfo->devid >= static_cast<uint32_t>(deviceCnt)), RT_ERROR_DEVICE_ID,
         "userDeviceId=%u, valid device range is [0, %d)", userDeviceId, deviceCnt);
     return impl_->MemUceRepair(realDeviceId, memUceInfo);
 }
@@ -3994,8 +4269,9 @@ rtError_t ApiErrorDecorator::MemUceRepair(const uint32_t deviceId, rtMemUceInfo 
 rtError_t ApiErrorDecorator::SetOpWaitTimeOut(const uint32_t timeout)
 {
     const rtError_t error = impl_->SetOpWaitTimeOut(timeout);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE) && (error != RT_ERROR_FEATURE_NOT_SUPPORT),
-        error, "Set op event wait timeout failed, timeout=%us", timeout);
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE) && (error != RT_ERROR_FEATURE_NOT_SUPPORT), error,
+        "Set op event wait timeout failed, timeout=%us", timeout);
     return error;
 }
 
@@ -4006,7 +4282,7 @@ rtError_t ApiErrorDecorator::SetOpExecuteTimeOut(const uint32_t timeout, const R
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetOpExecuteTimeOut(uint32_t * const timeout)
+rtError_t ApiErrorDecorator::GetOpExecuteTimeOut(uint32_t* const timeout)
 {
     NULL_PTR_RETURN_MSG_OUTER(timeout, RT_ERROR_INVALID_VALUE);
     const rtError_t error = impl_->GetOpExecuteTimeOut(timeout);
@@ -4014,7 +4290,7 @@ rtError_t ApiErrorDecorator::GetOpExecuteTimeOut(uint32_t * const timeout)
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetOpExecuteTimeoutV2(uint32_t *const timeout)
+rtError_t ApiErrorDecorator::GetOpExecuteTimeoutV2(uint32_t* const timeout)
 {
     NULL_PTR_RETURN_MSG_OUTER(timeout, RT_ERROR_INVALID_VALUE);
     const rtError_t error = impl_->GetOpExecuteTimeoutV2(timeout);
@@ -4022,7 +4298,8 @@ rtError_t ApiErrorDecorator::GetOpExecuteTimeoutV2(uint32_t *const timeout)
     return error;
 }
 
-rtError_t ApiErrorDecorator::CheckArchCompatibility(const char_t *socVersion, const char_t *omSocVersion, int32_t *canCompatible)
+rtError_t ApiErrorDecorator::CheckArchCompatibility(
+    const char_t* socVersion, const char_t* omSocVersion, int32_t* canCompatible)
 {
     NULL_PTR_RETURN_MSG_OUTER(omSocVersion, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(canCompatible, RT_ERROR_INVALID_VALUE);
@@ -4035,39 +4312,36 @@ rtError_t ApiErrorDecorator::CheckArchCompatibility(const char_t *socVersion, co
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetOpTimeOutInterval(uint64_t *interval)
+rtError_t ApiErrorDecorator::GetOpTimeOutInterval(uint64_t* interval)
 {
     NULL_PTR_RETURN_MSG_OUTER(interval, RT_ERROR_INVALID_VALUE);
     return impl_->GetOpTimeOutInterval(interval);
 }
 
-rtError_t ApiErrorDecorator::SetOpExecuteTimeOutV2(uint64_t timeout, uint64_t *actualTimeout)
+rtError_t ApiErrorDecorator::SetOpExecuteTimeOutV2(uint64_t timeout, uint64_t* actualTimeout)
 {
     NULL_PTR_RETURN_MSG_OUTER(actualTimeout, RT_ERROR_INVALID_VALUE);
     return impl_->SetOpExecuteTimeOutV2(timeout, actualTimeout);
 }
 
-rtError_t ApiErrorDecorator::SetGroup(const int32_t groupId)
-{
-    return impl_->SetGroup(groupId);
-}
+rtError_t ApiErrorDecorator::SetGroup(const int32_t groupId) { return impl_->SetGroup(groupId); }
 
-rtError_t ApiErrorDecorator::GetGroupCount(uint32_t * const cnt)
+rtError_t ApiErrorDecorator::GetGroupCount(uint32_t* const cnt)
 {
     NULL_PTR_RETURN_MSG_OUTER(cnt, RT_ERROR_INVALID_VALUE);
 
     return impl_->GetGroupCount(cnt);
 }
 
-rtError_t ApiErrorDecorator::GetGroupInfo(const int32_t groupId, rtGroupInfo_t * const groupInfo, const uint32_t cnt)
+rtError_t ApiErrorDecorator::GetGroupInfo(const int32_t groupId, rtGroupInfo_t* const groupInfo, const uint32_t cnt)
 {
     NULL_PTR_RETURN_MSG_OUTER(groupInfo, RT_ERROR_INVALID_VALUE);
 
     return impl_->GetGroupInfo(groupId, groupInfo, cnt);
 }
 
-rtError_t ApiErrorDecorator::StarsTaskLaunch(const void * const sqe, const uint32_t sqeLen, Stream * const stm,
-    const uint32_t flag)
+rtError_t ApiErrorDecorator::StarsTaskLaunch(
+    const void* const sqe, const uint32_t sqeLen, Stream* const stm, const uint32_t flag)
 {
     /* 1910b tiny not support dvpp accelerator */
     if (!stm->Device_()->GetDevProperties().isSupportDvppAccelerator) {
@@ -4085,7 +4359,7 @@ rtError_t ApiErrorDecorator::StarsTaskLaunch(const void * const sqe, const uint3
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetC2cCtrlAddr(uint64_t * const addr, uint32_t * const len)
+rtError_t ApiErrorDecorator::GetC2cCtrlAddr(uint64_t* const addr, uint32_t* const len)
 {
     NULL_PTR_RETURN_MSG_OUTER(addr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(len, RT_ERROR_INVALID_VALUE);
@@ -4095,48 +4369,52 @@ rtError_t ApiErrorDecorator::GetC2cCtrlAddr(uint64_t * const addr, uint32_t * co
     return error;
 }
 
-rtError_t ApiErrorDecorator::NpuGetFloatStatus(void * const outputAddrPtr, const uint64_t outputSize,
-    const uint32_t checkMode, Stream * const stm)
+rtError_t ApiErrorDecorator::NpuGetFloatStatus(
+    void* const outputAddrPtr, const uint64_t outputSize, const uint32_t checkMode, Stream* const stm)
 {
     NULL_PTR_RETURN_MSG_OUTER(outputAddrPtr, RT_ERROR_INVALID_VALUE);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(outputSize != OVERFLOW_OUTPUT_SIZE, RT_ERROR_INVALID_VALUE, 
-        outputSize, std::to_string(OVERFLOW_OUTPUT_SIZE));
-    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, 
-        ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        outputSize != OVERFLOW_OUTPUT_SIZE, RT_ERROR_INVALID_VALUE, outputSize, std::to_string(OVERFLOW_OUTPUT_SIZE));
+    COND_RETURN_AND_MSG_OUTER(
+        (stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, ErrorCode::EE1006, __func__,
+        "stream " + std::to_string(stm->Id_()) + " during the capture stage");
 
     return impl_->NpuGetFloatStatus(outputAddrPtr, outputSize, checkMode, stm);
 }
 
-rtError_t ApiErrorDecorator::NpuClearFloatStatus(const uint32_t checkMode, Stream * const stm)
+rtError_t ApiErrorDecorator::NpuClearFloatStatus(const uint32_t checkMode, Stream* const stm)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, 
-        ErrorCode::EE1006, __func__, "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, ErrorCode::EE1006, __func__,
+        "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
     return impl_->NpuClearFloatStatus(checkMode, curStm);
 }
 
-rtError_t ApiErrorDecorator::NpuGetFloatDebugStatus(void * const outputAddrPtr, const uint64_t outputSize,
-    const uint32_t checkMode, Stream * const stm)
+rtError_t ApiErrorDecorator::NpuGetFloatDebugStatus(
+    void* const outputAddrPtr, const uint64_t outputSize, const uint32_t checkMode, Stream* const stm)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(outputAddrPtr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
 
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(outputSize != OVERFLOW_OUTPUT_SIZE, RT_ERROR_INVALID_VALUE, 
-        outputSize, std::to_string(OVERFLOW_OUTPUT_SIZE));
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, 
-        ErrorCode::EE1006, __func__, "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        outputSize != OVERFLOW_OUTPUT_SIZE, RT_ERROR_INVALID_VALUE, outputSize, std::to_string(OVERFLOW_OUTPUT_SIZE));
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, ErrorCode::EE1006, __func__,
+        "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
 
     return impl_->NpuGetFloatDebugStatus(outputAddrPtr, outputSize, checkMode, curStm);
 }
 
-rtError_t ApiErrorDecorator::NpuClearFloatDebugStatus(const uint32_t checkMode, Stream * const stm)
+rtError_t ApiErrorDecorator::NpuClearFloatDebugStatus(const uint32_t checkMode, Stream* const stm)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, 
-        ErrorCode::EE1006, __func__, "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->IsCapturing(), RT_ERROR_STREAM_CAPTURED, ErrorCode::EE1006, __func__,
+        "stream " + std::to_string(curStm->Id_()) + " during the capture stage");
     return impl_->NpuClearFloatDebugStatus(checkMode, curStm);
 }
 
@@ -4148,39 +4426,33 @@ rtError_t ApiErrorDecorator::GetDevMsg(const rtGetDevMsgType_t getMsgType, const
     return error;
 }
 
-rtError_t ApiErrorDecorator::ContextSetINFMode(const bool infMode)
-{
-    return impl_->ContextSetINFMode(infMode);
-}
+rtError_t ApiErrorDecorator::ContextSetINFMode(const bool infMode) { return impl_->ContextSetINFMode(infMode); }
 
-rtError_t ApiErrorDecorator::MemQueueInitQS(const int32_t devId, const char_t * const grpName)
+rtError_t ApiErrorDecorator::MemQueueInitQS(const int32_t devId, const char_t* const grpName)
 {
     int32_t realDeviceId;
-    const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %d to driver device ID.", devId);
+    const rtError_t error =
+        Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     return impl_->MemQueueInitQS(realDeviceId, grpName);
 }
 
-rtError_t ApiErrorDecorator::MemQueueInitFlowGw(const int32_t devId, const rtInitFlowGwInfo_t * const initInfo)
+rtError_t ApiErrorDecorator::MemQueueInitFlowGw(const int32_t devId, const rtInitFlowGwInfo_t* const initInfo)
 {
     NULL_PTR_RETURN_MSG_OUTER(initInfo, RT_ERROR_INVALID_VALUE);
     int32_t realDeviceId;
-    const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %d to driver device ID.", devId);
+    const rtError_t error =
+        Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     return impl_->MemQueueInitFlowGw(realDeviceId, initInfo);
 }
 
-static inline bool IsHostCpuDevId(const int32_t devId)
-{
-    return (devId == DEFAULT_HOSTCPU_USER_DEVICE_ID);
-}
+static inline bool IsHostCpuDevId(const int32_t devId) { return (devId == DEFAULT_HOSTCPU_USER_DEVICE_ID); }
 
-rtError_t ApiErrorDecorator::MemQueueCreate(const int32_t devId, const rtMemQueueAttr_t * const queAttr,
-    uint32_t * const qid)
+rtError_t ApiErrorDecorator::MemQueueCreate(
+    const int32_t devId, const rtMemQueueAttr_t* const queAttr, uint32_t* const qid)
 {
     NULL_PTR_RETURN_MSG_OUTER(queAttr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(qid, RT_ERROR_INVALID_VALUE);
@@ -4188,135 +4460,147 @@ rtError_t ApiErrorDecorator::MemQueueCreate(const int32_t devId, const rtMemQueu
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->MemQueueCreate(realDeviceId, queAttr, qid);
 }
 
-rtError_t ApiErrorDecorator::MemQueueExport(const int32_t devId, const uint32_t qid, const int32_t peerDevId,
-        const char * const shareName)
+rtError_t ApiErrorDecorator::MemQueueExport(
+    const int32_t devId, const uint32_t qid, const int32_t peerDevId, const char* const shareName)
 {
     NULL_PTR_RETURN_MSG_OUTER(shareName, RT_ERROR_INVALID_VALUE);
     const auto len = strnlen(shareName, SHARE_QUEUE_NAME_LEN);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(len >= SHARE_QUEUE_NAME_LEN, RT_ERROR_INVALID_VALUE, 
-        len, "less than " + std::to_string(SHARE_QUEUE_NAME_LEN));
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(IsHostCpuDevId(devId), RT_ERROR_INVALID_VALUE, 
-        devId, "not equal to " + std::to_string(DEFAULT_HOSTCPU_USER_DEVICE_ID));
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(IsHostCpuDevId(peerDevId), RT_ERROR_INVALID_VALUE, 
-        peerDevId, "not equal to " + std::to_string(DEFAULT_HOSTCPU_USER_DEVICE_ID));
-    COND_RETURN_OUT_ERROR_MSG_CALL(devId == peerDevId, RT_ERROR_INVALID_VALUE,
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        len >= SHARE_QUEUE_NAME_LEN, RT_ERROR_INVALID_VALUE, len, "less than " + std::to_string(SHARE_QUEUE_NAME_LEN));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        IsHostCpuDevId(devId), RT_ERROR_INVALID_VALUE, devId,
+        "not equal to " + std::to_string(DEFAULT_HOSTCPU_USER_DEVICE_ID));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        IsHostCpuDevId(peerDevId), RT_ERROR_INVALID_VALUE, peerDevId,
+        "not equal to " + std::to_string(DEFAULT_HOSTCPU_USER_DEVICE_ID));
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        devId == peerDevId, RT_ERROR_INVALID_VALUE,
         "Parameter devId should not be equal to parameter peerDevId. Parameter devId = %d, parameter peerDevId = %d.",
-        devId, peerDevId);   
+        devId, peerDevId);
     int32_t realDeviceId = 0;
     int32_t realPeerDeviceId = 0;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %d to driver device ID.", devId);
-    error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(peerDevId),
-        RtPtrToPtr<uint32_t *>(&realPeerDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %d to driver device ID.", peerDevId);
+    rtError_t error =
+        Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
+    error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+        static_cast<uint32_t>(peerDevId), RtPtrToPtr<uint32_t*>(&realPeerDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", peerDevId);
     return impl_->MemQueueExport(realDeviceId, qid, realPeerDeviceId, shareName);
 }
 
-rtError_t ApiErrorDecorator::MemQueueUnExport(const int32_t devId, const uint32_t qid, const int32_t peerDevId,
-        const char * const shareName)
+rtError_t ApiErrorDecorator::MemQueueUnExport(
+    const int32_t devId, const uint32_t qid, const int32_t peerDevId, const char* const shareName)
 {
     NULL_PTR_RETURN_MSG_OUTER(shareName, RT_ERROR_INVALID_VALUE);
     const auto len = strnlen(shareName, SHARE_QUEUE_NAME_LEN);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(len >= SHARE_QUEUE_NAME_LEN, RT_ERROR_INVALID_VALUE, 
-        len, "less than " + std::to_string(SHARE_QUEUE_NAME_LEN));
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(IsHostCpuDevId(devId), RT_ERROR_INVALID_VALUE, 
-        devId, "not equal to " + std::to_string(DEFAULT_HOSTCPU_USER_DEVICE_ID));
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(IsHostCpuDevId(peerDevId), RT_ERROR_INVALID_VALUE, 
-        peerDevId, "not equal to " + std::to_string(DEFAULT_HOSTCPU_USER_DEVICE_ID));
-    COND_RETURN_OUT_ERROR_MSG_CALL(devId == peerDevId, RT_ERROR_INVALID_VALUE,
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        len >= SHARE_QUEUE_NAME_LEN, RT_ERROR_INVALID_VALUE, len, "less than " + std::to_string(SHARE_QUEUE_NAME_LEN));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        IsHostCpuDevId(devId), RT_ERROR_INVALID_VALUE, devId,
+        "not equal to " + std::to_string(DEFAULT_HOSTCPU_USER_DEVICE_ID));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        IsHostCpuDevId(peerDevId), RT_ERROR_INVALID_VALUE, peerDevId,
+        "not equal to " + std::to_string(DEFAULT_HOSTCPU_USER_DEVICE_ID));
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        devId == peerDevId, RT_ERROR_INVALID_VALUE,
         "Parameter devId should not be equal to parameter peerDevId. Parameter devId = %d, parameter peerDevId = %d.",
-        devId, peerDevId);     
+        devId, peerDevId);
     int32_t realDeviceId = 0;
     int32_t realPeerDeviceId = 0;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %d to driver device ID.", devId);
-    error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(peerDevId),
-        RtPtrToPtr<uint32_t *>(&realPeerDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %d to driver device ID.", peerDevId);
+    rtError_t error =
+        Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
+    error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+        static_cast<uint32_t>(peerDevId), RtPtrToPtr<uint32_t*>(&realPeerDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", peerDevId);
     return impl_->MemQueueUnExport(realDeviceId, qid, realPeerDeviceId, shareName);
 }
 
-rtError_t ApiErrorDecorator::MemQueueImport(const int32_t devId, const int32_t peerDevId, const char * const shareName,
-        uint32_t * const qid)
+rtError_t ApiErrorDecorator::MemQueueImport(
+    const int32_t devId, const int32_t peerDevId, const char* const shareName, uint32_t* const qid)
 {
     NULL_PTR_RETURN_MSG_OUTER(shareName, RT_ERROR_INVALID_VALUE);
     const auto len = strnlen(shareName, SHARE_QUEUE_NAME_LEN);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(len >= SHARE_QUEUE_NAME_LEN, RT_ERROR_INVALID_VALUE, 
-        len, "less than " + std::to_string(SHARE_QUEUE_NAME_LEN));   
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        len >= SHARE_QUEUE_NAME_LEN, RT_ERROR_INVALID_VALUE, len, "less than " + std::to_string(SHARE_QUEUE_NAME_LEN));
     NULL_PTR_RETURN_MSG_OUTER(qid, RT_ERROR_INVALID_VALUE);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(IsHostCpuDevId(devId), RT_ERROR_INVALID_VALUE, 
-        devId, "not equal to " + std::to_string(DEFAULT_HOSTCPU_USER_DEVICE_ID));
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(IsHostCpuDevId(peerDevId), RT_ERROR_INVALID_VALUE, 
-        peerDevId, "not equal to " + std::to_string(DEFAULT_HOSTCPU_USER_DEVICE_ID));  
-    COND_RETURN_OUT_ERROR_MSG_CALL(devId == peerDevId, RT_ERROR_INVALID_VALUE,
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        IsHostCpuDevId(devId), RT_ERROR_INVALID_VALUE, devId,
+        "not equal to " + std::to_string(DEFAULT_HOSTCPU_USER_DEVICE_ID));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        IsHostCpuDevId(peerDevId), RT_ERROR_INVALID_VALUE, peerDevId,
+        "not equal to " + std::to_string(DEFAULT_HOSTCPU_USER_DEVICE_ID));
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        devId == peerDevId, RT_ERROR_INVALID_VALUE,
         "Parameter devId should not be equal to parameter peerDevId. Parameter devId = %d, parameter peerDevId = %d.",
-        devId, peerDevId);    
+        devId, peerDevId);
     int32_t realDeviceId = 0;
     int32_t realPeerDeviceId = 0;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %d to driver device ID.", devId);
-    error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(peerDevId),
-        RtPtrToPtr<uint32_t *>(&realPeerDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %d to driver device ID.", peerDevId);
+    rtError_t error =
+        Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
+    error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+        static_cast<uint32_t>(peerDevId), RtPtrToPtr<uint32_t*>(&realPeerDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", peerDevId);
     return impl_->MemQueueImport(realDeviceId, realPeerDeviceId, shareName, qid);
 }
 
-rtError_t ApiErrorDecorator::MemQueueUnImport(const int32_t devId, const uint32_t qid, const int32_t peerDevId, 
-        const char * const shareName) 
+rtError_t ApiErrorDecorator::MemQueueUnImport(
+    const int32_t devId, const uint32_t qid, const int32_t peerDevId, const char* const shareName)
 {
     NULL_PTR_RETURN_MSG_OUTER(shareName, RT_ERROR_INVALID_VALUE);
     const auto len = strnlen(shareName, SHARE_QUEUE_NAME_LEN);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(len >= SHARE_QUEUE_NAME_LEN, RT_ERROR_INVALID_VALUE, 
-        len, "less than " + std::to_string(SHARE_QUEUE_NAME_LEN));
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(IsHostCpuDevId(devId), RT_ERROR_INVALID_VALUE, 
-        devId, "not equal to " + std::to_string(DEFAULT_HOSTCPU_USER_DEVICE_ID));
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(IsHostCpuDevId(peerDevId), RT_ERROR_INVALID_VALUE, 
-        peerDevId, "not equal to " + std::to_string(DEFAULT_HOSTCPU_USER_DEVICE_ID));    
-    COND_RETURN_OUT_ERROR_MSG_CALL(devId == peerDevId, RT_ERROR_INVALID_VALUE,
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        len >= SHARE_QUEUE_NAME_LEN, RT_ERROR_INVALID_VALUE, len, "less than " + std::to_string(SHARE_QUEUE_NAME_LEN));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        IsHostCpuDevId(devId), RT_ERROR_INVALID_VALUE, devId,
+        "not equal to " + std::to_string(DEFAULT_HOSTCPU_USER_DEVICE_ID));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        IsHostCpuDevId(peerDevId), RT_ERROR_INVALID_VALUE, peerDevId,
+        "not equal to " + std::to_string(DEFAULT_HOSTCPU_USER_DEVICE_ID));
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        devId == peerDevId, RT_ERROR_INVALID_VALUE,
         "Parameter devId should not be equal to parameter peerDevId. Parameter devId = %d, parameter peerDevId = %d.",
-        devId, peerDevId);    
+        devId, peerDevId);
     int32_t realDeviceId = 0;
     int32_t realPeerDeviceId = 0;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %d to driver device ID.", devId);
-    error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(peerDevId),
-        RtPtrToPtr<uint32_t *>(&realPeerDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %d to driver device ID.", peerDevId);
+    rtError_t error =
+        Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
+    error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+        static_cast<uint32_t>(peerDevId), RtPtrToPtr<uint32_t*>(&realPeerDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", peerDevId);
     return impl_->MemQueueUnImport(realDeviceId, qid, realPeerDeviceId, shareName);
-}     
+}
 
-rtError_t ApiErrorDecorator::MemQueueSet(const int32_t devId, const rtMemQueueSetCmdType cmd,
-    const rtMemQueueSetInputPara * const input)
+rtError_t ApiErrorDecorator::MemQueueSet(
+    const int32_t devId, const rtMemQueueSetCmdType cmd, const rtMemQueueSetInputPara* const input)
 {
     NULL_PTR_RETURN_MSG_OUTER(input, RT_ERROR_INVALID_VALUE);
     int32_t realDeviceId = 0;
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->MemQueueSet(realDeviceId, cmd, input);
 }
@@ -4327,10 +4611,10 @@ rtError_t ApiErrorDecorator::MemQueueDestroy(const int32_t devId, const uint32_t
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->MemQueueDestroy(realDeviceId, qid);
 }
@@ -4341,10 +4625,10 @@ rtError_t ApiErrorDecorator::MemQueueInit(const int32_t devId)
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->MemQueueInit(realDeviceId);
 }
@@ -4355,78 +4639,79 @@ rtError_t ApiErrorDecorator::MemQueueReset(const int32_t devId, const uint32_t q
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->MemQueueReset(realDeviceId, qid);
 }
 
-rtError_t ApiErrorDecorator::MemQueueEnQueue(const int32_t devId, const uint32_t qid, void * const enQBuf)
+rtError_t ApiErrorDecorator::MemQueueEnQueue(const int32_t devId, const uint32_t qid, void* const enQBuf)
 {
     NULL_PTR_RETURN_MSG_OUTER(enQBuf, RT_ERROR_INVALID_VALUE);
     int32_t realDeviceId = 0;
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->MemQueueEnQueue(realDeviceId, qid, enQBuf);
 }
 
-rtError_t ApiErrorDecorator::MemQueueDeQueue(const int32_t devId, const uint32_t qid, void ** const deQBuf)
+rtError_t ApiErrorDecorator::MemQueueDeQueue(const int32_t devId, const uint32_t qid, void** const deQBuf)
 {
     NULL_PTR_RETURN_MSG_OUTER(deQBuf, RT_ERROR_INVALID_VALUE);
     int32_t realDeviceId = 0;
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->MemQueueDeQueue(realDeviceId, qid, deQBuf);
 }
 
-rtError_t ApiErrorDecorator::MemQueuePeek(const int32_t devId, const uint32_t qid, size_t * const bufLen,
-    const int32_t timeout)
+rtError_t ApiErrorDecorator::MemQueuePeek(
+    const int32_t devId, const uint32_t qid, size_t* const bufLen, const int32_t timeout)
 {
     NULL_PTR_RETURN_MSG_OUTER(bufLen, RT_ERROR_INVALID_VALUE);
     int32_t realDeviceId = 0;
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->MemQueuePeek(realDeviceId, qid, bufLen, timeout);
 }
 
-rtError_t ApiErrorDecorator::MemQueueQueryInfo(const int32_t devId, const uint32_t qid,
-    rtMemQueueInfo_t * const queryQueueInfo)
+rtError_t ApiErrorDecorator::MemQueueQueryInfo(
+    const int32_t devId, const uint32_t qid, rtMemQueueInfo_t* const queryQueueInfo)
 {
     NULL_PTR_RETURN_MSG_OUTER(queryQueueInfo, RT_ERROR_INVALID_VALUE);
     int32_t realDeviceId = 0;
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->MemQueueQueryInfo(realDeviceId, qid, queryQueueInfo);
 }
 
-rtError_t ApiErrorDecorator::MemQueueQuery(const int32_t devId, const rtMemQueueQueryCmd_t cmd,
-    const void * const inBuff, const uint32_t inLen, void * const outBuff, uint32_t * const outLen)
+rtError_t ApiErrorDecorator::MemQueueQuery(
+    const int32_t devId, const rtMemQueueQueryCmd_t cmd, const void* const inBuff, const uint32_t inLen,
+    void* const outBuff, uint32_t* const outLen)
 {
     NULL_PTR_RETURN_MSG_OUTER(inBuff, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(outBuff, RT_ERROR_INVALID_VALUE);
@@ -4435,26 +4720,26 @@ rtError_t ApiErrorDecorator::MemQueueQuery(const int32_t devId, const rtMemQueue
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->MemQueueQuery(realDeviceId, cmd, inBuff, inLen, outBuff, outLen);
 }
 
-rtError_t ApiErrorDecorator::MemQueueGrant(const int32_t devId, const uint32_t qid, const int32_t pid,
-    rtMemQueueShareAttr_t * const attr)
+rtError_t ApiErrorDecorator::MemQueueGrant(
+    const int32_t devId, const uint32_t qid, const int32_t pid, rtMemQueueShareAttr_t* const attr)
 {
     NULL_PTR_RETURN_MSG_OUTER(attr, RT_ERROR_INVALID_VALUE);
     int32_t realDeviceId = 0;
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            reinterpret_cast<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), reinterpret_cast<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->MemQueueGrant(realDeviceId, qid, pid, attr);
 }
@@ -4465,69 +4750,69 @@ rtError_t ApiErrorDecorator::MemQueueAttach(const int32_t devId, const uint32_t 
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->MemQueueAttach(realDeviceId, qid, timeOut);
 }
 
-rtError_t ApiErrorDecorator::EschedSubmitEventSync(const int32_t devId, rtEschedEventSummary_t * const evt,
-    rtEschedEventReply_t * const ack)
+rtError_t ApiErrorDecorator::EschedSubmitEventSync(
+    const int32_t devId, rtEschedEventSummary_t* const evt, rtEschedEventReply_t* const ack)
 {
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(ack, RT_ERROR_INVALID_VALUE);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
         ((evt->eventId != RT_MQ_SCHED_EVENT_QS_MSG) && (evt->eventId != RT_MQ_SCHED_EVENT_DRV_CUSTOM_MSG)),
-        RT_ERROR_FEATURE_NOT_SUPPORT, evt->eventId, std::to_string(RT_MQ_SCHED_EVENT_QS_MSG) 
-        + " or " + std::to_string(RT_MQ_SCHED_EVENT_DRV_CUSTOM_MSG));    
+        RT_ERROR_FEATURE_NOT_SUPPORT, evt->eventId,
+        std::to_string(RT_MQ_SCHED_EVENT_QS_MSG) + " or " + std::to_string(RT_MQ_SCHED_EVENT_DRV_CUSTOM_MSG));
     int32_t realDeviceId = 0;
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->EschedSubmitEventSync(realDeviceId, evt, ack);
 }
 
-rtError_t ApiErrorDecorator::MemQueueEnQueueBuff(const int32_t devId, const uint32_t qid,
-    rtMemQueueBuff_t * const inBuf, const int32_t timeout)
+rtError_t ApiErrorDecorator::MemQueueEnQueueBuff(
+    const int32_t devId, const uint32_t qid, rtMemQueueBuff_t* const inBuf, const int32_t timeout)
 {
     NULL_PTR_RETURN_MSG_OUTER(inBuf, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_OUT_ERROR_MSG_CALL((inBuf->buffCount > 0U) && (inBuf->buffInfo == nullptr),
-        RT_ERROR_INVALID_VALUE, "buff count=%u, but buff address is null, devId=%d, qid=%u",
-        inBuf->buffCount, devId, qid);
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (inBuf->buffCount > 0U) && (inBuf->buffInfo == nullptr), RT_ERROR_INVALID_VALUE,
+        "buff count=%u, but buff address is null, devId=%d, qid=%u", inBuf->buffCount, devId, qid);
     int32_t realDeviceId = 0;
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->MemQueueEnQueueBuff(realDeviceId, qid, inBuf, timeout);
 }
 
-rtError_t ApiErrorDecorator::MemQueueDeQueueBuff(const int32_t devId, const uint32_t qid,
-    rtMemQueueBuff_t * const outBuf, const int32_t timeout)
+rtError_t ApiErrorDecorator::MemQueueDeQueueBuff(
+    const int32_t devId, const uint32_t qid, rtMemQueueBuff_t* const outBuf, const int32_t timeout)
 {
     NULL_PTR_RETURN_MSG_OUTER(outBuf, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_OUT_ERROR_MSG_CALL((outBuf->buffCount > 0U) && (outBuf->buffInfo == nullptr),
-        RT_ERROR_INVALID_VALUE, "buff count=%u, but buff address is null, devId=%d, qid=%u",
-        outBuf->buffCount, devId, qid);
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (outBuf->buffCount > 0U) && (outBuf->buffInfo == nullptr), RT_ERROR_INVALID_VALUE,
+        "buff count=%u, but buff address is null, devId=%d, qid=%u", outBuf->buffCount, devId, qid);
     int32_t realDeviceId = 0;
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->MemQueueDeQueueBuff(realDeviceId, qid, outBuf, timeout);
 }
@@ -4538,81 +4823,87 @@ rtError_t ApiErrorDecorator::QueueSubF2NFEvent(const int32_t devId, const uint32
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "Failed to convert the user device ID %d to driver device ID.",
+            devId);
         error = CheckDeviceIdIsValid(realDeviceId);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-            "Device id is invalid, deviceId=%d, retCode=%#x", devId, static_cast<uint32_t>(error));
+        COND_RETURN_ERROR_MSG_INNER(
+            error != RT_ERROR_NONE, error, "Device id is invalid, deviceId=%d, retCode=%#x", devId,
+            static_cast<uint32_t>(error));
     }
     return impl_->QueueSubF2NFEvent(realDeviceId, qId, groupId);
 }
 
-rtError_t ApiErrorDecorator::QueueSubscribe(const int32_t devId, const uint32_t qId, const uint32_t groupId,
-    const int32_t type)
+rtError_t ApiErrorDecorator::QueueSubscribe(
+    const int32_t devId, const uint32_t qId, const uint32_t groupId, const int32_t type)
 {
     int32_t realDeviceId = devId;
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "Failed to convert the user device ID %d to driver device ID.",
+            devId);
         error = CheckDeviceIdIsValid(realDeviceId);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-            "Device id is invalid, deviceId=%d, retCode=%#x", devId, static_cast<uint32_t>(error));
+        COND_RETURN_ERROR_MSG_INNER(
+            error != RT_ERROR_NONE, error, "Device id is invalid, deviceId=%d, retCode=%#x", devId,
+            static_cast<uint32_t>(error));
     }
 
     return impl_->QueueSubscribe(realDeviceId, qId, groupId, type);
 }
 
-rtError_t ApiErrorDecorator::BufEventTrigger(const char_t * const name)
+rtError_t ApiErrorDecorator::BufEventTrigger(const char_t* const name)
 {
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
     return impl_->BufEventTrigger(name);
 }
 
-rtError_t ApiErrorDecorator::QueryDevPid(rtBindHostpidInfo_t * const info, int32_t * const devPid)
+rtError_t ApiErrorDecorator::QueryDevPid(rtBindHostpidInfo_t* const info, int32_t* const devPid)
 {
     NULL_PTR_RETURN_MSG_OUTER(info, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(devPid, RT_ERROR_INVALID_VALUE);
 
     uint32_t realDeviceId = 0U;
     const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(info->chipId, &realDeviceId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", info->chipId);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", info->chipId);
     info->chipId = realDeviceId;
     return impl_->QueryDevPid(info, devPid);
 }
 
-rtError_t ApiErrorDecorator::BuffAlloc(const uint64_t size, void **buff)
+rtError_t ApiErrorDecorator::BuffAlloc(const uint64_t size, void** buff)
 {
     ZERO_RETURN_AND_MSG_OUTER(size);
     return impl_->BuffAlloc(size, buff);
 }
 
-rtError_t ApiErrorDecorator::BuffConfirm(void * const buff, const uint64_t size)
+rtError_t ApiErrorDecorator::BuffConfirm(void* const buff, const uint64_t size)
 {
     NULL_PTR_RETURN_MSG_OUTER(buff, RT_ERROR_INVALID_VALUE);
     return impl_->BuffConfirm(buff, size);
 }
 
-rtError_t ApiErrorDecorator::BuffFree(void * const buff)
+rtError_t ApiErrorDecorator::BuffFree(void* const buff)
 {
     NULL_PTR_RETURN_MSG_OUTER(buff, RT_ERROR_INVALID_VALUE);
     return impl_->BuffFree(buff);
 }
 
-rtError_t ApiErrorDecorator::MemGrpCreate(const char_t * const name, const rtMemGrpConfig_t * const cfg)
+rtError_t ApiErrorDecorator::MemGrpCreate(const char_t* const name, const rtMemGrpConfig_t* const cfg)
 {
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(cfg, RT_ERROR_INVALID_VALUE);
     return impl_->MemGrpCreate(name, cfg);
 }
 
-rtError_t ApiErrorDecorator::BuffGetInfo(const rtBuffGetCmdType type, const void * const inBuff, const uint32_t inLen,
-    void * const outBuff, uint32_t * const outLen)
+rtError_t ApiErrorDecorator::BuffGetInfo(
+    const rtBuffGetCmdType type, const void* const inBuff, const uint32_t inLen, void* const outBuff,
+    uint32_t* const outLen)
 {
     NULL_PTR_RETURN_MSG_OUTER(inBuff, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(outBuff, RT_ERROR_INVALID_VALUE);
@@ -4620,8 +4911,8 @@ rtError_t ApiErrorDecorator::BuffGetInfo(const rtBuffGetCmdType type, const void
     return impl_->BuffGetInfo(type, inBuff, inLen, outBuff, outLen);
 }
 
-rtError_t ApiErrorDecorator::MemGrpCacheAlloc(const char_t *const name, const int32_t devId,
-    const rtMemGrpCacheAllocPara *const para)
+rtError_t ApiErrorDecorator::MemGrpCacheAlloc(
+    const char_t* const name, const int32_t devId, const rtMemGrpCacheAllocPara* const para)
 {
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(para, RT_ERROR_INVALID_VALUE);
@@ -4629,35 +4920,36 @@ rtError_t ApiErrorDecorator::MemGrpCacheAlloc(const char_t *const name, const in
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->MemGrpCacheAlloc(name, realDeviceId, para);
 }
 
-rtError_t ApiErrorDecorator::MemGrpAddProc(const char_t * const name, const int32_t pid,
-    const rtMemGrpShareAttr_t * const attr)
+rtError_t ApiErrorDecorator::MemGrpAddProc(
+    const char_t* const name, const int32_t pid, const rtMemGrpShareAttr_t* const attr)
 {
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(attr, RT_ERROR_INVALID_VALUE);
     return impl_->MemGrpAddProc(name, pid, attr);
 }
 
-rtError_t ApiErrorDecorator::MemGrpAttach(const char_t * const name, const int32_t timeout)
+rtError_t ApiErrorDecorator::MemGrpAttach(const char_t* const name, const int32_t timeout)
 {
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
     return impl_->MemGrpAttach(name, timeout);
 }
 
-rtError_t ApiErrorDecorator::MemGrpQuery(rtMemGrpQueryInput_t * const input, rtMemGrpQueryOutput_t * const output)
+rtError_t ApiErrorDecorator::MemGrpQuery(rtMemGrpQueryInput_t* const input, rtMemGrpQueryOutput_t* const output)
 {
     NULL_PTR_RETURN_MSG_OUTER(input, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(output, RT_ERROR_INVALID_VALUE);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
-        ((input->cmd <= RT_MEM_GRP_QUERY_GROUP) || (input->cmd >= RT_MEM_GRP_QUERY_CMD_MAX)), RT_ERROR_FEATURE_NOT_SUPPORT, 
-        input->cmd, "(" + std::to_string(RT_MEM_GRP_QUERY_GROUP) + ", " + std::to_string(RT_MEM_GRP_QUERY_CMD_MAX) + ")");
+        ((input->cmd <= RT_MEM_GRP_QUERY_GROUP) || (input->cmd >= RT_MEM_GRP_QUERY_CMD_MAX)),
+        RT_ERROR_FEATURE_NOT_SUPPORT, input->cmd,
+        "(" + std::to_string(RT_MEM_GRP_QUERY_GROUP) + ", " + std::to_string(RT_MEM_GRP_QUERY_CMD_MAX) + ")");
     if (input->cmd == GRP_QUERY_GROUP_ADDR_INFO) {
         uint32_t realDeviceId = 0U;
         const uint32_t userDeviceId = input->grpQueryGroupAddrPara.devId;
@@ -4665,18 +4957,20 @@ rtError_t ApiErrorDecorator::MemGrpQuery(rtMemGrpQueryInput_t * const input, rtM
             realDeviceId = static_cast<uint32_t>(DEFAULT_HOSTCPU_LOGIC_DEVICE_ID);
         } else {
             rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(userDeviceId, &realDeviceId);
-            COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-                "Failed to convert the user device ID %u to driver device ID.", userDeviceId);
+            COND_RETURN_ERROR(
+                error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.",
+                userDeviceId);
             error = CheckDeviceIdIsValid(static_cast<int32_t>(realDeviceId));
-            COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-                "drv devId is invalid, drv devId=%u, retCode=%#x", realDeviceId, static_cast<uint32_t>(error));
+            COND_RETURN_ERROR_MSG_INNER(
+                error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%u, retCode=%#x", realDeviceId,
+                static_cast<uint32_t>(error));
         }
         input->grpQueryGroupAddrPara.devId = realDeviceId;
     }
     return impl_->MemGrpQuery(input, output);
 }
 
-rtError_t ApiErrorDecorator::MemQueueGetQidByName(const int32_t devId, const char_t * const name, uint32_t * const qId)
+rtError_t ApiErrorDecorator::MemQueueGetQidByName(const int32_t devId, const char_t* const name, uint32_t* const qId)
 {
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(qId, RT_ERROR_INVALID_VALUE);
@@ -4684,10 +4978,10 @@ rtError_t ApiErrorDecorator::MemQueueGetQidByName(const int32_t devId, const cha
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->MemQueueGetQidByName(realDeviceId, name, qId);
 }
@@ -4700,8 +4994,8 @@ rtError_t ApiErrorDecorator::EschedAttachDevice(const uint32_t devId)
         realDeviceId = static_cast<uint32_t>(DEFAULT_HOSTCPU_LOGIC_DEVICE_ID);
     } else {
         const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(devId, &realDeviceId);
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %u to driver device ID.", devId);
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", devId);
     }
     return impl_->EschedAttachDevice(realDeviceId);
 }
@@ -4713,24 +5007,25 @@ rtError_t ApiErrorDecorator::EschedDettachDevice(const uint32_t devId)
         realDeviceId = static_cast<uint32_t>(DEFAULT_HOSTCPU_LOGIC_DEVICE_ID);
     } else {
         const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(devId, &realDeviceId);
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %u to driver device ID.", devId);
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", devId);
     }
     return impl_->EschedDettachDevice(realDeviceId);
 }
 
-rtError_t ApiErrorDecorator::EschedWaitEvent(const int32_t devId, const uint32_t grpId, const uint32_t threadId,
-    const int32_t timeout, rtEschedEventSummary_t * const evt)
+rtError_t ApiErrorDecorator::EschedWaitEvent(
+    const int32_t devId, const uint32_t grpId, const uint32_t threadId, const int32_t timeout,
+    rtEschedEventSummary_t* const evt)
 {
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
     int32_t realDeviceId = 0;
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->EschedWaitEvent(realDeviceId, grpId, threadId, timeout, evt);
 }
@@ -4738,63 +5033,63 @@ rtError_t ApiErrorDecorator::EschedWaitEvent(const int32_t devId, const uint32_t
 rtError_t ApiErrorDecorator::EschedCreateGrp(const int32_t devId, const uint32_t grpId, const rtGroupType_t type)
 {
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
-        (type < RT_GRP_TYPE_BIND_DP_CPU) || (type > RT_GRP_TYPE_BIND_DP_CPU_EXCLUSIVE), RT_ERROR_INVALID_VALUE, 
-        type, "[" + std::to_string(RT_GRP_TYPE_BIND_DP_CPU) + ", " + std::to_string(RT_GRP_TYPE_BIND_DP_CPU_EXCLUSIVE) + "]");    
+        (type < RT_GRP_TYPE_BIND_DP_CPU) || (type > RT_GRP_TYPE_BIND_DP_CPU_EXCLUSIVE), RT_ERROR_INVALID_VALUE, type,
+        "[" + std::to_string(RT_GRP_TYPE_BIND_DP_CPU) + ", " + std::to_string(RT_GRP_TYPE_BIND_DP_CPU_EXCLUSIVE) + "]");
 
     int32_t realDeviceId = 0;
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->EschedCreateGrp(realDeviceId, grpId, type);
 }
 
-rtError_t ApiErrorDecorator::EschedSubmitEvent(const int32_t devId, rtEschedEventSummary_t * const evt)
+rtError_t ApiErrorDecorator::EschedSubmitEvent(const int32_t devId, rtEschedEventSummary_t* const evt)
 {
     NULL_PTR_RETURN_MSG_OUTER(evt, RT_ERROR_INVALID_VALUE);
     int32_t realDeviceId = 0;
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->EschedSubmitEvent(realDeviceId, evt);
 }
 
-rtError_t ApiErrorDecorator::EschedSubscribeEvent(const int32_t devId, const uint32_t grpId,
-    const uint32_t threadId, const uint64_t eventBitmap)
+rtError_t ApiErrorDecorator::EschedSubscribeEvent(
+    const int32_t devId, const uint32_t grpId, const uint32_t threadId, const uint64_t eventBitmap)
 {
     int32_t realDeviceId = 0;
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            reinterpret_cast<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), reinterpret_cast<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->EschedSubscribeEvent(realDeviceId, grpId, threadId, eventBitmap);
 }
 
-rtError_t ApiErrorDecorator::EschedAckEvent(const int32_t devId, const rtEventIdType_t evtId,
-    const uint32_t subeventId, char_t * const msg, const uint32_t len)
+rtError_t ApiErrorDecorator::EschedAckEvent(
+    const int32_t devId, const rtEventIdType_t evtId, const uint32_t subeventId, char_t* const msg, const uint32_t len)
 {
     NULL_PTR_RETURN_MSG_OUTER(msg, RT_ERROR_INVALID_VALUE);
     int32_t realDeviceId = 0;
     if (IsHostCpuDevId(devId)) {
         realDeviceId = DEFAULT_HOSTCPU_LOGIC_DEVICE_ID;
     } else {
-        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-            RtPtrToPtr<uint32_t *>(&realDeviceId));
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %d to driver device ID.", devId);
+        const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+            static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     }
     return impl_->EschedAckEvent(realDeviceId, evtId, subeventId, msg, len);
 }
@@ -4802,81 +5097,89 @@ rtError_t ApiErrorDecorator::EschedAckEvent(const int32_t devId, const rtEventId
 rtError_t ApiErrorDecorator::CheckDeviceIdIsValid(const int32_t devId) const
 {
     int32_t devCnt;
-    Runtime * const rt = Runtime::Instance();
-    Driver * const npuDrv = rt->driverFactory_.GetDriver(NPU_DRIVER);
+    Runtime* const rt = Runtime::Instance();
+    Driver* const npuDrv = rt->driverFactory_.GetDriver(NPU_DRIVER);
     NULL_PTR_RETURN_MSG(npuDrv, RT_ERROR_DRV_NULL);
     const rtError_t error = npuDrv->GetDeviceCount(&devCnt);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get device cnt failed, retCode=%#x", static_cast<uint32_t>(error));
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((devId < 0) || ((devId >= devCnt) && (devCnt != 0)), RT_ERROR_DEVICE_ID, 
-        devId, "[0, " + std::to_string(devCnt) + ")");    
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "Get device cnt failed, retCode=%#x", static_cast<uint32_t>(error));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (devId < 0) || ((devId >= devCnt) && (devCnt != 0)), RT_ERROR_DEVICE_ID, devId,
+        "[0, " + std::to_string(devCnt) + ")");
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::CmoTaskLaunch(const rtCmoTaskInfo_t * const taskInfo, Stream * const stm,
-    const uint32_t flag)
+rtError_t ApiErrorDecorator::CmoTaskLaunch(
+    const rtCmoTaskInfo_t* const taskInfo, Stream* const stm, const uint32_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
     const rtChipType_t chipType = Runtime::Instance()->GetChipType();
     const rtCmoOpCode_t opCode = static_cast<rtCmoOpCode_t>(taskInfo->opCode);
     if (IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_TASK_CMO)) {
-        COND_RETURN_AND_MSG_OUTER_WITH_PARAM((opCode < RT_CMO_PREFETCH) || (opCode >= RT_CMO_RESERVED), 
-            RT_ERROR_INVALID_VALUE, taskInfo->opCode, "[" + std::to_string(RT_CMO_PREFETCH) + ", " + std::to_string(RT_CMO_RESERVED) + ")");
+        COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+            (opCode < RT_CMO_PREFETCH) || (opCode >= RT_CMO_RESERVED), RT_ERROR_INVALID_VALUE, taskInfo->opCode,
+            "[" + std::to_string(RT_CMO_PREFETCH) + ", " + std::to_string(RT_CMO_RESERVED) + ")");
     }
     const rtError_t error = impl_->CmoTaskLaunch(taskInfo, stm, flag);
-    COND_RETURN_ERROR(((error != RT_ERROR_NONE) && (error != RT_ERROR_FEATURE_NOT_SUPPORT)),
-        error, "Cmo Task launch failed.");
+    COND_RETURN_ERROR(
+        ((error != RT_ERROR_NONE) && (error != RT_ERROR_FEATURE_NOT_SUPPORT)), error, "Cmo Task launch failed.");
     return error;
 }
 
-rtError_t ApiErrorDecorator::CmoAddrTaskLaunch(void *cmoAddrInfo, const uint64_t destMax,
-    const rtCmoOpCode_t cmoOpCode, Stream * const stm, const uint32_t flag)
+rtError_t ApiErrorDecorator::CmoAddrTaskLaunch(
+    void* cmoAddrInfo, const uint64_t destMax, const rtCmoOpCode_t cmoOpCode, Stream* const stm, const uint32_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(cmoAddrInfo, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((cmoOpCode < RT_CMO_PREFETCH) || (cmoOpCode >= RT_CMO_RESERVED)), 
-        RT_ERROR_INVALID_VALUE, cmoOpCode, "[" + std::to_string(RT_CMO_PREFETCH) + ", " + std::to_string(RT_CMO_RESERVED) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        ((cmoOpCode < RT_CMO_PREFETCH) || (cmoOpCode >= RT_CMO_RESERVED)), RT_ERROR_INVALID_VALUE, cmoOpCode,
+        "[" + std::to_string(RT_CMO_PREFETCH) + ", " + std::to_string(RT_CMO_RESERVED) + ")");
     rtChipType_t chipType = Runtime::Instance()->GetChipType();
-    DevProperties devProperty {};
+    DevProperties devProperty{};
     rtError_t error = GET_DEV_PROPERTIES(chipType, devProperty);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, RT_ERROR_DRV_INVALID_DEVICE,
-        "Failed to get dev properties, chipType = %u", chipType);
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, RT_ERROR_DRV_INVALID_DEVICE, "Failed to get dev properties, chipType = %u", chipType);
     const uint64_t sizeMax = (devProperty.cmoAddrInfoType == CmoAddrInfoType::CMO_ADDR_INFO_TYPE_DAVID) ?
-        sizeof(rtDavidCmoAddrInfo) : sizeof(rtCmoAddrInfo);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((destMax == 0) || (destMax > sizeMax)), 
-        RT_ERROR_INVALID_VALUE, destMax, "(0, " + std::to_string(sizeMax) + "]");
+                                 sizeof(rtDavidCmoAddrInfo) :
+                                 sizeof(rtCmoAddrInfo);
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        ((destMax == 0) || (destMax > sizeMax)), RT_ERROR_INVALID_VALUE, destMax,
+        "(0, " + std::to_string(sizeMax) + "]");
 
     error = impl_->CmoAddrTaskLaunch(cmoAddrInfo, destMax, cmoOpCode, stm, flag);
     ERROR_RETURN(error, "CmoAddr Task launch failed.");
     return error;
 }
 
-rtError_t ApiErrorDecorator::BarrierTaskLaunch(const rtBarrierTaskInfo_t * const taskInfo, Stream * const stm,
-    const uint32_t flag)
+rtError_t ApiErrorDecorator::BarrierTaskLaunch(
+    const rtBarrierTaskInfo_t* const taskInfo, Stream* const stm, const uint32_t flag)
 {
     NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(taskInfo->logicIdNum);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(taskInfo->logicIdNum > RT_CMO_MAX_BARRIER_NUM, 
-        RT_ERROR_INVALID_VALUE, taskInfo->logicIdNum, "[1, " + std::to_string(RT_CMO_MAX_BARRIER_NUM) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        taskInfo->logicIdNum > RT_CMO_MAX_BARRIER_NUM, RT_ERROR_INVALID_VALUE, taskInfo->logicIdNum,
+        "[1, " + std::to_string(RT_CMO_MAX_BARRIER_NUM) + "]");
 
     const rtError_t error = impl_->BarrierTaskLaunch(taskInfo, stm, flag);
     ERROR_RETURN(error, "Barrier Task failed.");
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemcpyHostTask(void * const dst, const uint64_t destMax, const void * const src,
-    const uint64_t cnt, const rtMemcpyKind_t kind, Stream * const stm)
+rtError_t ApiErrorDecorator::MemcpyHostTask(
+    void* const dst, const uint64_t destMax, const void* const src, const uint64_t cnt, const rtMemcpyKind_t kind,
+    Stream* const stm)
 {
     NULL_PTR_RETURN_MSG_OUTER(dst, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(src, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(cnt);
 
-    Context *curCtx = nullptr;
+    Context* curCtx = nullptr;
     rtError_t error = RT_ERROR_NONE;
     error = impl_->ContextGetCurrent(&curCtx);
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     const uint32_t devRunMode = curCtx->Device_()->Driver_()->GetRunMode();
-    if ((devRunMode != RT_RUN_MODE_ONLINE) || ((kind != RT_MEMCPY_HOST_TO_DEVICE) &&
-        (kind != RT_MEMCPY_DEVICE_TO_HOST))) {
+    if ((devRunMode != RT_RUN_MODE_ONLINE) ||
+        ((kind != RT_MEMCPY_HOST_TO_DEVICE) && (kind != RT_MEMCPY_DEVICE_TO_HOST))) {
         RT_LOG(RT_LOG_INFO, "unsupported MemcpyHostTask feature, kind = %d, run mode = %u", kind, devRunMode);
         return RT_ERROR_FEATURE_NOT_SUPPORT;
     }
@@ -4892,51 +5195,52 @@ rtError_t ApiErrorDecorator::SetDeviceSatMode(const rtFloatOverflowMode_t floatO
     return impl_->SetDeviceSatMode(floatOverflowMode);
 }
 
-rtError_t ApiErrorDecorator::GetDeviceSatMode(rtFloatOverflowMode_t * const floatOverflowMode)
+rtError_t ApiErrorDecorator::GetDeviceSatMode(rtFloatOverflowMode_t* const floatOverflowMode)
 {
     NULL_PTR_RETURN_MSG_OUTER(floatOverflowMode, RT_ERROR_INVALID_VALUE);
     return impl_->GetDeviceSatMode(floatOverflowMode);
 }
 
-rtError_t ApiErrorDecorator::GetDeviceSatModeForStream(Stream * const stm,
-    rtFloatOverflowMode_t * const floatOverflowMode)
+rtError_t ApiErrorDecorator::GetDeviceSatModeForStream(
+    Stream* const stm, rtFloatOverflowMode_t* const floatOverflowMode)
 {
     NULL_PTR_RETURN_MSG_OUTER(floatOverflowMode, RT_ERROR_INVALID_VALUE);
     return impl_->GetDeviceSatModeForStream(stm, floatOverflowMode);
 }
 
-rtError_t ApiErrorDecorator::SetStreamOverflowSwitch(Stream * const stm, const uint32_t flags)
+rtError_t ApiErrorDecorator::SetStreamOverflowSwitch(Stream* const stm, const uint32_t flags)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(flags >= static_cast<uint32_t>(RT_OVERFLOW_MODE_UNDEF), 
-        RT_ERROR_INVALID_VALUE, flags, 
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        flags >= static_cast<uint32_t>(RT_OVERFLOW_MODE_UNDEF), RT_ERROR_INVALID_VALUE, flags,
         "[" + std::to_string(RT_OVERFLOW_MODE_SATURATION) + ", " + std::to_string(RT_OVERFLOW_MODE_UNDEF) + ")");
-    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, 
-        ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
+    COND_RETURN_AND_MSG_OUTER(
+        (stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, ErrorCode::EE1006, __func__,
+        "stream " + std::to_string(stm->Id_()) + " during the capture stage");
     return impl_->SetStreamOverflowSwitch(stm, flags);
 }
-rtError_t ApiErrorDecorator::GetStreamOverflowSwitch(Stream * const stm, uint32_t * const flags)
+rtError_t ApiErrorDecorator::GetStreamOverflowSwitch(Stream* const stm, uint32_t* const flags)
 {
     NULL_PTR_RETURN_MSG_OUTER(flags, RT_ERROR_INVALID_VALUE);
     return impl_->GetStreamOverflowSwitch(stm, flags);
 }
 
-rtError_t ApiErrorDecorator::SetStreamPriorityValue(Stream * const stm, const uint32_t streamPriority)
+rtError_t ApiErrorDecorator::SetStreamPriorityValue(Stream* const stm, const uint32_t streamPriority)
 {
-    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE); 
+    NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
     return impl_->SetStreamPriorityValue(stm, streamPriority);
 }
 
-rtError_t ApiErrorDecorator::GetStreamPriorityValue(Stream * const stm, uint32_t * const streamPriority)
+rtError_t ApiErrorDecorator::GetStreamPriorityValue(Stream* const stm, uint32_t* const streamPriority)
 {
     NULL_PTR_RETURN_MSG_OUTER(streamPriority, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
     return impl_->GetStreamPriorityValue(stm, streamPriority);
 }
 
-rtError_t ApiErrorDecorator::DvppGroupCreate(DvppGrp **grp, const uint32_t flags)
+rtError_t ApiErrorDecorator::DvppGroupCreate(DvppGrp** grp, const uint32_t flags)
 {
     /* 1910b tiny not support dvpp accelerator */
-    Runtime * const rtInstance = Runtime::Instance();
+    Runtime* const rtInstance = Runtime::Instance();
     const rtChipType_t chipType = rtInstance->GetChipType();
     if (!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_STREAM_DVPP_GROUP)) {
         return RT_ERROR_FEATURE_NOT_SUPPORT;
@@ -4947,7 +5251,7 @@ rtError_t ApiErrorDecorator::DvppGroupCreate(DvppGrp **grp, const uint32_t flags
     return error;
 }
 
-rtError_t ApiErrorDecorator::DvppGroupDestory(DvppGrp *grp)
+rtError_t ApiErrorDecorator::DvppGroupDestory(DvppGrp* grp)
 {
     NULL_PTR_RETURN_MSG_OUTER(grp, RT_ERROR_INVALID_VALUE);
     const rtError_t error = impl_->DvppGroupDestory(grp);
@@ -4955,14 +5259,14 @@ rtError_t ApiErrorDecorator::DvppGroupDestory(DvppGrp *grp)
     return error;
 }
 
-rtError_t ApiErrorDecorator::DvppWaitGroupReport(DvppGrp * const grp, const  rtDvppGrpCallback callBackFunc,
-    const int32_t timeout)
+rtError_t ApiErrorDecorator::DvppWaitGroupReport(
+    DvppGrp* const grp, const rtDvppGrpCallback callBackFunc, const int32_t timeout)
 {
     NULL_PTR_RETURN_MSG_OUTER(grp, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(callBackFunc, RT_ERROR_INVALID_VALUE);
 
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(timeout < -1, RT_ERROR_INVALID_VALUE, 
-        timeout, "[0, " + std::to_string(MAX_INT32_NUM) + "] or -1");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        timeout < -1, RT_ERROR_INVALID_VALUE, timeout, "[0, " + std::to_string(MAX_INT32_NUM) + "] or -1");
     const rtError_t err = impl_->DvppWaitGroupReport(grp, callBackFunc, timeout);
     if (err != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_DEBUG, "dvpp wait grp report timeout=%dms, ret=%u", timeout, err);
@@ -4971,16 +5275,17 @@ rtError_t ApiErrorDecorator::DvppWaitGroupReport(DvppGrp * const grp, const  rtD
     return err;
 }
 
-rtError_t ApiErrorDecorator::SetStreamTag(Stream * const stm, const uint32_t geOpTag)
+rtError_t ApiErrorDecorator::SetStreamTag(Stream* const stm, const uint32_t geOpTag)
 {
-    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, 
-        ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
+    COND_RETURN_AND_MSG_OUTER(
+        (stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, ErrorCode::EE1006, __func__,
+        "stream " + std::to_string(stm->Id_()) + " during the capture stage");
     const rtError_t error = impl_->SetStreamTag(stm, geOpTag);
     ERROR_RETURN(error, "set stream geOpTag failed.");
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetStreamTag(Stream * const stm, uint32_t * const geOpTag)
+rtError_t ApiErrorDecorator::GetStreamTag(Stream* const stm, uint32_t* const geOpTag)
 {
     NULL_PTR_RETURN_MSG_OUTER(geOpTag, RT_ERROR_INVALID_VALUE);
     const rtError_t error = impl_->GetStreamTag(stm, geOpTag);
@@ -4988,11 +5293,11 @@ rtError_t ApiErrorDecorator::GetStreamTag(Stream * const stm, uint32_t * const g
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetVisibleDeviceIdByLogicDeviceId(const int32_t logicDeviceId,
-    int32_t * const visibleDeviceId)
+rtError_t ApiErrorDecorator::GetVisibleDeviceIdByLogicDeviceId(
+    const int32_t logicDeviceId, int32_t* const visibleDeviceId)
 {
-    Runtime * const rt = Runtime::Instance();
-    Driver * const npuDrv = rt->driverFactory_.GetDriver(NPU_DRIVER);
+    Runtime* const rt = Runtime::Instance();
+    Driver* const npuDrv = rt->driverFactory_.GetDriver(NPU_DRIVER);
     NULL_PTR_RETURN_MSG(npuDrv, RT_ERROR_DRV_NULL);
     int32_t deviceCnt;
 
@@ -5009,69 +5314,75 @@ rtError_t ApiErrorDecorator::GetVisibleDeviceIdByLogicDeviceId(const int32_t log
 
 rtError_t ApiErrorDecorator::CtxSetSysParamOpt(const rtSysParamOpt configOpt, const int64_t configVal)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((configOpt >= SYS_OPT_RESERVED) || (configOpt < 0), RT_ERROR_INVALID_VALUE, 
-        configOpt, "[0, " + std::to_string(SYS_OPT_RESERVED) + ")");
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((configVal >= SYS_OPT_MAX) || (configVal < 0), RT_ERROR_INVALID_VALUE, 
-        configVal, "[0, " + std::to_string(SYS_OPT_MAX) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (configOpt >= SYS_OPT_RESERVED) || (configOpt < 0), RT_ERROR_INVALID_VALUE, configOpt,
+        "[0, " + std::to_string(SYS_OPT_RESERVED) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (configVal >= SYS_OPT_MAX) || (configVal < 0), RT_ERROR_INVALID_VALUE, configVal,
+        "[0, " + std::to_string(SYS_OPT_MAX) + ")");
     return impl_->CtxSetSysParamOpt(configOpt, configVal);
 }
 
-rtError_t ApiErrorDecorator::CtxGetSysParamOpt(const rtSysParamOpt configOpt, int64_t * const configVal)
+rtError_t ApiErrorDecorator::CtxGetSysParamOpt(const rtSysParamOpt configOpt, int64_t* const configVal)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((configOpt >= SYS_OPT_RESERVED) || (configOpt < 0), RT_ERROR_INVALID_VALUE, 
-        configOpt, "[0, " + std::to_string(SYS_OPT_RESERVED) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (configOpt >= SYS_OPT_RESERVED) || (configOpt < 0), RT_ERROR_INVALID_VALUE, configOpt,
+        "[0, " + std::to_string(SYS_OPT_RESERVED) + ")");
     NULL_PTR_RETURN_MSG_OUTER(configVal, RT_ERROR_INVALID_VALUE);
     return impl_->CtxGetSysParamOpt(configOpt, configVal);
 }
 
-rtError_t ApiErrorDecorator::CtxGetOverflowAddr(void ** const overflowAddr)
+rtError_t ApiErrorDecorator::CtxGetOverflowAddr(void** const overflowAddr)
 {
-    COND_RETURN_ERROR(overflowAddr == nullptr, RT_ERROR_INVALID_VALUE,
-        "Check param failed, overflowAddr can not be null.");
+    COND_RETURN_ERROR(
+        overflowAddr == nullptr, RT_ERROR_INVALID_VALUE, "Check param failed, overflowAddr can not be null.");
     return impl_->CtxGetOverflowAddr(overflowAddr);
 }
 
-rtError_t ApiErrorDecorator::GetDeviceSatStatus(void * const outputAddrPtr, const uint64_t outputSize,
-    Stream * const stm)
+rtError_t ApiErrorDecorator::GetDeviceSatStatus(void* const outputAddrPtr, const uint64_t outputSize, Stream* const stm)
 {
-    COND_RETURN_ERROR(outputAddrPtr == nullptr, RT_ERROR_INVALID_VALUE,
-        "Check param failed, outputAddrPtr can not be null.");
-    COND_RETURN_ERROR(outputSize != OVERFLOW_OUTPUT_SIZE,
-        RT_ERROR_INVALID_VALUE, "output size %lu is invalid, only support %lu bytes",
-        outputSize, OVERFLOW_OUTPUT_SIZE);
-    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, 
-        ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
+    COND_RETURN_ERROR(
+        outputAddrPtr == nullptr, RT_ERROR_INVALID_VALUE, "Check param failed, outputAddrPtr can not be null.");
+    COND_RETURN_ERROR(
+        outputSize != OVERFLOW_OUTPUT_SIZE, RT_ERROR_INVALID_VALUE,
+        "output size %lu is invalid, only support %lu bytes", outputSize, OVERFLOW_OUTPUT_SIZE);
+    COND_RETURN_AND_MSG_OUTER(
+        (stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, ErrorCode::EE1006, __func__,
+        "stream " + std::to_string(stm->Id_()) + " during the capture stage");
     return impl_->GetDeviceSatStatus(outputAddrPtr, outputSize, stm);
 }
 
-rtError_t ApiErrorDecorator::CleanDeviceSatStatus(Stream * const stm)
+rtError_t ApiErrorDecorator::CleanDeviceSatStatus(Stream* const stm)
 {
-    COND_RETURN_AND_MSG_OUTER((stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, 
-        ErrorCode::EE1006, __func__, "stream " + std::to_string(stm->Id_()) + " during the capture stage");
+    COND_RETURN_AND_MSG_OUTER(
+        (stm != nullptr) && (stm->IsCapturing()), RT_ERROR_STREAM_CAPTURED, ErrorCode::EE1006, __func__,
+        "stream " + std::to_string(stm->Id_()) + " during the capture stage");
     return impl_->CleanDeviceSatStatus(stm);
 }
 
-rtError_t ApiErrorDecorator::GetAllUtilizations(const int32_t devId, const rtTypeUtil_t kind, uint8_t * const util)
+rtError_t ApiErrorDecorator::GetAllUtilizations(const int32_t devId, const rtTypeUtil_t kind, uint8_t* const util)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((kind >= RT_UTIL_TYPE_MAX) || (kind < 0), RT_ERROR_INVALID_VALUE, 
-        kind, "[0, " + std::to_string(RT_UTIL_TYPE_MAX) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (kind >= RT_UTIL_TYPE_MAX) || (kind < 0), RT_ERROR_INVALID_VALUE, kind,
+        "[0, " + std::to_string(RT_UTIL_TYPE_MAX) + ")");
     NULL_PTR_RETURN_MSG_OUTER(util, RT_ERROR_INVALID_VALUE);
     int32_t realDeviceId;
-    const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
+    const rtError_t error =
+        Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
 
     return impl_->GetAllUtilizations(realDeviceId, kind, util);
 }
 
-rtError_t ApiErrorDecorator::GetTaskBufferLen(const rtTaskBuffType_t type, uint32_t * const bufferLen)
+rtError_t ApiErrorDecorator::GetTaskBufferLen(const rtTaskBuffType_t type, uint32_t* const bufferLen)
 {
     NULL_PTR_RETURN_MSG_OUTER(bufferLen, RT_ERROR_INVALID_VALUE);
 
     return impl_->GetTaskBufferLen(type, bufferLen);
 }
 
-rtError_t ApiErrorDecorator::TaskSqeBuild(const rtTaskInput_t * const taskInput, uint32_t * const taskLen)
+rtError_t ApiErrorDecorator::TaskSqeBuild(const rtTaskInput_t* const taskInput, uint32_t* const taskLen)
 {
     NULL_PTR_RETURN_MSG_OUTER(taskInput, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(taskLen, RT_ERROR_INVALID_VALUE);
@@ -5079,8 +5390,7 @@ rtError_t ApiErrorDecorator::TaskSqeBuild(const rtTaskInput_t * const taskInput,
     return impl_->TaskSqeBuild(taskInput, taskLen);
 }
 
-rtError_t ApiErrorDecorator::GetKernelBin(const char_t *const binFileName, char_t **const buffer,
-                                          uint32_t *length)
+rtError_t ApiErrorDecorator::GetKernelBin(const char_t* const binFileName, char_t** const buffer, uint32_t* length)
 {
     NULL_PTR_RETURN_MSG_OUTER(binFileName, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(buffer, RT_ERROR_INVALID_VALUE);
@@ -5089,8 +5399,8 @@ rtError_t ApiErrorDecorator::GetKernelBin(const char_t *const binFileName, char_
     return impl_->GetKernelBin(binFileName, buffer, length);
 }
 
-rtError_t ApiErrorDecorator::GetBinBuffer(const rtBinHandle binHandle, const rtBinBufferType_t type, void **bin,
-                                          uint32_t *binSize)
+rtError_t ApiErrorDecorator::GetBinBuffer(
+    const rtBinHandle binHandle, const rtBinBufferType_t type, void** bin, uint32_t* binSize)
 {
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(bin, RT_ERROR_INVALID_VALUE);
@@ -5098,8 +5408,9 @@ rtError_t ApiErrorDecorator::GetBinBuffer(const rtBinHandle binHandle, const rtB
     return impl_->GetBinBuffer(binHandle, type, bin, binSize);
 }
 
-rtError_t ApiErrorDecorator::GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType,
-    const uint32_t coreId, const void **stack, uint32_t *stackSize)
+rtError_t ApiErrorDecorator::GetStackBuffer(
+    const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType,
+    const uint32_t coreId, const void** stack, uint32_t* stackSize)
 {
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(stack, RT_ERROR_INVALID_VALUE);
@@ -5107,7 +5418,8 @@ rtError_t ApiErrorDecorator::GetStackBuffer(const rtBinHandle binHandle, uint32_
     return impl_->GetStackBuffer(binHandle, deviceId, stackType, coreType, coreId, stack, stackSize);
 }
 
-rtError_t ApiErrorDecorator::BinaryGetGlobal(const Program * const binHandle, const char *name, void **dptr, size_t *size)
+rtError_t ApiErrorDecorator::BinaryGetGlobal(
+    const Program* const binHandle, const char* name, void** dptr, size_t* size)
 {
     if (binHandle->GetKernelRegType() == RT_KERNEL_REG_TYPE_CPU) {
         return RT_ERROR_FEATURE_NOT_SUPPORT;
@@ -5115,15 +5427,15 @@ rtError_t ApiErrorDecorator::BinaryGetGlobal(const Program * const binHandle, co
     return impl_->BinaryGetGlobal(binHandle, name, dptr, size);
 }
 
-rtError_t ApiErrorDecorator::FreeKernelBin(char_t * const buffer)
+rtError_t ApiErrorDecorator::FreeKernelBin(char_t* const buffer)
 {
     NULL_PTR_RETURN_MSG_OUTER(buffer, RT_ERROR_INVALID_VALUE);
 
     return impl_->FreeKernelBin(buffer);
 }
 
-rtError_t ApiErrorDecorator::EschedQueryInfo(const uint32_t devId, const rtEschedQueryType type,
-    rtEschedInputInfo *inPut, rtEschedOutputInfo *outPut)
+rtError_t ApiErrorDecorator::EschedQueryInfo(
+    const uint32_t devId, const rtEschedQueryType type, rtEschedInputInfo* inPut, rtEschedOutputInfo* outPut)
 {
     NULL_PTR_RETURN_MSG_OUTER(inPut, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(outPut, RT_ERROR_INVALID_VALUE);
@@ -5132,13 +5444,13 @@ rtError_t ApiErrorDecorator::EschedQueryInfo(const uint32_t devId, const rtEsche
         realDeviceId = static_cast<uint32_t>(DEFAULT_HOSTCPU_LOGIC_DEVICE_ID);
     } else {
         const rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(devId, &realDeviceId);
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-            "Failed to convert the user device ID %u to driver device ID.", devId);
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", devId);
     }
     return impl_->EschedQueryInfo(realDeviceId, type, inPut, outPut);
 }
 
-rtError_t ApiErrorDecorator::ModelCheckArchVersion(const char_t *omsocVersion)
+rtError_t ApiErrorDecorator::ModelCheckArchVersion(const char_t* omsocVersion)
 {
     NULL_PTR_RETURN_MSG_OUTER(omsocVersion, RT_ERROR_INVALID_VALUE);
     if (omsocVersion[0U] == '\0') {
@@ -5148,20 +5460,16 @@ rtError_t ApiErrorDecorator::ModelCheckArchVersion(const char_t *omsocVersion)
     return impl_->ModelCheckArchVersion(omsocVersion);
 }
 
-rtError_t ApiErrorDecorator::ReserveMemAddress(void** devPtr, size_t size, size_t alignment, void *devAddr,
-    uint64_t flags)
+rtError_t ApiErrorDecorator::ReserveMemAddress(
+    void** devPtr, size_t size, size_t alignment, void* devAddr, uint64_t flags)
 {
     NULL_PTR_RETURN_MSG_OUTER(devPtr, RT_ERROR_INVALID_VALUE);
     return impl_->ReserveMemAddress(devPtr, size, alignment, devAddr, flags);
 }
 
-rtError_t ApiErrorDecorator::ReleaseMemAddress(void* devPtr)
-{
-    return impl_->ReleaseMemAddress(devPtr);
-}
+rtError_t ApiErrorDecorator::ReleaseMemAddress(void* devPtr) { return impl_->ReleaseMemAddress(devPtr); }
 
-rtError_t ApiErrorDecorator::MallocPhysical(rtDrvMemHandle* handle, size_t size, rtDrvMemProp_t* prop,
-    uint64_t flags)
+rtError_t ApiErrorDecorator::MallocPhysical(rtDrvMemHandle* handle, size_t size, rtDrvMemProp_t* prop, uint64_t flags)
 {
     NULL_PTR_RETURN_MSG_OUTER(prop, RT_ERROR_INVALID_VALUE);
     rtError_t error = RT_ERROR_NONE;
@@ -5169,26 +5477,30 @@ rtError_t ApiErrorDecorator::MallocPhysical(rtDrvMemHandle* handle, size_t size,
     if (prop->side == DEVICE_TYPE) {
         const uint32_t userDeviceId = prop->devid;
         error = Runtime::Instance()->ChgUserDevIdToDeviceId(userDeviceId, &prop->devid);
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID,
-            "Failed to convert the user device ID %u to driver device ID.", userDeviceId);
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "Failed to convert the user device ID %u to driver device ID.",
+            userDeviceId);
         error = CheckDeviceIdIsValid(static_cast<int32_t>(prop->devid));
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-            "drv devId is invalid, drv devId=%u, retCode=%#x", prop->devid, static_cast<uint32_t>(error));
+        COND_RETURN_ERROR_MSG_INNER(
+            error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%u, retCode=%#x", prop->devid,
+            static_cast<uint32_t>(error));
     }
     // check feature is support
     if (prop->side == NUMA_TYPE) {
-        Context *curCtx = Runtime::Instance()->CurrentContext();
+        Context* curCtx = Runtime::Instance()->CurrentContext();
         CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
         NULL_PTR_RETURN_MSG(curCtx->Device_(), RT_ERROR_DEVICE_NULL);
-        COND_RETURN_WARN((!(NpuDriver::CheckIsSupportFeature(curCtx->Device_()->Id_(), FEATURE_SVM_VMM_NORMAL_GRANULARITY))), 
+        COND_RETURN_WARN(
+            (!(NpuDriver::CheckIsSupportFeature(curCtx->Device_()->Id_(), FEATURE_SVM_VMM_NORMAL_GRANULARITY))),
             RT_ERROR_DRV_NOT_SUPPORT, "[drv api] driver not support alloc mem via numa id feature.");
         // rt location type covert drv location type
         prop->side = DRV_MEM_HOST_NUMA_SIDE;
     }
     if (prop->pg_type == HUGE1G_PAGE) {
         error = NpuDriver::CheckIfSupport1GHugePage();
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-            "pageType does not support, pageType[%u], retCode=%#x", prop->pg_type, static_cast<uint32_t>(error));
+        COND_RETURN_ERROR_MSG_INNER(
+            error != RT_ERROR_NONE, error, "pageType does not support, pageType[%u], retCode=%#x", prop->pg_type,
+            static_cast<uint32_t>(error));
     }
     return impl_->MallocPhysical(handle, size, prop, flags);
 }
@@ -5205,19 +5517,16 @@ rtError_t ApiErrorDecorator::MapMem(void* devPtr, size_t size, size_t offset, rt
     return impl_->MapMem(devPtr, size, offset, handle, flags);
 }
 
-rtError_t ApiErrorDecorator::UnmapMem(void* devPtr)
-{
-    return impl_->UnmapMem(devPtr);
-}
+rtError_t ApiErrorDecorator::UnmapMem(void* devPtr) { return impl_->UnmapMem(devPtr); }
 
-rtError_t ApiErrorDecorator::MemSetAccess(void *virPtr, size_t size, rtMemAccessDesc *desc, size_t count)
+rtError_t ApiErrorDecorator::MemSetAccess(void* virPtr, size_t size, rtMemAccessDesc* desc, size_t count)
 {
     NULL_PTR_RETURN_MSG_OUTER(virPtr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(desc, RT_ERROR_INVALID_VALUE);
     return impl_->MemSetAccess(virPtr, size, desc, count);
 }
 
-rtError_t ApiErrorDecorator::MemGetAccess(void *virPtr, rtMemLocation *location, uint64_t *flags)
+rtError_t ApiErrorDecorator::MemGetAccess(void* virPtr, rtMemLocation* location, uint64_t* flags)
 {
     NULL_PTR_RETURN_MSG_OUTER(virPtr, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(location, RT_ERROR_INVALID_VALUE);
@@ -5225,65 +5534,65 @@ rtError_t ApiErrorDecorator::MemGetAccess(void *virPtr, rtMemLocation *location,
     return impl_->MemGetAccess(virPtr, location, flags);
 }
 
-rtError_t ApiErrorDecorator::ExportToShareableHandle(rtDrvMemHandle handle, rtDrvMemHandleType handleType,
-    uint64_t flags, uint64_t *shareableHandle)
+rtError_t ApiErrorDecorator::ExportToShareableHandle(
+    rtDrvMemHandle handle, rtDrvMemHandleType handleType, uint64_t flags, uint64_t* shareableHandle)
 {
     constexpr uint64_t maxFlag = RT_VMM_EXPORT_FLAG_DISABLE_PID_VALIDATION;
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((flags > maxFlag), RT_ERROR_INVALID_VALUE, flags, 
-        "[0, " + std::to_string(maxFlag) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (flags > maxFlag), RT_ERROR_INVALID_VALUE, flags, "[0, " + std::to_string(maxFlag) + "]");
     /* handle在上下文中作为一个整体使用, 内部的devid不用进行转换 */
     return impl_->ExportToShareableHandle(handle, handleType, flags, shareableHandle);
 }
 
 rtError_t ApiErrorDecorator::ExportToShareableHandleV2(
-    rtDrvMemHandle handle, rtMemSharedHandleType handleType, uint64_t flags, void *shareableHandle)
+    rtDrvMemHandle handle, rtMemSharedHandleType handleType, uint64_t flags, void* shareableHandle)
 {
     NULL_PTR_RETURN_MSG_OUTER(shareableHandle, RT_ERROR_INVALID_VALUE);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
-        (handleType != RT_MEM_SHARE_HANDLE_TYPE_DEFAULT && handleType != RT_MEM_SHARE_HANDLE_TYPE_FABRIC), 
-        RT_ERROR_INVALID_VALUE, handleType, std::to_string(RT_MEM_SHARE_HANDLE_TYPE_DEFAULT) 
-        + " or " + std::to_string(RT_MEM_SHARE_HANDLE_TYPE_FABRIC));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (handleType != RT_MEM_SHARE_HANDLE_TYPE_DEFAULT && handleType != RT_MEM_SHARE_HANDLE_TYPE_FABRIC),
+        RT_ERROR_INVALID_VALUE, handleType,
+        std::to_string(RT_MEM_SHARE_HANDLE_TYPE_DEFAULT) + " or " + std::to_string(RT_MEM_SHARE_HANDLE_TYPE_FABRIC));
     constexpr uint64_t maxFlag = RT_VMM_EXPORT_FLAG_DISABLE_PID_VALIDATION;
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((flags > maxFlag), RT_ERROR_INVALID_VALUE, flags, 
-        "[0, " + std::to_string(maxFlag) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (flags > maxFlag), RT_ERROR_INVALID_VALUE, flags, "[0, " + std::to_string(maxFlag) + "]");
     /* handle在上下文中作为一个整体使用, 内部的devid不用进行转换 */
     return impl_->ExportToShareableHandleV2(handle, handleType, flags, shareableHandle);
 }
 
-rtError_t ApiErrorDecorator::ImportFromShareableHandle(uint64_t shareableHandle, int32_t devId,
-    rtDrvMemHandle* handle)
+rtError_t ApiErrorDecorator::ImportFromShareableHandle(uint64_t shareableHandle, int32_t devId, rtDrvMemHandle* handle)
 {
     NULL_PTR_RETURN_MSG_OUTER(handle, RT_ERROR_INVALID_VALUE);
     int32_t realDeviceId = 0;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %d to driver device ID.", devId);
+    rtError_t error =
+        Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     error = CheckDeviceIdIsValid(realDeviceId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "drv devId is invalid, drv devId=%d, retCode=%#x", realDeviceId, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%d, retCode=%#x", realDeviceId,
+        static_cast<uint32_t>(error));
     return impl_->ImportFromShareableHandle(shareableHandle, realDeviceId, handle);
 }
 
-rtError_t ApiErrorDecorator::ImportFromShareableHandleV2(const void *shareableHandle,
-    rtMemSharedHandleType handleType, uint64_t flags, int32_t devId, rtDrvMemHandle *handle)
+rtError_t ApiErrorDecorator::ImportFromShareableHandleV2(
+    const void* shareableHandle, rtMemSharedHandleType handleType, uint64_t flags, int32_t devId,
+    rtDrvMemHandle* handle)
 {
     NULL_PTR_RETURN_MSG_OUTER(shareableHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(handle, RT_ERROR_INVALID_VALUE);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
-        (handleType != RT_MEM_SHARE_HANDLE_TYPE_DEFAULT && handleType != RT_MEM_SHARE_HANDLE_TYPE_FABRIC), 
-        RT_ERROR_INVALID_VALUE, handleType, std::to_string(RT_MEM_SHARE_HANDLE_TYPE_DEFAULT) 
-        + " or " + std::to_string(RT_MEM_SHARE_HANDLE_TYPE_FABRIC));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (handleType != RT_MEM_SHARE_HANDLE_TYPE_DEFAULT && handleType != RT_MEM_SHARE_HANDLE_TYPE_FABRIC),
+        RT_ERROR_INVALID_VALUE, handleType,
+        std::to_string(RT_MEM_SHARE_HANDLE_TYPE_DEFAULT) + " or " + std::to_string(RT_MEM_SHARE_HANDLE_TYPE_FABRIC));
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((flags != 0U), RT_ERROR_INVALID_VALUE, flags, "0");
     int32_t realDeviceId = 0;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
-        static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
+    rtError_t error =
+        Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     error = CheckDeviceIdIsValid(realDeviceId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE,
-        error,
-        "Device id is invalid, drv deviceId=%d, retCode=%#x",
-        realDeviceId,
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "Device id is invalid, drv deviceId=%d, retCode=%#x", realDeviceId,
         static_cast<uint32_t>(error));
     return impl_->ImportFromShareableHandleV2(shareableHandle, handleType, flags, realDeviceId, handle);
 }
@@ -5294,28 +5603,30 @@ rtError_t ApiErrorDecorator::SetPidToShareableHandle(uint64_t shareableHandle, i
 }
 
 rtError_t ApiErrorDecorator::SetPidToShareableHandleV2(
-    const void *shareableHandle, rtMemSharedHandleType handleType, int32_t pid[], uint32_t pidNum)
+    const void* shareableHandle, rtMemSharedHandleType handleType, int32_t pid[], uint32_t pidNum)
 {
     NULL_PTR_RETURN_MSG_OUTER(shareableHandle, RT_ERROR_INVALID_VALUE);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
-        (handleType != RT_MEM_SHARE_HANDLE_TYPE_DEFAULT && handleType != RT_MEM_SHARE_HANDLE_TYPE_FABRIC), 
-        RT_ERROR_INVALID_VALUE, handleType, std::to_string(RT_MEM_SHARE_HANDLE_TYPE_DEFAULT) 
-        + " or " + std::to_string(RT_MEM_SHARE_HANDLE_TYPE_FABRIC));    
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (handleType != RT_MEM_SHARE_HANDLE_TYPE_DEFAULT && handleType != RT_MEM_SHARE_HANDLE_TYPE_FABRIC),
+        RT_ERROR_INVALID_VALUE, handleType,
+        std::to_string(RT_MEM_SHARE_HANDLE_TYPE_DEFAULT) + " or " + std::to_string(RT_MEM_SHARE_HANDLE_TYPE_FABRIC));
     return impl_->SetPidToShareableHandleV2(shareableHandle, handleType, pid, pidNum);
 }
 
-rtError_t ApiErrorDecorator::GetAllocationGranularity(rtDrvMemProp_t *prop, rtDrvMemGranularityOptions option,
-    size_t *granularity)
+rtError_t ApiErrorDecorator::GetAllocationGranularity(
+    rtDrvMemProp_t* prop, rtDrvMemGranularityOptions option, size_t* granularity)
 {
     NULL_PTR_RETURN_MSG_OUTER(prop, RT_ERROR_INVALID_VALUE);
     if (prop->side == DEVICE_TYPE) {
         uint32_t userDeviceId = prop->devid;
         rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(userDeviceId, &prop->devid);
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID,
-            "Failed to convert the user device ID %u to driver device ID.", userDeviceId);
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "Failed to convert the user device ID %u to driver device ID.",
+            userDeviceId);
         error = CheckDeviceIdIsValid(static_cast<int32_t>(prop->devid));
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-            "drv devId is invalid, drv devId=%u, retCode=%#x", prop->devid, static_cast<uint32_t>(error));
+        COND_RETURN_ERROR_MSG_INNER(
+            error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%u, retCode=%#x", prop->devid,
+            static_cast<uint32_t>(error));
     }
     if (prop->side == NUMA_TYPE) {
         // rt location type covert drv location type
@@ -5324,113 +5635,108 @@ rtError_t ApiErrorDecorator::GetAllocationGranularity(rtDrvMemProp_t *prop, rtDr
     return impl_->GetAllocationGranularity(prop, option, granularity);
 }
 
-rtError_t ApiErrorDecorator::DeviceStatusQuery(const uint32_t devId, rtDeviceStatus *deviceStatus)
+rtError_t ApiErrorDecorator::DeviceStatusQuery(const uint32_t devId, rtDeviceStatus* deviceStatus)
 {
     uint32_t realDeviceId = 0U;
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     NULL_PTR_RETURN_MSG_OUTER(deviceStatus, RT_ERROR_INVALID_VALUE);
-    rtError_t error = rtInstance->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID,
-        "Failed to convert the user device ID %u to driver device ID.", devId);
+    rtError_t error =
+        rtInstance->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "Failed to convert the user device ID %u to driver device ID.",
+        devId);
     error = CheckDeviceIdIsValid(realDeviceId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "drv devId is invalid, devId=%u, drv devId=%u, retCode=%#x", devId, realDeviceId, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "drv devId is invalid, devId=%u, drv devId=%u, retCode=%#x", devId, realDeviceId,
+        static_cast<uint32_t>(error));
     return impl_->DeviceStatusQuery(realDeviceId, deviceStatus);
 }
 
-rtError_t ApiErrorDecorator::BindHostPid(rtBindHostpidInfo info)
-{
-    return impl_->BindHostPid(info);
-}
+rtError_t ApiErrorDecorator::BindHostPid(rtBindHostpidInfo info) { return impl_->BindHostPid(info); }
 
-rtError_t ApiErrorDecorator::UnbindHostPid(rtBindHostpidInfo info)
-{
-    return impl_->UnbindHostPid(info);
-}
+rtError_t ApiErrorDecorator::UnbindHostPid(rtBindHostpidInfo info) { return impl_->UnbindHostPid(info); }
 
-rtError_t ApiErrorDecorator::QueryProcessHostPid(int32_t pid, uint32_t *chipId, uint32_t *vfId, uint32_t *hostPid,
-    uint32_t *cpType)
+rtError_t ApiErrorDecorator::QueryProcessHostPid(
+    int32_t pid, uint32_t* chipId, uint32_t* vfId, uint32_t* hostPid, uint32_t* cpType)
 {
     rtError_t error = impl_->QueryProcessHostPid(pid, chipId, vfId, hostPid, cpType);
     ERROR_RETURN(error, "QueryProcessHostPid failed");
     if (chipId != nullptr) {
         const uint32_t drvDeviceId = *chipId;
         error = Runtime::Instance()->GetUserDevIdByDeviceId(drvDeviceId, chipId);
-        ERROR_RETURN_MSG_INNER(error,  "Failed to convert the driver device ID %u to user device ID, retCode=%#x", drvDeviceId, static_cast<uint32_t>(error));
+        ERROR_RETURN_MSG_INNER(
+            error, "Failed to convert the driver device ID %u to user device ID, retCode=%#x", drvDeviceId,
+            static_cast<uint32_t>(error));
     }
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::SetStreamSqLockUnlock(Stream * const stm, bool isLock)
+rtError_t ApiErrorDecorator::SetStreamSqLockUnlock(Stream* const stm, bool isLock)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     return impl_->SetStreamSqLockUnlock(curStm, isLock);
 }
 
-rtError_t ApiErrorDecorator::ShrIdSetPodPid(const char *name, uint32_t sdid, int32_t pid)
+rtError_t ApiErrorDecorator::ShrIdSetPodPid(const char* name, uint32_t sdid, int32_t pid)
 {
     return impl_->ShrIdSetPodPid(name, sdid, pid);
 }
 
-rtError_t ApiErrorDecorator::ShmemSetPodPid(const char *name, uint32_t sdid, int32_t pid[], int32_t num)
+rtError_t ApiErrorDecorator::ShmemSetPodPid(const char* name, uint32_t sdid, int32_t pid[], int32_t num)
 {
     return impl_->ShmemSetPodPid(name, sdid, pid, num);
 }
 
-rtError_t ApiErrorDecorator::DevVA2PA(uint64_t devAddr, uint64_t len, Stream *stm, bool isAsync)
+rtError_t ApiErrorDecorator::DevVA2PA(uint64_t devAddr, uint64_t len, Stream* stm, bool isAsync)
 {
     return impl_->DevVA2PA(devAddr, len, stm, isAsync);
 }
 
-rtError_t ApiErrorDecorator::StreamClear(Stream * const stm, rtClearStep_t step)
+rtError_t ApiErrorDecorator::StreamClear(Stream* const stm, rtClearStep_t step)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_ERROR((step > RT_STREAM_CLEAR) || (step < RT_STREAM_STOP), RT_ERROR_INVALID_VALUE,
-        "Invalid clearStop, current step=%d, valid range is [%d, %d].", step,
-        RT_STREAM_STOP, RT_STREAM_CLEAR);
+    COND_RETURN_ERROR(
+        (step > RT_STREAM_CLEAR) || (step < RT_STREAM_STOP), RT_ERROR_INVALID_VALUE,
+        "Invalid clearStop, current step=%d, valid range is [%d, %d].", step, RT_STREAM_STOP, RT_STREAM_CLEAR);
     const rtError_t ret = impl_->StreamClear(curStm, step);
     RT_LOG(RT_LOG_EVENT, "Clear stream_id=%d, step=%u, ret = %u", curStm->Id_(), step, static_cast<uint32_t>(ret));
     return ret;
 }
 
-rtError_t ApiErrorDecorator::StreamStop(Stream * const stm)
+rtError_t ApiErrorDecorator::StreamStop(Stream* const stm)
 {
     NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
     const rtError_t ret = impl_->StreamStop(stm);
     return ret;
 }
 
-rtError_t ApiErrorDecorator::StreamAbort(Stream * const stm)
+rtError_t ApiErrorDecorator::StreamAbort(Stream* const stm)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(stm);
+    Stream* curStm = Runtime::Instance()->GetCurStream(stm);
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     const rtError_t ret = impl_->StreamAbort(curStm);
     RT_LOG(RT_LOG_EVENT, "Abort stream_id=%d,ret = %u", curStm->Id_(), ret);
     return ret;
 }
 
-rtError_t ApiErrorDecorator::DebugSetDumpMode(const uint64_t mode)
-{
-    return impl_->DebugSetDumpMode(mode);
-}
+rtError_t ApiErrorDecorator::DebugSetDumpMode(const uint64_t mode) { return impl_->DebugSetDumpMode(mode); }
 
-rtError_t ApiErrorDecorator::DebugGetStalledCore(rtDbgCoreInfo_t *const coreInfo)
+rtError_t ApiErrorDecorator::DebugGetStalledCore(rtDbgCoreInfo_t* const coreInfo)
 {
     NULL_PTR_RETURN_MSG_OUTER(coreInfo, RT_ERROR_INVALID_VALUE);
     return impl_->DebugGetStalledCore(coreInfo);
 }
 
-rtError_t ApiErrorDecorator::DebugReadAICore(rtDebugMemoryParam_t *const param)
+rtError_t ApiErrorDecorator::DebugReadAICore(rtDebugMemoryParam_t* const param)
 {
     NULL_PTR_RETURN_MSG_OUTER(param, RT_ERROR_INVALID_VALUE);
     return impl_->DebugReadAICore(param);
 }
 
-rtError_t ApiErrorDecorator::GetExceptionRegInfo(const rtExceptionInfo_t * const exceptionInfo,
-    rtExceptionErrRegInfo_t **exceptionErrRegInfo, uint32_t *num)
+rtError_t ApiErrorDecorator::GetExceptionRegInfo(
+    const rtExceptionInfo_t* const exceptionInfo, rtExceptionErrRegInfo_t** exceptionErrRegInfo, uint32_t* num)
 {
     NULL_PTR_RETURN_MSG_OUTER(exceptionInfo, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(exceptionErrRegInfo, RT_ERROR_INVALID_VALUE);
@@ -5438,13 +5744,12 @@ rtError_t ApiErrorDecorator::GetExceptionRegInfo(const rtExceptionInfo_t * const
     return impl_->GetExceptionRegInfo(exceptionInfo, exceptionErrRegInfo, num);
 }
 
-rtError_t ApiErrorDecorator::GetServerIDBySDID(
-    uint32_t sdid, uint32_t *srvId)
+rtError_t ApiErrorDecorator::GetServerIDBySDID(uint32_t sdid, uint32_t* srvId)
 {
     return impl_->GetServerIDBySDID(sdid, srvId);
 }
 
-rtError_t ApiErrorDecorator::ModelNameSet(Model * const mdl, const char_t * const name)
+rtError_t ApiErrorDecorator::ModelNameSet(Model* const mdl, const char_t* const name)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
@@ -5455,7 +5760,7 @@ rtError_t ApiErrorDecorator::ModelNameSet(Model * const mdl, const char_t * cons
 
 rtError_t ApiErrorDecorator::SetDefaultDeviceId(const int32_t deviceId)
 {
-    Runtime *rtInstance = Runtime::Instance();
+    Runtime* rtInstance = Runtime::Instance();
     NULL_PTR_RETURN_MSG(rtInstance, RT_ERROR_INSTANCE_NULL);
     if (deviceId == DEFAULT_DEVICE_ID) {
         rtInstance->SetDefaultDeviceId(deviceId);
@@ -5463,47 +5768,49 @@ rtError_t ApiErrorDecorator::SetDefaultDeviceId(const int32_t deviceId)
     }
 
     int32_t realDeviceId;
-    rtError_t error = rtInstance->ChgUserDevIdToDeviceId(static_cast<uint32_t>(deviceId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId), true);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", deviceId);
+    rtError_t error =
+        rtInstance->ChgUserDevIdToDeviceId(static_cast<uint32_t>(deviceId), RtPtrToPtr<uint32_t*>(&realDeviceId), true);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", deviceId);
 
     error = CheckDeviceIdIsValid(realDeviceId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "drv devId is invalid, drv devId=%d, retCode=%#x", realDeviceId, error);
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%d, retCode=%#x", realDeviceId, error);
     return impl_->SetDefaultDeviceId(realDeviceId);
 }
 
-rtError_t ApiErrorDecorator::CtxGetCurrentDefaultStream(Stream ** const stm)
+rtError_t ApiErrorDecorator::CtxGetCurrentDefaultStream(Stream** const stm)
 {
     NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
     return impl_->CtxGetCurrentDefaultStream(stm);
 }
 
-rtError_t ApiErrorDecorator::GetPrimaryCtxState(const int32_t devId, uint32_t *flags, int32_t *active)
+rtError_t ApiErrorDecorator::GetPrimaryCtxState(const int32_t devId, uint32_t* flags, int32_t* active)
 {
     NULL_PTR_RETURN_MSG_OUTER(flags, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(active, RT_ERROR_INVALID_VALUE);
     int32_t realDeviceId;
-    Runtime *rtInstance = Runtime::Instance();
+    Runtime* rtInstance = Runtime::Instance();
 
     driverType_t const rawDrvType = rtInstance->GetDriverType();
-    Driver * const rawDrv = rtInstance->driverFactory_.GetDriver(rawDrvType);
+    Driver* const rawDrv = rtInstance->driverFactory_.GetDriver(rawDrvType);
     NULL_PTR_RETURN_MSG(rawDrv, RT_ERROR_DRV_NULL);
 
     int32_t deviceCnt = 0;
     rtError_t error = rawDrv->GetDeviceCount(&deviceCnt);
     ERROR_RETURN_MSG_CALL(ERR_MODULE_DRV, error, "Get device cnt failed, retCode=%#x", static_cast<uint32_t>(error));
 
-    error = rtInstance->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId), true);
+    error =
+        rtInstance->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId), true);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "input error deviceId:%d is err:%#x", devId, error);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((realDeviceId < 0) || (realDeviceId >= deviceCnt)),
-        RT_ERROR_DEVICE_ID, realDeviceId, "[0, " + std::to_string(deviceCnt) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        ((realDeviceId < 0) || (realDeviceId >= deviceCnt)), RT_ERROR_DEVICE_ID, realDeviceId,
+        "[0, " + std::to_string(deviceCnt) + ")");
 
     return impl_->GetPrimaryCtxState(realDeviceId, flags, active);
 }
-rtError_t ApiErrorDecorator::RegStreamStateCallback(const char_t *regName, void *callback, void *args,
-    StreamStateCallback type)
+rtError_t ApiErrorDecorator::RegStreamStateCallback(
+    const char_t* regName, void* callback, void* args, StreamStateCallback type)
 {
     NULL_PTR_RETURN_MSG_OUTER(regName, RT_ERROR_INVALID_VALUE);
     return impl_->RegStreamStateCallback(regName, callback, args, type);
@@ -5512,45 +5819,48 @@ rtError_t ApiErrorDecorator::RegStreamStateCallback(const char_t *regName, void 
 rtError_t ApiErrorDecorator::DeviceResetForce(const int32_t devId)
 {
     int32_t realDeviceId;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID,
-        "Failed to convert the user device ID %d to driver device ID.", devId);
+    rtError_t error =
+        Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "Failed to convert the user device ID %d to driver device ID.",
+        devId);
     error = CheckDeviceIdIsValid(realDeviceId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "drv devId is invalid, drv devId=%d, retCode=%#x", realDeviceId, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%d, retCode=%#x", realDeviceId,
+        static_cast<uint32_t>(error));
 
     return impl_->DeviceResetForce(realDeviceId);
 }
 
-rtError_t ApiErrorDecorator::GetDeviceStatus(const int32_t devId, rtDevStatus_t * const status)
+rtError_t ApiErrorDecorator::GetDeviceStatus(const int32_t devId, rtDevStatus_t* const status)
 {
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((devId < 0), RT_ERROR_DEVICE_ID, devId, "greater than or equal to 0");
     NULL_PTR_RETURN_MSG_OUTER(status, RT_ERROR_INVALID_VALUE);
     rtError_t error;
     int32_t realDeviceId;
-    error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
+    error =
+        Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     error = CheckDeviceIdIsValid(realDeviceId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Device ID is invalid, drv devId=%d, retCode=%#x",
-        realDeviceId, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "Device ID is invalid, drv devId=%d, retCode=%#x", realDeviceId,
+        static_cast<uint32_t>(error));
     return impl_->GetDeviceStatus(realDeviceId, status);
 }
 
 rtError_t ApiErrorDecorator::SetDeviceResLimit(const uint32_t devId, const rtDevResLimitType_t type, uint32_t value)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(static_cast<uint32_t>(type) >= RT_DEV_RES_TYPE_MAX, RT_ERROR_INVALID_VALUE, 
-        type, "[0, " + std::to_string(RT_DEV_RES_TYPE_MAX) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        static_cast<uint32_t>(type) >= RT_DEV_RES_TYPE_MAX, RT_ERROR_INVALID_VALUE, type,
+        "[0, " + std::to_string(RT_DEV_RES_TYPE_MAX) + ")");
     uint32_t drvDevId = 0;
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(devId, &drvDevId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, 
-        "Failed to convert the user device ID %u to driver device ID.", devId);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", devId);
     error = CheckDeviceIdIsValid(static_cast<uint32_t>(drvDevId));
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE,
-        error,
-        "drv devId is invalid, drv devId=%u, retCode=%#x",
-        drvDevId,
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%u, retCode=%#x", drvDevId,
         static_cast<uint32_t>(error));
     return impl_->SetDeviceResLimit(drvDevId, type, value);
 }
@@ -5559,86 +5869,86 @@ rtError_t ApiErrorDecorator::ResetDeviceResLimit(const uint32_t devId)
 {
     uint32_t drvDevId = 0;
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(devId, &drvDevId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, 
-        "Failed to convert the user device ID %u to driver device ID.", devId);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", devId);
     error = CheckDeviceIdIsValid(static_cast<uint32_t>(drvDevId));
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE,
-        error,
-        "drv devId is invalid, drv devId=%u, retCode=%#x",
-        drvDevId,
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%u, retCode=%#x", drvDevId,
         static_cast<uint32_t>(error));
     return impl_->ResetDeviceResLimit(drvDevId);
 }
 
-rtError_t ApiErrorDecorator::GetDeviceResLimit(const uint32_t devId, const rtDevResLimitType_t type, uint32_t *value)
+rtError_t ApiErrorDecorator::GetDeviceResLimit(const uint32_t devId, const rtDevResLimitType_t type, uint32_t* value)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(static_cast<uint32_t>(type) >= RT_DEV_RES_TYPE_MAX, RT_ERROR_INVALID_VALUE, 
-        type, "[0, " + std::to_string(RT_DEV_RES_TYPE_MAX) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        static_cast<uint32_t>(type) >= RT_DEV_RES_TYPE_MAX, RT_ERROR_INVALID_VALUE, type,
+        "[0, " + std::to_string(RT_DEV_RES_TYPE_MAX) + ")");
     NULL_PTR_RETURN_MSG_OUTER(value, RT_ERROR_INVALID_VALUE);
     uint32_t drvDevId = 0;
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(devId, &drvDevId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, 
-        "Failed to convert the user device ID %u to driver device ID.", devId);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", devId);
     error = CheckDeviceIdIsValid(static_cast<uint32_t>(drvDevId));
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE,
-        error,
-        "drv devId is invalid, drv devId=%u, retCode=%#x",
-        drvDevId,
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%u, retCode=%#x", drvDevId,
         static_cast<uint32_t>(error));
     return impl_->GetDeviceResLimit(drvDevId, type, value);
 }
 
-rtError_t ApiErrorDecorator::SetStreamResLimit(Stream *const stm, const rtDevResLimitType_t type, const uint32_t value)
+rtError_t ApiErrorDecorator::SetStreamResLimit(Stream* const stm, const rtDevResLimitType_t type, const uint32_t value)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(static_cast<uint32_t>(type) >= RT_DEV_RES_TYPE_MAX, RT_ERROR_INVALID_VALUE, 
-        type, "[0, " + std::to_string(RT_DEV_RES_TYPE_MAX) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        static_cast<uint32_t>(type) >= RT_DEV_RES_TYPE_MAX, RT_ERROR_INVALID_VALUE, type,
+        "[0, " + std::to_string(RT_DEV_RES_TYPE_MAX) + ")");
     return impl_->SetStreamResLimit(stm, type, value);
 }
 
-rtError_t ApiErrorDecorator::ResetStreamResLimit(Stream *const stm)
-{
-    return impl_->ResetStreamResLimit(stm);
-}
+rtError_t ApiErrorDecorator::ResetStreamResLimit(Stream* const stm) { return impl_->ResetStreamResLimit(stm); }
 
-rtError_t ApiErrorDecorator::GetStreamResLimit(const Stream *const stm, const rtDevResLimitType_t type, uint32_t *const value)
+rtError_t ApiErrorDecorator::GetStreamResLimit(
+    const Stream* const stm, const rtDevResLimitType_t type, uint32_t* const value)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(static_cast<uint32_t>(type) >= RT_DEV_RES_TYPE_MAX, RT_ERROR_INVALID_VALUE, 
-        type, "[0, " + std::to_string(RT_DEV_RES_TYPE_MAX) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        static_cast<uint32_t>(type) >= RT_DEV_RES_TYPE_MAX, RT_ERROR_INVALID_VALUE, type,
+        "[0, " + std::to_string(RT_DEV_RES_TYPE_MAX) + ")");
     NULL_PTR_RETURN_MSG_OUTER(value, RT_ERROR_INVALID_VALUE);
     return impl_->GetStreamResLimit(stm, type, value);
 }
 
-rtError_t ApiErrorDecorator::UseStreamResInCurrentThread(const Stream *const stm)
+rtError_t ApiErrorDecorator::UseStreamResInCurrentThread(const Stream* const stm)
 {
     return impl_->UseStreamResInCurrentThread(stm);
 }
 
-rtError_t ApiErrorDecorator::NotUseStreamResInCurrentThread(const Stream *const stm)
+rtError_t ApiErrorDecorator::NotUseStreamResInCurrentThread(const Stream* const stm)
 {
     return impl_->NotUseStreamResInCurrentThread(stm);
 }
 
-rtError_t ApiErrorDecorator::GetResInCurrentThread(const rtDevResLimitType_t type, uint32_t *const value)
+rtError_t ApiErrorDecorator::GetResInCurrentThread(const rtDevResLimitType_t type, uint32_t* const value)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(static_cast<uint32_t>(type) >= RT_DEV_RES_TYPE_MAX, RT_ERROR_INVALID_VALUE, 
-        type, "[0, " + std::to_string(RT_DEV_RES_TYPE_MAX) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        static_cast<uint32_t>(type) >= RT_DEV_RES_TYPE_MAX, RT_ERROR_INVALID_VALUE, type,
+        "[0, " + std::to_string(RT_DEV_RES_TYPE_MAX) + ")");
     NULL_PTR_RETURN_MSG_OUTER(value, RT_ERROR_INVALID_VALUE);
     return impl_->GetResInCurrentThread(type, value);
 }
 
-rtError_t ApiErrorDecorator::HdcServerCreate(const int32_t devId, const rtHdcServiceType_t type, rtHdcServer_t * const server)
+rtError_t ApiErrorDecorator::HdcServerCreate(
+    const int32_t devId, const rtHdcServiceType_t type, rtHdcServer_t* const server)
 {
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((devId < 0), RT_ERROR_DEVICE_ID, devId, "greater than or equal to 0");
     NULL_PTR_RETURN_MSG_OUTER(server, RT_ERROR_INVALID_VALUE);
     rtError_t error;
     int32_t realDeviceId;
-    error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, 
-        "Failed to convert the user device ID %d to driver device ID.", devId);
+    error =
+        Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
     error = CheckDeviceIdIsValid(realDeviceId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Device ID is invalid, drv devId=%d, retCode=%#x",
-        realDeviceId, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "Device ID is invalid, drv devId=%d, retCode=%#x", realDeviceId,
+        static_cast<uint32_t>(error));
     return impl_->HdcServerCreate(realDeviceId, type, server);
 }
 
@@ -5648,21 +5958,22 @@ rtError_t ApiErrorDecorator::HdcServerDestroy(rtHdcServer_t const server)
     return impl_->HdcServerDestroy(server);
 }
 
-rtError_t ApiErrorDecorator::HdcSessionConnect(const int32_t peerNode, const int32_t peerDevId, rtHdcClient_t const client,
-    rtHdcSession_t * const session)
+rtError_t ApiErrorDecorator::HdcSessionConnect(
+    const int32_t peerNode, const int32_t peerDevId, rtHdcClient_t const client, rtHdcSession_t* const session)
 {
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((peerDevId < 0), RT_ERROR_DEVICE_ID, peerDevId, "greater than or equal to 0");
     NULL_PTR_RETURN_MSG_OUTER(client, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(session, RT_ERROR_INVALID_VALUE);
     rtError_t error;
     int32_t realDeviceId;
-    error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(peerDevId),
-        RtPtrToPtr<uint32_t *>(&realDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, 
-        "Failed to convert the user device ID %d to driver device ID.", peerDevId);
+    error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+        static_cast<uint32_t>(peerDevId), RtPtrToPtr<uint32_t*>(&realDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", peerDevId);
     error = CheckDeviceIdIsValid(realDeviceId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Device ID is invalid, drv devId=%d, retCode=%#x",
-        realDeviceId, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "Device ID is invalid, drv devId=%d, retCode=%#x", realDeviceId,
+        static_cast<uint32_t>(error));
     return impl_->HdcSessionConnect(peerNode, realDeviceId, client, session);
 }
 
@@ -5672,13 +5983,13 @@ rtError_t ApiErrorDecorator::HdcSessionClose(rtHdcSession_t const session)
     return impl_->HdcSessionClose(session);
 }
 
-rtError_t ApiErrorDecorator::GetHostCpuDevId(int32_t * const devId)
+rtError_t ApiErrorDecorator::GetHostCpuDevId(int32_t* const devId)
 {
     NULL_PTR_RETURN_MSG_OUTER(devId, RT_ERROR_INVALID_VALUE);
     return impl_->GetHostCpuDevId(devId);
 }
 
-rtError_t ApiErrorDecorator::GetLogicDevIdByUserDevId(const int32_t userDevId, int32_t * const logicDevId)
+rtError_t ApiErrorDecorator::GetLogicDevIdByUserDevId(const int32_t userDevId, int32_t* const logicDevId)
 {
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((userDevId < 0), RT_ERROR_DEVICE_ID, userDevId, "greater than or equal to 0");
     NULL_PTR_RETURN_MSG_OUTER(logicDevId, RT_ERROR_INVALID_VALUE);
@@ -5686,109 +5997,120 @@ rtError_t ApiErrorDecorator::GetLogicDevIdByUserDevId(const int32_t userDevId, i
     rtError_t error = impl_->GetLogicDevIdByUserDevId(userDevId, &realDeviceId);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Get logicDevId failed.");
     error = CheckDeviceIdIsValid(realDeviceId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "logicDevId is invalid, devId=%d, retCode=%#x",
-        realDeviceId, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "logicDevId is invalid, devId=%d, retCode=%#x", realDeviceId,
+        static_cast<uint32_t>(error));
     *logicDevId = realDeviceId;
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiErrorDecorator::GetUserDevIdByLogicDevId(const int32_t logicDevId, int32_t * const userDevId)
+rtError_t ApiErrorDecorator::GetUserDevIdByLogicDevId(const int32_t logicDevId, int32_t* const userDevId)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((logicDevId < 0), RT_ERROR_DEVICE_ID, logicDevId, "greater than or equal to 0");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (logicDevId < 0), RT_ERROR_DEVICE_ID, logicDevId, "greater than or equal to 0");
     NULL_PTR_RETURN_MSG_OUTER(userDevId, RT_ERROR_INVALID_VALUE);
     const rtError_t error = CheckDeviceIdIsValid(logicDevId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "logicDevId is invalid, devId=%d, retCode=%#x",
-        logicDevId, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "logicDevId is invalid, devId=%d, retCode=%#x", logicDevId,
+        static_cast<uint32_t>(error));
     return impl_->GetUserDevIdByLogicDevId(logicDevId, userDevId);
 }
 
-rtError_t ApiErrorDecorator::GetDeviceUuid(const int32_t devId, rtUuid_t *uuid)
+rtError_t ApiErrorDecorator::GetDeviceUuid(const int32_t devId, rtUuid_t* uuid)
 {
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((devId < 0), RT_ERROR_DEVICE_ID, devId, "greater than or equal to 0");
     NULL_PTR_RETURN_MSG_OUTER(uuid, RT_ERROR_INVALID_VALUE);
 
     int32_t drvDeviceId;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId),
-        RtPtrToPtr<uint32_t*>(&drvDeviceId));
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
+    rtError_t error =
+        Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(devId), RtPtrToPtr<uint32_t*>(&drvDeviceId));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %d to driver device ID.", devId);
 
     error = CheckDeviceIdIsValid(drvDeviceId);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "drvDeviceId is invalid, drvDeviceId=%d, ErrorCode=%#x",
-        drvDeviceId, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "drvDeviceId is invalid, drvDeviceId=%d, ErrorCode=%#x", drvDeviceId,
+        static_cast<uint32_t>(error));
 
     return impl_->GetDeviceUuid(drvDeviceId, uuid);
 }
 
-rtError_t ApiErrorDecorator::SetStreamCacheOpInfoSwitch(const Stream * const stm, uint32_t cacheOpInfoSwitch)
+rtError_t ApiErrorDecorator::SetStreamCacheOpInfoSwitch(const Stream* const stm, uint32_t cacheOpInfoSwitch)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(const_cast<Stream *>(stm));
+    Stream* curStm = Runtime::Instance()->GetCurStream(const_cast<Stream*>(stm));
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     if (cacheOpInfoSwitch != 0U && cacheOpInfoSwitch != 1U) {
         return RT_ERROR_INVALID_VALUE;
     }
-    
+
     return impl_->SetStreamCacheOpInfoSwitch(curStm, cacheOpInfoSwitch);
 }
 
-rtError_t ApiErrorDecorator::GetStreamCacheOpInfoSwitch(const Stream * const stm, uint32_t * const cacheOpInfoSwitch)
+rtError_t ApiErrorDecorator::GetStreamCacheOpInfoSwitch(const Stream* const stm, uint32_t* const cacheOpInfoSwitch)
 {
-    Stream *curStm = Runtime::Instance()->GetCurStream(const_cast<Stream *>(stm));
+    Stream* curStm = Runtime::Instance()->GetCurStream(const_cast<Stream*>(stm));
     NULL_PTR_RETURN_MSG_OUTER(curStm, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(cacheOpInfoSwitch, RT_ERROR_INVALID_VALUE);
- 
+
     return impl_->GetStreamCacheOpInfoSwitch(curStm, cacheOpInfoSwitch);
 }
 
 rtError_t ApiErrorDecorator::ModelUpdate(Model* mdl)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER(mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_FEATURE_NOT_SUPPORT, 
-        ErrorCode::EE1006, __func__, "non ACL Graph mode" );
+    COND_RETURN_AND_MSG_OUTER(
+        mdl->GetModelType() != RT_MODEL_CAPTURE_MODEL, RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1006, __func__,
+        "non ACL Graph mode");
     return impl_->ModelUpdate(mdl);
 }
 
-rtError_t ApiErrorDecorator::ModelDestroyRegisterCallback(Model * const mdl, const rtCallback_t fn, void* ptr)
+rtError_t ApiErrorDecorator::ModelDestroyRegisterCallback(Model* const mdl, const rtCallback_t fn, void* ptr)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(fn, RT_ERROR_INVALID_VALUE);
     return impl_->ModelDestroyRegisterCallback(mdl, fn, ptr);
 }
 
-rtError_t ApiErrorDecorator::ModelDestroyUnregisterCallback(Model * const mdl, const rtCallback_t fn)
+rtError_t ApiErrorDecorator::ModelDestroyUnregisterCallback(Model* const mdl, const rtCallback_t fn)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(fn, RT_ERROR_INVALID_VALUE);
     return impl_->ModelDestroyUnregisterCallback(mdl, fn);
 }
 
-rtError_t ApiErrorDecorator::DevMalloc(void ** const devPtr, const uint64_t size, rtMallocPolicy policy, rtMallocAdvise advise, 
-                                       const rtMallocConfig_t * const cfg)
+rtError_t ApiErrorDecorator::DevMalloc(
+    void** const devPtr, const uint64_t size, rtMallocPolicy policy, rtMallocAdvise advise,
+    const rtMallocConfig_t* const cfg)
 {
     NULL_PTR_RETURN_MSG_OUTER(devPtr, RT_ERROR_INVALID_VALUE);
-    Runtime *rtInstance = Runtime::Instance();
+    Runtime* rtInstance = Runtime::Instance();
     NULL_PTR_RETURN_MSG(rtInstance, RT_ERROR_INSTANCE_NULL);
 
     if (cfg != nullptr) {
         NULL_PTR_RETURN_MSG_OUTER(cfg->attrs, RT_ERROR_INVALID_VALUE);
     }
     const rtError_t error = impl_->DevMalloc(devPtr, size, policy, advise, cfg);
-    RT_LOG(RT_LOG_INFO, "device malloc, size=%" PRIu64 "(bytes), start ptr=0x%llx, end ptr=0x%llx",
-        size, RtPtrToValue(*devPtr), (RtPtrToValue(*devPtr) + size));
+    RT_LOG(
+        RT_LOG_INFO, "device malloc, size=%" PRIu64 "(bytes), start ptr=0x%llx, end ptr=0x%llx", size,
+        RtPtrToValue(*devPtr), (RtPtrToValue(*devPtr) + size));
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemReserveAddress(void** virPtr, size_t size, rtMallocPolicy policy, void *expectAddr, rtMallocConfig_t *cfg)
+rtError_t ApiErrorDecorator::MemReserveAddress(
+    void** virPtr, size_t size, rtMallocPolicy policy, void* expectAddr, rtMallocConfig_t* cfg)
 {
     NULL_PTR_RETURN_MSG_OUTER(virPtr, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(size);
-    COND_RETURN_AND_MSG_RESERVED_PARAM((expectAddr != nullptr), RT_ERROR_INVALID_VALUE, "expectAddr",
+    COND_RETURN_AND_MSG_RESERVED_PARAM(
+        (expectAddr != nullptr), RT_ERROR_INVALID_VALUE, "expectAddr",
         "expectAddr is reserved parameter and must be null");
-    COND_RETURN_AND_MSG_RESERVED_PARAM((cfg != nullptr), RT_ERROR_INVALID_VALUE, "cfg",
-        "cfg is reserved parameter and must be null");
+    COND_RETURN_AND_MSG_RESERVED_PARAM(
+        (cfg != nullptr), RT_ERROR_INVALID_VALUE, "cfg", "cfg is reserved parameter and must be null");
     return impl_->MemReserveAddress(virPtr, size, policy, expectAddr, cfg);
 }
- 
-rtError_t ApiErrorDecorator::MemMallocPhysical(rtMemHandle* handle, size_t size, rtMallocPolicy policy, rtMallocConfig_t *cfg)
+
+rtError_t ApiErrorDecorator::MemMallocPhysical(
+    rtMemHandle* handle, size_t size, rtMallocPolicy policy, rtMallocConfig_t* cfg)
 {
     ZERO_RETURN_AND_MSG_OUTER(size);
 
@@ -5800,9 +6122,9 @@ rtError_t ApiErrorDecorator::MemMallocPhysical(rtMemHandle* handle, size_t size,
     if (cfg == nullptr) { // only cfg is nullptr use default
         return impl_->MemMallocPhysical(handle, size, policy, cfg);
     }
- 
+
     uint32_t deviceId = 0U;
-    bool isSetDeviceId =false;
+    bool isSetDeviceId = false;
     for (uint32_t i = 0U; i < cfg->numAttrs; ++i) {
         if (cfg->attrs[i].attr == RT_MEM_MALLOC_ATTR_DEVICE_ID) {
             isSetDeviceId = true;
@@ -5813,23 +6135,26 @@ rtError_t ApiErrorDecorator::MemMallocPhysical(rtMemHandle* handle, size_t size,
     if (isSetDeviceId == true) {
         const uint32_t userDeviceId = deviceId;
         rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(userDeviceId, &deviceId);
-        COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID,
-            "Failed to convert the user device ID %u to driver device ID.", userDeviceId);
+        COND_RETURN_ERROR(
+            error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "Failed to convert the user device ID %u to driver device ID.",
+            userDeviceId);
         error = CheckDeviceIdIsValid(static_cast<int32_t>(deviceId));
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-            "drv devId is invalid, drv devId=%u, retCode=%#x", deviceId, static_cast<uint32_t>(error));
+        COND_RETURN_ERROR_MSG_INNER(
+            error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%u, retCode=%#x", deviceId,
+            static_cast<uint32_t>(error));
     }
     return impl_->MemMallocPhysical(handle, size, policy, cfg);
 }
 
-rtError_t ApiErrorDecorator::GetThreadLastTaskId(uint32_t * const taskId)
+rtError_t ApiErrorDecorator::GetThreadLastTaskId(uint32_t* const taskId)
 {
     NULL_PTR_RETURN_MSG_OUTER(taskId, RT_ERROR_INVALID_VALUE);
 
     return impl_->GetThreadLastTaskId(taskId);
 }
 
-rtError_t ApiErrorDecorator::LaunchDvppTask(const void * const sqe, const uint32_t sqeLen, Stream * const stm, rtDvppCfg_t *cfg)
+rtError_t ApiErrorDecorator::LaunchDvppTask(
+    const void* const sqe, const uint32_t sqeLen, Stream* const stm, rtDvppCfg_t* cfg)
 {
     NULL_PTR_RETURN_MSG_OUTER(sqe, RT_ERROR_INVALID_VALUE);
     const rtError_t error = impl_->LaunchDvppTask(sqe, sqeLen, stm, cfg);
@@ -5838,7 +6163,8 @@ rtError_t ApiErrorDecorator::LaunchDvppTask(const void * const sqe, const uint32
     return error;
 }
 
-rtError_t ApiErrorDecorator::LaunchRandomNumTask(const rtRandomNumTaskInfo_t *taskInfo, Stream * const stm, void *reserve)
+rtError_t ApiErrorDecorator::LaunchRandomNumTask(
+    const rtRandomNumTaskInfo_t* taskInfo, Stream* const stm, void* reserve)
 {
     NULL_PTR_RETURN_MSG_OUTER(taskInfo, RT_ERROR_INVALID_VALUE);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(reserve != nullptr, RT_ERROR_INVALID_VALUE, reserve, "nullptr");
@@ -5849,7 +6175,7 @@ rtError_t ApiErrorDecorator::LaunchRandomNumTask(const rtRandomNumTaskInfo_t *ta
     return error;
 }
 
-rtError_t ApiErrorDecorator::KernelArgsInit(Kernel * const funcHandle, RtArgsHandle **argsHandle)
+rtError_t ApiErrorDecorator::KernelArgsInit(Kernel* const funcHandle, RtArgsHandle** argsHandle)
 {
     NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(argsHandle, RT_ERROR_INVALID_VALUE);
@@ -5860,7 +6186,7 @@ rtError_t ApiErrorDecorator::KernelArgsInit(Kernel * const funcHandle, RtArgsHan
     return error;
 }
 
-rtError_t ApiErrorDecorator::KernelArgsAppendPlaceHolder(RtArgsHandle *argsHandle, ParaDetail **paraHandle) 
+rtError_t ApiErrorDecorator::KernelArgsAppendPlaceHolder(RtArgsHandle* argsHandle, ParaDetail** paraHandle)
 {
     NULL_PTR_RETURN_MSG_OUTER(argsHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(argsHandle->funcHandle, RT_ERROR_INVALID_VALUE);
@@ -5872,8 +6198,8 @@ rtError_t ApiErrorDecorator::KernelArgsAppendPlaceHolder(RtArgsHandle *argsHandl
     return error;
 }
 
-rtError_t ApiErrorDecorator::KernelArgsGetPlaceHolderBuffer(RtArgsHandle *argsHandle, ParaDetail *paraHandle,
-    size_t dataSize, void **bufferAddr)
+rtError_t ApiErrorDecorator::KernelArgsGetPlaceHolderBuffer(
+    RtArgsHandle* argsHandle, ParaDetail* paraHandle, size_t dataSize, void** bufferAddr)
 {
     NULL_PTR_RETURN_MSG_OUTER(argsHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(argsHandle->funcHandle, RT_ERROR_INVALID_VALUE);
@@ -5887,7 +6213,7 @@ rtError_t ApiErrorDecorator::KernelArgsGetPlaceHolderBuffer(RtArgsHandle *argsHa
     return error;
 }
 
-rtError_t ApiErrorDecorator::KernelArgsGetHandleMemSize(Kernel * const funcHandle, size_t *memSize)
+rtError_t ApiErrorDecorator::KernelArgsGetHandleMemSize(Kernel* const funcHandle, size_t* memSize)
 {
     NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(memSize, RT_ERROR_INVALID_VALUE);
@@ -5898,7 +6224,7 @@ rtError_t ApiErrorDecorator::KernelArgsGetHandleMemSize(Kernel * const funcHandl
     return error;
 }
 
-rtError_t ApiErrorDecorator::KernelArgsFinalize(RtArgsHandle *argsHandle)
+rtError_t ApiErrorDecorator::KernelArgsFinalize(RtArgsHandle* argsHandle)
 {
     NULL_PTR_RETURN_MSG_OUTER(argsHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(argsHandle->funcHandle, RT_ERROR_INVALID_VALUE);
@@ -5909,8 +6235,8 @@ rtError_t ApiErrorDecorator::KernelArgsFinalize(RtArgsHandle *argsHandle)
     return error;
 }
 
-rtError_t ApiErrorDecorator::KernelArgsInitByUserMem(Kernel * const funcHandle, RtArgsHandle *argsHandle, void *userHostMem,
-        size_t actualArgsSize)
+rtError_t ApiErrorDecorator::KernelArgsInitByUserMem(
+    Kernel* const funcHandle, RtArgsHandle* argsHandle, void* userHostMem, size_t actualArgsSize)
 {
     NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(argsHandle, RT_ERROR_INVALID_VALUE);
@@ -5923,7 +6249,7 @@ rtError_t ApiErrorDecorator::KernelArgsInitByUserMem(Kernel * const funcHandle, 
     return error;
 }
 
-rtError_t ApiErrorDecorator::KernelArgsGetMemSize(Kernel * const funcHandle, size_t userArgsSize, size_t *actualArgsSize)
+rtError_t ApiErrorDecorator::KernelArgsGetMemSize(Kernel* const funcHandle, size_t userArgsSize, size_t* actualArgsSize)
 {
     NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(actualArgsSize, RT_ERROR_INVALID_VALUE);
@@ -5933,7 +6259,8 @@ rtError_t ApiErrorDecorator::KernelArgsGetMemSize(Kernel * const funcHandle, siz
     return error;
 }
 
-rtError_t ApiErrorDecorator::KernelArgsAppend(RtArgsHandle *argsHandle, void *para, size_t paraSize, ParaDetail **paraHandle)
+rtError_t ApiErrorDecorator::KernelArgsAppend(
+    RtArgsHandle* argsHandle, void* para, size_t paraSize, ParaDetail** paraHandle)
 {
     NULL_PTR_RETURN_MSG_OUTER(argsHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(para, RT_ERROR_INVALID_VALUE);
@@ -5945,7 +6272,8 @@ rtError_t ApiErrorDecorator::KernelArgsAppend(RtArgsHandle *argsHandle, void *pa
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemWriteValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm)
+rtError_t ApiErrorDecorator::MemWriteValue(
+    const void* const devAddr, const uint64_t value, const uint32_t flag, Stream* const stm)
 {
     NULL_PTR_RETURN_MSG_OUTER(devAddr, RT_ERROR_INVALID_VALUE);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((flag != 0U), RT_ERROR_INVALID_VALUE, flag, "0");
@@ -5953,35 +6281,42 @@ rtError_t ApiErrorDecorator::MemWriteValue(const void * const devAddr, const uin
     rtError_t error = RT_ERROR_NONE;
     rtPtrAttributes_t attributes;
     error = impl_->PtrGetAttributes(devAddr, &attributes);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, error != RT_ERROR_NONE, error,
+    COND_RETURN_ERROR_MSG_CALL(
+        ERR_MODULE_GE, error != RT_ERROR_NONE, error,
         "mem write value failed, get devAddr attributes failed, retCode=%#x", static_cast<uint32_t>(error));
 
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((attributes.location.type != RT_MEMORY_LOC_DEVICE), RT_ERROR_INVALID_VALUE, 
-        attributes.location.type, std::to_string(RT_MEMORY_LOC_DEVICE));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (attributes.location.type != RT_MEMORY_LOC_DEVICE), RT_ERROR_INVALID_VALUE, attributes.location.type,
+        std::to_string(RT_MEMORY_LOC_DEVICE));
 
     return impl_->MemWriteValue(devAddr, value, flag, stm);
 }
 
-rtError_t ApiErrorDecorator::MemWaitValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm)
+rtError_t ApiErrorDecorator::MemWaitValue(
+    const void* const devAddr, const uint64_t value, const uint32_t flag, Stream* const stm)
 {
     NULL_PTR_RETURN_MSG_OUTER(devAddr, RT_ERROR_INVALID_VALUE);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM((flag >= static_cast<uint32_t>(MEM_WAIT_VALUE_TYPE_MAX)), RT_ERROR_INVALID_VALUE, 
-        flag, "[0, " + std::to_string(static_cast<uint32_t>(MEM_WAIT_VALUE_TYPE_MAX)) + ")");    
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (flag >= static_cast<uint32_t>(MEM_WAIT_VALUE_TYPE_MAX)), RT_ERROR_INVALID_VALUE, flag,
+        "[0, " + std::to_string(static_cast<uint32_t>(MEM_WAIT_VALUE_TYPE_MAX)) + ")");
 
     rtError_t error = RT_ERROR_NONE;
     rtPtrAttributes_t attributes;
     error = impl_->PtrGetAttributes(devAddr, &attributes);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_GE, error != RT_ERROR_NONE, error,
+    COND_RETURN_ERROR_MSG_CALL(
+        ERR_MODULE_GE, error != RT_ERROR_NONE, error,
         "mem wait value failed, get devAddr attributes failed, retCode=%#x", static_cast<uint32_t>(error));
 
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((attributes.location.type != RT_MEMORY_LOC_DEVICE), RT_ERROR_INVALID_VALUE, 
-        attributes.location.type, std::to_string(RT_MEMORY_LOC_DEVICE));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (attributes.location.type != RT_MEMORY_LOC_DEVICE), RT_ERROR_INVALID_VALUE, attributes.location.type,
+        std::to_string(RT_MEMORY_LOC_DEVICE));
 
     return impl_->MemWaitValue(devAddr, value, flag, stm);
 }
 
-rtError_t ApiErrorDecorator::MemcpyBatch(void **dsts, void **srcs, size_t *sizes, size_t count,
-    rtMemcpyBatchAttr *attrs, size_t *attrsIdxs, size_t numAttrs, size_t *failIdx)
+rtError_t ApiErrorDecorator::MemcpyBatch(
+    void** dsts, void** srcs, size_t* sizes, size_t count, rtMemcpyBatchAttr* attrs, size_t* attrsIdxs, size_t numAttrs,
+    size_t* failIdx)
 {
     SetFailIndex(failIdx, SIZE_MAX);
     NULL_PTR_RETURN_MSG_OUTER(dsts, RT_ERROR_INVALID_VALUE);
@@ -5991,29 +6326,38 @@ rtError_t ApiErrorDecorator::MemcpyBatch(void **dsts, void **srcs, size_t *sizes
     NULL_PTR_RETURN_MSG_OUTER(attrs, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(attrsIdxs, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(numAttrs);
-    COND_RETURN_OUT_ERROR_MSG_CALL((numAttrs > count), RT_ERROR_INVALID_VALUE,
-        "Parameter numAttrs should be less than or equal to parameter count. Parameter numAttrs = %zu, parameter count = %zu.",
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (numAttrs > count), RT_ERROR_INVALID_VALUE,
+        "Parameter numAttrs should be less than or equal to parameter count. Parameter numAttrs = %zu, parameter count "
+        "= %zu.",
         numAttrs, count);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((count > static_cast<size_t>(DEVMM_MEMCPY_BATCH_MAX_COUNT)), 
-        RT_ERROR_INVALID_VALUE, count, "less than or equal to " + std::to_string(static_cast<size_t>(DEVMM_MEMCPY_BATCH_MAX_COUNT)));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (count > static_cast<size_t>(DEVMM_MEMCPY_BATCH_MAX_COUNT)), RT_ERROR_INVALID_VALUE, count,
+        "less than or equal to " + std::to_string(static_cast<size_t>(DEVMM_MEMCPY_BATCH_MAX_COUNT)));
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((attrsIdxs[0] != 0U), RT_ERROR_INVALID_VALUE, attrsIdxs[0], "0");
     for (size_t i = 1U; i < numAttrs; i++) {
-        COND_RETURN_OUT_ERROR_MSG_CALL((attrsIdxs[i] <= attrsIdxs[i - 1U]),
-            RT_ERROR_INVALID_VALUE, "Each entry in attrsIdxs must be greater than the previous entry. Parameter attrsIdxs[%zu] = %zu, attrsIdxs[%zu] = %zu.",
-            i, attrsIdxs[i], i-1U, attrsIdxs[i - 1U]);
-        COND_RETURN_OUT_ERROR_MSG_CALL((attrsIdxs[i] >= count),
-            RT_ERROR_INVALID_VALUE, "Each entry in attrsIdxs must be less than the parameter count. Parameter attrsIdxs[%zu] = %zu, count = %zu.", 
+        COND_RETURN_OUT_ERROR_MSG_CALL(
+            (attrsIdxs[i] <= attrsIdxs[i - 1U]), RT_ERROR_INVALID_VALUE,
+            "Each entry in attrsIdxs must be greater than the previous entry. Parameter attrsIdxs[%zu] = %zu, "
+            "attrsIdxs[%zu] = %zu.",
+            i, attrsIdxs[i], i - 1U, attrsIdxs[i - 1U]);
+        COND_RETURN_OUT_ERROR_MSG_CALL(
+            (attrsIdxs[i] >= count), RT_ERROR_INVALID_VALUE,
+            "Each entry in attrsIdxs must be less than the parameter count. Parameter attrsIdxs[%zu] = %zu, count = "
+            "%zu.",
             i, attrsIdxs[i], count);
     }
 
     const rtError_t error = impl_->MemcpyBatch(dsts, srcs, sizes, count, attrs, attrsIdxs, numAttrs, failIdx);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_NOT_SUPPORT), error,
-        "MemcpyBatch failed, retCode=%#x", error);
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_NOT_SUPPORT), error, "MemcpyBatch failed, retCode=%#x",
+        error);
     return error;
 }
 
-rtError_t ApiErrorDecorator::MemcpyBatchAsync(void** const dsts, const size_t* const destMaxs, void** const srcs, const size_t* const sizes,
-    const size_t count, const rtMemcpyBatchAttr* const attrs, const size_t* const attrsIdxs, const size_t numAttrs, size_t* const failIdx,
+rtError_t ApiErrorDecorator::MemcpyBatchAsync(
+    void** const dsts, const size_t* const destMaxs, void** const srcs, const size_t* const sizes, const size_t count,
+    const rtMemcpyBatchAttr* const attrs, const size_t* const attrsIdxs, const size_t numAttrs, size_t* const failIdx,
     Stream* const stm)
 {
     SetFailIndex(failIdx, SIZE_MAX);
@@ -6026,30 +6370,36 @@ rtError_t ApiErrorDecorator::MemcpyBatchAsync(void** const dsts, const size_t* c
     NULL_PTR_RETURN_MSG_OUTER(attrsIdxs, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(numAttrs);
 
-    COND_RETURN_OUT_ERROR_MSG_CALL((numAttrs > count), RT_ERROR_INVALID_VALUE,
-        "Parameter numAttrs should be less than or equal to parameter count. Parameter numAttrs = %zd, parameter count = %zd.",
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (numAttrs > count), RT_ERROR_INVALID_VALUE,
+        "Parameter numAttrs should be less than or equal to parameter count. Parameter numAttrs = %zd, parameter count "
+        "= %zd.",
         numAttrs, count);
 
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM((attrsIdxs[0] != 0U), RT_ERROR_INVALID_VALUE, attrsIdxs[0], "0");
     for (size_t i = 1U; i < numAttrs; i++) {
-        COND_RETURN_OUT_ERROR_MSG_CALL((attrsIdxs[i] <= attrsIdxs[i - 1U]), RT_ERROR_INVALID_VALUE, 
-            "Each entry in attrsIdxs must be greater than the previous entry. Parameter attrsIdxs[%zu] = %zu, attrsIdxs[%zu] = %zu.",
-            i, attrsIdxs[i], i-1U, attrsIdxs[i - 1U]);
-        COND_RETURN_OUT_ERROR_MSG_CALL((attrsIdxs[i] >= count), RT_ERROR_INVALID_VALUE, 
-            "Each entry in attrsIdxs must be less than the parameter count. Parameter attrsIdxs[%zu] = %zu, count = %zu.", 
+        COND_RETURN_OUT_ERROR_MSG_CALL(
+            (attrsIdxs[i] <= attrsIdxs[i - 1U]), RT_ERROR_INVALID_VALUE,
+            "Each entry in attrsIdxs must be greater than the previous entry. Parameter attrsIdxs[%zu] = %zu, "
+            "attrsIdxs[%zu] = %zu.",
+            i, attrsIdxs[i], i - 1U, attrsIdxs[i - 1U]);
+        COND_RETURN_OUT_ERROR_MSG_CALL(
+            (attrsIdxs[i] >= count), RT_ERROR_INVALID_VALUE,
+            "Each entry in attrsIdxs must be less than the parameter count. Parameter attrsIdxs[%zu] = %zu, count = "
+            "%zu.",
             i, attrsIdxs[i], count);
     }
     return impl_->MemcpyBatchAsync(dsts, destMaxs, srcs, sizes, count, attrs, attrsIdxs, numAttrs, failIdx, stm);
 }
 
-rtError_t ApiErrorDecorator::GetCmoDescSize(size_t *size)
+rtError_t ApiErrorDecorator::GetCmoDescSize(size_t* size)
 {
     NULL_PTR_RETURN_MSG_OUTER(size, RT_ERROR_INVALID_VALUE);
 
     return impl_->GetCmoDescSize(size);
 }
 
-rtError_t ApiErrorDecorator::SetCmoDesc(rtCmoDesc_t cmoDesc, void *srcAddr, size_t srcLen)
+rtError_t ApiErrorDecorator::SetCmoDesc(rtCmoDesc_t cmoDesc, void* srcAddr, size_t srcLen)
 {
     NULL_PTR_RETURN_MSG_OUTER(cmoDesc, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(srcAddr, RT_ERROR_INVALID_VALUE);
@@ -6058,7 +6408,7 @@ rtError_t ApiErrorDecorator::SetCmoDesc(rtCmoDesc_t cmoDesc, void *srcAddr, size
     return impl_->SetCmoDesc(cmoDesc, srcAddr, srcLen);
 }
 
-rtError_t ApiErrorDecorator::ModelGetName(Model * const mdl, const uint32_t maxLen, char_t * const mdlName)
+rtError_t ApiErrorDecorator::ModelGetName(Model* const mdl, const uint32_t maxLen, char_t* const mdlName)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(mdlName, RT_ERROR_INVALID_VALUE);
@@ -6068,76 +6418,82 @@ rtError_t ApiErrorDecorator::ModelGetName(Model * const mdl, const uint32_t maxL
     return error;
 }
 
-rtError_t ApiErrorDecorator::FuncGetName(const Kernel * const kernel, const uint32_t maxLen, char_t * const name) 
+rtError_t ApiErrorDecorator::FuncGetName(const Kernel* const kernel, const uint32_t maxLen, char_t* const name)
 {
     NULL_PTR_RETURN_MSG_OUTER(kernel, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(name, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(maxLen < (kernel->Name_().length() + 1U), 
-        RT_ERROR_INVALID_VALUE, maxLen, "greater than or equal to " + std::to_string(kernel->Name_().length() + 1U));
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        maxLen < (kernel->Name_().length() + 1U), RT_ERROR_INVALID_VALUE, maxLen,
+        "greater than or equal to " + std::to_string(kernel->Name_().length() + 1U));
     const rtError_t error = impl_->FuncGetName(kernel, maxLen, name);
     ERROR_RETURN(error, "get func name failed");
     return error;
 }
 
-rtError_t ApiErrorDecorator::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const errorInfo)
+rtError_t ApiErrorDecorator::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo* const errorInfo)
 {
     NULL_PTR_RETURN_MSG_OUTER(errorInfo, RT_ERROR_INVALID_VALUE);
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     uint32_t realDeviceId = 0U;
     rtError_t error = rtInstance->ChgUserDevIdToDeviceId(deviceId, &realDeviceId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %u to driver device ID.", deviceId);
-    
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", deviceId);
+
     int32_t deviceCnt = 0;
     const driverType_t rawDrvType = rtInstance->GetDriverType();
-    Driver * const rawDrv = Runtime::Instance()->driverFactory_.GetDriver(rawDrvType);
+    Driver* const rawDrv = Runtime::Instance()->driverFactory_.GetDriver(rawDrvType);
     error = rawDrv->GetDeviceCount(&deviceCnt);
     ERROR_RETURN_MSG_CALL(ERR_MODULE_DRV, error, "Get device cnt failed, retCode=%#x", static_cast<uint32_t>(error));
-    COND_RETURN_OUT_ERROR_MSG_CALL((realDeviceId >= static_cast<uint32_t>(deviceCnt)), RT_ERROR_DEVICE_ID,
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (realDeviceId >= static_cast<uint32_t>(deviceCnt)), RT_ERROR_DEVICE_ID,
         "invalid deviceId=%u, set drv devId=%u, valid device range is [0, %d)", deviceId, realDeviceId, deviceCnt);
 
     return impl_->GetErrorVerbose(realDeviceId, errorInfo);
 }
 
-rtError_t ApiErrorDecorator::RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo)
+rtError_t ApiErrorDecorator::RepairError(const uint32_t deviceId, const rtErrorInfo* const errorInfo)
 {
     NULL_PTR_RETURN_MSG_OUTER(errorInfo, RT_ERROR_INVALID_VALUE);
     if (errorInfo->tryRepair == 0U) {
         RT_LOG(RT_LOG_ERROR, "Repair flag is invalid [%u], should be 1.", errorInfo->tryRepair);
         return RT_ERROR_INVALID_VALUE;
     }
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     uint32_t realDeviceId = 0U;
     rtError_t error = rtInstance->ChgUserDevIdToDeviceId(deviceId, &realDeviceId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
-        "Failed to convert the user device ID %u to driver device ID.", deviceId);
-    
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", deviceId);
+
     int32_t deviceCnt = 0;
     const driverType_t rawDrvType = rtInstance->GetDriverType();
-    Driver * const rawDrv = Runtime::Instance()->driverFactory_.GetDriver(rawDrvType);
+    Driver* const rawDrv = Runtime::Instance()->driverFactory_.GetDriver(rawDrvType);
     error = rawDrv->GetDeviceCount(&deviceCnt);
     ERROR_RETURN_MSG_CALL(ERR_MODULE_DRV, error, "Get device cnt failed, retCode=%#x", static_cast<uint32_t>(error));
-    COND_RETURN_OUT_ERROR_MSG_CALL((realDeviceId >= static_cast<uint32_t>(deviceCnt)), RT_ERROR_DEVICE_ID,
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (realDeviceId >= static_cast<uint32_t>(deviceCnt)), RT_ERROR_DEVICE_ID,
         "invalid deviceId=%u, set drv devId=%u, valid device range is [0, %d)", deviceId, realDeviceId, deviceCnt);
 
     return impl_->RepairError(realDeviceId, errorInfo);
 }
 
-rtError_t ApiErrorDecorator::CheckMemType(void **addrs, uint32_t size, uint32_t memType, uint32_t *checkResult, uint32_t reserve)
+rtError_t ApiErrorDecorator::CheckMemType(
+    void** addrs, uint32_t size, uint32_t memType, uint32_t* checkResult, uint32_t reserve)
 {
     NULL_PTR_RETURN_MSG_OUTER(checkResult, RT_ERROR_INVALID_VALUE);
     *checkResult = 0U;
     NULL_PTR_RETURN_MSG_OUTER(addrs, RT_ERROR_INVALID_VALUE);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(reserve != 0U, RT_ERROR_INVALID_VALUE, reserve, "0");
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(size <= 0U, RT_ERROR_INVALID_VALUE, size, "greater than 0");
-    constexpr  uint32_t tmpMemType = RT_MEM_MASK_DEV_TYPE | RT_MEM_MASK_RSVD_TYPE | RT_MEM_MASK_DVPP_TYPE;
-    COND_RETURN_OUT_ERROR_MSG_CALL((memType & ~tmpMemType) != 0U, RT_ERROR_INVALID_VALUE,
-                        "Invalid memType. Only DEV(0x2), DVPP(0x8), RDSV(0x10), or a combination of them is supported. type=%u.", memType);
+    constexpr uint32_t tmpMemType = RT_MEM_MASK_DEV_TYPE | RT_MEM_MASK_RSVD_TYPE | RT_MEM_MASK_DVPP_TYPE;
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (memType & ~tmpMemType) != 0U, RT_ERROR_INVALID_VALUE,
+        "Invalid memType. Only DEV(0x2), DVPP(0x8), RDSV(0x10), or a combination of them is supported. type=%u.",
+        memType);
     return impl_->CheckMemType(addrs, size, memType, checkResult, reserve);
 }
 
-rtError_t ApiErrorDecorator::GetMemUsageInfo(const uint32_t deviceId, rtMemUsageInfo_t * const memUsageInfo,
-                                             const size_t inputNum, size_t * const outputNum)
+rtError_t ApiErrorDecorator::GetMemUsageInfo(
+    const uint32_t deviceId, rtMemUsageInfo_t* const memUsageInfo, const size_t inputNum, size_t* const outputNum)
 {
     NULL_PTR_RETURN_MSG_OUTER(outputNum, RT_ERROR_INVALID_VALUE);
     *outputNum = 0U;
@@ -6146,28 +6502,32 @@ rtError_t ApiErrorDecorator::GetMemUsageInfo(const uint32_t deviceId, rtMemUsage
     rtError_t error;
     uint32_t realDeviceId = 0U;
     error = Runtime::Instance()->ChgUserDevIdToDeviceId(deviceId, &realDeviceId);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, 
-        "Failed to convert the user device ID %u to driver device ID.", deviceId);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error, "Failed to convert the user device ID %u to driver device ID.", deviceId);
     error = CheckDeviceIdIsValid(realDeviceId);
-    COND_RETURN_OUT_ERROR_MSG_CALL(error != RT_ERROR_NONE, error, "Device ID is invalid, drv devId=%u, retCode=%#x",
-        realDeviceId, static_cast<uint32_t>(error));
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        error != RT_ERROR_NONE, error, "Device ID is invalid, drv devId=%u, retCode=%#x", realDeviceId,
+        static_cast<uint32_t>(error));
     return impl_->GetMemUsageInfo(realDeviceId, memUsageInfo, inputNum, outputNum);
 }
 
-rtError_t ApiErrorDecorator::LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData)
+rtError_t ApiErrorDecorator::LaunchHostFunc(Stream* const stm, const rtCallback_t callBackFunc, void* const fnData)
 {
     NULL_PTR_RETURN_MSG_OUTER(callBackFunc, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_OUT_ERROR_MSG_CALL((stm != nullptr) && (stm->GetSubscribeFlag() == StreamSubscribeFlag::SUBSCRIBE_USER), RT_ERROR_SUBSCRIBE_STREAM,
-        "The stream is in the subscribe callback process and cannot call rtsLaunchHostFunc, flag=SUBSCRIBE_USER, stream_id=%d, device_id=%d",
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (stm != nullptr) && (stm->GetSubscribeFlag() == StreamSubscribeFlag::SUBSCRIBE_USER), RT_ERROR_SUBSCRIBE_STREAM,
+        "The stream is in the subscribe callback process and cannot call rtsLaunchHostFunc, flag=SUBSCRIBE_USER, "
+        "stream_id=%d, device_id=%d",
         stm->Id_(), stm->Device_()->Id_());
     return impl_->LaunchHostFunc(stm, callBackFunc, fnData);
 }
 
-rtError_t ApiErrorDecorator::CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize)
+rtError_t ApiErrorDecorator::CacheLastTaskOpInfo(const void* const infoPtr, const size_t infoSize)
 {
     NULL_PTR_RETURN_MSG_OUTER(infoPtr, RT_ERROR_INVALID_VALUE);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM((infoSize == 0U || infoSize > MAX_SHAPE_INFO_SIZE), RT_ERROR_INVALID_VALUE, 
-        infoSize, "(0, " + std::to_string(MAX_SHAPE_INFO_SIZE) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (infoSize == 0U || infoSize > MAX_SHAPE_INFO_SIZE), RT_ERROR_INVALID_VALUE, infoSize,
+        "(0, " + std::to_string(MAX_SHAPE_INFO_SIZE) + "]");
     return impl_->CacheLastTaskOpInfo(infoPtr, infoSize);
 }
 
@@ -6185,59 +6545,64 @@ rtError_t ApiErrorDecorator::CacheLastTaskExtendInfo(const char* const extendInf
     return impl_->CacheLastTaskExtendInfo(extendInfoPtr, validSize);
 }
 
-rtError_t ApiErrorDecorator::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t *attrValue)
+rtError_t ApiErrorDecorator::FunctionGetAttribute(rtFuncHandle funcHandle, rtFuncAttribute attrType, int64_t* attrValue)
 {
     NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(attrValue, RT_ERROR_INVALID_VALUE);
-	COND_RETURN_AND_MSG_OUTER_WITH_PARAM(((static_cast<uint32_t>(attrType) < RT_FUNCTION_ATTR_KERNEL_TYPE) ||
-        (static_cast<uint32_t>(attrType) >= RT_FUNCTION_ATTR_MAX)), RT_ERROR_INVALID_VALUE, 
-        attrType, "[" + std::to_string(RT_FUNCTION_ATTR_KERNEL_TYPE) + ", " + std::to_string(RT_FUNCTION_ATTR_MAX) + ")");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        ((static_cast<uint32_t>(attrType) < RT_FUNCTION_ATTR_KERNEL_TYPE) ||
+         (static_cast<uint32_t>(attrType) >= RT_FUNCTION_ATTR_MAX)),
+        RT_ERROR_INVALID_VALUE, attrType,
+        "[" + std::to_string(RT_FUNCTION_ATTR_KERNEL_TYPE) + ", " + std::to_string(RT_FUNCTION_ATTR_MAX) + ")");
 
     if (attrType == RT_FUNCTION_ATTR_KERNEL_RATIO) {
-        const Runtime * const rtInstance = Runtime::Instance();
+        const Runtime* const rtInstance = Runtime::Instance();
         NULL_PTR_RETURN_MSG(rtInstance, RT_ERROR_INSTANCE_NULL);
         const rtChipType_t chipType = rtInstance->GetChipType();
         COND_RETURN_WARN(
             !IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_MODEL_ACL_GRAPH),
-            ACL_ERROR_RT_FEATURE_NOT_SUPPORT, "chip type(%d) does not support rtFunctionGetAttribute api, return.", 
+            ACL_ERROR_RT_FEATURE_NOT_SUPPORT, "chip type(%d) does not support rtFunctionGetAttribute api, return.",
             static_cast<int32_t>(chipType));
-        const Kernel *const kernel = RtPtrToPtr<Kernel *>(funcHandle);
+        const Kernel* const kernel = RtPtrToPtr<Kernel*>(funcHandle);
         const KernelRegisterType kernelRegType = kernel->GetKernelRegisterType();
-        COND_RETURN_OUT_ERROR_MSG_CALL(kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, 
+        COND_RETURN_OUT_ERROR_MSG_CALL(
+            kernelRegType != RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE,
             "The funcHandle is invalid. funcHandle obtained after registering the AICPU operator is not supported.");
     }
     return impl_->FunctionGetAttribute(funcHandle, attrType, attrValue);
 }
 
-rtError_t ApiErrorDecorator::FunctionGetBinary(const Kernel *const funcHandle, Program **const binHandle)
+rtError_t ApiErrorDecorator::FunctionGetBinary(const Kernel* const funcHandle, Program** const binHandle)
 {
     NULL_PTR_RETURN_MSG_OUTER(funcHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     return impl_->FunctionGetBinary(funcHandle, binHandle);
 }
 
-rtError_t ApiErrorDecorator::FunctionGetParamCount(const Kernel *funcHandle, size_t *paramCount)
+rtError_t ApiErrorDecorator::FunctionGetParamCount(const Kernel* funcHandle, size_t* paramCount)
 {
-    COND_RETURN_WARN(funcHandle->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_WARN(
+        funcHandle->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT,
         "aicpu kernel not support.");
-    COND_RETURN_AND_MSG_OUTER(!funcHandle->HasParamSummary(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
-        "kernel does not have param info.");
-    
+    COND_RETURN_AND_MSG_OUTER(
+        !funcHandle->HasParamSummary(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "kernel does not have param info.");
+
     return impl_->FunctionGetParamCount(funcHandle, paramCount);
 }
 
-rtError_t ApiErrorDecorator::FunctionGetParamInfo(const Kernel *funcHandle, size_t paramIndex,
-                                                    size_t *paramOffset, size_t *paramSize)
+rtError_t ApiErrorDecorator::FunctionGetParamInfo(
+    const Kernel* funcHandle, size_t paramIndex, size_t* paramOffset, size_t* paramSize)
 {
-    COND_RETURN_WARN(funcHandle->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT,
+    COND_RETURN_WARN(
+        funcHandle->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT,
         "aicpu kernel not support.");
-    COND_RETURN_AND_MSG_OUTER(!funcHandle->HasParamSummary(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
-        "kernel does not have param info.");
-    
+    COND_RETURN_AND_MSG_OUTER(
+        !funcHandle->HasParamSummary(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1001, "kernel does not have param info.");
+
     return impl_->FunctionGetParamInfo(funcHandle, paramIndex, paramOffset, paramSize);
 }
 
-rtError_t ApiErrorDecorator::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle *handle)
+rtError_t ApiErrorDecorator::MemRetainAllocationHandle(void* virPtr, rtDrvMemHandle* handle)
 {
     NULL_PTR_RETURN_MSG_OUTER(virPtr, RT_ERROR_INVALID_VALUE);
     return impl_->MemRetainAllocationHandle(virPtr, handle);
@@ -6249,26 +6614,27 @@ rtError_t ApiErrorDecorator::MemGetAllocationPropertiesFromHandle(rtDrvMemHandle
     return impl_->MemGetAllocationPropertiesFromHandle(handle, prop);
 }
 
-rtError_t ApiErrorDecorator::MemGetAddressRange(void *ptr, void **pbase, size_t *psize)
+rtError_t ApiErrorDecorator::MemGetAddressRange(void* ptr, void** pbase, size_t* psize)
 {
     NULL_PTR_RETURN_MSG_OUTER(ptr, RT_ERROR_INVALID_VALUE);
-    COND_RETURN_OUT_ERROR_MSG_CALL((pbase == nullptr) && (psize == nullptr),
-        RT_ERROR_INVALID_VALUE, 
+    COND_RETURN_OUT_ERROR_MSG_CALL(
+        (pbase == nullptr) && (psize == nullptr), RT_ERROR_INVALID_VALUE,
         "pbase and psize cannot be null simultaneously.");
     return impl_->MemGetAddressRange(ptr, pbase, psize);
 }
 
-rtError_t ApiErrorDecorator::MemMapSelectedLink(void *virPtrDst, size_t size, void *virPtrSrc, uint32_t linkIdx)
+rtError_t ApiErrorDecorator::MemMapSelectedLink(void* virPtrDst, size_t size, void* virPtrSrc, uint32_t linkIdx)
 {
     NULL_PTR_RETURN_MSG_OUTER(virPtrDst, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(virPtrSrc, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(size);
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(linkIdx > RT_MEM_LINK_IDX_1, RT_ERROR_INVALID_VALUE, linkIdx,
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        linkIdx > RT_MEM_LINK_IDX_1, RT_ERROR_INVALID_VALUE, linkIdx,
         "[" + std::to_string(RT_MEM_LINK_IDX_0) + ", " + std::to_string(RT_MEM_LINK_IDX_1) + "]");
     return impl_->MemMapSelectedLink(virPtrDst, size, virPtrSrc, linkIdx);
 }
 
-rtError_t ApiErrorDecorator::BinarySetExceptionCallback(Program *binHandle, void *callback, void *userData)
+rtError_t ApiErrorDecorator::BinarySetExceptionCallback(Program* binHandle, void* callback, void* userData)
 {
     NULL_PTR_RETURN_MSG_OUTER(binHandle, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(callback, RT_ERROR_INVALID_VALUE);
@@ -6276,7 +6642,7 @@ rtError_t ApiErrorDecorator::BinarySetExceptionCallback(Program *binHandle, void
     return impl_->BinarySetExceptionCallback(binHandle, callback, userData);
 }
 
-rtError_t ApiErrorDecorator::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, Kernel ** const funcHandle)
+rtError_t ApiErrorDecorator::GetFuncHandleFromExceptionInfo(const rtExceptionInfo_t* info, Kernel** const funcHandle)
 {
     NULL_PTR_RETURN_MSG_OUTER(info, RT_ERROR_INVALID_VALUE);
     return impl_->GetFuncHandleFromExceptionInfo(info, funcHandle);
@@ -6296,7 +6662,8 @@ rtError_t ApiErrorDecorator::TaskSetParams(rtTask_t task, rtTaskParams* const pa
     return impl_->TaskSetParams(task, params);
 }
 
-rtError_t ApiErrorDecorator::KernelTaskGetAttribute(rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue)
+rtError_t ApiErrorDecorator::KernelTaskGetAttribute(
+    rtTask_t task, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t* attrValue)
 {
     NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(attrValue, RT_ERROR_INVALID_VALUE);
@@ -6305,34 +6672,35 @@ rtError_t ApiErrorDecorator::KernelTaskGetAttribute(rtTask_t task, rtLaunchKerne
 
 rtError_t ApiErrorDecorator::SetKernelDfxInfoCallback(rtKernelDfxInfoType type, rtKernelDfxInfoProFunc func)
 {
-    COND_RETURN_AND_MSG_OUTER_WITH_PARAM((type < RT_KERNEL_DFX_INFO_DEFAULT || type > RT_KERNEL_DFX_INFO_BLOCK_INFO),
-        RT_ERROR_INVALID_VALUE, type, "[" + std::to_string(RT_KERNEL_DFX_INFO_DEFAULT) + ", " + std::to_string(RT_KERNEL_DFX_INFO_BLOCK_INFO) + "]");
+    COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
+        (type < RT_KERNEL_DFX_INFO_DEFAULT || type > RT_KERNEL_DFX_INFO_BLOCK_INFO), RT_ERROR_INVALID_VALUE, type,
+        "[" + std::to_string(RT_KERNEL_DFX_INFO_DEFAULT) + ", " + std::to_string(RT_KERNEL_DFX_INFO_BLOCK_INFO) + "]");
     NULL_PTR_RETURN_MSG_OUTER(func, RT_ERROR_INVALID_VALUE);
     return impl_->SetKernelDfxInfoCallback(type, func);
 }
 
-rtError_t ApiErrorDecorator::ModelGetStreams(const Model * const mdl, Stream **streams, uint32_t *numStreams)
+rtError_t ApiErrorDecorator::ModelGetStreams(const Model* const mdl, Stream** streams, uint32_t* numStreams)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(numStreams, RT_ERROR_INVALID_VALUE);
     return impl_->ModelGetStreams(mdl, streams, numStreams);
 }
 
-rtError_t ApiErrorDecorator::StreamGetTasks(Stream * const stm, void **tasks, uint32_t *numTasks)
+rtError_t ApiErrorDecorator::StreamGetTasks(Stream* const stm, void** tasks, uint32_t* numTasks)
 {
     NULL_PTR_RETURN_MSG_OUTER(stm, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(numTasks, RT_ERROR_INVALID_VALUE);
     return impl_->StreamGetTasks(stm, tasks, numTasks);
 }
 
-rtError_t ApiErrorDecorator::TaskGetType(rtTask_t task, rtTaskType *type)
+rtError_t ApiErrorDecorator::TaskGetType(rtTask_t task, rtTaskType* type)
 {
     NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(type, RT_ERROR_INVALID_VALUE);
     return impl_->TaskGetType(task, type);
 }
 
-rtError_t ApiErrorDecorator::TaskGetSeqId(rtTask_t task, uint32_t *id)
+rtError_t ApiErrorDecorator::TaskGetSeqId(rtTask_t task, uint32_t* id)
 {
     NULL_PTR_RETURN_MSG_OUTER(task, RT_ERROR_INVALID_VALUE);
     NULL_PTR_RETURN_MSG_OUTER(id, RT_ERROR_INVALID_VALUE);
@@ -6366,8 +6734,11 @@ rtError_t ApiErrorDecorator::GetHostAtomicCapabilities(
     ZERO_RETURN_AND_MSG_OUTER(count);
 
     int32_t realDeviceId;
-    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(static_cast<uint32_t>(deviceId), RtPtrToPtr<uint32_t*>(&realDeviceId), true);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "Failed to convert the user device ID %d to driver device ID.", deviceId);
+    rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
+        static_cast<uint32_t>(deviceId), RtPtrToPtr<uint32_t*>(&realDeviceId), true);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "Failed to convert the user device ID %d to driver device ID.",
+        deviceId);
 
     error = CheckDeviceIdIsValid(realDeviceId);
     COND_RETURN_ERROR_MSG_INNER(
@@ -6389,12 +6760,15 @@ rtError_t ApiErrorDecorator::GetP2PAtomicCapabilities(
     NULL_PTR_RETURN_MSG_OUTER(operations, RT_ERROR_INVALID_VALUE);
     ZERO_RETURN_AND_MSG_OUTER(count);
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
-        (srcDeviceId == dstDeviceId), RT_ERROR_DEVICE_ID, srcDeviceId, "srcDeviceId must be different from dstDeviceId");
+        (srcDeviceId == dstDeviceId), RT_ERROR_DEVICE_ID, srcDeviceId,
+        "srcDeviceId must be different from dstDeviceId");
 
     int32_t realSrcDeviceId;
     rtError_t error = Runtime::Instance()->ChgUserDevIdToDeviceId(
         static_cast<uint32_t>(srcDeviceId), RtPtrToPtr<uint32_t*>(&realSrcDeviceId), true);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "Failed to convert the user device ID %d to driver device ID.", srcDeviceId);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "Failed to convert the user device ID %d to driver device ID.",
+        srcDeviceId);
     error = CheckDeviceIdIsValid(realSrcDeviceId);
     COND_RETURN_ERROR_MSG_INNER(
         error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%d, retCode=%#x", realSrcDeviceId,
@@ -6403,7 +6777,9 @@ rtError_t ApiErrorDecorator::GetP2PAtomicCapabilities(
     int32_t realDstDeviceId;
     error = Runtime::Instance()->ChgUserDevIdToDeviceId(
         static_cast<uint32_t>(dstDeviceId), RtPtrToPtr<uint32_t*>(&realDstDeviceId), true);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "Failed to convert the user device ID %d to driver device ID.", dstDeviceId);
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, RT_ERROR_DEVICE_ID, "Failed to convert the user device ID %d to driver device ID.",
+        dstDeviceId);
     error = CheckDeviceIdIsValid(realDstDeviceId);
     COND_RETURN_ERROR_MSG_INNER(
         error != RT_ERROR_NONE, error, "drv devId is invalid, drv devId=%d, retCode=%#x", realDstDeviceId,
@@ -6416,5 +6792,5 @@ rtError_t ApiErrorDecorator::GetP2PAtomicCapabilities(
     return impl_->GetP2PAtomicCapabilities(capabilities, operations, count, realSrcDeviceId, realDstDeviceId);
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

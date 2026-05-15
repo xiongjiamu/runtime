@@ -17,8 +17,8 @@
 extern "C" {
 #endif // __cplusplus
 
-const ModuleInfo *GetModuleInfoByName(const char *name);
-int32_t GetLevelIdByName(const char *name);
+const ModuleInfo* GetModuleInfoByName(const char* name);
+int32_t GetLevelIdByName(const char* name);
 
 #ifdef __cplusplus
 }

@@ -19,22 +19,20 @@
 extern "C" {
 #endif // __cplusplus
 
-typedef struct ScdThreadMgr
-{
-    pid_t crashPid; // crash process pid
-    pid_t crashTid; // crash thread tid
-    uint32_t threadNum; // the number of thread in crash process
+typedef struct ScdThreadMgr {
+    pid_t crashPid;                  // crash process pid
+    pid_t crashTid;                  // crash thread tid
+    uint32_t threadNum;              // the number of thread in crash process
     pid_t threadTid[MAX_THREAD_NUM]; // array of thread tid
 } ScdThreadMgr;
 
 TraStatus DumperThreadSuspend(pid_t tid);
 void DumperThreadResume(pid_t tid);
-void DumperThreadGetName(pid_t pid, pid_t tid, char *threadName, uint32_t nameLen);
-TraStatus DumperThreadGetRegs(pid_t tid, uintptr_t *regArray, uint32_t regNum);
+void DumperThreadGetName(pid_t pid, pid_t tid, char* threadName, uint32_t nameLen);
+TraStatus DumperThreadGetRegs(pid_t tid, uintptr_t* regArray, uint32_t regNum);
 TraStatus DumperThreadWaitTidStopped(pid_t tid);
 
 #ifdef __cplusplus
 }
 #endif // __cplusplus
 #endif
-

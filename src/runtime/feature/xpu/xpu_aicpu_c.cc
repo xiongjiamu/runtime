@@ -20,20 +20,23 @@
 namespace cce {
 namespace runtime {
 
-static rtError_t XpuStreamLaunchCpuKernelExWithArgs(const uint32_t coreDim, const rtAicpuArgsEx_t * const argsInfo,
-    Stream * const stm, const Kernel * const kernel, const TaskCfg * const taskCfg)
+static rtError_t XpuStreamLaunchCpuKernelExWithArgs(
+    const uint32_t coreDim, const rtAicpuArgsEx_t* const argsInfo, Stream* const stm, const Kernel* const kernel,
+    const TaskCfg* const taskCfg)
 {
     constexpr uint32_t flag = RT_KERNEL_DEFAULT;
     const int32_t streamId = stm->Id_();
     StarsArgLoaderResult result = {nullptr, nullptr, nullptr, UINT32_MAX, nullptr, nullptr};
-    TaskInfo *kernelTask = nullptr;
+    TaskInfo* kernelTask = nullptr;
     rtError_t error = XpuCheckTaskCanSend(stm);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d, retCode=%#x.", streamId, static_cast<uint32_t>(error));
-    XpuStream *xpuStm = static_cast<XpuStream *>(stm);
-    Kernel *newKernel =  new (std::nothrow) Kernel(kernel->GetCpuKernelSo(), kernel->GetCpuFuncName(), kernel->GetCpuOpType());
-    COND_RETURN_AND_MSG_OUTER(newKernel == nullptr, RT_ERROR_KERNEL_NEW,
-        ErrorCode::EE1013, std::to_string(sizeof(Kernel)));
-    newKernel->SetKernelLiteralNameDevAddr(nullptr, kernel->GetFuncNameDevAddr(stm->Device_()->Id_()), stm->Device_()->Id_());
+    XpuStream* xpuStm = static_cast<XpuStream*>(stm);
+    Kernel* newKernel =
+        new (std::nothrow) Kernel(kernel->GetCpuKernelSo(), kernel->GetCpuFuncName(), kernel->GetCpuOpType());
+    COND_RETURN_AND_MSG_OUTER(
+        newKernel == nullptr, RT_ERROR_KERNEL_NEW, ErrorCode::EE1013, std::to_string(sizeof(Kernel)));
+    newKernel->SetKernelLiteralNameDevAddr(
+        nullptr, kernel->GetFuncNameDevAddr(stm->Device_()->Id_()), stm->Device_()->Id_());
 
     bool useArgPool = true;
     if ((!xpuStm->GetIsHasArgPool()) || (argsInfo->argsSize > XPU_ARG_POOL_COPY_SIZE)) {
@@ -49,62 +52,59 @@ static rtError_t XpuStreamLaunchCpuKernelExWithArgs(const uint32_t coreDim, cons
     error = XpuAllocTaskInfo(&kernelTask, stm, pos);
     ScopeGuard tskErrRecycle(errRecycle);
     ERROR_PROC_RETURN_MSG_INNER(error, DELETE_O(newKernel);, "stream_id=%d alloc task failed, retCode=%#x.", stm->Id_(),
-        static_cast<uint32_t>(error));
+                                                           static_cast<uint32_t>(error));
     XpuSaveTaskCommonInfo(kernelTask, stm, pos);
     AicpuTaskInit(kernelTask, static_cast<uint16_t>(coreDim), flag);
     error = xpuStm->LoadArgsInfo(argsInfo, useArgPool, &result);
-    ERROR_PROC_RETURN_MSG_INNER(error, DELETE_O(newKernel);, "Failed to load args, stream_id=%d, useArgPool=%u, retCode=%#x.",
-        streamId, useArgPool, static_cast<uint32_t>(error));
+    ERROR_PROC_RETURN_MSG_INNER(error, DELETE_O(newKernel);
+                                , "Failed to load args, stream_id=%d, useArgPool=%u, retCode=%#x.", streamId,
+                                useArgPool, static_cast<uint32_t>(error));
 
     XpuSetArgsAicpu(argsInfo, kernelTask, &result);
     // new kernel need post proc
     kernelTask->needPostProc = true;
-    AicpuTaskInfo *aicpuTask = &(kernelTask->u.aicpuTaskInfo);
+    AicpuTaskInfo* aicpuTask = &(kernelTask->u.aicpuTaskInfo);
     aicpuTask->kernel = newKernel;
     aicpuTask->aicpuFlags = flag;
     aicpuTask->aicpuKernelType = static_cast<uint8_t>(kernel->GetAicpuKernelType_());
     aicpuTask->timeout = ConvertAicpuTimeout(argsInfo, taskCfg, flag);
-    RT_LOG(RT_LOG_INFO, "kernel type=%u, flag=0x%x, timeout=%hus, kernelFlag=0x%x, blkdim=%u, argsSize=%u.",
-           kernel->GetAicpuKernelType_(),
-           flag, aicpuTask->timeout, aicpuTask->comm.kernelFlag, aicpuTask->comm.dim, argsInfo->argsSize);
+    RT_LOG(
+        RT_LOG_INFO, "kernel type=%u, flag=0x%x, timeout=%hus, kernelFlag=0x%x, blkdim=%u, argsSize=%u.",
+        kernel->GetAicpuKernelType_(), flag, aicpuTask->timeout, aicpuTask->comm.kernelFlag, aicpuTask->comm.dim,
+        argsInfo->argsSize);
     error = XpuSendTask(kernelTask, stm);
-    ERROR_RETURN_MSG_INNER(error, "stream_id=%d submit task failed, retCode=%#x.", streamId, static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(
+        error, "stream_id=%d submit task failed, retCode=%#x.", streamId, static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();
     stm->StreamUnLock();
     SET_THREAD_TASKID_AND_STREAMID(stm->Id_(), kernelTask->drvErr);
     return RT_ERROR_NONE;
 }
 
-rtError_t XpuLaunchKernelV2(Kernel * const kernel, uint32_t blockDim, const RtArgsWithType * const argsWithType,
-    Stream * const stm, const TaskCfg &taskCfg)
+rtError_t XpuLaunchKernelV2(
+    Kernel* const kernel, uint32_t blockDim, const RtArgsWithType* const argsWithType, Stream* const stm,
+    const TaskCfg& taskCfg)
 {
-    COND_RETURN_AND_MSG_OUTER(kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_NON_CPU,
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1017, __func__, "kernel",
-        "XPU kernel launch only supports AICPU operators");
-    COND_RETURN_AND_MSG_OUTER(argsWithType->type != RT_ARGS_CPU_EX,
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1017, __func__, "argsWithType",
+    COND_RETURN_AND_MSG_OUTER(
+        kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_NON_CPU, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017,
+        __func__, "kernel", "XPU kernel launch only supports AICPU operators");
+    COND_RETURN_AND_MSG_OUTER(
+        argsWithType->type != RT_ARGS_CPU_EX, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017, __func__, "argsWithType",
         "XPU kernel launch only supports RT_ARGS_CPU_EX args type");
-    COND_RETURN_AND_MSG_OUTER(taskCfg.base.dumpflag != 0,
-        RT_ERROR_INVALID_VALUE, ErrorCode::EE1017, __func__, "taskCfg",
+    COND_RETURN_AND_MSG_OUTER(
+        taskCfg.base.dumpflag != 0, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017, __func__, "taskCfg",
         "XPU kernel launch does not support dump");
-    
-    RT_LOG(RT_LOG_DEBUG,
-        "launch kernel V2, device_id=%u, stream_id=%d, blockDim=%u, argsType=%u.",
-        stm->Device_()->Id_(),
-        stm->Id_(),
-        blockDim,
-        static_cast<uint32_t>(argsWithType->type));
 
-    const rtError_t error = XpuStreamLaunchCpuKernelExWithArgs(blockDim,
-        &argsWithType->args.cpuArgsInfo->baseArgs,
-        stm,
-        kernel,
-        &taskCfg);
+    RT_LOG(
+        RT_LOG_DEBUG, "launch kernel V2, device_id=%u, stream_id=%d, blockDim=%u, argsType=%u.", stm->Device_()->Id_(),
+        stm->Id_(), blockDim, static_cast<uint32_t>(argsWithType->type));
 
-    ERROR_RETURN_MSG_INNER(
-        error, "Cpu kernel launch ex with args failed, error=%#x.", error);
+    const rtError_t error =
+        XpuStreamLaunchCpuKernelExWithArgs(blockDim, &argsWithType->args.cpuArgsInfo->baseArgs, stm, kernel, &taskCfg);
+
+    ERROR_RETURN_MSG_INNER(error, "Cpu kernel launch ex with args failed, error=%#x.", error);
     return RT_ERROR_NONE;
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

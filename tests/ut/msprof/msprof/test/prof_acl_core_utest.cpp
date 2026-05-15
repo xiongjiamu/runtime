@@ -86,28 +86,25 @@ extern bool IsProfConfigValid(CONST_UINT32_T_PTR deviceidList, uint32_t deviceNu
 extern "C" {
 extern int ProfAclDrvGetDevNum();
 }
-class MSPROF_ACL_CORE_UTEST: public testing::Test {
+class MSPROF_ACL_CORE_UTEST : public testing::Test {
 public:
-    void RegisterTryPop() {
+    void RegisterTryPop()
+    {
         ProfImplSetApiBufPop(apiTryPop);
         ProfImplSetCompactBufPop(compactTryPop);
         ProfImplSetAdditionalBufPop(additionalTryPop);
         ProfImplIfReportBufEmpty(ifReportBufEmpty);
     }
+
 protected:
-    virtual void SetUp()
-    {
-        RegisterTryPop();
-    }
-    virtual void TearDown()
-    {
-        GlobalMockObject::verify();
-    }
+    virtual void SetUp() { RegisterTryPop(); }
+    virtual void TearDown() { GlobalMockObject::verify(); }
 };
 
 int aclApiSubscribeCount = 0;
 
-int mmWriteStub(int fd, void *buf, unsigned int bufLen) {
+int mmWriteStub(int fd, void* buf, unsigned int bufLen)
+{
     using namespace Analysis::Dvvp::Analyze;
     MSPROF_LOGI("mmWriteStub, bufLen: %u", bufLen);
     aclApiSubscribeCount++;
@@ -134,12 +131,12 @@ int mmWriteStub(int fd, void *buf, unsigned int bufLen) {
     EXPECT_EQ(true, OpDescParser::GetOpStart(buf, bufLen, 0) > 0);
     EXPECT_EQ(true, OpDescParser::GetOpEnd(buf, bufLen, 0) > 0);
     EXPECT_EQ(true, OpDescParser::GetOpDuration(buf, bufLen, 0) > 0);
-    //EXPECT_EQ(true, Msprofiler::Api::ProfGetOpExecutionTime(buf, bufLen, 0) >= 0);
+    // EXPECT_EQ(true, Msprofiler::Api::ProfGetOpExecutionTime(buf, bufLen, 0) >= 0);
     EXPECT_EQ(true, ProfGetOpExecutionTime(buf, bufLen, 0) >= 0);
     EXPECT_EQ(true, OpDescParser::GetOpCubeFops(buf, bufLen, 0) >= 0);
     EXPECT_EQ(true, OpDescParser::GetOpVectorFops(buf, bufLen, 0) >= 0);
     EXPECT_EQ(0, OpDescParser::GetOpFlag(buf, bufLen, 0));
-    EXPECT_NE(nullptr, OpDescParser::GetOpAttriValue(buf, bufLen, 0, ACL_SUBSCRIBE_ATTRI_THREADID));   //
+    EXPECT_NE(nullptr, OpDescParser::GetOpAttriValue(buf, bufLen, 0, ACL_SUBSCRIBE_ATTRI_THREADID)); //
     EXPECT_EQ(nullptr, OpDescParser::GetOpAttriValue(buf, bufLen, 0, ACL_SUBSCRIBE_ATTRI_NONE));
 
     // for aclapi
@@ -154,40 +151,39 @@ int mmWriteStub(int fd, void *buf, unsigned int bufLen) {
     aclprofGetOpEnd(buf, bufLen, 0);
     aclprofGetOpDuration(buf, bufLen, 0);
     aclprofGetModelId(buf, bufLen, 0);
-    //aclprofGetGraphId(buf, bufLen, 0);
+    // aclprofGetGraphId(buf, bufLen, 0);
     aclprofGetModelId(nullptr, 0, 0);
     aclprofGetModelId(nullptr, 0, 0);
     return bufLen;
 }
 
-int32_t runtimeSuccessFunction(int32_t logicId, int32_t* devIdId) {
+int32_t runtimeSuccessFunction(int32_t logicId, int32_t* devIdId)
+{
     int32_t dev = 1;
     devIdId = &dev;
     return 0;
 }
 
-int32_t runtimeFailedFunction(int32_t logicId, int32_t* devIdId) {
+int32_t runtimeFailedFunction(int32_t logicId, int32_t* devIdId)
+{
     int32_t dev = 1;
     devIdId = &dev;
     return -1;
 }
 
-void * dlsymSuccessStub(void *handle, const char *symbol) {
-    return (void *)runtimeSuccessFunction;
-}
+void* dlsymSuccessStub(void* handle, const char* symbol) { return (void*)runtimeSuccessFunction; }
 
-void * dlsymFailedStub(void *handle, const char *symbol) {
-    return (void *)runtimeFailedFunction;
-}
+void* dlsymFailedStub(void* handle, const char* symbol) { return (void*)runtimeFailedFunction; }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, get_op_xxx) {
+TEST_F(MSPROF_ACL_CORE_UTEST, get_op_xxx)
+{
     ProfOpDesc data;
     data.modelId = 0;
     data.flag = ACL_SUBSCRIBE_OP_THREAD;
     data.threadId = 0;
     data.modelId = 0;
     data.signature = analysis::dvvp::common::utils::Utils::GenerateSignature(
-        reinterpret_cast<uint8_t *>(&data) + sizeof(uint32_t), sizeof(ProfOpDesc) - sizeof(uint32_t));
+        reinterpret_cast<uint8_t*>(&data) + sizeof(uint32_t), sizeof(ProfOpDesc) - sizeof(uint32_t));
     EXPECT_EQ(ACL_SUBSCRIBE_OP_THREAD, OpDescParser::GetOpFlag(&data, sizeof(data), 0));
     EXPECT_NE(nullptr, OpDescParser::GetOpAttriValue(&data, sizeof(data), 0, ACL_SUBSCRIBE_ATTRI_THREADID));
     EXPECT_EQ(nullptr, OpDescParser::GetOpAttriValue(&data, sizeof(data), 0, ACL_SUBSCRIBE_ATTRI_NONE));
@@ -197,11 +193,10 @@ TEST_F(MSPROF_ACL_CORE_UTEST, get_op_xxx) {
     EXPECT_EQ(ACL_SUCCESS, OpDescParser::GetDeviceId(&data, sizeof(data), 0, &devId));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_ge_api) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_ge_api)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::GetDevicesNotify)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::GetDevicesNotify).stubs().will(returnValue(true));
 
     std::string result = "/tmp/acl_api_utest_new";
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
@@ -216,11 +211,13 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_ge_api) {
     config.devIdList[0] = 0;
     config.aicoreMetrics = PROF_AICORE_ARITHMETIC_UTILIZATION;
     config.dataTypeConfig = 0x7d7f000f;
-    ge::aclgrphProfConfig *aclConfig = ge::aclgrphProfCreateConfig(
-        config.devIdList, config.devNums, (ge::ProfilingAicoreMetrics)config.aicoreMetrics, nullptr, config.dataTypeConfig);
-    ge::aclgrphProfConfig *zeroConfig = ge::aclgrphProfCreateConfig(
-        config.devIdList, config.devNums, (ge::ProfilingAicoreMetrics)config.aicoreMetrics, nullptr, config.dataTypeConfig);
-    ge::aclgrphProfConfig *invalidConfig = ge::aclgrphProfCreateConfig(
+    ge::aclgrphProfConfig* aclConfig = ge::aclgrphProfCreateConfig(
+        config.devIdList, config.devNums, (ge::ProfilingAicoreMetrics)config.aicoreMetrics, nullptr,
+        config.dataTypeConfig);
+    ge::aclgrphProfConfig* zeroConfig = ge::aclgrphProfCreateConfig(
+        config.devIdList, config.devNums, (ge::ProfilingAicoreMetrics)config.aicoreMetrics, nullptr,
+        config.dataTypeConfig);
+    ge::aclgrphProfConfig* invalidConfig = ge::aclgrphProfCreateConfig(
         config.devIdList, config.devNums, (ge::ProfilingAicoreMetrics)config.aicoreMetrics, nullptr, 0xffffffff);
     memset(zeroConfig, 0, sizeof(ProfConfig));
 
@@ -235,21 +232,24 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_ge_api) {
     largeConfig.devIdList[0] = 0;
     largeConfig.aicoreMetrics = PROF_AICORE_ARITHMETIC_UTILIZATION;
     largeConfig.dataTypeConfig = 0x7d7f001f;
-    ge::aclgrphProfConfig *largeAclConfig = ge::aclgrphProfCreateConfig(
-        largeConfig.devIdList, largeConfig.devNums, (ge::ProfilingAicoreMetrics)largeConfig.aicoreMetrics, nullptr, largeConfig.dataTypeConfig);
+    ge::aclgrphProfConfig* largeAclConfig = ge::aclgrphProfCreateConfig(
+        largeConfig.devIdList, largeConfig.devNums, (ge::ProfilingAicoreMetrics)largeConfig.aicoreMetrics, nullptr,
+        largeConfig.dataTypeConfig);
 
     EXPECT_EQ(nullptr, largeAclConfig);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_ge_api_part2) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_ge_api_part2)
+{
     GlobalMockObject::verify();
     Analysis::Dvvp::ProfilerCommon::ProfReportData(MSPROF_MODULE_DATA_PREPROCESS, MSPROF_REPORTER_INIT, nullptr, 0);
     MsprofHashData hData = {0};
     std::string hashData = "profiling_ut_data";
     hData.dataLen = hashData.size();
-    hData.data = reinterpret_cast<unsigned char *>(const_cast<char *>(hashData.c_str()));
+    hData.data = reinterpret_cast<unsigned char*>(const_cast<char*>(hashData.c_str()));
     hData.hashId = 0;
-    Analysis::Dvvp::ProfilerCommon::ProfReportData(MSPROF_MODULE_DATA_PREPROCESS, MSPROF_REPORTER_HASH, (void *)&hData, sizeof(hData));
+    Analysis::Dvvp::ProfilerCommon::ProfReportData(
+        MSPROF_MODULE_DATA_PREPROCESS, MSPROF_REPORTER_HASH, (void*)&hData, sizeof(hData));
     EXPECT_NE(0, hData.hashId);
 
     ReporterData data = {0};
@@ -257,8 +257,9 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_ge_api_part2) {
     data.deviceId = 0;
     std::string reportData = "profiling_st_data";
     data.dataLen = reportData.size();
-    data.data = const_cast<unsigned char *>((const unsigned char *)reportData.c_str());
-    Analysis::Dvvp::ProfilerCommon::ProfReportData(MSPROF_MODULE_DATA_PREPROCESS, MSPROF_REPORTER_REPORT, (void *)&data, sizeof(data));
+    data.data = const_cast<unsigned char*>((const unsigned char*)reportData.c_str());
+    Analysis::Dvvp::ProfilerCommon::ProfReportData(
+        MSPROF_MODULE_DATA_PREPROCESS, MSPROF_REPORTER_REPORT, (void*)&data, sizeof(data));
     uint32_t dataMaxLen = 0;
     int ret = Msprof::Engine::MsprofReporter::reporters_[MSPROF_MODULE_DATA_PREPROCESS].GetDataMaxLen(&dataMaxLen, 1);
     EXPECT_EQ(PROFILING_FAILED, ret);
@@ -271,7 +272,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_ge_api_part2) {
     EXPECT_EQ(PROFILING_FAILED, ret);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_ge_api_part3) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_ge_api_part3)
+{
     GlobalMockObject::verify();
     MsprofHashData hData = {0};
     std::string hashData;
@@ -283,9 +285,10 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_ge_api_part3) {
     hData = {0};
     hashData = "profiling_ut_data";
     hData.dataLen = hashData.size();
-    hData.data = reinterpret_cast<unsigned char *>(const_cast<char *>(hashData.c_str()));
+    hData.data = reinterpret_cast<unsigned char*>(const_cast<char*>(hashData.c_str()));
     hData.hashId = 0;
-    Analysis::Dvvp::ProfilerCommon::ProfReportData(MSPROF_MODULE_MSPROF, MSPROF_REPORTER_HASH, (void *)&hData, sizeof(hData));
+    Analysis::Dvvp::ProfilerCommon::ProfReportData(
+        MSPROF_MODULE_MSPROF, MSPROF_REPORTER_HASH, (void*)&hData, sizeof(hData));
     EXPECT_NE(0, hData.hashId);
 
     data = {0};
@@ -293,8 +296,9 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_ge_api_part3) {
     data.deviceId = 0;
     reportData = "profiling_st_data";
     data.dataLen = reportData.size();
-    data.data = const_cast<unsigned char *>((const unsigned char *)reportData.c_str());
-    Analysis::Dvvp::ProfilerCommon::ProfReportData(MSPROF_MODULE_MSPROF, MSPROF_REPORTER_REPORT, (void *)&data, sizeof(data));
+    data.data = const_cast<unsigned char*>((const unsigned char*)reportData.c_str());
+    Analysis::Dvvp::ProfilerCommon::ProfReportData(
+        MSPROF_MODULE_MSPROF, MSPROF_REPORTER_REPORT, (void*)&data, sizeof(data));
     dataMaxLen = 0;
     ret = Msprof::Engine::MsprofReporter::reporters_[MSPROF_MODULE_MSPROF].GetDataMaxLen(&dataMaxLen, 1);
     EXPECT_EQ(PROFILING_FAILED, ret);
@@ -307,12 +311,13 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_ge_api_part3) {
     EXPECT_EQ(PROFILING_FAILED, ret);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_ge_api_part4) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_ge_api_part4)
+{
     GlobalMockObject::verify();
     std::string result = "/tmp/acl_api_utest_new";
-    ge::aclgrphProfConfig *aclConfig = nullptr;
-    ge::aclgrphProfConfig *zeroConfig = nullptr;
-    ge::aclgrphProfConfig *invalidConfig = nullptr;
+    ge::aclgrphProfConfig* aclConfig = nullptr;
+    ge::aclgrphProfConfig* zeroConfig = nullptr;
+    ge::aclgrphProfConfig* invalidConfig = nullptr;
     EXPECT_EQ(ge::GE_PROF_FAILED, ge::aclgrphProfStop(nullptr));
     EXPECT_EQ(ge::GE_PROF_FAILED, ge::aclgrphProfStop(zeroConfig));
     EXPECT_EQ(ge::GE_PROF_SUCCESS, ge::aclgrphProfStop(aclConfig));
@@ -326,7 +331,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_ge_api_part4) {
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, aclgrphProfInit_failed) {
+TEST_F(MSPROF_ACL_CORE_UTEST, aclgrphProfInit_failed)
+{
     GlobalMockObject::verify();
 
     MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::ProfInitPrecheck)
@@ -352,7 +358,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, aclgrphProfInit_failed) {
 }
 
 int RelativePathToAbsolutePath_stub_cnt = 0;
-std::string RelativePathToAbsolutePath_stub(const std::string &path)
+std::string RelativePathToAbsolutePath_stub(const std::string& path)
 {
     RelativePathToAbsolutePath_stub_cnt++;
     if (RelativePathToAbsolutePath_stub_cnt == 1) {
@@ -362,7 +368,8 @@ std::string RelativePathToAbsolutePath_stub(const std::string &path)
     }
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, ProfAclInit_failed) {
+TEST_F(MSPROF_ACL_CORE_UTEST, ProfAclInit_failed)
+{
     GlobalMockObject::verify();
     Msprofiler::Api::ProfAclMgr::instance()->Init();
     std::string result = "/tmp/MSPROF_ACL_CORE_UTEST_ProfAclInit_failed";
@@ -371,9 +378,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, ProfAclInit_failed) {
         .stubs()
         .will(invoke(RelativePathToAbsolutePath_stub));
 
-    MOCKER(analysis::dvvp::common::utils::Utils::CreateDir)
-        .stubs()
-        .will(returnValue(PROFILING_FAILED));
+    MOCKER(analysis::dvvp::common::utils::Utils::CreateDir).stubs().will(returnValue(PROFILING_FAILED));
 
     Msprofiler::Api::ProfAclMgr::instance()->isReady_ = true;
     Msprofiler::Api::ProfAclMgr::instance()->mode_ = Msprofiler::Api::WORK_MODE_OFF;
@@ -384,19 +389,14 @@ TEST_F(MSPROF_ACL_CORE_UTEST, ProfAclInit_failed) {
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
 }
 
-static void CustomerSigHandler(int signum) {
-    MSPROF_LOGI("CustomerSigHandler");
-}
+static void CustomerSigHandler(int signum) { MSPROF_LOGI("CustomerSigHandler"); }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_RegisterSignalHandlerTwice) {
-    signal(SIGINT, CustomerSigHandler);
-}
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_RegisterSignalHandlerTwice) { signal(SIGINT, CustomerSigHandler); }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::GetPlatformType)
-        .stubs()
-        .will(returnValue(5));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::GetPlatformType).stubs().will(returnValue(5));
     Platform::instance()->Uninit();
     Platform::instance()->Init();
 
@@ -416,11 +416,11 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api) {
     config.aicoreMetrics = PROF_AICORE_ARITHMETIC_UTILIZATION;
     config.dataTypeConfig = 0x7d7f000f;
 
-    aclprofConfig *aclConfig = aclprofCreateConfig(
+    aclprofConfig* aclConfig = aclprofCreateConfig(
         config.devIdList, config.devNums, (aclprofAicoreMetrics)config.aicoreMetrics, nullptr, config.dataTypeConfig);
-    aclprofConfig *zeroConfig = aclprofCreateConfig(
+    aclprofConfig* zeroConfig = aclprofCreateConfig(
         config.devIdList, config.devNums, (aclprofAicoreMetrics)config.aicoreMetrics, nullptr, config.dataTypeConfig);
-    aclprofConfig *invalidConfig = aclprofCreateConfig(
+    aclprofConfig* invalidConfig = aclprofCreateConfig(
         config.devIdList, config.devNums, (aclprofAicoreMetrics)config.aicoreMetrics, nullptr, 0xffffffff);
     memset(zeroConfig, 0, sizeof(ProfConfig));
 
@@ -440,19 +440,21 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api) {
     EXPECT_TRUE(Msprofiler::Api::ProfAclMgr::instance()->IsAclApiReady());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_part2) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_part2)
+{
     GlobalMockObject::verify();
     std::string result = "/tmp/acl_prof_api_stest_new";
-    aclprofConfig *aclConfig = nullptr;
-    aclprofConfig *zeroConfig = nullptr;
-    aclprofConfig *invalidConfig = nullptr;
+    aclprofConfig* aclConfig = nullptr;
+    aclprofConfig* zeroConfig = nullptr;
+    aclprofConfig* invalidConfig = nullptr;
     ProfConfig largeConfig;
     largeConfig.devNums = MSVP_MAX_DEV_NUM + 1;
     largeConfig.devIdList[0] = 0;
     largeConfig.aicoreMetrics = PROF_AICORE_ARITHMETIC_UTILIZATION;
     largeConfig.dataTypeConfig = 0x7d7f001f;
-    aclprofConfig *largeAclConfig = aclprofCreateConfig(
-        largeConfig.devIdList, largeConfig.devNums, (aclprofAicoreMetrics)largeConfig.aicoreMetrics, nullptr, largeConfig.dataTypeConfig);
+    aclprofConfig* largeAclConfig = aclprofCreateConfig(
+        largeConfig.devIdList, largeConfig.devNums, (aclprofAicoreMetrics)largeConfig.aicoreMetrics, nullptr,
+        largeConfig.dataTypeConfig);
     EXPECT_EQ(nullptr, largeAclConfig);
 
     Analysis::Dvvp::ProfilerCommon::ProfReportData(MSPROF_MODULE_DATA_PREPROCESS, MSPROF_REPORTER_INIT, nullptr, 0);
@@ -461,8 +463,9 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_part2) {
     data.deviceId = 0;
     std::string reportData = "profiling_st_data";
     data.dataLen = reportData.size();
-    data.data = const_cast<unsigned char *>((const unsigned char *)reportData.c_str());
-    Analysis::Dvvp::ProfilerCommon::ProfReportData(MSPROF_MODULE_DATA_PREPROCESS, MSPROF_REPORTER_REPORT, (void *)&data, sizeof(data));
+    data.data = const_cast<unsigned char*>((const unsigned char*)reportData.c_str());
+    Analysis::Dvvp::ProfilerCommon::ProfReportData(
+        MSPROF_MODULE_DATA_PREPROCESS, MSPROF_REPORTER_REPORT, (void*)&data, sizeof(data));
     uint32_t dataMaxLen = 0;
     int ret = Msprof::Engine::MsprofReporter::reporters_[MSPROF_MODULE_DATA_PREPROCESS].GetDataMaxLen(&dataMaxLen, 1);
     EXPECT_EQ(PROFILING_FAILED, ret);
@@ -476,7 +479,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_part2) {
 
     EXPECT_EQ(ACL_ERROR_INVALID_PARAM, aclprofStop(nullptr));
     EXPECT_EQ(ACL_ERROR_INVALID_PARAM, aclprofStop(zeroConfig));
-    EXPECT_EQ( 0, aclprofStop(aclConfig));
+    EXPECT_EQ(0, aclprofStop(aclConfig));
 
     EXPECT_EQ(MSPROF_ERROR_NONE, aclprofFinalize());
 
@@ -490,13 +493,12 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_part2) {
     Platform::instance()->Uninit();
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, prof_acl_api_helper) {
+TEST_F(MSPROF_ACL_CORE_UTEST, prof_acl_api_helper)
+{
     GlobalMockObject::verify();
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .will(returnValue(true));
-    const char *path = "/home/user/workSpace";
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().will(returnValue(true));
+    const char* path = "/home/user/workSpace";
     size_t len = strlen(path);
     EXPECT_EQ(ACL_ERROR_FEATURE_UNSUPPORTED, aclprofInit(path, len));
     EXPECT_EQ(ACL_ERROR_FEATURE_UNSUPPORTED, aclprofFinalize());
@@ -507,7 +509,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, prof_acl_api_helper) {
     config.dataTypeConfig = 0x7d7f001f;
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, acl_prof_init_failed) {
+TEST_F(MSPROF_ACL_CORE_UTEST, acl_prof_init_failed)
+{
     GlobalMockObject::verify();
 
     MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::ProfInitPrecheck)
@@ -534,7 +537,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, acl_prof_init_failed) {
     unsetenv("PROFILING_MODE");
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, aclprofCreateSubscribeConfig) {
+TEST_F(MSPROF_ACL_CORE_UTEST, aclprofCreateSubscribeConfig)
+{
     GlobalMockObject::verify();
 
     using namespace Msprofiler::Api;
@@ -543,7 +547,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, aclprofCreateSubscribeConfig) {
     ProfSubscribeConfig config;
     config.timeInfo = true;
     config.aicoreMetrics = PROF_AICORE_NONE;
-    config.fd = static_cast<void *>(&fd);
+    config.fd = static_cast<void*>(&fd);
 
     auto profSubconfig = aclprofCreateSubscribeConfig(1, (aclprofAicoreMetrics)config.aicoreMetrics, config.fd);
     EXPECT_NE(nullptr, profSubconfig);
@@ -551,17 +555,14 @@ TEST_F(MSPROF_ACL_CORE_UTEST, aclprofCreateSubscribeConfig) {
     aclprofDestroySubscribeConfig(profSubconfig);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe)
+{
     GlobalMockObject::verify();
 
     Analysis::Dvvp::Common::Config::ConfigManager::instance()->Init();
 
-    MOCKER(mmWrite)
-        .stubs()
-        .will(invoke(mmWriteStub));
-    MOCKER(mmClose)
-        .stubs()
-        .will(returnValue(EN_OK));
+    MOCKER(mmWrite).stubs().will(invoke(mmWriteStub));
+    MOCKER(mmClose).stubs().will(returnValue(EN_OK));
     MOCKER_CPP(&analysis::dvvp::host::ProfManager::IdeCloudProfileProcess)
         .stubs()
         .will(returnValue(PROFILING_SUCCESS))
@@ -573,7 +574,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe) {
     ProfSubscribeConfig config;
     config.timeInfo = true;
     config.aicoreMetrics = PROF_AICORE_NONE;
-    config.fd = static_cast<void *>(&fd);
+    config.fd = static_cast<void*>(&fd);
 
     EXPECT_EQ(nullptr, aclprofCreateSubscribeConfig(0, (aclprofAicoreMetrics)config.aicoreMetrics, nullptr));
     EXPECT_EQ(nullptr, aclprofCreateSubscribeConfig(0, (aclprofAicoreMetrics)config.aicoreMetrics, nullptr));
@@ -602,11 +603,12 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe) {
     EXPECT_TRUE(devId == 0);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part2) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part2)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
     int fd = 1;
-    void *fdPtr = static_cast<void *>(&fd);
+    void* fdPtr = static_cast<void*>(&fd);
     uint32_t devId = 0;
     struct MsprofConfig cfg;
     cfg.devNums = 1;
@@ -616,13 +618,15 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part2) {
     cfg.metrics = static_cast<uint32_t>(PROF_AICORE_NONE);
     cfg.fd = reinterpret_cast<uintptr_t>(fdPtr);
     cfg.cacheFlag = false;
-    EXPECT_EQ(ACL_ERROR_INVALID_PARAM, MsprofStart(
-        static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), static_cast<const void *>(&cfg),
-        sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_INVALID_PARAM, MsprofStart(
+                                     static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE),
+                                     static_cast<const void*>(&cfg), sizeof(cfg)));
     cfg.cacheFlag = true;
-    EXPECT_EQ(ACL_SUCCESS, MsprofStart(
-        static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), static_cast<const void *>(&cfg),
-        sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_SUCCESS, MsprofStart(
+                         static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE),
+                         static_cast<const void*>(&cfg), sizeof(cfg)));
     struct MsprofConfig cfg2;
     cfg2.devNums = 1;
     cfg2.devIdList[0] = 0;
@@ -631,27 +635,29 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part2) {
     cfg2.metrics = static_cast<uint32_t>(PROF_AICORE_NONE);
     cfg2.fd = reinterpret_cast<uintptr_t>(fdPtr);
     cfg2.cacheFlag = true;
-    EXPECT_EQ(ACL_SUCCESS, MsprofStart(
-        static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), static_cast<const void *>(&cfg2),
-        sizeof(cfg2)));
+    EXPECT_EQ(
+        ACL_SUCCESS, MsprofStart(
+                         static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE),
+                         static_cast<const void*>(&cfg2), sizeof(cfg2)));
     SHARED_PTR_ALIA<Msprofiler::Api::ProfSubscribeKey> subscribePtr =
         ProfAclMgr::instance()->GenerateSubscribeKey(&cfg);
     EXPECT_EQ(2, ProfAclMgr::instance()->GetDeviceSubscribeCount(subscribePtr, devId));
     EXPECT_TRUE(devId == 0);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part3) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part3)
+{
     GlobalMockObject::verify();
     SHARED_PTR_ALIA<analysis::dvvp::proto::FileChunkReq> geIdMap(new analysis::dvvp::proto::FileChunkReq());
     MsprofGeProfIdMapData idMapData;
     geIdMap->set_filename("Framework");
     geIdMap->set_tag("id_map_info");
-    std::string geOriData0((char *)&idMapData, sizeof(idMapData));
+    std::string geOriData0((char*)&idMapData, sizeof(idMapData));
     geIdMap->set_chunk(geOriData0);
     geIdMap->set_chunksizeinbytes(sizeof(idMapData));
     std::string data0 = analysis::dvvp::message::EncodeMessage(geIdMap);
     analysis::dvvp::transport::UploaderMgr::instance()->UploadData(
-        "0", static_cast<const void *>(data0.c_str()), data0.size());
+        "0", static_cast<const void*>(data0.c_str()), data0.size());
 
     SHARED_PTR_ALIA<analysis::dvvp::proto::FileChunkReq> geTaskDesc(new analysis::dvvp::proto::FileChunkReq());
     struct MsprofGeProfTaskData geTaskDescChunk1;
@@ -662,21 +668,22 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part3) {
     geTaskDescChunk2.opType.type = 0;
     geTaskDesc->set_filename("Framework");
     geTaskDesc->set_tag("task_desc_info");
-    std::string geOriData1((char *)&geTaskDescChunk1, sizeof(geTaskDescChunk1));
+    std::string geOriData1((char*)&geTaskDescChunk1, sizeof(geTaskDescChunk1));
     geTaskDesc->set_chunk(geOriData1);
     geTaskDesc->set_chunksizeinbytes(sizeof(geTaskDescChunk1));
     std::string data = analysis::dvvp::message::EncodeMessage(geTaskDesc);
     analysis::dvvp::transport::UploaderMgr::instance()->UploadData(
-        "0", static_cast<const void *>(data.c_str()), data.size());
-    std::string geOriData2((char *)&geTaskDescChunk2, sizeof(geTaskDescChunk2));
+        "0", static_cast<const void*>(data.c_str()), data.size());
+    std::string geOriData2((char*)&geTaskDescChunk2, sizeof(geTaskDescChunk2));
     geTaskDesc->set_chunk(geOriData2);
     geTaskDesc->set_chunksizeinbytes(sizeof(geTaskDescChunk2));
     data = analysis::dvvp::message::EncodeMessage(geTaskDesc);
     analysis::dvvp::transport::UploaderMgr::instance()->UploadData(
-        "0", static_cast<const void *>(data.c_str()), data.size());
+        "0", static_cast<const void*>(data.c_str()), data.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part4) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part4)
+{
     GlobalMockObject::verify();
     std::string data;
     using namespace Analysis::Dvvp::Analyze;
@@ -689,43 +696,44 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part4) {
     tsChunk.timestamp = 10000;
     SHARED_PTR_ALIA<analysis::dvvp::proto::FileChunkReq> tsTimeline(new analysis::dvvp::proto::FileChunkReq());
     tsTimeline->set_filename("ts_track.data");
-    tsTimeline->set_chunk(reinterpret_cast<char *>(&tsChunk), tsChunk.head.bufSize);
+    tsTimeline->set_chunk(reinterpret_cast<char*>(&tsChunk), tsChunk.head.bufSize);
     tsTimeline->set_chunksizeinbytes(tsChunk.head.bufSize);
     data = analysis::dvvp::message::EncodeMessage(tsTimeline);
     analysis::dvvp::transport::UploaderMgr::instance()->UploadData(
-        "0", static_cast<const void *>(data.c_str()), data.size());
+        "0", static_cast<const void*>(data.c_str()), data.size());
 
     tsChunk.taskState = TS_TIMELINE_AICORE_START_TASK_STATE;
     tsChunk.timestamp = 20000;
-    tsTimeline->set_chunk(reinterpret_cast<char *>(&tsChunk), tsChunk.head.bufSize);
+    tsTimeline->set_chunk(reinterpret_cast<char*>(&tsChunk), tsChunk.head.bufSize);
     tsTimeline->set_chunksizeinbytes(tsChunk.head.bufSize);
     data = analysis::dvvp::message::EncodeMessage(tsTimeline);
     analysis::dvvp::transport::UploaderMgr::instance()->UploadData(
-        "0", static_cast<const void *>(data.c_str()), data.size());
+        "0", static_cast<const void*>(data.c_str()), data.size());
 
     tsChunk.taskState = TS_TIMELINE_AICORE_END_TASK_STATE;
     tsChunk.timestamp = 30000;
-    tsTimeline->set_chunk(reinterpret_cast<char *>(&tsChunk), tsChunk.head.bufSize);
+    tsTimeline->set_chunk(reinterpret_cast<char*>(&tsChunk), tsChunk.head.bufSize);
     tsTimeline->set_chunksizeinbytes(tsChunk.head.bufSize);
     data = analysis::dvvp::message::EncodeMessage(tsTimeline);
     analysis::dvvp::transport::UploaderMgr::instance()->UploadData(
-        "0", static_cast<const void *>(data.c_str()), data.size());
+        "0", static_cast<const void*>(data.c_str()), data.size());
 
     tsChunk.taskState = TS_TIMELINE_END_TASK_STATE;
     tsChunk.timestamp = 40000;
-    tsTimeline->set_chunk(reinterpret_cast<char *>(&tsChunk), tsChunk.head.bufSize - 10);
+    tsTimeline->set_chunk(reinterpret_cast<char*>(&tsChunk), tsChunk.head.bufSize - 10);
     tsTimeline->set_chunksizeinbytes(tsChunk.head.bufSize - 10);
     data = analysis::dvvp::message::EncodeMessage(tsTimeline);
     analysis::dvvp::transport::UploaderMgr::instance()->UploadData(
-        "0", static_cast<const void *>(data.c_str()), data.size());
-    tsTimeline->set_chunk(reinterpret_cast<char *>(&tsChunk) + tsChunk.head.bufSize - 10, 10);
+        "0", static_cast<const void*>(data.c_str()), data.size());
+    tsTimeline->set_chunk(reinterpret_cast<char*>(&tsChunk) + tsChunk.head.bufSize - 10, 10);
     tsTimeline->set_chunksizeinbytes(10);
     data = analysis::dvvp::message::EncodeMessage(tsTimeline);
     analysis::dvvp::transport::UploaderMgr::instance()->UploadData(
-        "0", static_cast<const void *>(data.c_str()), data.size());
+        "0", static_cast<const void*>(data.c_str()), data.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part5) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part5)
+{
     GlobalMockObject::verify();
     std::string data;
     HwtsProfileType01 hwtsChunk;
@@ -735,27 +743,28 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part5) {
     hwtsChunk.syscnt = 1000000;
     SHARED_PTR_ALIA<analysis::dvvp::proto::FileChunkReq> hwts(new analysis::dvvp::proto::FileChunkReq());
     hwts->set_filename("hwts.data");
-    hwts->set_chunk(reinterpret_cast<char *>(&hwtsChunk), sizeof(HwtsProfileType01));
+    hwts->set_chunk(reinterpret_cast<char*>(&hwtsChunk), sizeof(HwtsProfileType01));
     hwts->set_chunksizeinbytes(sizeof(HwtsProfileType01));
     data = analysis::dvvp::message::EncodeMessage(hwts);
     analysis::dvvp::transport::UploaderMgr::instance()->UploadData(
-        "0", static_cast<const void *>(data.c_str()), data.size());
+        "0", static_cast<const void*>(data.c_str()), data.size());
 
     hwtsChunk.cntRes0Type = HWTS_TASK_END_TYPE;
     hwtsChunk.syscnt = 2000000;
-    hwts->set_chunk(reinterpret_cast<char *>(&hwtsChunk), sizeof(HwtsProfileType01) - 10);
+    hwts->set_chunk(reinterpret_cast<char*>(&hwtsChunk), sizeof(HwtsProfileType01) - 10);
     hwts->set_chunksizeinbytes(sizeof(HwtsProfileType01) - 10);
     data = analysis::dvvp::message::EncodeMessage(hwts);
     analysis::dvvp::transport::UploaderMgr::instance()->UploadData(
-        "0", static_cast<const void *>(data.c_str()), data.size());
-    hwts->set_chunk(reinterpret_cast<char *>(&hwtsChunk) + sizeof(HwtsProfileType01) - 10, 10);
+        "0", static_cast<const void*>(data.c_str()), data.size());
+    hwts->set_chunk(reinterpret_cast<char*>(&hwtsChunk) + sizeof(HwtsProfileType01) - 10, 10);
     hwts->set_chunksizeinbytes(10);
     data = analysis::dvvp::message::EncodeMessage(hwts);
     analysis::dvvp::transport::UploaderMgr::instance()->UploadData(
-        "0", static_cast<const void *>(data.c_str()), data.size());
+        "0", static_cast<const void*>(data.c_str()), data.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part6) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part6)
+{
     GlobalMockObject::verify();
     std::string data;
     // ffts
@@ -769,60 +778,69 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part6) {
     fftsCxtLog.threadId = 400;
     SHARED_PTR_ALIA<analysis::dvvp::proto::FileChunkReq> ffts(new analysis::dvvp::proto::FileChunkReq());
     ffts->set_filename("stars_soc.data");
-    ffts->set_chunk(reinterpret_cast<char *>(&fftsCxtLog), sizeof(fftsCxtLog));
+    ffts->set_chunk(reinterpret_cast<char*>(&fftsCxtLog), sizeof(fftsCxtLog));
     ffts->set_chunksizeinbytes(sizeof(fftsCxtLog));
     data = analysis::dvvp::message::EncodeMessage(ffts);
-    analysis::dvvp::transport::UploaderMgr::instance()->UploadData("0", static_cast<const void *>(data.c_str()), data.size());
+    analysis::dvvp::transport::UploaderMgr::instance()->UploadData(
+        "0", static_cast<const void*>(data.c_str()), data.size());
     fftsCxtLog.head.logType = FFTS_SUBTASK_THREAD_END_FUNC_TYPE;
     fftsCxtLog.sysCountLow = 2000;
     fftsCxtLog.sysCountHigh = 0;
-    ffts->set_chunk(reinterpret_cast<char *>(&fftsCxtLog), sizeof(fftsCxtLog));
+    ffts->set_chunk(reinterpret_cast<char*>(&fftsCxtLog), sizeof(fftsCxtLog));
     data = analysis::dvvp::message::EncodeMessage(ffts);
-    analysis::dvvp::transport::UploaderMgr::instance()->UploadData("0", static_cast<const void *>(data.c_str()), data.size());
+    analysis::dvvp::transport::UploaderMgr::instance()->UploadData(
+        "0", static_cast<const void*>(data.c_str()), data.size());
 
     StarsAcsqLog fftsAcsqLog;
     fftsAcsqLog.head.logType = ACSQ_TASK_START_FUNC_TYPE;
     fftsAcsqLog.streamId = 1;
     fftsAcsqLog.taskId = 2;
     fftsAcsqLog.sysCountLow = 10000;
-    ffts->set_chunk(reinterpret_cast<char *>(&fftsAcsqLog), sizeof(fftsAcsqLog));
+    ffts->set_chunk(reinterpret_cast<char*>(&fftsAcsqLog), sizeof(fftsAcsqLog));
     data = analysis::dvvp::message::EncodeMessage(ffts);
-    analysis::dvvp::transport::UploaderMgr::instance()->UploadData("0", static_cast<const void *>(data.c_str()), data.size());
+    analysis::dvvp::transport::UploaderMgr::instance()->UploadData(
+        "0", static_cast<const void*>(data.c_str()), data.size());
     fftsAcsqLog.head.logType = ACSQ_TASK_END_FUNC_TYPE;
     fftsAcsqLog.sysCountLow = 20000;
-    ffts->set_chunk(reinterpret_cast<char *>(&fftsAcsqLog), sizeof(fftsAcsqLog));
+    ffts->set_chunk(reinterpret_cast<char*>(&fftsAcsqLog), sizeof(fftsAcsqLog));
     data = analysis::dvvp::message::EncodeMessage(ffts);
-    analysis::dvvp::transport::UploaderMgr::instance()->UploadData("0", static_cast<const void *>(data.c_str()), data.size());
-    EXPECT_EQ(PROFILING_FAILED, analysis::dvvp::transport::UploaderMgr::instance()->UploadData("20",
-        static_cast<const void *>(data.c_str()), data.size()));
+    analysis::dvvp::transport::UploaderMgr::instance()->UploadData(
+        "0", static_cast<const void*>(data.c_str()), data.size());
+    EXPECT_EQ(
+        PROFILING_FAILED, analysis::dvvp::transport::UploaderMgr::instance()->UploadData(
+                              "20", static_cast<const void*>(data.c_str()), data.size()));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part7) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part7)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
     int fd = 1;
-    void *fdPtr = static_cast<void *>(&fd);
+    void* fdPtr = static_cast<void*>(&fd);
     uint32_t devId = 0;
     MsprofGeProfTaskData geTaskDescChunk1{};
     ReporterData reportData = {0};
     strcpy(reportData.tag, "task_desc_info");
     reportData.deviceId = 0;
     reportData.dataLen = sizeof(geTaskDescChunk1);
-    reportData.data = (unsigned char *)(&geTaskDescChunk1);
+    reportData.data = (unsigned char*)(&geTaskDescChunk1);
     using namespace Analysis::Dvvp::ProfilerCommon;
     using namespace Msprof::Engine;
 
     EXPECT_EQ(MSPROF_ERROR_NONE, ProfReportData(MSPROF_MODULE_FRAMEWORK, MSPROF_REPORTER_INIT, nullptr, 0));
-    EXPECT_EQ(MSPROF_ERROR_NONE, ProfReportData(MSPROF_MODULE_FRAMEWORK, MSPROF_REPORTER_REPORT, (void *)&reportData, sizeof(reportData)));
+    EXPECT_EQ(
+        MSPROF_ERROR_NONE,
+        ProfReportData(MSPROF_MODULE_FRAMEWORK, MSPROF_REPORTER_REPORT, (void*)&reportData, sizeof(reportData)));
     FlushAllModule();
     EXPECT_EQ(MSPROF_ERROR_NONE, ProfReportData(MSPROF_MODULE_FRAMEWORK, MSPROF_REPORTER_UNINIT, nullptr, 0));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part8) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part8)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
     int fd = 1;
-    void *fdPtr = static_cast<void *>(&fd);
+    void* fdPtr = static_cast<void*>(&fd);
     uint32_t devId = 0;
     struct MsprofConfig cfg;
     cfg.devNums = 1;
@@ -835,7 +853,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part8) {
     struct MsprofConfig cfg2 = cfg;
     cfg2.modelId = 2;
     SHARED_PTR_ALIA<ProfSubscribeKey> subscribePtr = ProfAclMgr::instance()->GenerateSubscribeKey(&cfg);
-    aclprofSubscribeConfig *profSubconfig = aclprofCreateSubscribeConfig(1, ACL_AICORE_NONE, fdPtr);
+    aclprofSubscribeConfig* profSubconfig = aclprofCreateSubscribeConfig(1, ACL_AICORE_NONE, fdPtr);
 
     ProfSubscribeInfo subscribeInfo = {true, 1, &fd};
 
@@ -862,13 +880,14 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part8) {
     ProfAclMgr::instance()->CloseSubscribeFd(1, subscribePtr3);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part9) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part9)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
     int fd = 1;
-    void *fdPtr = static_cast<void *>(&fd);
+    void* fdPtr = static_cast<void*>(&fd);
     uint32_t devId = 0;
-    struct MsprofConfig cfg{};
+    struct MsprofConfig cfg {};
     cfg.devNums = 1;
     cfg.modelId = 1;
     cfg.fd = reinterpret_cast<uintptr_t>(fdPtr);
@@ -877,19 +896,22 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part9) {
     struct MsprofConfig cfg4 = cfg;
     cfg4.modelId = 4;
     SHARED_PTR_ALIA<ProfSubscribeKey> subscribePtr = ProfAclMgr::instance()->GenerateSubscribeKey(&cfg);
-    aclprofSubscribeConfig *profSubconfig = aclprofCreateSubscribeConfig(1, ACL_AICORE_NONE, fdPtr);
+    aclprofSubscribeConfig* profSubconfig = aclprofCreateSubscribeConfig(1, ACL_AICORE_NONE, fdPtr);
 
-    EXPECT_EQ(ACL_SUCCESS, MsprofStop(
-        static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), static_cast<const void *>(&cfg),
-        sizeof(cfg)));
-    EXPECT_EQ(ACL_SUCCESS, MsprofStop(
-        static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), static_cast<const void *>(&cfg2),
-        sizeof(cfg2)));
+    EXPECT_EQ(
+        ACL_SUCCESS, MsprofStop(
+                         static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE),
+                         static_cast<const void*>(&cfg), sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_SUCCESS, MsprofStop(
+                         static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE),
+                         static_cast<const void*>(&cfg2), sizeof(cfg2)));
     EXPECT_EQ(ACL_SUCCESS, aclprofModelUnSubscribe(3));
 
-    EXPECT_EQ(ACL_ERROR_INVALID_MODEL_ID, MsprofStop(
-        static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), static_cast<const void *>(&cfg4),
-        sizeof(cfg4)));
+    EXPECT_EQ(
+        ACL_ERROR_INVALID_MODEL_ID, MsprofStop(
+                                        static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE),
+                                        static_cast<const void*>(&cfg4), sizeof(cfg4)));
     EXPECT_EQ(0, ProfAclMgr::instance()->GetDeviceSubscribeCount(subscribePtr, devId));
     EXPECT_TRUE(devId == 0);
     ProfAclMgr::instance()->FlushAllData("0");
@@ -900,24 +922,21 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_part9) {
     aclprofDestroySubscribeConfig(profSubconfig);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ge_api_subscribe) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ge_api_subscribe)
+{
     GlobalMockObject::verify();
 
     Msprofiler::AclApi::ProfRegisterTransport(Msprofiler::AclApi::CreateParserTransport);
     Analysis::Dvvp::Common::Config::ConfigManager::instance()->Init();
-    MOCKER(mmWrite)
-        .stubs()
-        .will(invoke(mmWriteStub));
-    MOCKER(mmClose)
-        .stubs()
-        .will(returnValue(EN_OK));
+    MOCKER(mmWrite).stubs().will(invoke(mmWriteStub));
+    MOCKER(mmClose).stubs().will(returnValue(EN_OK));
     using namespace Msprofiler::Api;
 
     int fd = 1;
     ProfSubscribeConfig config;
     config.timeInfo = true;
     config.aicoreMetrics = PROF_AICORE_NONE;
-    config.fd = static_cast<void *>(&fd);
+    config.fd = static_cast<void*>(&fd);
 
     EXPECT_EQ(nullptr, aclprofCreateSubscribeConfig(0, (aclprofAicoreMetrics)config.aicoreMetrics, nullptr));
     auto profSubconfig = aclprofCreateSubscribeConfig(1, (aclprofAicoreMetrics)config.aicoreMetrics, config.fd);
@@ -933,8 +952,9 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ge_api_subscribe) {
     aclprofDestroySubscribeConfig(profSubconfig);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AclProfGETSetpInfoApiTest) {
-    struct aclprofStepInfo *pStepInfo = aclprofCreateStepInfo();
+TEST_F(MSPROF_ACL_CORE_UTEST, AclProfGETSetpInfoApiTest)
+{
+    struct aclprofStepInfo* pStepInfo = aclprofCreateStepInfo();
     aclprofStepTag stepTag = ACL_STEP_START;
     EXPECT_EQ(ACL_ERROR_INVALID_PARAM, aclprofGetStepTimestamp(nullptr, stepTag, nullptr));
     EXPECT_EQ(ACL_SUCCESS, aclprofGetStepTimestamp(pStepInfo, stepTag, nullptr));
@@ -942,16 +962,13 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AclProfGETSetpInfoApiTest) {
     aclprofDestroyStepInfo(pStepInfo);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, acl_app) {
+TEST_F(MSPROF_ACL_CORE_UTEST, acl_app)
+{
     GlobalMockObject::verify();
     std::string envsV("{\"result_dir\":\"\", \"devices\":\"1\", \"job_id\":\"1\"}");
     std::string selfPath = "/home";
-    MOCKER(&analysis::dvvp::common::utils::Utils::GetSelfPath)
-        .stubs()
-        .will(returnValue(selfPath));
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::CallbackInitPrecheck)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER(&analysis::dvvp::common::utils::Utils::GetSelfPath).stubs().will(returnValue(selfPath));
+    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::CallbackInitPrecheck).stubs().will(returnValue(PROFILING_SUCCESS));
     MOCKER_CPP(&analysis::dvvp::common::validation::ParamValidation::CheckStorageLimit)
         .stubs()
         .will(returnValue(false));
@@ -959,21 +976,21 @@ TEST_F(MSPROF_ACL_CORE_UTEST, acl_app) {
     EXPECT_EQ(MSPROF_ERROR_CONFIG_INVALID, Msprofiler::Api::ProfAclMgr::instance()->MsprofInitAclEnv(envsV));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_json) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_json)
+{
     GlobalMockObject::verify();
     Analysis::Dvvp::Common::Config::ConfigManager::instance()->Uninit();
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::Init)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::Init).stubs().will(returnValue(PROFILING_SUCCESS));
     MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::GetPlatformType)
         .stubs()
         .will(returnValue(PlatformType::MINI_TYPE));
     Platform::instance()->Init();
     std::string aclJson("{\"switch\": \"on\"}");
-    auto data = (void *)(const_cast<char *>(aclJson.c_str()));
+    auto data = (void*)(const_cast<char*>(aclJson.c_str()));
 
-    EXPECT_EQ(MSPROF_ERROR_NONE, Analysis::Dvvp::ProfilerCommon::ProfInit(MSPROF_CTRL_INIT_ACL_JSON, data, aclJson.size()));
+    EXPECT_EQ(
+        MSPROF_ERROR_NONE, Analysis::Dvvp::ProfilerCommon::ProfInit(MSPROF_CTRL_INIT_ACL_JSON, data, aclJson.size()));
 
     Analysis::Dvvp::ProfilerCommon::ProfNotifySetDevice(0, 0, true);
     Analysis::Dvvp::ProfilerCommon::ProfNotifySetDevice(0, 0, false);
@@ -982,14 +999,13 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_json) {
     EXPECT_EQ(MSPROF_ERROR_NONE, Analysis::Dvvp::ProfilerCommon::ProfFinalize());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ge_option) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ge_option)
+{
     GlobalMockObject::verify();
     MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::GetPlatformType)
         .stubs()
         .will(returnValue(PlatformType::CHIP_V4_1_0));
-    MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::Init)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::Init).stubs().will(returnValue(PROFILING_SUCCESS));
     Platform::instance()->Uninit();
     Platform::instance()->Init();
 
@@ -1017,9 +1033,11 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ge_option) {
     for (size_t i = 0; i < geOption.size(); i++) {
         options.options[i] = geOption.at(i);
     }
-    auto jsonData = (void *)&options;
+    auto jsonData = (void*)&options;
 
-    EXPECT_EQ(MSPROF_ERROR_NONE, Analysis::Dvvp::ProfilerCommon::ProfInit(MSPROF_CTRL_INIT_GE_OPTIONS, jsonData, sizeof(options)));
+    EXPECT_EQ(
+        MSPROF_ERROR_NONE,
+        Analysis::Dvvp::ProfilerCommon::ProfInit(MSPROF_CTRL_INIT_GE_OPTIONS, jsonData, sizeof(options)));
 
     Analysis::Dvvp::ProfilerCommon::ProfNotifySetDevice(0, 0, true);
     Analysis::Dvvp::ProfilerCommon::ProfNotifySetDevice(0, 0, false);
@@ -1038,15 +1056,12 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ge_option) {
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_PureCpu) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_PureCpu)
+{
     GlobalMockObject::verify();
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::Init)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::MsprofResultPathAdapter)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::Init).stubs().will(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::MsprofResultPathAdapter).stubs().will(returnValue(PROFILING_SUCCESS));
 
     std::string result = "/tmp/profiler_ut_pure_cpu";
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
@@ -1063,20 +1078,20 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_PureCpu) {
     for (size_t i = 0; i < geOption.size(); i++) {
         options.options[i] = geOption.at(i);
     }
-    auto jsonData = (void *)&options;
-    EXPECT_EQ(MSPROF_ERROR_NONE, MsprofInit(MSPROF_CTRL_INIT_PURE_CPU, jsonData, sizeof(struct MsprofCommandHandleParams)));
+    auto jsonData = (void*)&options;
+    EXPECT_EQ(
+        MSPROF_ERROR_NONE, MsprofInit(MSPROF_CTRL_INIT_PURE_CPU, jsonData, sizeof(struct MsprofCommandHandleParams)));
     Analysis::Dvvp::ProfilerCommon::ProfNotifySetDevice(0, 0, true);
     Analysis::Dvvp::ProfilerCommon::ProfNotifySetDevice(0, 0, false);
     EXPECT_EQ(MSPROF_ERROR_NONE, MsprofFinalize());
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_init_env) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_init_env)
+{
     GlobalMockObject::verify();
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::Init)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::Init).stubs().will(returnValue(PROFILING_SUCCESS));
 
     std::string result = "/tmp/profiler_st_init_env";
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
@@ -1117,12 +1132,11 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_init_env) {
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, mode_protect) {
+TEST_F(MSPROF_ACL_CORE_UTEST, mode_protect)
+{
     GlobalMockObject::verify();
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::Init)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::Init).stubs().will(returnValue(PROFILING_SUCCESS));
 
     using namespace Msprofiler::Api;
     ProfAclMgr::instance()->mode_ = WORK_MODE_OFF;
@@ -1166,7 +1180,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, mode_protect) {
     EXPECT_EQ(false, ProfAclMgr::instance()->IsModeOff());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, MsprofTxSwitchPrecheck) {
+TEST_F(MSPROF_ACL_CORE_UTEST, MsprofTxSwitchPrecheck)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
     ProfAclMgr::instance()->mode_ = WORK_MODE_CMD;
@@ -1179,7 +1194,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofTxSwitchPrecheck) {
     EXPECT_EQ(PROFILING_SUCCESS, ret);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, MsprofTxApiHandle) {
+TEST_F(MSPROF_ACL_CORE_UTEST, MsprofTxApiHandle)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
     MOCKER_CPP(&ProfAclMgr::MsprofTxSwitchPrecheck)
@@ -1192,8 +1208,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofTxApiHandle) {
         .will(returnValue(PROFILING_FAILED))
         .then(returnValue(PROFILING_SUCCESS));
 
-    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
-        new analysis::dvvp::message::ProfileParams());
+    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
     ProfAclMgr::instance()->params_ = params;
 
     int ret = ProfAclMgr::instance()->MsprofTxApiHandle(PROF_MSPROFTX);
@@ -1205,16 +1220,14 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofTxApiHandle) {
     EXPECT_EQ(PROFILING_SUCCESS, ret);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, MsprofTxHandle) {
+TEST_F(MSPROF_ACL_CORE_UTEST, MsprofTxHandle)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
 
-    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::Init)
-        .stubs()
-        .then(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::Init).stubs().then(returnValue(PROFILING_SUCCESS));
 
-    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
-        new analysis::dvvp::message::ProfileParams());
+    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
     params->msproftx = "on";
     ProfAclMgr::instance()->params_ = params;
     ProfAclMgr::instance()->mode_ = WORK_MODE_CMD;
@@ -1224,11 +1237,11 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofTxHandle) {
     ProfAclMgr::instance()->MsprofTxHandle();
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, MsprofHostSysHandle) {
+TEST_F(MSPROF_ACL_CORE_UTEST, MsprofHostSysHandle)
+{
     using namespace Msprofiler::Api;
     ProfAclMgr::instance()->UnInit();
-    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
-        new analysis::dvvp::message::ProfileParams());
+    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
     params->host_osrt_profiling = "on";
     ProfAclMgr::instance()->params_ = params;
     ProfAclMgr::instance()->mode_ = WORK_MODE_CMD;
@@ -1237,7 +1250,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofHostSysHandle) {
     EXPECT_EQ(PROFILING_SUCCESS, ProfAclMgr::instance()->MsprofFinalizeHandle());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DoHostHandle) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DoHostHandle)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
     MOCKER_CPP(&ProfAclMgr::MsprofSetDeviceImpl)
@@ -1250,8 +1264,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DoHostHandle) {
         .will(returnValue(PROFILING_FAILED))
         .then(returnValue(PROFILING_SUCCESS));
 
-    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
-        new analysis::dvvp::message::ProfileParams());
+    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
     params->msproftx = "on";
     ProfAclMgr::instance()->params_ = params;
 
@@ -1264,7 +1277,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DoHostHandle) {
     EXPECT_EQ(PROFILING_SUCCESS, ret);
 }
 
-static int _drv_get_dev_ids(int num_devices, std::vector<int> & dev_ids) {
+static int _drv_get_dev_ids(int num_devices, std::vector<int>& dev_ids)
+{
     static int phase = 0;
     if (phase == 0) {
         phase++;
@@ -1277,42 +1291,41 @@ static int _drv_get_dev_ids(int num_devices, std::vector<int> & dev_ids) {
     }
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, HandleProfilingParams) {
-
+TEST_F(MSPROF_ACL_CORE_UTEST, HandleProfilingParams)
+{
     GlobalMockObject::verify();
     auto entry = analysis::dvvp::host::ProfManager::instance();
     EXPECT_EQ(nullptr, entry->HandleProfilingParams(0, ""));
     EXPECT_EQ(nullptr, entry->HandleProfilingParams(0, "abc"));
-    MOCKER(analysis::dvvp::driver::DrvGetDevNum)
-        .stubs()
-        .will(returnValue(PROFILING_FAILED))
-        .then(returnValue(1));
+    MOCKER(analysis::dvvp::driver::DrvGetDevNum).stubs().will(returnValue(PROFILING_FAILED)).then(returnValue(1));
     Platform::instance()->Init();
-    EXPECT_NE(nullptr, entry->HandleProfilingParams(0, "{\"result_dir\":\"/tmp/\", \"devices\":\"1\", \"job_id\":\"1\"}"));
-    MOCKER(analysis::dvvp::driver::DrvGetDevIds)
-        .stubs()
-        .will(invoke(_drv_get_dev_ids));
-    EXPECT_NE(nullptr, entry->HandleProfilingParams(0, "{\"result_dir\":\"/tmp/\", \"devices\":\"1\", \"job_id\":\"1\"}"));
+    EXPECT_NE(
+        nullptr, entry->HandleProfilingParams(0, "{\"result_dir\":\"/tmp/\", \"devices\":\"1\", \"job_id\":\"1\"}"));
+    MOCKER(analysis::dvvp::driver::DrvGetDevIds).stubs().will(invoke(_drv_get_dev_ids));
+    EXPECT_NE(
+        nullptr, entry->HandleProfilingParams(0, "{\"result_dir\":\"/tmp/\", \"devices\":\"1\", \"job_id\":\"1\"}"));
     MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::GetPlatformType)
         .stubs()
         .will(returnValue(Analysis::Dvvp::Common::Config::PlatformType::MINI_V3_TYPE));
     Platform::instance()->Uninit();
     Platform::instance()->Init();
-    EXPECT_NE(nullptr, entry->HandleProfilingParams(0, "{\"result_dir\":\"/tmp/\", \"devices\":\"1\", \"job_id\":\"1\"}"));
+    EXPECT_NE(
+        nullptr, entry->HandleProfilingParams(0, "{\"result_dir\":\"/tmp/\", \"devices\":\"1\", \"job_id\":\"1\"}"));
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::CheckIfRpcHelper)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::CheckIfRpcHelper).stubs().will(returnValue(true));
     MOCKER_CPP(&analysis::dvvp::transport::UploaderMgr::UploadCtrlFileData)
         .stubs()
         .will(returnValue(PROFILING_FAILED))
         .then(returnValue(PROFILING_SUCCESS));
     Platform::instance()->Init();
-    EXPECT_EQ(nullptr, entry->HandleProfilingParams(0, "{\"result_dir\":\"/tmp/\", \"devices\":\"1\", \"job_id\":\"1\"}"));
-    EXPECT_NE(nullptr, entry->HandleProfilingParams(0, "{\"result_dir\":\"/tmp/\", \"devices\":\"1\", \"job_id\":\"1\"}"));
+    EXPECT_EQ(
+        nullptr, entry->HandleProfilingParams(0, "{\"result_dir\":\"/tmp/\", \"devices\":\"1\", \"job_id\":\"1\"}"));
+    EXPECT_NE(
+        nullptr, entry->HandleProfilingParams(0, "{\"result_dir\":\"/tmp/\", \"devices\":\"1\", \"job_id\":\"1\"}"));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, OpDescParserNullptr) {
+TEST_F(MSPROF_ACL_CORE_UTEST, OpDescParserNullptr)
+{
     GlobalMockObject::verify();
 
     using namespace Analysis::Dvvp::Analyze;
@@ -1339,19 +1352,19 @@ TEST_F(MSPROF_ACL_CORE_UTEST, OpDescParserNullptr) {
     char buffer;
     data.opIndex = 100;
     data.signature = analysis::dvvp::common::utils::Utils::GenerateSignature(
-        (uint8_t *)(&data) + sizeof(uint32_t), sizeof(ProfOpDesc) - sizeof(uint32_t));
-    EXPECT_NE(ACL_SUCCESS, OpDescParser::instance()->GetOpName((void *)&data, sizeof(ProfOpDesc), &buffer, 4, 0));
-    EXPECT_NE(ACL_SUCCESS, OpDescParser::instance()->GetOpNameLen((void *)&data, sizeof(ProfOpDesc), (size_t *)&buffer, 0));
-    EXPECT_NE(ACL_SUCCESS, OpDescParser::instance()->GetOpType((void *)&data, sizeof(ProfOpDesc), &buffer, 4, 0));
-    EXPECT_NE(ACL_SUCCESS, OpDescParser::instance()->GetOpTypeLen((void *)&data, sizeof(ProfOpDesc), (size_t *)&buffer, 0));
+        (uint8_t*)(&data) + sizeof(uint32_t), sizeof(ProfOpDesc) - sizeof(uint32_t));
+    EXPECT_NE(ACL_SUCCESS, OpDescParser::instance()->GetOpName((void*)&data, sizeof(ProfOpDesc), &buffer, 4, 0));
+    EXPECT_NE(
+        ACL_SUCCESS, OpDescParser::instance()->GetOpNameLen((void*)&data, sizeof(ProfOpDesc), (size_t*)&buffer, 0));
+    EXPECT_NE(ACL_SUCCESS, OpDescParser::instance()->GetOpType((void*)&data, sizeof(ProfOpDesc), &buffer, 4, 0));
+    EXPECT_NE(
+        ACL_SUCCESS, OpDescParser::instance()->GetOpTypeLen((void*)&data, sizeof(ProfOpDesc), (size_t*)&buffer, 0));
 
     OpDescParser::instance()->opNames_[data.opIndex] = "Conv2D";
     data.signature = analysis::dvvp::common::utils::Utils::GenerateSignature(
-        (uint8_t *)(&data) + sizeof(uint32_t), sizeof(ProfOpDesc) - sizeof(uint32_t));
-    MOCKER(memcpy_s)
-        .stubs()
-        .will(returnValue(-1));
-    EXPECT_NE(ACL_SUCCESS, OpDescParser::instance()->GetOpName((void *)&data, sizeof(ProfOpDesc), &buffer, 4, 0));
+        (uint8_t*)(&data) + sizeof(uint32_t), sizeof(ProfOpDesc) - sizeof(uint32_t));
+    MOCKER(memcpy_s).stubs().will(returnValue(-1));
+    EXPECT_NE(ACL_SUCCESS, OpDescParser::instance()->GetOpName((void*)&data, sizeof(ProfOpDesc), &buffer, 4, 0));
     OpDescParser::instance()->opNames_.clear();
     uint32_t threadId;
     EXPECT_EQ(ACL_ERROR_INVALID_PARAM, OpDescParser::GetThreadId(nullptr, 0, 0, &threadId));
@@ -1359,7 +1372,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, OpDescParserNullptr) {
     EXPECT_EQ(ACL_ERROR_INVALID_PARAM, OpDescParser::GetDeviceId(nullptr, 0, 0, &devId));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, RecordOutPut) {
+TEST_F(MSPROF_ACL_CORE_UTEST, RecordOutPut)
+{
     GlobalMockObject::verify();
 
     std::string env;
@@ -1408,7 +1422,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, RecordOutPut) {
     ProfAclMgr::instance()->InitApiCtrlUploader("13");
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_InitApiCtrlUploaderHelper) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_InitApiCtrlUploaderHelper)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
 
@@ -1417,20 +1432,18 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_InitApiCtrlUploaderHelper) {
     ProfAclMgr::instance()->curDevId_ = 0;
     ProfAclMgr::instance()->masterPid_ = "2023";
     HDC_SESSION session = (HDC_SESSION)0x12345678;
-    auto transport = std::shared_ptr<analysis::dvvp::transport::HelperTransport>(
-        new HelperTransport(session));
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::CheckIfRpcHelper)
-        .stubs()
-        .will(returnValue(true));
+    auto transport = std::shared_ptr<analysis::dvvp::transport::HelperTransport>(new HelperTransport(session));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::CheckIfRpcHelper).stubs().will(returnValue(true));
     MOCKER_CPP(&Analysis::Dvvp::Adx::AdxHdcClientCreate)
         .stubs()
-        .will(returnValue((HDC_CLIENT)nullptr))
+        .will(returnValue((HDC_CLIENT) nullptr))
         .then(returnValue((HDC_CLIENT)0x12345678));
     MOCKER_CPP(&Analysis::Dvvp::Adx::AdxHalHdcSessionConnect)
         .stubs()
         .will(returnValue(IDE_DAEMON_ERROR))
         .then(returnValue(IDE_DAEMON_OK));
-    MOCKER_CPP_VIRTUAL(*transport.get(), &analysis::dvvp::transport::HelperTransport::SendBuffer,
+    MOCKER_CPP_VIRTUAL(
+        *transport.get(), &analysis::dvvp::transport::HelperTransport::SendBuffer,
         int32_t(analysis::dvvp::transport::HelperTransport::*)(SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk>))
         .stubs()
         .will(returnValue(0));
@@ -1441,36 +1454,33 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_InitApiCtrlUploaderHelper) {
     ProfAclMgr::instance()->MsprofFinalizeHandle();
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, RecordOutPut2) {
+TEST_F(MSPROF_ACL_CORE_UTEST, RecordOutPut2)
+{
     GlobalMockObject::verify();
 
     std::string env = "{}";
     setenv("PROFILER_SAMPLECONFIG", env.c_str(), 1);
     std::string data = "PROFXXX";
-    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
-        new analysis::dvvp::message::ProfileParams());
+    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
 
     using namespace Msprofiler::Api;
 
     ProfAclMgr::instance()->params_ = params;
     ProfAclMgr::instance()->params_->msprofBinPid = 2;
 
-    MOCKER_CPP(WriteFile)
-        .stubs()
-        .will(returnValue(PROFILING_FAILED))
-        .then(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(WriteFile).stubs().will(returnValue(PROFILING_FAILED)).then(returnValue(PROFILING_SUCCESS));
     EXPECT_EQ(PROFILING_FAILED, ProfAclMgr::instance()->RecordOutPut(data));
     EXPECT_EQ(PROFILING_SUCCESS, ProfAclMgr::instance()->RecordOutPut(data));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_EnableRpcHelperMode) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_EnableRpcHelperMode)
+{
     GlobalMockObject::verify();
 
     std::string env = "{}";
     setenv("PROFILER_SAMPLECONFIG", env.c_str(), 1);
     setenv("ASCEND_HOSTPID", "12345", 1);
-    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
-        new analysis::dvvp::message::ProfileParams());
+    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
 
     using namespace Msprofiler::Api;
 
@@ -1478,7 +1488,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_EnableRpcHelperMode) {
     unsetenv("ASCEND_HOSTPID");
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofInitAclJson) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofInitAclJson)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
     MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::GetPlatformType)
@@ -1494,54 +1505,56 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofInitAclJson) {
     std::string result = "/tmp/MsprofInitAclJson";
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
     analysis::dvvp::common::utils::Utils::CreateDir(result);
-    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitAclJson((void *)aclJson.c_str(), aclJson.size()));
-    EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitAclJson((void *)aclJson.c_str(), aclJson.size()));
-    aclJson = "{\"switch\": \"on\", \"output\": \"output\",\"aic_metrics\": \"ArithmeticUtilization\",\"aicpu\": \"on\",\"l2\": \"on\"}";
-    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitAclJson((void *)aclJson.c_str(), aclJson.size()));
-    aclJson = "{\"switch\": \"on\", \"output\": \"output\",\"aic_metrics\": \"ArithmeticUtilization\",\"aicpu\": \"on\",\"l2\": \"xx\"}";
-    EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitAclJson((void *)aclJson.c_str(), aclJson.size()));
-    aclJson = "{\"switch\": \"on\", \"output\": \"output\",\"aic_metrics\": \"ArithmeticUtilization\",\"aicpu\": \"on\",\"l2\": \"off\"}";
-    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitAclJson((void *)aclJson.c_str(), aclJson.size()));
+    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitAclJson((void*)aclJson.c_str(), aclJson.size()));
+    EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitAclJson((void*)aclJson.c_str(), aclJson.size()));
+    aclJson = "{\"switch\": \"on\", \"output\": \"output\",\"aic_metrics\": \"ArithmeticUtilization\",\"aicpu\": "
+              "\"on\",\"l2\": \"on\"}";
+    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitAclJson((void*)aclJson.c_str(), aclJson.size()));
+    aclJson = "{\"switch\": \"on\", \"output\": \"output\",\"aic_metrics\": \"ArithmeticUtilization\",\"aicpu\": "
+              "\"on\",\"l2\": \"xx\"}";
+    EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitAclJson((void*)aclJson.c_str(), aclJson.size()));
+    aclJson = "{\"switch\": \"on\", \"output\": \"output\",\"aic_metrics\": \"ArithmeticUtilization\",\"aicpu\": "
+              "\"on\",\"l2\": \"off\"}";
+    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitAclJson((void*)aclJson.c_str(), aclJson.size()));
     aclJson = "{\"switch\": \"on\", \"output\": \"output\",\"task_trace\": \"on\",\"ge_api\": \"l1\"}";
-    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitAclJson((void *)aclJson.c_str(), aclJson.size()));
+    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitAclJson((void*)aclJson.c_str(), aclJson.size()));
     aclJson = "{\"switch\": \"on\", \"output\": \"output\",\"task_trace\": \"on\",\"ge_api\": \"L1\"}";
-    EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitAclJson((void *)aclJson.c_str(), aclJson.size()));
+    EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitAclJson((void*)aclJson.c_str(), aclJson.size()));
     aclJson = "{\"switch\": \"on\", \"output\": \"output\",\"task_trace\": \"L1\",\"ge_api\": \"off\"}";
-    EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitAclJson((void *)aclJson.c_str(), aclJson.size()));
+    EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitAclJson((void*)aclJson.c_str(), aclJson.size()));
     aclJson = "{\"switch\": \"on\", \"output\": \"output\",\"task_trace\": \"l0\",\"ge_api\": \"l1\"}";
-    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitAclJson((void *)aclJson.c_str(), aclJson.size()));
+    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitAclJson((void*)aclJson.c_str(), aclJson.size()));
     aclJson = "{\"switch\": \"on\", \"output\": \"output\",\"task_trace\": \"off\",\"ge_api\": \"off\"}";
-    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitAclJson((void *)aclJson.c_str(), aclJson.size()));
+    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitAclJson((void*)aclJson.c_str(), aclJson.size()));
     aclJson = "{\"switch\": \"on\", \"output\": \"output\",\"task_trace\": \"task\",\"ge_api\": \"fwk\"}";
-    EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitAclJson((void *)aclJson.c_str(), aclJson.size()));
+    EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitAclJson((void*)aclJson.c_str(), aclJson.size()));
 
     aclJson = "{\"switch\": \"on\", \"output\": \"output\",\"task_memory\": \"on\"}";
-    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitAclJson((void *)aclJson.c_str(), aclJson.size()));
+    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitAclJson((void*)aclJson.c_str(), aclJson.size()));
     aclJson = "{\"switch\": \"on\", \"output\": \"output\",\"task_memory\": \"off\"}";
-    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitAclJson((void *)aclJson.c_str(), aclJson.size()));
+    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitAclJson((void*)aclJson.c_str(), aclJson.size()));
     aclJson = "{\"switch\": \"on\", \"output\": \"output\",\"task_memory\": \"tasktask\"}";
-    EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitAclJson((void *)aclJson.c_str(), aclJson.size()));
+    EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitAclJson((void*)aclJson.c_str(), aclJson.size()));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, MsprofInitAclJsonNano) {
+TEST_F(MSPROF_ACL_CORE_UTEST, MsprofInitAclJsonNano)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
     MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::GetPlatformType)
         .stubs()
         .will(returnValue(PlatformType::CHIP_NANO_V1));
-    MOCKER_CPP(&ProfAclMgr::CallbackInitPrecheck)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&ProfAclMgr::CallbackInitPrecheck).stubs().will(returnValue(PROFILING_SUCCESS));
     Platform::instance()->Uninit();
     Platform::instance()->Init();
     std::string result = "/tmp/MsprofInitAclJson";
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
     analysis::dvvp::common::utils::Utils::CreateDir(result);
     std::string aclJson = "{\"switch\": \"on\", \"output\": \"output\",\"ge_api\": \"l0\"}";
-    EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitAclJson((void *)aclJson.c_str(), aclJson.size()));
+    EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitAclJson((void*)aclJson.c_str(), aclJson.size()));
 
     aclJson = "{\"switch\": \"on\", \"output\": \"output\",\"l2\": \"on\"}";
-    EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitAclJson((void *)aclJson.c_str(), aclJson.size()));
+    EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitAclJson((void*)aclJson.c_str(), aclJson.size()));
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
     // reset Platform
     MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::GetPlatformType)
@@ -1551,21 +1564,22 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofInitAclJsonNano) {
     Platform::instance()->Init();
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, MsprofCheckAndGetChar) {
+TEST_F(MSPROF_ACL_CORE_UTEST, MsprofCheckAndGetChar)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
 
     std::string test = "test";
     std::string test1;
-    EXPECT_EQ(test1, ProfAclMgr::instance()->MsprofCheckAndGetChar(const_cast<char *>(test.c_str()), test.size()));
+    EXPECT_EQ(test1, ProfAclMgr::instance()->MsprofCheckAndGetChar(const_cast<char*>(test.c_str()), test.size()));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, MsprofInitGeOptionsParamAdaper) {
+TEST_F(MSPROF_ACL_CORE_UTEST, MsprofInitGeOptionsParamAdaper)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
 
-    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
-        new analysis::dvvp::message::ProfileParams());
+    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
 
     NanoJson::Json message;
     message["output"] = "";
@@ -1574,9 +1588,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofInitGeOptionsParamAdaper) {
     message["task_trace"] = "on";
     message["task_tsfw"] = "on";
     std::string jobInfo = "123";
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::MsprofResultPathAdapter)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::MsprofResultPathAdapter).stubs().will(returnValue(PROFILING_SUCCESS));
     ProfAclMgr::instance()->MsprofGeOptionsParamConstruct("hello", message);
 
     ProfAclMgr::instance()->MsprofInitGeOptionsParamAdaper(nullptr, jobInfo, message);
@@ -1603,7 +1615,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofInitGeOptionsParamAdaper) {
     EXPECT_EQ("off", params->taskBlockShink);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, MsprofGeOptionsResultPathAdapter) {
+TEST_F(MSPROF_ACL_CORE_UTEST, MsprofGeOptionsResultPathAdapter)
+{
     GlobalMockObject::verify();
 
     MOCKER(analysis::dvvp::common::utils::Utils::IsDirAccessible)
@@ -1631,7 +1644,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofGeOptionsResultPathAdapter) {
     EXPECT_EQ(PROFILING_SUCCESS, ProfAclMgr::instance()->MsprofResultPathAdapter("", path));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, MsprofInitGeOptions) {
+TEST_F(MSPROF_ACL_CORE_UTEST, MsprofInitGeOptions)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
     MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::GetPlatformType)
@@ -1640,102 +1654,118 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofInitGeOptions) {
     Platform::instance()->Uninit();
     Platform::instance()->Init();
     EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitGeOptions(nullptr, 2));
-    MOCKER_CPP(&ProfAclMgr::CallbackInitPrecheck)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&ProfAclMgr::CallbackInitPrecheck).stubs().will(returnValue(PROFILING_SUCCESS));
 
     struct MsprofGeOptions options = {0};
     std::string result = "/tmp/MsprofInitGeOptions";
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
     analysis::dvvp::common::utils::Utils::CreateDir(result);
-    EXPECT_EQ(MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
-    std::string ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"aic_metrics\": \"ArithmeticUtilization\",\"aicpu\": \"on\",\"l2\": \"on\"}";
+    EXPECT_EQ(
+        MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
+    std::string ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"aic_metrics\": "
+                          "\"ArithmeticUtilization\",\"aicpu\": \"on\",\"l2\": \"on\"}";
     strcpy(options.jobId, "123");
     strcpy(options.options, ge_json.c_str());
-    EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
-    ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"aic_metrics\": \"ArithmeticUtilization\",\"aicpu\": \"on\",\"l2\": \"off\"}";
+    EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
+    ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"aic_metrics\": \"ArithmeticUtilization\",\"aicpu\": "
+              "\"on\",\"l2\": \"off\"}";
     strcpy(options.jobId, "123");
     strcpy(options.options, ge_json.c_str());
-    EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
-    ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"aic_metrics\": \"ArithmeticUtilization\",\"aicpu\": \"on\",\"l2\": \"xx\"}";
+    EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
+    ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"aic_metrics\": \"ArithmeticUtilization\",\"aicpu\": "
+              "\"on\",\"l2\": \"xx\"}";
     strcpy(options.jobId, "123");
     strcpy(options.options, ge_json.c_str());
-    EXPECT_EQ(MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
-    ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"aic_metrics\": \"ArithmeticUtilization\",\"aicpu\": \"on\",\"l2\": \"on\",\"aiv_metrics\": \"ArithmeticUtilization\",\"aiv-mode\": \"sampling-based\"}";
+    EXPECT_EQ(
+        MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
+    ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"aic_metrics\": \"ArithmeticUtilization\",\"aicpu\": "
+              "\"on\",\"l2\": \"on\",\"aiv_metrics\": \"ArithmeticUtilization\",\"aiv-mode\": \"sampling-based\"}";
     strcpy(options.jobId, "123");
     strcpy(options.options, ge_json.c_str());
-    EXPECT_EQ(MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
-    ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"aic_metrics\": \"Custom:0x500,0x502,0x504,0x506,0x508,0x50a,0xc,0xd\"}";
+    EXPECT_EQ(
+        MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
+    ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"aic_metrics\": "
+              "\"Custom:0x500,0x502,0x504,0x506,0x508,0x50a,0xc,0xd\"}";
     strcpy(options.jobId, "123");
     strcpy(options.options, ge_json.c_str());
-    EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
-    ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"aic_metrics\": \"Custom:0x500,0x502,0x504,0x506,0x508,0x50a,0xc,0xpp\"}";
+    EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
+    ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"aic_metrics\": "
+              "\"Custom:0x500,0x502,0x504,0x506,0x508,0x50a,0xc,0xpp\"}";
     strcpy(options.jobId, "123");
     strcpy(options.options, ge_json.c_str());
-    EXPECT_EQ(MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
-    ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"aic_metrics\": \"Custom:0x500,0x502,0x504,0x506,0x508,0x50a,0xc,0x10,0x20\"}";
+    EXPECT_EQ(
+        MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
+    ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"aic_metrics\": "
+              "\"Custom:0x500,0x502,0x504,0x506,0x508,0x50a,0xc,0x10,0x20\"}";
     strcpy(options.jobId, "123");
     strcpy(options.options, ge_json.c_str());
-    EXPECT_EQ(MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
+    EXPECT_EQ(
+        MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
     ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"aic_metrics\": \"Custom:0x500,100,0x123,200\"}";
     strcpy(options.jobId, "123");
     strcpy(options.options, ge_json.c_str());
-    EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
+    EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
     ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"task_trace\": \"on\",\"ge_api\": \"off\"}";
     strcpy(options.jobId, "123");
     strcpy(options.options, ge_json.c_str());
-    EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
+    EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
     ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"task_trace\": \"off\",\"ge_api\": \"off\"}";
     strcpy(options.jobId, "123");
     strcpy(options.options, ge_json.c_str());
-    EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
+    EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
     ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"task_trace\": \"L1\",\"ge_api\": \"off\"}";
     strcpy(options.jobId, "123");
     strcpy(options.options, ge_json.c_str());
-    EXPECT_EQ(MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
+    EXPECT_EQ(
+        MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
     ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"task_trace\": \"off\",\"ge_api\": \"L1\"}";
     strcpy(options.jobId, "123");
     strcpy(options.options, ge_json.c_str());
-    EXPECT_EQ(MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
+    EXPECT_EQ(
+        MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
     ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"task_trace\": \"L0\",\"ge_api\": \"l1\"}";
     strcpy(options.jobId, "123");
     strcpy(options.options, ge_json.c_str());
-    EXPECT_EQ(MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
+    EXPECT_EQ(
+        MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
     ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"task_trace\": \"task\",\"ge_api\": \"fwk\"}";
     strcpy(options.jobId, "123");
     strcpy(options.options, ge_json.c_str());
-    EXPECT_EQ(MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
+    EXPECT_EQ(
+        MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
 
     ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"task_memory\": \"on\"}";
     strcpy(options.jobId, "123");
     strcpy(options.options, ge_json.c_str());
-    EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
+    EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
     ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"task_memory\": \"off\"}";
     strcpy(options.jobId, "123");
     strcpy(options.options, ge_json.c_str());
-    EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
+    EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
     ge_json = "{\"output\": \"/tmp/MsprofInitGeOptions\",\"task_memory\": \"tasktask\"}";
     strcpy(options.jobId, "123");
     strcpy(options.options, ge_json.c_str());
-    EXPECT_EQ(MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
+    EXPECT_EQ(
+        MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, MsprofInitGeOptionsWithErrJsonStr) {
+TEST_F(MSPROF_ACL_CORE_UTEST, MsprofInitGeOptionsWithErrJsonStr)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
 
-    MOCKER_CPP(&ProfAclMgr::CallbackInitPrecheck)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&ProfAclMgr::CallbackInitPrecheck).stubs().will(returnValue(PROFILING_SUCCESS));
 
     struct MsprofGeOptions options = {0};
     strcpy(options.jobId, "0");
     strcpy(options.options, "123");
-    EXPECT_EQ(MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void *)&options, sizeof(options)));
+    EXPECT_EQ(
+        MSPROF_ERROR_CONFIG_INVALID, ProfAclMgr::instance()->MsprofInitGeOptions((void*)&options, sizeof(options)));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, MsprofAclJsonParamConstruct) {
+TEST_F(MSPROF_ACL_CORE_UTEST, MsprofAclJsonParamConstruct)
+{
     GlobalMockObject::verify();
     NanoJson::Json inputCfgPb;
     Msprofiler::Api::ProfAclMgr profAclMgr;
@@ -1762,9 +1792,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofAclJsonParamConstruct) {
         .then(returnValue(PlatformType::MINI_V3_TYPE));
     EXPECT_EQ(MSPROF_ERROR_NONE, profAclMgr.MsprofAclJsonParamConstruct(inputCfgPb));
     configManger->Uninit();
-    MOCKER(readlink)
-        .stubs()
-        .will(returnValue(-1));
+    MOCKER(readlink).stubs().will(returnValue(-1));
     EXPECT_EQ(MSPROF_ERROR_NONE, profAclMgr.MsprofAclJsonParamConstruct(inputCfgPb));
 
     inputCfgPb["task_block"] = "on";
@@ -1783,7 +1811,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofAclJsonParamConstruct) {
     EXPECT_EQ("off", profAclMgr.params_->taskBlockShink);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, MsprofResultDirAdapter) {
+TEST_F(MSPROF_ACL_CORE_UTEST, MsprofResultDirAdapter)
+{
     GlobalMockObject::verify();
     Msprofiler::Api::ProfAclMgr profAclMgr;
     std::string dir = "";
@@ -1805,7 +1834,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofResultDirAdapter) {
     EXPECT_EQ(result_path, profAclMgr.MsprofResultDirAdapter(dir));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, MsprofGeOptionsParamConstruct) {
+TEST_F(MSPROF_ACL_CORE_UTEST, MsprofGeOptionsParamConstruct)
+{
     GlobalMockObject::verify();
     Msprofiler::Api::ProfAclMgr profAclMgr;
     NanoJson::Json inputCfgPbo;
@@ -1837,7 +1867,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofGeOptionsParamConstruct) {
         .will(returnValue(PlatformType::CHIP_V4_1_0));
     EXPECT_EQ(MSPROF_ERROR_NONE, profAclMgr.MsprofGeOptionsParamConstruct("hello", inputCfgPbo));
     configManger->Uninit();
-    MOCKER_CPP(&analysis::dvvp::common::validation::ParamValidation::CheckStorageLimit,
+    MOCKER_CPP(
+        &analysis::dvvp::common::validation::ParamValidation::CheckStorageLimit,
         bool(ParamValidation::*)(SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> params) const)
         .stubs()
         .will(returnValue(false))
@@ -1846,7 +1877,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofGeOptionsParamConstruct) {
     EXPECT_EQ(MSPROF_ERROR_NONE, profAclMgr.MsprofGeOptionsParamConstruct("hello", inputCfgPbo));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofInitHelper) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofInitHelper)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
     EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitHelper(nullptr, 0));
@@ -1859,7 +1891,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofInitHelper) {
     std::string result = "/tmp/MsprofInitHelper";
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
     analysis::dvvp::common::utils::Utils::CreateDir(result);
-    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitHelper((void *)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
+    EXPECT_EQ(
+        0, ProfAclMgr::instance()->MsprofInitHelper((void*)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
     commandHandleParams.pathLen = result.size();
     strncpy(commandHandleParams.path, result.c_str(), 1024);
     commandHandleParams.storageLimit = 250;
@@ -1868,27 +1901,25 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofInitHelper) {
     std::string jsonParams = params->ToString();
     commandHandleParams.profDataLen = jsonParams.size();
     strncpy(commandHandleParams.profData, jsonParams.c_str(), 4096);
-    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitHelper((void *)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
+    EXPECT_EQ(
+        0, ProfAclMgr::instance()->MsprofInitHelper((void*)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .will(returnValue(true));
-    EXPECT_EQ(MSPROF_ERROR_NONE, MsprofInit(MSPROF_CTRL_INIT_HELPER, (void *)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().will(returnValue(true));
+    EXPECT_EQ(
+        MSPROF_ERROR_NONE,
+        MsprofInit(MSPROF_CTRL_INIT_HELPER, (void*)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
     MsprofFinalize();
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofInitPureCpu) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofInitPureCpu)
+{
     GlobalMockObject::verify();
 
     using namespace Msprofiler::Api;
     EXPECT_EQ(3, ProfAclMgr::instance()->MsprofInitPureCpu(nullptr, 0));
-    MOCKER(getenv)
-        .stubs()
-        .will(returnValue((char *)nullptr));
-    MOCKER(mmSysGetEnv)
-        .stubs()
-        .will(returnValue((char *)nullptr));
+    MOCKER(getenv).stubs().will(returnValue((char*)nullptr));
+    MOCKER(mmSysGetEnv).stubs().will(returnValue((char*)nullptr));
     MOCKER_CPP(&ProfAclMgr::CallbackInitPrecheck)
         .stubs()
         .will(returnValue(PROFILING_FAILED))
@@ -1898,72 +1929,80 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofInitPureCpu) {
     std::string result = "/tmp/MsprofInitPureCpu";
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
     analysis::dvvp::common::utils::Utils::CreateDir(result);
-    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitPureCpu((void *)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
+    EXPECT_EQ(
+        0, ProfAclMgr::instance()->MsprofInitPureCpu((void*)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
     commandHandleParams.pathLen = result.size();
     strncpy(commandHandleParams.path, result.c_str(), 1024);
     commandHandleParams.storageLimit = 250;
     std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
-    params->FromString("{\"result_dir\":\"/tmp/MsprofInitPureCpu/PROF_0001_XXX\", \"devices\":\"1\", \"job_id\":\"1\", \"taskTime\":\"on\"}");
+    params->FromString("{\"result_dir\":\"/tmp/MsprofInitPureCpu/PROF_0001_XXX\", \"devices\":\"1\", \"job_id\":\"1\", "
+                       "\"taskTime\":\"on\"}");
     std::string jsonParams = params->ToString();
     commandHandleParams.profDataLen = jsonParams.size();
     strncpy(commandHandleParams.profData, jsonParams.c_str(), 4096);
-    EXPECT_EQ(0, ProfAclMgr::instance()->MsprofInitPureCpu((void *)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
+    EXPECT_EQ(
+        0, ProfAclMgr::instance()->MsprofInitPureCpu((void*)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofInitPureCpu_part2) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofInitPureCpu_part2)
+{
     GlobalMockObject::verify();
     struct MsprofCommandHandleParams commandHandleParams;
     memset(&commandHandleParams, 0, sizeof(MsprofCommandHandleParams));
     std::string result = "/tmp/MsprofInitPureCpu";
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().will(returnValue(true));
     MOCKER_CPP(&analysis::dvvp::common::validation::ParamValidation::CheckStorageLimit)
         .stubs()
         .will(returnValue(false))
         .then(returnValue(true));
-    EXPECT_EQ(MSPROF_ERROR_CONFIG_INVALID, MsprofInit(MSPROF_CTRL_INIT_PURE_CPU, (void *)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
+    EXPECT_EQ(
+        MSPROF_ERROR_CONFIG_INVALID,
+        MsprofInit(MSPROF_CTRL_INIT_PURE_CPU, (void*)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
     MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::MsprofResultPathAdapter)
         .stubs()
         .will(returnValue(PROFILING_FAILED))
         .then(returnValue(PROFILING_SUCCESS));
-    EXPECT_EQ(MSPROF_ERROR_CONFIG_INVALID, MsprofInit(MSPROF_CTRL_INIT_PURE_CPU, (void *)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
+    EXPECT_EQ(
+        MSPROF_ERROR_CONFIG_INVALID,
+        MsprofInit(MSPROF_CTRL_INIT_PURE_CPU, (void*)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
     MOCKER(Analysis::Dvvp::ProfilerCommon::CommandHandleProfInit)
         .stubs()
         .will(returnValue(PROFILING_FAILED))
         .then(returnValue(PROFILING_SUCCESS));
-    EXPECT_EQ(MSPROF_ERROR, MsprofInit(MSPROF_CTRL_INIT_PURE_CPU, (void *)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
+    EXPECT_EQ(
+        MSPROF_ERROR,
+        MsprofInit(MSPROF_CTRL_INIT_PURE_CPU, (void*)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
     MOCKER(Analysis::Dvvp::ProfilerCommon::CommandHandleProfStart)
         .stubs()
         .will(returnValue(PROFILING_FAILED))
         .then(returnValue(PROFILING_SUCCESS));
-    EXPECT_EQ(MSPROF_ERROR, MsprofInit(MSPROF_CTRL_INIT_PURE_CPU, (void *)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
-    EXPECT_EQ(MSPROF_ERROR_NONE, MsprofInit(MSPROF_CTRL_INIT_PURE_CPU, (void *)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
+    EXPECT_EQ(
+        MSPROF_ERROR,
+        MsprofInit(MSPROF_CTRL_INIT_PURE_CPU, (void*)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
+    EXPECT_EQ(
+        MSPROF_ERROR_NONE,
+        MsprofInit(MSPROF_CTRL_INIT_PURE_CPU, (void*)&commandHandleParams, sizeof(MsprofCommandHandleParams)));
     analysis::dvvp::common::utils::Utils::RemoveDir(result);
     MsprofFinalize();
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, MsprofHostHandle) {
+TEST_F(MSPROF_ACL_CORE_UTEST, MsprofHostHandle)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .will(returnValue(true));
-     ProfAclMgr::instance()->MsprofHostHandle();
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().will(returnValue(true));
+    ProfAclMgr::instance()->MsprofHostHandle();
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, ReporterApiData) {
+TEST_F(MSPROF_ACL_CORE_UTEST, ReporterApiData)
+{
     GlobalMockObject::verify();
     using namespace Msprof::Engine;
     ReceiveData rData;
     uint32_t age = 1;
     MsprofApi data;
     data.level = 10000;
-    MOCKER(apiTryPop)
-        .stubs()
-        .with(outBound(age), outBound(data))
-        .will(returnValue(true))
-        .then(returnValue(false));
+    MOCKER(apiTryPop).stubs().with(outBound(age), outBound(data)).will(returnValue(true)).then(returnValue(false));
     std::vector<std::shared_ptr<analysis::dvvp::ProfileFileChunk> > fileChunksVec = {};
     rData.ApiRun(fileChunksVec);
     EXPECT_EQ(1, fileChunksVec.size());
@@ -1971,34 +2010,28 @@ TEST_F(MSPROF_ACL_CORE_UTEST, ReporterApiData) {
 
     MsprofApi zero;
     zero.level = 0;
-    MOCKER(apiTryPop)
-        .stubs()
-        .with(outBound(age), outBound(zero))
-        .will(returnValue(true))
-        .then(returnValue(false));
+    MOCKER(apiTryPop).stubs().with(outBound(age), outBound(zero)).will(returnValue(true)).then(returnValue(false));
     rData.ApiRun(fileChunksVec);
     EXPECT_EQ(1, fileChunksVec.size());
     GlobalMockObject::verify();
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, ReporterCompactData) {
+TEST_F(MSPROF_ACL_CORE_UTEST, ReporterCompactData)
+{
     GlobalMockObject::verify();
     using namespace Msprof::Engine;
     ReceiveData rData;
     uint32_t age = 1;
     MsprofCompactInfo data;
     data.level = 10000;
-    MOCKER(compactTryPop)
-        .stubs()
-        .with(outBound(age), outBound(data))
-        .will(returnValue(true))
-        .then(returnValue(false));
+    MOCKER(compactTryPop).stubs().with(outBound(age), outBound(data)).will(returnValue(true)).then(returnValue(false));
     std::vector<std::shared_ptr<analysis::dvvp::ProfileFileChunk> > fileChunksVec = {};
     rData.CompactRun(fileChunksVec);
     EXPECT_EQ(1, fileChunksVec.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, ReporterAdditionalData) {
+TEST_F(MSPROF_ACL_CORE_UTEST, ReporterAdditionalData)
+{
     GlobalMockObject::verify();
     using namespace Msprof::Engine;
     ReceiveData rData;
@@ -2015,7 +2048,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, ReporterAdditionalData) {
     EXPECT_EQ(1, fileChunksVec.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ReporterData) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ReporterData)
+{
     GlobalMockObject::verify();
 
     using namespace analysis::dvvp::common::config;
@@ -2050,17 +2084,14 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ReporterData) {
     reporterData.dataLen = 1025;
     EXPECT_EQ(PROFILING_FAILED, recData.DoReport(&reporterData));
 
-    MOCKER(memcpy_s)
-        .stubs()
-        .will(returnValue(-1))
-        .then(returnValue(0))
-        .then(returnValue(-1));
+    MOCKER(memcpy_s).stubs().will(returnValue(-1)).then(returnValue(0)).then(returnValue(-1));
     reporterData.dataLen = 1;
     EXPECT_EQ(PROFILING_FAILED, recData.DoReport(&reporterData));
     EXPECT_EQ(PROFILING_FAILED, recData.DoReport(&reporterData));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AddToUploaderGetUploaderFailed) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AddToUploaderGetUploaderFailed)
+{
     GlobalMockObject::verify();
     std::shared_ptr<Msprof::Engine::UploaderDumper> dumper(new Msprof::Engine::UploaderDumper("Framework"));
 
@@ -2071,22 +2102,20 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AddToUploaderGetUploaderFailed) {
     hwtsChunk.syscnt = 1000000;
     SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> hwts(new analysis::dvvp::ProfileFileChunk());
     hwts->fileName = "hwts.data.null";
-    hwts->chunk = reinterpret_cast<char *>(&hwtsChunk);
+    hwts->chunk = reinterpret_cast<char*>(&hwtsChunk);
     hwts->chunkSize = sizeof(HwtsProfileType01);
     hwts->extraInfo = "0.0";
 
-    MOCKER_CPP(&analysis::dvvp::transport::UploaderMgr::GetUploader)
-        .stubs()
-        .will(returnValue(nullptr));
+    MOCKER_CPP(&analysis::dvvp::transport::UploaderMgr::GetUploader).stubs().will(returnValue(nullptr));
 
     dumper->AddToUploader(hwts);
     EXPECT_EQ(hwts->chunkModule, 1);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_TsDataPostProc) {
+TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_TsDataPostProc)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Analysis::Dvvp::Analyze::Analyzer::ConstructAndUploadData)
-        .stubs();
+    MOCKER_CPP(&Analysis::Dvvp::Analyze::Analyzer::ConstructAndUploadData).stubs();
 
     std::shared_ptr<Analyzer> analyzer(new Analyzer(nullptr));
     TsProfileKeypoint data;
@@ -2120,15 +2149,16 @@ TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_TsDataPostProc) {
     EXPECT_EQ(PROFILE_MODE_STEP_TRACE, analyzer->profileMode_);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_Ffts_PrintStats) {
+TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_Ffts_PrintStats)
+{
     std::shared_ptr<Analyzer> analyzer(new Analyzer(nullptr));
     analyzer->analyzerFfts_->PrintStats();
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_UploadTsOp) {
+TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_UploadTsOp)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Analysis::Dvvp::Analyze::Analyzer::ConstructAndUploadData)
-        .stubs();
+    MOCKER_CPP(&Analysis::Dvvp::Analyze::Analyzer::ConstructAndUploadData).stubs();
 
     MOCKER_CPP(&Analysis::Dvvp::Analyze::AnalyzerGe::IsOpInfoCompleted)
         .stubs()
@@ -2169,7 +2199,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_UploadTsOp) {
     data.taskState = TS_TIMELINE_END_TASK_STATE;
     analyzer->analyzerTs_->ParseTsTimelineData((CONST_CHAR_PTR)(&data), sizeof(data));
 
-    auto &tsOpTimes = analyzer->analyzerTs_->opTimes_;
+    auto& tsOpTimes = analyzer->analyzerTs_->opTimes_;
     int ind = 0;
     for (auto iter = tsOpTimes.begin(); iter != tsOpTimes.end(); iter++) {
         iter->second.indexId = ind++;
@@ -2184,7 +2214,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_UploadTsOp) {
     EXPECT_EQ(0, analyzer->analyzerTs_->opTimes_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, InitFrequency) {
+TEST_F(MSPROF_ACL_CORE_UTEST, InitFrequency)
+{
     Analysis::Dvvp::Analyze::AnalyzerBase frequency;
     auto configManger = Analysis::Dvvp::Common::Config::ConfigManager::instance();
     configManger->configMap_["frq"] = "0";
@@ -2195,7 +2226,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, InitFrequency) {
     configManger->Uninit();
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, Buffer_RemainingData) {
+TEST_F(MSPROF_ACL_CORE_UTEST, Buffer_RemainingData)
+{
     Analysis::Dvvp::Analyze::AnalyzerBase Buffer;
     uint32_t offset = 20;
     Buffer.dataLen_ = 20;
@@ -2204,13 +2236,14 @@ TEST_F(MSPROF_ACL_CORE_UTEST, Buffer_RemainingData) {
     EXPECT_EQ(true, Buffer.buffer_.empty());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerRt_Parse) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerRt_Parse)
+{
     SHARED_PTR_ALIA<AnalyzerRt> analyzerRt(new AnalyzerRt());
     analyzerRt->RtCompactParse(nullptr);
 
     MsprofCompactInfo rtDataChunk;
     rtDataChunk.level = MSPROF_REPORT_RUNTIME_LEVEL;
-    std::string rtData((char *)&rtDataChunk, sizeof(rtDataChunk));
+    std::string rtData((char*)&rtDataChunk, sizeof(rtDataChunk));
     SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> rtTaskDesc(new analysis::dvvp::ProfileFileChunk());
     rtTaskDesc->fileName = "unaging.compact";
     rtTaskDesc->chunk = rtData;
@@ -2228,7 +2261,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerRt_Parse) {
     EXPECT_EQ(sizeof(rtDataChunk), analyzerRt->totalBytes_);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerRt_HandleUnAgingRuntimeTrackData) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerRt_HandleUnAgingRuntimeTrackData)
+{
     GlobalMockObject::verify();
     std::shared_ptr<AnalyzerRt> analyzerRt(new AnalyzerRt());
     analyzerRt->rtOpInfo_ = {};
@@ -2243,7 +2277,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerRt_HandleUnAgingRuntimeTrackData) {
     EXPECT_EQ(1, analyzerRt->rtOpInfo_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerRt_MatchDeviceOpInfo) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerRt_MatchDeviceOpInfo)
+{
     GlobalMockObject::verify();
     std::shared_ptr<AnalyzerRt> analyzerRt(new AnalyzerRt());
     analyzerRt->rtOpInfo_ = {};
@@ -2284,7 +2319,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerRt_MatchDeviceOpInfo) {
     EXPECT_EQ(0, analyzerRt->tsTmpOpInfo_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerRt_MatchDeviceOpInfoNotMatch) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerRt_MatchDeviceOpInfoNotMatch)
+{
     GlobalMockObject::verify();
     std::shared_ptr<AnalyzerRt> analyzerRt(new AnalyzerRt());
     analyzerRt->rtOpInfo_ = {};
@@ -2310,7 +2346,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerRt_MatchDeviceOpInfoNotMatch) {
     EXPECT_EQ(0, analyzerRt->tsTmpOpInfo_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerHwts_HandleOptimizeStartEndData) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerHwts_HandleOptimizeStartEndData)
+{
     GlobalMockObject::verify();
 
     std::shared_ptr<AnalyzerHwts> analyzerHwts(new AnalyzerHwts());
@@ -2354,10 +2391,11 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerHwts_HandleOptimizeStartEndData) {
     EXPECT_EQ(1, analyzerHwts->opDescInfos_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerFfts_OptimizeParse) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerFfts_OptimizeParse)
+{
     std::shared_ptr<Analysis::Dvvp::Analyze::AnalyzerFfts> analyzerFfts(new Analysis::Dvvp::Analyze::AnalyzerFfts());
     struct StarsAcsqLog fftsTaskDescChunk;
-    std::string fftsOriData((char *)&fftsTaskDescChunk, sizeof(fftsTaskDescChunk));
+    std::string fftsOriData((char*)&fftsTaskDescChunk, sizeof(fftsTaskDescChunk));
     SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> fftsTaskDesc(new analysis::dvvp::ProfileFileChunk());
     fftsTaskDesc->fileName = "stars_soc.data";
     fftsTaskDesc->chunk = fftsOriData;
@@ -2369,11 +2407,12 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerFfts_OptimizeParse) {
 
     struct StarsLogHead fftsTaskHead;
     fftsTaskHead.logType = ACSQ_TASK_START_FUNC_TYPE;
-    analyzerFfts->ParseOptimizeFftsData((char *)&fftsTaskDescChunk, sizeof(fftsTaskDescChunk));
+    analyzerFfts->ParseOptimizeFftsData((char*)&fftsTaskDescChunk, sizeof(fftsTaskDescChunk));
     EXPECT_EQ(2 * STARS_DATA_SIZE, analyzerFfts->analyzedBytes_);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerFfts_HandleOptimizeStartEndData) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerFfts_HandleOptimizeStartEndData)
+{
     GlobalMockObject::verify();
 
     std::shared_ptr<AnalyzerFfts> analyzerFfts(new AnalyzerFfts());
@@ -2408,16 +2447,15 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerFfts_HandleOptimizeStartEndData) {
     EXPECT_EQ(0, analyzerFfts->opDescInfos_.size());
 
     analyzerFfts->rtOpInfo_.clear();
-    analyzerFfts->ParseOptimizeFftsData((char *)(&FftsDataStart), sizeof(FftsDataStart));
-    analyzerFfts->ParseOptimizeFftsData((char *)(&FftsDataEnd), sizeof(FftsDataEnd));
+    analyzerFfts->ParseOptimizeFftsData((char*)(&FftsDataStart), sizeof(FftsDataStart));
+    analyzerFfts->ParseOptimizeFftsData((char*)(&FftsDataEnd), sizeof(FftsDataEnd));
     EXPECT_EQ(0, analyzerFfts->rtOpInfo_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerFfts_HandleOptimizeStartEndData_david) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerFfts_HandleOptimizeStartEndData_david)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Platform::Platform::GetMaxMonitorNumber)
-        .stubs()
-        .will(returnValue(static_cast<uint16_t>(10)));
+    MOCKER_CPP(&Platform::Platform::GetMaxMonitorNumber).stubs().will(returnValue(static_cast<uint16_t>(10)));
     std::shared_ptr<AnalyzerFfts> analyzerFfts(new AnalyzerFfts());
 
     analyzerFfts->rtOpInfo_ = {};
@@ -2442,18 +2480,19 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerFfts_HandleOptimizeStartEndData_david) {
     rtInfo.ageFlag = false;
 
     analyzerFfts->rtOpInfo_["1"] = rtInfo;
-    analyzerFfts->HandleOptimizeAcsqTaskData((const DavidAcsqLog *)(&FftsDataStart), ACSQ_TASK_START_FUNC_TYPE);
-    analyzerFfts->HandleOptimizeAcsqTaskData((const DavidAcsqLog *)(&FftsDataEnd), ACSQ_TASK_END_FUNC_TYPE);
+    analyzerFfts->HandleOptimizeAcsqTaskData((const DavidAcsqLog*)(&FftsDataStart), ACSQ_TASK_START_FUNC_TYPE);
+    analyzerFfts->HandleOptimizeAcsqTaskData((const DavidAcsqLog*)(&FftsDataEnd), ACSQ_TASK_END_FUNC_TYPE);
     EXPECT_EQ(1, analyzerFfts->rtOpInfo_.size());
     EXPECT_EQ(0, analyzerFfts->opDescInfos_.size());
 
     analyzerFfts->rtOpInfo_.clear();
-    analyzerFfts->ParseOptimizeFftsData((char *)(&FftsDataStart), sizeof(FftsDataStart));
-    analyzerFfts->ParseOptimizeFftsData((char *)(&FftsDataEnd), sizeof(FftsDataEnd));
+    analyzerFfts->ParseOptimizeFftsData((char*)(&FftsDataStart), sizeof(FftsDataStart));
+    analyzerFfts->ParseOptimizeFftsData((char*)(&FftsDataEnd), sizeof(FftsDataEnd));
     EXPECT_EQ(0, analyzerFfts->rtOpInfo_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerFfts_HandleOptimizeSubTaskThreadData) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerFfts_HandleOptimizeSubTaskThreadData)
+{
     GlobalMockObject::verify();
 
     std::shared_ptr<AnalyzerFfts> analyzerFfts(new AnalyzerFfts());
@@ -2486,12 +2525,13 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerFfts_HandleOptimizeSubTaskThreadData) {
     EXPECT_EQ(0, analyzerFfts->opDescInfos_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_CompactParse) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_CompactParse)
+{
     std::shared_ptr<Analysis::Dvvp::Analyze::AnalyzerGe> analyzerGe(new Analysis::Dvvp::Analyze::AnalyzerGe());
 
     struct MsprofCompactInfo geTaskDescChunk;
     geTaskDescChunk.level = MSPROF_REPORT_NODE_LEVEL;
-    std::string geOriData((char *)&geTaskDescChunk, sizeof(geTaskDescChunk));
+    std::string geOriData((char*)&geTaskDescChunk, sizeof(geTaskDescChunk));
     SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> geTaskDesc(new analysis::dvvp::ProfileFileChunk());
     geTaskDesc->fileName = "unaging.compact.node_basic_info";
     geTaskDesc->extraInfo = "0.0";
@@ -2502,13 +2542,14 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_CompactParse) {
     EXPECT_EQ(sizeof(geTaskDescChunk), analyzerGe->totalBytes_);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_CcontextParse) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_CcontextParse)
+{
     std::shared_ptr<Analysis::Dvvp::Analyze::AnalyzerGe> analyzerGe(new Analysis::Dvvp::Analyze::AnalyzerGe());
 
     struct MsprofAdditionalInfo geTaskDescChunk;
     geTaskDescChunk.level = MSPROF_REPORT_NODE_LEVEL;
     geTaskDescChunk.type = MSPROF_REPORT_NODE_CONTEXT_ID_INFO_TYPE;
-    std::string geOriData((char *)&geTaskDescChunk, sizeof(geTaskDescChunk));
+    std::string geOriData((char*)&geTaskDescChunk, sizeof(geTaskDescChunk));
     SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> geTaskDesc(new analysis::dvvp::ProfileFileChunk());
     geTaskDesc->fileName = "unaging.compact.context_id_info";
     geTaskDesc->extraInfo = "0.0";
@@ -2519,13 +2560,14 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_CcontextParse) {
     EXPECT_EQ(sizeof(geTaskDescChunk), analyzerGe->totalBytes_);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_UnAgingEventParse) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_UnAgingEventParse)
+{
     std::shared_ptr<Analysis::Dvvp::Analyze::AnalyzerGe> analyzerGe(new Analysis::Dvvp::Analyze::AnalyzerGe());
 
     struct MsprofEvent geUnAgingTaskDescChunk;
     geUnAgingTaskDescChunk.level = MSPROF_REPORT_MODEL_LEVEL;
     geUnAgingTaskDescChunk.type = MSPROF_REPORT_MODEL_LOAD_TYPE;
-    std::string geUnAgingOriData((char *)&geUnAgingTaskDescChunk, sizeof(geUnAgingTaskDescChunk));
+    std::string geUnAgingOriData((char*)&geUnAgingTaskDescChunk, sizeof(geUnAgingTaskDescChunk));
     SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> geUnAgingTaskDesc(new analysis::dvvp::ProfileFileChunk());
     geUnAgingTaskDesc->fileName = "unaging.api_event";
     geUnAgingTaskDesc->chunk = geUnAgingOriData;
@@ -2535,13 +2577,14 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_UnAgingEventParse) {
     EXPECT_EQ(sizeof(geUnAgingTaskDescChunk), analyzerGe->totalBytes_);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_AgingEventParse) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_AgingEventParse)
+{
     std::shared_ptr<Analysis::Dvvp::Analyze::AnalyzerGe> analyzerGe(new Analysis::Dvvp::Analyze::AnalyzerGe());
 
     struct MsprofEvent geAgingTaskDescChunk;
     geAgingTaskDescChunk.level = MSPROF_REPORT_MODEL_LEVEL;
     geAgingTaskDescChunk.type = MSPROF_REPORT_MODEL_LOAD_TYPE;
-    std::string geAgingOriData((char *)&geAgingTaskDescChunk, sizeof(geAgingTaskDescChunk));
+    std::string geAgingOriData((char*)&geAgingTaskDescChunk, sizeof(geAgingTaskDescChunk));
     SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> geAgingTaskDesc(new analysis::dvvp::ProfileFileChunk());
     geAgingTaskDesc->fileName = "aging.api_event";
     geAgingTaskDesc->chunk = geAgingOriData;
@@ -2551,12 +2594,13 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_AgingEventParse) {
     EXPECT_EQ(0, analyzerGe->totalBytes_);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_UnAgingApiParse) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_UnAgingApiParse)
+{
     std::shared_ptr<Analysis::Dvvp::Analyze::AnalyzerGe> analyzerGe(new Analysis::Dvvp::Analyze::AnalyzerGe());
 
     struct MsprofApi geUnAgingTaskDescChunk;
     geUnAgingTaskDescChunk.level = MSPROF_REPORT_NODE_LAUNCH_TYPE;
-    std::string geUnAgingOriData((char *)&geUnAgingTaskDescChunk, sizeof(geUnAgingTaskDescChunk));
+    std::string geUnAgingOriData((char*)&geUnAgingTaskDescChunk, sizeof(geUnAgingTaskDescChunk));
     SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> geUnAgingTaskDesc(new analysis::dvvp::ProfileFileChunk());
     geUnAgingTaskDesc->fileName = "unaging.api_event";
     geUnAgingTaskDesc->chunk = geUnAgingOriData;
@@ -2566,12 +2610,13 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_UnAgingApiParse) {
     EXPECT_EQ(sizeof(geUnAgingTaskDescChunk), analyzerGe->totalBytes_);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_AgingApiParse) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_AgingApiParse)
+{
     std::shared_ptr<Analysis::Dvvp::Analyze::AnalyzerGe> analyzerGe(new Analysis::Dvvp::Analyze::AnalyzerGe());
 
     struct MsprofApi geAgingTaskDescChunk;
     geAgingTaskDescChunk.level = MSPROF_REPORT_NODE_LAUNCH_TYPE;
-    std::string geAgingOriData((char *)&geAgingTaskDescChunk, sizeof(geAgingTaskDescChunk));
+    std::string geAgingOriData((char*)&geAgingTaskDescChunk, sizeof(geAgingTaskDescChunk));
     SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> geAgingTaskDesc(new analysis::dvvp::ProfileFileChunk());
     geAgingTaskDesc->fileName = "aging.api_event";
     geAgingTaskDesc->chunk = geAgingOriData;
@@ -2581,7 +2626,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_AgingApiParse) {
     EXPECT_EQ(0, analyzerGe->totalBytes_);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_HandleNodeBasicInfo) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_HandleNodeBasicInfo)
+{
     GlobalMockObject::verify();
 
     std::shared_ptr<AnalyzerGe> analyzerGe(new AnalyzerGe());
@@ -2594,14 +2640,13 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_HandleNodeBasicInfo) {
 
     analyzerGe->HandleNodeBasicInfo((CONST_CHAR_PTR)(&GeData), false);
     std::string FFTSTYPE = "FFTS_PLUS";
-    MOCKER_CPP(&HashData::GetHashInfo)
-        .stubs()
-        .will(returnValue(FFTSTYPE));
+    MOCKER_CPP(&HashData::GetHashInfo).stubs().will(returnValue(FFTSTYPE));
     analyzerGe->HandleNodeBasicInfo((CONST_CHAR_PTR)(&GeData), false);
     EXPECT_EQ(1, analyzerGe->geNodeInfo_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_HandleApiInfo) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_HandleApiInfo)
+{
     GlobalMockObject::verify();
 
     std::shared_ptr<AnalyzerGe> analyzerGe(new AnalyzerGe());
@@ -2616,7 +2661,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_HandleApiInfo) {
     EXPECT_EQ(1, analyzerGe->geApiInfo_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_HandleModelInfo) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_HandleModelInfo)
+{
     GlobalMockObject::verify();
 
     std::shared_ptr<AnalyzerGe> analyzerGe(new AnalyzerGe());
@@ -2645,7 +2691,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_HandleModelInfo) {
     EXPECT_EQ(2, analyzerGe->geModelInfo_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_MatchDeviceInfo) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_MatchDeviceInfo)
+{
     GlobalMockObject::verify();
     std::shared_ptr<AnalyzerGe> analyzerGe(new AnalyzerGe());
 
@@ -2672,7 +2719,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_MatchDeviceInfo) {
     EXPECT_EQ(1, analyzerGe->opDescInfos_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_MatchApiInfo) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_MatchApiInfo)
+{
     GlobalMockObject::verify();
 
     std::shared_ptr<AnalyzerGe> analyzerGe(new AnalyzerGe());
@@ -2715,7 +2763,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_MatchApiInfo) {
     GeOpFlagInfo geNodeData;
     geNodeData.start = 3;
     analyzerGe->geNodeInfo_.insert(std::pair<uint32_t, GeOpFlagInfo>(1, geNodeData));
-    analyzerGe->MatchApiInfo(analyzerGe->geApiInfo_, analyzerGe->geModelInfo_, analyzerGe->geNodeInfo_, analyzerGe->geContextInfo_);
+    analyzerGe->MatchApiInfo(
+        analyzerGe->geApiInfo_, analyzerGe->geModelInfo_, analyzerGe->geNodeInfo_, analyzerGe->geContextInfo_);
     EXPECT_EQ(0, analyzerGe->geNodeInfo_.size());
     EXPECT_EQ(1, analyzerGe->geOpInfo_.size());
 
@@ -2723,23 +2772,24 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_MatchApiInfo) {
     geNodeData2.start = 6;
     geNodeData2.opNameHash = 1;
     analyzerGe->geNodeInfo_.insert(std::pair<uint32_t, GeOpFlagInfo>(1, geNodeData2));
-    analyzerGe->MatchApiInfo(analyzerGe->geApiInfo_, analyzerGe->geModelInfo_, analyzerGe->geNodeInfo_, analyzerGe->geContextInfo_);
+    analyzerGe->MatchApiInfo(
+        analyzerGe->geApiInfo_, analyzerGe->geModelInfo_, analyzerGe->geNodeInfo_, analyzerGe->geContextInfo_);
     EXPECT_EQ(1, analyzerGe->geNodeInfo_.size());
 
-    MOCKER_CPP(&ConfigManager::GetPlatformType)
-        .stubs()
-        .will(returnValue(PlatformType::CHIP_V4_1_0));
+    MOCKER_CPP(&ConfigManager::GetPlatformType).stubs().will(returnValue(PlatformType::CHIP_V4_1_0));
     analyzerGe->isFftsPlus_ = true;
     GeOpFlagInfo geContextData;
     geContextData.start = 6;
     geContextData.opNameHash = 1;
     geContextData.contextId = 0;
     analyzerGe->geContextInfo_.insert(std::pair<uint32_t, GeOpFlagInfo>(1, geContextData));
-    analyzerGe->MatchApiInfo(analyzerGe->geApiInfo_, analyzerGe->geModelInfo_, analyzerGe->geNodeInfo_, analyzerGe->geContextInfo_);
+    analyzerGe->MatchApiInfo(
+        analyzerGe->geApiInfo_, analyzerGe->geModelInfo_, analyzerGe->geNodeInfo_, analyzerGe->geContextInfo_);
     EXPECT_EQ(1, analyzerGe->geNodeInfo_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_GetOpIndexId) {
+TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_GetOpIndexId)
+{
     std::shared_ptr<Analyzer> analyzer(new Analyzer(nullptr));
     TsProfileKeypoint data;
     data.head.bufSize = sizeof(TsProfileKeypoint);
@@ -2769,7 +2819,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_GetOpIndexId) {
     EXPECT_EQ(1234, ret);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_UpdateTsOpIndexId) {
+TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_UpdateTsOpIndexId)
+{
     std::shared_ptr<Analyzer> analyzer(new Analyzer(nullptr));
     TsProfileKeypoint data;
     data.head.bufSize = sizeof(TsProfileKeypoint);
@@ -2782,7 +2833,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_UpdateTsOpIndexId) {
     data.tagId = TS_KEYPOINT_END_TASK_STATE;
     analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
-    auto &tsOpTimes = analyzer->analyzerTs_->opTimes_;
+    auto& tsOpTimes = analyzer->analyzerTs_->opTimes_;
     for (auto iter = tsOpTimes.begin(); iter != tsOpTimes.end(); iter++) {
         iter->second.indexId = 1;
     }
@@ -2792,7 +2843,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_UpdateTsOpIndexId) {
     analyzer->UpdateOpIndexId(tsOpTimes);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_DispatchOptimizeData) {
+TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_DispatchOptimizeData)
+{
     std::shared_ptr<Analyzer> analyzer(new Analyzer(nullptr));
     SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> chose(new analysis::dvvp::ProfileFileChunk());
     analyzer->opDescInfos_ = {};
@@ -2819,7 +2871,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_DispatchOptimizeData) {
     EXPECT_EQ(0, analyzer->opDescInfos_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_UploadProfOpDescProc) {
+TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_UploadProfOpDescProc)
+{
     std::shared_ptr<PipeTransport> pipeTransport = std::make_shared<PipeTransport>();
     std::shared_ptr<Uploader> pipeUploader = std::make_shared<Uploader>(pipeTransport);
     pipeUploader->Init(100000);
@@ -2840,7 +2893,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_UploadProfOpDescProc) {
     EXPECT_EQ(0, analyzer->opDescInfos_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_UploadOptimizeData) {
+TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_UploadOptimizeData)
+{
     GlobalMockObject::verify();
     GeOpFlagInfo geInfo;
     RtOpInfo rtInfo;
@@ -2854,10 +2908,10 @@ TEST_F(MSPROF_ACL_CORE_UTEST, Analyzer_UploadOptimizeData) {
     HashData::instance()->Uninit();
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerTs_UploadKeypointOp) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerTs_UploadKeypointOp)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Analysis::Dvvp::Analyze::Analyzer::ConstructAndUploadData)
-        .stubs();
+    MOCKER_CPP(&Analysis::Dvvp::Analyze::Analyzer::ConstructAndUploadData).stubs();
 
     std::shared_ptr<Analyzer> analyzer(new Analyzer(nullptr));
     analyzer->profileMode_ = PROFILE_MODE_STEP_TRACE;
@@ -2890,7 +2944,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerTs_UploadKeypointOp) {
     data.tagId = TS_KEYPOINT_START_TASK_STATE;
     analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
-    auto &keypointOpInfo = analyzer->analyzerTs_->keypointOpInfo_;
+    auto& keypointOpInfo = analyzer->analyzerTs_->keypointOpInfo_;
     analyzer->graphTypeFlag_ = true;
     analyzer->graphIdMap_.clear();
     analyzer->UploadKeypointOp();
@@ -2906,10 +2960,10 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerTs_UploadKeypointOp) {
     EXPECT_EQ(2, uploadNum);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerTs_UploadKeypointOp2) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerTs_UploadKeypointOp2)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Analysis::Dvvp::Analyze::Analyzer::ConstructAndUploadData)
-        .stubs();
+    MOCKER_CPP(&Analysis::Dvvp::Analyze::Analyzer::ConstructAndUploadData).stubs();
 
     std::shared_ptr<Analyzer> analyzer(new Analyzer(nullptr));
     analyzer->profileMode_ = PROFILE_MODE_STATIC_SHAPE;
@@ -2954,7 +3008,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerTs_UploadKeypointOp2) {
     data.tagId = TS_KEYPOINT_END_TASK_STATE;
     analyzer->analyzerTs_->ParseTsKeypointData(&data);
 
-    auto &keypointOpInfo = analyzer->analyzerTs_->keypointOpInfo_;
+    auto& keypointOpInfo = analyzer->analyzerTs_->keypointOpInfo_;
     analyzer->graphTypeFlag_ = true;
     analyzer->graphIdMap_.clear();
     analyzer->UploadKeypointOp();
@@ -2965,10 +3019,10 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerTs_UploadKeypointOp2) {
     EXPECT_EQ(1, keypointOpInfo.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_GetStreamType) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_GetStreamType)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Analysis::Dvvp::Analyze::Analyzer::ConstructAndUploadData)
-        .stubs();
+    MOCKER_CPP(&Analysis::Dvvp::Analyze::Analyzer::ConstructAndUploadData).stubs();
 
     std::shared_ptr<AnalyzerGe> analyzerge(new AnalyzerGe());
 
@@ -2987,22 +3041,19 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_GetStreamType) {
     EXPECT_EQ(true, res);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_ParsOpData) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_ParsOpData)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Analysis::Dvvp::Analyze::AnalyzerBase::GetGraphModelId)
-        .stubs()
-        .will(returnValue(1));
-    MOCKER_CPP(&Analysis::Dvvp::Analyze::AnalyzerGe::ParseOpName)
-        .stubs();
+    MOCKER_CPP(&Analysis::Dvvp::Analyze::AnalyzerBase::GetGraphModelId).stubs().will(returnValue(1));
+    MOCKER_CPP(&Analysis::Dvvp::Analyze::AnalyzerGe::ParseOpName).stubs();
 
-    MOCKER_CPP(&Analysis::Dvvp::Analyze::AnalyzerGe::ParseOpType)
-        .stubs();
+    MOCKER_CPP(&Analysis::Dvvp::Analyze::AnalyzerGe::ParseOpType).stubs();
 
     std::shared_ptr<AnalyzerGe> analyzerge(new AnalyzerGe());
     int res;
     MsprofGeProfTaskData taskData;
     taskData.magicNumber = 0;
-    res = analyzerge->ParseOpData(reinterpret_cast<char *>(&taskData));
+    res = analyzerge->ParseOpData(reinterpret_cast<char*>(&taskData));
     EXPECT_EQ(PROFILING_FAILED, res);
 
     taskData.magicNumber = MSPROF_DATA_HEAD_MAGIC_NUM;
@@ -3011,29 +3062,30 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AnalyzerGe_ParsOpData) {
 
     taskData.curIterNum = 0;
     taskData.streamId = 0;
-    res = analyzerge->ParseOpData(reinterpret_cast<char *>(&taskData));
+    res = analyzerge->ParseOpData(reinterpret_cast<char*>(&taskData));
     EXPECT_EQ(PROFILING_SUCCESS, res);
 
     taskData.streamId = 1;
-    res = analyzerge->ParseOpData(reinterpret_cast<char *>(&taskData));
+    res = analyzerge->ParseOpData(reinterpret_cast<char*>(&taskData));
     EXPECT_EQ(PROFILING_SUCCESS, res);
 
     taskData.curIterNum = 1;
     taskData.streamId = 2;
-    res = analyzerge->ParseOpData(reinterpret_cast<char *>(&taskData));
+    res = analyzerge->ParseOpData(reinterpret_cast<char*>(&taskData));
     EXPECT_EQ(PROFILING_SUCCESS, res);
 
     taskData.streamId = 3;
-    res = analyzerge->ParseOpData(reinterpret_cast<char *>(&taskData));
+    res = analyzerge->ParseOpData(reinterpret_cast<char*>(&taskData));
     EXPECT_EQ(PROFILING_SUCCESS, res);
 
     taskData.curIterNum = 2;
     taskData.streamId = 2;
-    res = analyzerge->ParseOpData(reinterpret_cast<char *>(&taskData));
+    res = analyzerge->ParseOpData(reinterpret_cast<char*>(&taskData));
     EXPECT_EQ(PROFILING_SUCCESS, res);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AicoreMetricsEnumToName) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AicoreMetricsEnumToName)
+{
     std::string metrics;
 
     Msprofiler::Api::ProfAclMgr::instance()->AicoreMetricsEnumToName(PROF_AICORE_ARITHMETIC_UTILIZATION, metrics);
@@ -3071,7 +3123,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AicoreMetricsEnumToName) {
     EXPECT_EQ("", metrics);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, TaskBasedCfgTrfToReq) {
+TEST_F(MSPROF_ACL_CORE_UTEST, TaskBasedCfgTrfToReq)
+{
     std::string metrics;
     MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::GetPlatformType)
         .stubs()
@@ -3089,30 +3142,23 @@ TEST_F(MSPROF_ACL_CORE_UTEST, TaskBasedCfgTrfToReq) {
     EXPECT_EQ("on", feature->hwtsLog);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_fail) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_fail)
+{
     GlobalMockObject::verify();
 
     Analysis::Dvvp::Common::Config::ConfigManager::instance()->Init();
 
-    MOCKER(mmWrite)
-        .stubs()
-        .will(invoke(mmWriteStub));
-    MOCKER(mmClose)
-        .stubs()
-        .will(returnValue(EN_OK));
+    MOCKER(mmWrite).stubs().will(invoke(mmWriteStub));
+    MOCKER(mmClose).stubs().will(returnValue(EN_OK));
     using namespace Msprofiler::Api;
 
-    MOCKER(&Msprofiler::Api::ProfAclMgr::StartDeviceSubscribeTask)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
-    MOCKER(&Msprofiler::Api::ProfAclMgr::IsInited)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER(&Msprofiler::Api::ProfAclMgr::StartDeviceSubscribeTask).stubs().will(returnValue(PROFILING_SUCCESS));
+    MOCKER(&Msprofiler::Api::ProfAclMgr::IsInited).stubs().will(returnValue(true));
     int fd = 1;
     ProfSubscribeConfig config;
     config.timeInfo = true;
     config.aicoreMetrics = PROF_AICORE_NONE;
-    config.fd = static_cast<void *>(&fd);
+    config.fd = static_cast<void*>(&fd);
 
     EXPECT_EQ(ACL_SUCCESS, ProfAclMgr::instance()->Init());
     ProfAclMgr::instance()->devTasks_.clear();
@@ -3124,76 +3170,58 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_acl_api_subscribe_fail) {
     cfg.metrics = static_cast<uint32_t>(config.aicoreMetrics);
     cfg.fd = reinterpret_cast<uintptr_t>(config.fd);
     cfg.cacheFlag = config.timeInfo;
-    EXPECT_EQ(PROFILING_SUCCESS, MsprofStart(
-        static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), static_cast<const void *>(&cfg),
-        sizeof(cfg)));
+    EXPECT_EQ(
+        PROFILING_SUCCESS, MsprofStart(
+                               static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE),
+                               static_cast<const void*>(&cfg), sizeof(cfg)));
 
-    MOCKER(&Msprofiler::Api::ProfAclMgr::StartUploaderDumper)
-        .stubs()
-        .will(returnValue(PROFILING_FAILED));
-    EXPECT_EQ(ACL_ERROR_PROFILING_FAILURE, MsprofStart(
-        static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), static_cast<const void *>(&cfg),
-        sizeof(cfg)));
+    MOCKER(&Msprofiler::Api::ProfAclMgr::StartUploaderDumper).stubs().will(returnValue(PROFILING_FAILED));
+    EXPECT_EQ(
+        ACL_ERROR_PROFILING_FAILURE, MsprofStart(
+                                         static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE),
+                                         static_cast<const void*>(&cfg), sizeof(cfg)));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, StartUploaderDumper_fail) {
+TEST_F(MSPROF_ACL_CORE_UTEST, StartUploaderDumper_fail)
+{
     GlobalMockObject::verify();
-    MOCKER(&Dvvp::Collect::Report::ProfReporterMgr::StartReporters)
-        .stubs()
-        .will(returnValue(PROFILING_FAILED));
+    MOCKER(&Dvvp::Collect::Report::ProfReporterMgr::StartReporters).stubs().will(returnValue(PROFILING_FAILED));
     EXPECT_EQ(PROFILING_FAILED, Msprofiler::Api::ProfAclMgr::instance()->StartUploaderDumper());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ProfStartAscendProfHalTask) {
-}
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ProfStartAscendProfHalTask) {}
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ProfStartAscendProfHalTask_Helper) {
-}
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ProfStartAscendProfHalTask_Helper) {}
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ProfAclStartMultiDevice) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ProfAclStartMultiDevice)
+{
     GlobalMockObject::verify();
 
     Analysis::Dvvp::Common::Config::ConfigManager::instance()->Init();
 
-    MOCKER_CPP(&analysis::dvvp::host::ProfManager::IdeCloudProfileProcess)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&analysis::dvvp::host::ProfManager::IdeCloudProfileProcess).stubs().will(returnValue(PROFILING_SUCCESS));
 
-    MOCKER_CPP(&analysis::dvvp::host::ProfManager::CheckIfDevicesOnline)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&analysis::dvvp::host::ProfManager::CheckIfDevicesOnline).stubs().will(returnValue(true));
 
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::DoHostHandle)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::DoHostHandle).stubs().will(returnValue(PROFILING_SUCCESS));
 
+    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::TaskBasedCfgTrfToReq).stubs().will(returnValue(PROFILING_SUCCESS));
 
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::TaskBasedCfgTrfToReq)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
-
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::SampleBasedCfgTrfToReq)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::SampleBasedCfgTrfToReq).stubs().will(returnValue(PROFILING_SUCCESS));
 
     MOCKER_CPP(&Analysis::Dvvp::Host::Adapter::ProfParamsAdapter::StartReqTrfToInnerParam)
         .stubs()
         .will(returnValue(PROFILING_SUCCESS));
 
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::StartDeviceTask)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::StartDeviceTask).stubs().will(returnValue(PROFILING_SUCCESS));
 
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::WaitAllDeviceResponse)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::WaitAllDeviceResponse).stubs().will(returnValue(PROFILING_SUCCESS));
 
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::StartUploaderDumper)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::StartUploaderDumper).stubs().will(returnValue(PROFILING_SUCCESS));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ProfAclStartMultiDevice_part2) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ProfAclStartMultiDevice_part2)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
 
@@ -3205,32 +3233,39 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ProfAclStartMultiDevice_part2) {
     config.profSwitch = 0x7d7f001f;
     ProfAclMgr::instance()->mode_ = WORK_MODE_API_CTRL;
     EXPECT_EQ(ACL_SUCCESS, ProfAclMgr::instance()->Init());
-    EXPECT_EQ(ACL_SUCCESS, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &config, sizeof(config)));
+    EXPECT_EQ(
+        ACL_SUCCESS, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &config, sizeof(config)));
     std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
     ProfAclMgr::ProfAclTaskInfo taskInfo = {1, config.profSwitch, params};
     ProfAclMgr::instance()->devTasks_[0] = taskInfo;
     ProfAclMgr::instance()->devTasks_[64] = taskInfo;
     ProfAclMgr::instance()->devTasks_[64].params->isCancel = false;
-    EXPECT_EQ(ACL_ERROR_PROF_ALREADY_RUN, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &config, sizeof(config)));
+    EXPECT_EQ(
+        ACL_ERROR_PROF_ALREADY_RUN,
+        MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &config, sizeof(config)));
     config.devNums = 2;
     config.devIdList[0] = 1;
     config.devIdList[1] = DEFAULT_HOST_ID;
-    EXPECT_EQ(ACL_SUCCESS, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &config, sizeof(config)));
+    EXPECT_EQ(
+        ACL_SUCCESS, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &config, sizeof(config)));
     ProfAclMgr::instance()->devTasks_[1] = taskInfo;
     taskInfo.count = 2;
-    EXPECT_EQ(ACL_SUCCESS, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &config, sizeof(config)));
+    EXPECT_EQ(
+        ACL_SUCCESS, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &config, sizeof(config)));
     config.devNums = 2;
     config.devIdList[0] = 0;
     config.devIdList[1] = DEFAULT_HOST_ID;
-    EXPECT_EQ(ACL_SUCCESS, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &config, sizeof(config)));
+    EXPECT_EQ(
+        ACL_SUCCESS, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &config, sizeof(config)));
     EXPECT_EQ(true, ProfAclMgr::instance()->devTasks_.empty());
     Platform::instance()->Uninit();
     Platform::instance()->Init();
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, acl_ge_api_success) {
+TEST_F(MSPROF_ACL_CORE_UTEST, acl_ge_api_success)
+{
     GlobalMockObject::verify();
-    MOCKER(dlopen).stubs().will(returnValue((void *)nullptr));
+    MOCKER(dlopen).stubs().will(returnValue((void*)nullptr));
     MOCKER(dlsym).stubs().will(invoke(dlsymSuccessStub));
     ProfRtAPI::ExtendPlugin::instance()->LoadProfApi();
 
@@ -3240,8 +3275,9 @@ TEST_F(MSPROF_ACL_CORE_UTEST, acl_ge_api_success) {
     config.aicoreMetrics = PROF_AICORE_ARITHMETIC_UTILIZATION;
     config.dataTypeConfig = 0x7d7f001f;
 
-    ge::aclgrphProfConfig *aclConfig = ge::aclgrphProfCreateConfig(config.devIdList, config.devNums,
-        (ge::ProfilingAicoreMetrics)config.aicoreMetrics, nullptr, config.dataTypeConfig);
+    ge::aclgrphProfConfig* aclConfig = ge::aclgrphProfCreateConfig(
+        config.devIdList, config.devNums, (ge::ProfilingAicoreMetrics)config.aicoreMetrics, nullptr,
+        config.dataTypeConfig);
     EXPECT_NE(nullptr, aclConfig);
 
     EXPECT_EQ(ge::GE_PROF_SUCCESS, ge::aclgrphProfDestroyConfig(aclConfig));
@@ -3249,9 +3285,10 @@ TEST_F(MSPROF_ACL_CORE_UTEST, acl_ge_api_success) {
     ProfAclMgr::instance()->mode_ = WORK_MODE_OFF;
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, acl_api_success) {
+TEST_F(MSPROF_ACL_CORE_UTEST, acl_api_success)
+{
     GlobalMockObject::verify();
-    MOCKER(dlopen).stubs().will(returnValue((void *)nullptr));
+    MOCKER(dlopen).stubs().will(returnValue((void*)nullptr));
     MOCKER(dlsym).stubs().will(invoke(dlsymSuccessStub));
     ProfRtAPI::ExtendPlugin::instance()->LoadProfApi();
 
@@ -3261,7 +3298,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, acl_api_success) {
     config.aicoreMetrics = PROF_AICORE_ARITHMETIC_UTILIZATION;
     config.dataTypeConfig = 0x7d7f001f;
 
-    aclprofConfig *aclConfig = aclprofCreateConfig(
+    aclprofConfig* aclConfig = aclprofCreateConfig(
         config.devIdList, config.devNums, (aclprofAicoreMetrics)config.aicoreMetrics, nullptr, config.dataTypeConfig);
     EXPECT_NE(nullptr, aclConfig);
 
@@ -3270,9 +3307,10 @@ TEST_F(MSPROF_ACL_CORE_UTEST, acl_api_success) {
     ProfAclMgr::instance()->mode_ = WORK_MODE_OFF;
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, acl_api_notsupport) {
+TEST_F(MSPROF_ACL_CORE_UTEST, acl_api_notsupport)
+{
     GlobalMockObject::verify();
-    MOCKER(dlopen).stubs().will(returnValue((void *)nullptr));
+    MOCKER(dlopen).stubs().will(returnValue((void*)nullptr));
     MOCKER(dlclose).stubs().will(returnValue(0));
     MOCKER(dlsym).stubs().will(returnValue(nullptr));
 
@@ -3282,7 +3320,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, acl_api_notsupport) {
     config.aicoreMetrics = PROF_AICORE_ARITHMETIC_UTILIZATION;
     config.dataTypeConfig = 0x7d7f001f;
 
-    aclprofConfig *aclConfig = aclprofCreateConfig(
+    aclprofConfig* aclConfig = aclprofCreateConfig(
         config.devIdList, config.devNums, (aclprofAicoreMetrics)config.aicoreMetrics, nullptr, config.dataTypeConfig);
     EXPECT_NE(nullptr, aclConfig);
 
@@ -3291,7 +3329,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, acl_api_notsupport) {
     ProfAclMgr::instance()->mode_ = WORK_MODE_OFF;
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, acl_api_failed) {
+TEST_F(MSPROF_ACL_CORE_UTEST, acl_api_failed)
+{
     GlobalMockObject::verify();
     MOCKER_CPP(&ProfRtAPI::ExtendPlugin::ProfGetVisibleDeviceIdByLogicDeviceId)
         .stubs()
@@ -3303,7 +3342,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, acl_api_failed) {
     config.aicoreMetrics = PROF_AICORE_ARITHMETIC_UTILIZATION;
     config.dataTypeConfig = 0x7d7f001f;
 
-    aclprofConfig *aclConfig = aclprofCreateConfig(
+    aclprofConfig* aclConfig = aclprofCreateConfig(
         config.devIdList, config.devNums, (aclprofAicoreMetrics)config.aicoreMetrics, nullptr, config.dataTypeConfig);
     EXPECT_EQ(nullptr, aclConfig);
 
@@ -3312,7 +3351,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, acl_api_failed) {
     ProfAclMgr::instance()->mode_ = WORK_MODE_OFF;
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, FinalizeHandle_CheckFalseMode) {
+TEST_F(MSPROF_ACL_CORE_UTEST, FinalizeHandle_CheckFalseMode)
+{
     using namespace Msprofiler::Api;
     ProfAclMgr::instance()->mode_ = WORK_MODE_OFF;
 
@@ -3320,7 +3360,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, FinalizeHandle_CheckFalseMode) {
     EXPECT_EQ(MSPROF_ERROR_NONE, ret);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, FinalizeHandle_CheckTrueMode) {
+TEST_F(MSPROF_ACL_CORE_UTEST, FinalizeHandle_CheckTrueMode)
+{
     using namespace Msprofiler::Api;
     ProfAclMgr::instance()->mode_ = WORK_MODE_CMD;
 
@@ -3328,7 +3369,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, FinalizeHandle_CheckTrueMode) {
     EXPECT_EQ(MSPROF_ERROR_NONE, ret);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, aclprofSetConfig_not_support) {
+TEST_F(MSPROF_ACL_CORE_UTEST, aclprofSetConfig_not_support)
+{
     aclprofConfigType configType = ACL_PROF_ARGS_MIN;
     std::string config("50");
     EXPECT_EQ(ACL_ERROR_INVALID_PARAM, aclprofSetConfig(configType, config.c_str(), config.size()));
@@ -3344,15 +3386,16 @@ TEST_F(MSPROF_ACL_CORE_UTEST, aclprofSetConfig_not_support) {
     EXPECT_EQ(ACL_ERROR_INVALID_PARAM, aclprofSetConfig(configType, config2.c_str(), config2.size()));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, IsValidProfConfig) {
-    uint32_t deviceIdList[2]={0, 0};
+TEST_F(MSPROF_ACL_CORE_UTEST, IsValidProfConfig)
+{
+    uint32_t deviceIdList[2] = {0, 0};
     uint32_t deviceNums = 2;
     aclprofAicoreMetrics aicoreMetrics;
-    aclprofAicoreEvents *aicoreEvents = nullptr;
+    aclprofAicoreEvents* aicoreEvents = nullptr;
     uint64_t dataTypeConfig;
     EXPECT_EQ(nullptr, aclprofCreateConfig(deviceIdList, deviceNums, aicoreMetrics, aicoreEvents, dataTypeConfig));
 
-    uint32_t *deviceIdListNull = nullptr;
+    uint32_t* deviceIdListNull = nullptr;
     EXPECT_EQ(nullptr, aclprofCreateConfig(deviceIdListNull, deviceNums, aicoreMetrics, aicoreEvents, dataTypeConfig));
 
     deviceNums = 0;
@@ -3360,17 +3403,19 @@ TEST_F(MSPROF_ACL_CORE_UTEST, IsValidProfConfig) {
     EXPECT_EQ(nullptr, aclprofCreateConfig(deviceIdListNull, deviceNums, aicoreMetrics, aicoreEvents, dataTypeConfig));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, IsValidProfConfig1) {
-    uint32_t deviceIdList[2]={5, 0};
+TEST_F(MSPROF_ACL_CORE_UTEST, IsValidProfConfig1)
+{
+    uint32_t deviceIdList[2] = {5, 0};
     uint32_t deviceNums = 2;
     aclprofAicoreMetrics aicoreMetrics;
-    aclprofAicoreEvents *aicoreEvents = nullptr;
+    aclprofAicoreEvents* aicoreEvents = nullptr;
     uint64_t dataTypeConfig;
     MOCKER(ProfAclDrvGetDevNum).stubs().will(returnValue(2));
     EXPECT_EQ(nullptr, aclprofCreateConfig(deviceIdList, deviceNums, aicoreMetrics, aicoreEvents, dataTypeConfig));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, IsProfConfigValid) {
+TEST_F(MSPROF_ACL_CORE_UTEST, IsProfConfigValid)
+{
     GlobalMockObject::verify();
     ProfConfig config;
     config.devNums = 5;
@@ -3378,20 +3423,28 @@ TEST_F(MSPROF_ACL_CORE_UTEST, IsProfConfigValid) {
     config.aicoreMetrics = PROF_AICORE_ARITHMETIC_UTILIZATION;
     config.dataTypeConfig = 0x7d7f001f;
     MOCKER(ProfAclDrvGetDevNum).stubs().will(returnValue(2));
-    EXPECT_EQ(nullptr, ge::aclgrphProfCreateConfig(config.devIdList, config.devNums, (ge::ProfilingAicoreMetrics)config.aicoreMetrics, nullptr, 0xffffffff));
+    EXPECT_EQ(
+        nullptr,
+        ge::aclgrphProfCreateConfig(
+            config.devIdList, config.devNums, (ge::ProfilingAicoreMetrics)config.aicoreMetrics, nullptr, 0xffffffff));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, IsProfConfigValidSecond) {
+TEST_F(MSPROF_ACL_CORE_UTEST, IsProfConfigValidSecond)
+{
     ProfConfig config;
     config.devNums = 1;
     config.devIdList[0] = 5;
     config.aicoreMetrics = PROF_AICORE_ARITHMETIC_UTILIZATION;
     config.dataTypeConfig = 0x7d7f001f;
     MOCKER(ProfAclDrvGetDevNum).stubs().will(returnValue(2));
-    EXPECT_EQ(nullptr, ge::aclgrphProfCreateConfig(config.devIdList, config.devNums, (ge::ProfilingAicoreMetrics)config.aicoreMetrics, nullptr, 0xffffffff));
+    EXPECT_EQ(
+        nullptr,
+        ge::aclgrphProfCreateConfig(
+            config.devIdList, config.devNums, (ge::ProfilingAicoreMetrics)config.aicoreMetrics, nullptr, 0xffffffff));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, ProfStop) {
+TEST_F(MSPROF_ACL_CORE_UTEST, ProfStop)
+{
     ProfConfig config;
     config.devNums = 1;
     config.devIdList[0] = 0;
@@ -3399,7 +3452,11 @@ TEST_F(MSPROF_ACL_CORE_UTEST, ProfStop) {
     config.dataTypeConfig = 0x0080;
     // MOCKER(preCheckProfConfig).stubs().will(returnValue(0));
     MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::ProfStopPrecheck).stubs().will(returnValue(0));
-    MOCKER((int (Msprofiler::Api::ProfAclMgr::*)(const uint32_t devId, uint64_t &dataTypeConfig))&Msprofiler::Api::ProfAclMgr::ProfAclGetDataTypeConfig).stubs().will(returnValue(0));
+    MOCKER(
+        (int(Msprofiler::Api::ProfAclMgr::*)(const uint32_t devId, uint64_t& dataTypeConfig)) &
+        Msprofiler::Api::ProfAclMgr::ProfAclGetDataTypeConfig)
+        .stubs()
+        .will(returnValue(0));
     EXPECT_EQ(ACL_ERROR_INVALID_PROFILING_CONFIG, Msprofiler::AclApi::ProfStop(ACL_API_TYPE, &config));
 }
 
@@ -3407,49 +3464,38 @@ TEST_F(MSPROF_ACL_CORE_UTEST, ProfSetConfigWillReturnUnintializeWhenInitParmasFa
 {
     std::string config("50");
     Msprofiler::Api::ProfAclMgr::instance()->mode_ = Msprofiler::Api::WORK_MODE_OFF;
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::InitParams)
-        .stubs()
-        .will(returnValue(ACL_ERROR_PROFILING_FAILURE));
-    EXPECT_EQ(ACL_ERROR_UNINITIALIZE, Msprofiler::AclApi::ProfSetConfig(ACL_PROF_DVPP_FREQ,
-        config.c_str(), config.size()));
+    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::InitParams).stubs().will(returnValue(ACL_ERROR_PROFILING_FAILURE));
+    EXPECT_EQ(
+        ACL_ERROR_UNINITIALIZE, Msprofiler::AclApi::ProfSetConfig(ACL_PROF_DVPP_FREQ, config.c_str(), config.size()));
 }
 
 TEST_F(MSPROF_ACL_CORE_UTEST, ProfSetConfigWillReturnUnintializeWhenPlatformInitFail)
 {
     std::string config("50");
     Msprofiler::Api::ProfAclMgr::instance()->mode_ = Msprofiler::Api::WORK_MODE_OFF;
-    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::InitParams)
-        .stubs()
-        .will(returnValue(ACL_SUCCESS));
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::Init)
-        .stubs()
-        .will(returnValue(PROFILING_FAILED));
-    EXPECT_EQ(ACL_ERROR_UNINITIALIZE, Msprofiler::AclApi::ProfSetConfig(ACL_PROF_DVPP_FREQ,
-        config.c_str(), config.size()));
+    MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::InitParams).stubs().will(returnValue(ACL_SUCCESS));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::Init).stubs().will(returnValue(PROFILING_FAILED));
+    EXPECT_EQ(
+        ACL_ERROR_UNINITIALIZE, Msprofiler::AclApi::ProfSetConfig(ACL_PROF_DVPP_FREQ, config.c_str(), config.size()));
 }
 
 TEST_F(MSPROF_ACL_CORE_UTEST, ProfSetConfigWillReturnUnsupportedWhenPlatformIsHelperHostSide)
 {
     std::string config("50");
     Msprofiler::Api::ProfAclMgr::instance()->mode_ = Msprofiler::Api::WORK_MODE_OFF;
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::Init)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
-    MOCKER(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .then(returnValue(true));
-    EXPECT_EQ(ACL_ERROR_FEATURE_UNSUPPORTED, Msprofiler::AclApi::ProfSetConfig(ACL_PROF_DVPP_FREQ,
-        config.c_str(), config.size()));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::Init).stubs().will(returnValue(PROFILING_SUCCESS));
+    MOCKER(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().then(returnValue(true));
+    EXPECT_EQ(
+        ACL_ERROR_FEATURE_UNSUPPORTED,
+        Msprofiler::AclApi::ProfSetConfig(ACL_PROF_DVPP_FREQ, config.c_str(), config.size()));
 }
 
 TEST_F(MSPROF_ACL_CORE_UTEST, ProfSetConfigWillCheckConfigWhenPlatformSupported)
 {
     std::string config("50");
     Msprofiler::Api::ProfAclMgr::instance()->mode_ = Msprofiler::Api::WORK_MODE_API_CTRL;
-    MOCKER(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .then(returnValue(false));
-    MOCKER_CPP(&Platform::CheckIfSupport, bool (Platform::*)(const PlatformFeature) const)
+    MOCKER(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().then(returnValue(false));
+    MOCKER_CPP(&Platform::CheckIfSupport, bool(Platform::*)(const PlatformFeature) const)
         .stubs()
         .then(returnValue(true));
     aclprofConfigType configType = ACL_PROF_DVPP_FREQ;
@@ -3496,10 +3542,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, ProfSetConfigWillReturnInvalidConfigWhenPlatformNo
 {
     std::string config("50");
     Msprofiler::Api::ProfAclMgr::instance()->mode_ = Msprofiler::Api::WORK_MODE_API_CTRL;
-    MOCKER(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .then(returnValue(false));
-    MOCKER_CPP(&Platform::CheckIfSupport, bool (Platform::*)(const PlatformFeature) const)
+    MOCKER(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().then(returnValue(false));
+    MOCKER_CPP(&Platform::CheckIfSupport, bool(Platform::*)(const PlatformFeature) const)
         .stubs()
         .then(returnValue(false));
     aclprofConfigType configType = ACL_PROF_DVPP_FREQ;
@@ -3517,9 +3561,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, CreateParserTransport)
 
 TEST_F(MSPROF_ACL_CORE_UTEST, ProfNotifySetDeviceForDynProf)
 {
-    MOCKER(&DynProfMgr::SaveDevicesInfo)
-        .stubs()
-        .will(ignoreReturnValue());
+    MOCKER(&DynProfMgr::SaveDevicesInfo).stubs().will(ignoreReturnValue());
     MOCKER(Analysis::Dvvp::ProfilerCommon::CommandHandleProfInit)
         .stubs()
         .will(returnValue(PROFILING_FAILED))
@@ -3528,27 +3570,23 @@ TEST_F(MSPROF_ACL_CORE_UTEST, ProfNotifySetDeviceForDynProf)
     EXPECT_EQ(MSPROF_ERROR_NONE, Analysis::Dvvp::ProfilerCommon::ProfNotifySetDeviceForDynProf(0, 0, 0));
 }
 
-void GetRunningDevicesStub(Msprofiler::Api::ProfAclMgr *This, std::vector<uint32_t> &devIds)
-{
-    devIds.push_back(0);
-}
+void GetRunningDevicesStub(Msprofiler::Api::ProfAclMgr* This, std::vector<uint32_t>& devIds) { devIds.push_back(0); }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ProcessHelperHostConfig)
-{
-}
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_ProcessHelperHostConfig) {}
 
-class MSPROF_API_SUBSCRIBE_UTEST: public testing::Test {
+class MSPROF_API_SUBSCRIBE_UTEST : public testing::Test {
 protected:
     virtual void SetUp() {}
     virtual void TearDown() {}
 };
 
-TEST_F(MSPROF_API_SUBSCRIBE_UTEST, AnalyzerGe_Parse) {
+TEST_F(MSPROF_API_SUBSCRIBE_UTEST, AnalyzerGe_Parse)
+{
     std::shared_ptr<Analysis::Dvvp::Analyze::AnalyzerGe> analyzerGe(new Analysis::Dvvp::Analyze::AnalyzerGe());
     analyzerGe->Parse(nullptr);
 
     struct MsprofGeProfTaskData geTaskDescChunk;
-    std::string geOriData((char *)&geTaskDescChunk, sizeof(geTaskDescChunk));
+    std::string geOriData((char*)&geTaskDescChunk, sizeof(geTaskDescChunk));
     SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> geTaskDesc(new analysis::dvvp::ProfileFileChunk());
     geTaskDesc->fileName = "Framework.task_desc_info_xxx";
     geTaskDesc->extraInfo = "0.0";
@@ -3562,7 +3600,7 @@ TEST_F(MSPROF_API_SUBSCRIBE_UTEST, AnalyzerGe_Parse) {
     EXPECT_EQ(sizeof(geTaskDescChunk), analyzerGe->totalBytes_);
 
     struct MsprofGeProfIdMapData geIdMapData;
-    std::string geOriData2((char *)&geIdMapData, sizeof(geIdMapData));
+    std::string geOriData2((char*)&geIdMapData, sizeof(geIdMapData));
     geTaskDesc->fileName = "Framework.id_map_info";
     geTaskDesc->chunk = geOriData2;
     geTaskDesc->chunkSize = sizeof(geIdMapData);
@@ -3572,7 +3610,8 @@ TEST_F(MSPROF_API_SUBSCRIBE_UTEST, AnalyzerGe_Parse) {
     analyzerGe->Parse(geTaskDesc);
 }
 
-TEST_F(MSPROF_API_SUBSCRIBE_UTEST, AnalyzerGe_ParseOpName) {
+TEST_F(MSPROF_API_SUBSCRIBE_UTEST, AnalyzerGe_ParseOpName)
+{
     std::shared_ptr<Analysis::Dvvp::Analyze::AnalyzerGe> analyzerGe(new Analysis::Dvvp::Analyze::AnalyzerGe());
     struct MsprofGeProfTaskData geProfTaskData;
     memset(&geProfTaskData, 0, sizeof(MsprofGeProfTaskData));
@@ -3581,7 +3620,8 @@ TEST_F(MSPROF_API_SUBSCRIBE_UTEST, AnalyzerGe_ParseOpName) {
     analyzerGe->ParseOpName(geProfTaskData, opInfo);
 }
 
-TEST_F(MSPROF_API_SUBSCRIBE_UTEST, AnalyzerGe_ParseOpType) {
+TEST_F(MSPROF_API_SUBSCRIBE_UTEST, AnalyzerGe_ParseOpType)
+{
     std::shared_ptr<Analysis::Dvvp::Analyze::AnalyzerGe> analyzerGe(new Analysis::Dvvp::Analyze::AnalyzerGe());
     struct MsprofGeProfTaskData geProfTaskData;
     memset(&geProfTaskData, 0, sizeof(MsprofGeProfTaskData));
@@ -3590,227 +3630,188 @@ TEST_F(MSPROF_API_SUBSCRIBE_UTEST, AnalyzerGe_ParseOpType) {
     analyzerGe->ParseOpType(geProfTaskData, opInfo);
 }
 
-class MSPROF_API_MSPROFTX_UTEST: public testing::Test {
+class MSPROF_API_MSPROFTX_UTEST : public testing::Test {
 protected:
-    virtual void SetUp() {
-    }
-    virtual void TearDown() {
-
-    }
+    virtual void SetUp() {}
+    virtual void TearDown() {}
 };
 
-TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofCreateStamp) {
+TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofCreateStamp)
+{
     GlobalMockObject::verify();
     Msprof::MsprofTx::MsprofTxManager::instance()->Init();
 
-    void * ret = nullptr;
+    void* ret = nullptr;
     ret = aclprofCreateStamp();
-    EXPECT_EQ((void *)nullptr, ret);
+    EXPECT_EQ((void*)nullptr, ret);
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .will(returnValue(true));
-    EXPECT_EQ((void *)nullptr, aclprofCreateStamp());
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().will(returnValue(true));
+    EXPECT_EQ((void*)nullptr, aclprofCreateStamp());
 }
 
-TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofDestroyStamp) {
+TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofDestroyStamp)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::DestroyStamp)
-        .stubs()
-        .will(ignoreReturnValue());
+    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::DestroyStamp).stubs().will(ignoreReturnValue());
 
-    void * ret = nullptr;
+    void* ret = nullptr;
     aclprofDestroyStamp(nullptr);
-    aclprofDestroyStamp((void *)0x12345678);
-    EXPECT_EQ((void *)nullptr, ret);
+    aclprofDestroyStamp((void*)0x12345678);
+    EXPECT_EQ((void*)nullptr, ret);
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().will(returnValue(true));
     aclprofDestroyStamp(nullptr);
 }
 
-TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofSetCategoryName) {
+TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofSetCategoryName)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::SetCategoryName)
-        .stubs()
-        .will(returnValue(ACL_SUCCESS));
+    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::SetCategoryName).stubs().will(returnValue(ACL_SUCCESS));
 
     aclError ret = aclprofSetCategoryName(0, "nullptr");
     EXPECT_EQ(ACL_SUCCESS, ret);
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().will(returnValue(true));
     EXPECT_EQ(ACL_ERROR_FEATURE_UNSUPPORTED, aclprofSetCategoryName(0, "nullptr"));
 }
 
-TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofSetStampCategory) {
+TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofSetStampCategory)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::SetStampCategory)
-        .stubs()
-        .will(returnValue(ACL_SUCCESS));
+    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::SetStampCategory).stubs().will(returnValue(ACL_SUCCESS));
 
     aclError ret = aclprofSetStampCategory(nullptr, 0);
     EXPECT_EQ(ACL_SUCCESS, ret);
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().will(returnValue(true));
     EXPECT_EQ(ACL_ERROR_FEATURE_UNSUPPORTED, aclprofSetStampCategory(nullptr, 0));
 }
 
-TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofSetStampPayload) {
+TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofSetStampPayload)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::SetStampPayload)
-        .stubs()
-        .will(returnValue(ACL_SUCCESS));
+    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::SetStampPayload).stubs().will(returnValue(ACL_SUCCESS));
 
     aclError ret = aclprofSetStampPayload(nullptr, 0, nullptr);
     EXPECT_EQ(ACL_SUCCESS, ret);
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().will(returnValue(true));
     EXPECT_EQ(ACL_ERROR_FEATURE_UNSUPPORTED, aclprofSetStampPayload(nullptr, 0, nullptr));
 }
 
-TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofSetStampTraceMessage) {
+TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofSetStampTraceMessage)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::SetStampTraceMessage)
-        .stubs()
-        .will(returnValue(ACL_SUCCESS));
+    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::SetStampTraceMessage).stubs().will(returnValue(ACL_SUCCESS));
 
     aclError ret = aclprofSetStampTraceMessage(nullptr, "nullptr", 0);
     EXPECT_EQ(ACL_SUCCESS, ret);
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().will(returnValue(true));
     EXPECT_EQ(ACL_ERROR_FEATURE_UNSUPPORTED, aclprofSetStampTraceMessage(nullptr, "nullptr", 0));
 }
 
-TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofMark) {
+TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofMark)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::Mark)
-        .stubs()
-        .will(returnValue(ACL_SUCCESS));
+    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::Mark).stubs().will(returnValue(ACL_SUCCESS));
 
     aclError ret = aclprofMark(nullptr);
     EXPECT_EQ(ACL_SUCCESS, ret);
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().will(returnValue(true));
     EXPECT_EQ(ACL_ERROR_FEATURE_UNSUPPORTED, aclprofMark(nullptr));
 }
 
-TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofPush) {
+TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofPush)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::Push)
-        .stubs()
-        .will(returnValue(ACL_SUCCESS));
+    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::Push).stubs().will(returnValue(ACL_SUCCESS));
 
     aclError ret = aclprofPush(nullptr);
     EXPECT_EQ(ACL_SUCCESS, ret);
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().will(returnValue(true));
     EXPECT_EQ(ACL_ERROR_FEATURE_UNSUPPORTED, aclprofPush(nullptr));
 }
 
-TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofPop) {
+TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofPop)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::Pop)
-        .stubs()
-        .will(returnValue(ACL_SUCCESS));
+    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::Pop).stubs().will(returnValue(ACL_SUCCESS));
 
     aclError ret = aclprofPop();
     EXPECT_EQ(ACL_SUCCESS, ret);
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().will(returnValue(true));
     EXPECT_EQ(ACL_ERROR_FEATURE_UNSUPPORTED, aclprofPop());
 }
 
-TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofRangeStart) {
+TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofRangeStart)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::RangeStart)
-        .stubs()
-        .will(returnValue(ACL_SUCCESS));
+    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::RangeStart).stubs().will(returnValue(ACL_SUCCESS));
 
     aclError ret = aclprofRangeStart(nullptr, nullptr);
     EXPECT_EQ(ACL_SUCCESS, ret);
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().will(returnValue(true));
     EXPECT_EQ(ACL_ERROR_FEATURE_UNSUPPORTED, aclprofRangeStart(nullptr, nullptr));
 }
 
-TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofRangeStop) {
+TEST_F(MSPROF_API_MSPROFTX_UTEST, aclprofRangeStop)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::RangeStop)
-        .stubs()
-        .will(returnValue(ACL_SUCCESS));
+    MOCKER_CPP(&Msprof::MsprofTx::MsprofTxManager::RangeStop).stubs().will(returnValue(ACL_SUCCESS));
 
     aclError ret = aclprofRangeStop(0);
     EXPECT_EQ(ACL_SUCCESS, ret);
 
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().will(returnValue(true));
     EXPECT_EQ(ACL_ERROR_FEATURE_UNSUPPORTED, aclprofRangeStop(0));
 }
 
-TEST_F(MSPROF_API_MSPROFTX_UTEST, RangeStop) {
+TEST_F(MSPROF_API_MSPROFTX_UTEST, RangeStop)
+{
     GlobalMockObject::verify();
     Msprof::MsprofTx::MsprofTxManager::instance()->isInit_ = true;
     Msprof::MsprofTx::MsprofTxManager::instance()->stampPool_ = std::make_shared<ProfStampPool>();
-    MsprofStampInstance *ptr = nullptr;
+    MsprofStampInstance* ptr = nullptr;
     MOCKER_CPP(&ProfStampPool::GetStampById).stubs().will(returnValue(ptr));
     EXPECT_EQ(PROFILING_FAILED, Msprof::MsprofTx::MsprofTxManager::instance()->RangeStop(1));
 }
 
-int32_t MsprofAdditionalBufPushCallbackStub(uint32_t aging, const VOID_PTR data, uint32_t len)
-{
-    return 0;
-}
+int32_t MsprofAdditionalBufPushCallbackStub(uint32_t aging, const VOID_PTR data, uint32_t len) { return 0; }
 
-TEST_F(MSPROF_API_MSPROFTX_UTEST, ReportStampData) {
+TEST_F(MSPROF_API_MSPROFTX_UTEST, ReportStampData)
+{
     GlobalMockObject::verify();
     std::shared_ptr<Msprof::MsprofTx::MsprofTxManager> manager;
     MSVP_MAKE_SHARED0(manager, Msprof::MsprofTx::MsprofTxManager, break);
     // init reporter_
     manager->RegisterReporterCallback(MsprofAdditionalBufPushCallbackStub);
     struct MsprofStampInstance instance;
-    struct MsprofTxInfo reportData = {0, 0, 0, { 0 }};
+    struct MsprofTxInfo reportData = {0, 0, 0, {0}};
 
     MOCKER_CPP(&Msprof::MsprofTx::MsprofTxReporter::Report)
         .stubs()
         .will(returnValue(PROFILING_FAILED))
         .then(returnValue(PROFILING_SUCCESS));
-    MOCKER(mmGetTid)
-        .stubs()
-        .will(returnValue(10));
+    MOCKER(mmGetTid).stubs().will(returnValue(10));
 
     instance.txInfo = reportData;
 
-    int ret = manager->ReportStampData((MsprofStampInstance *)&instance);
+    int ret = manager->ReportStampData((MsprofStampInstance*)&instance);
     EXPECT_EQ(PROFILING_FAILED, ret);
     // report success
-    ret = manager->ReportStampData((MsprofStampInstance *)&instance);
+    ret = manager->ReportStampData((MsprofStampInstance*)&instance);
     EXPECT_EQ(PROFILING_SUCCESS, ret);
 }
 
-class COMMANDHANDLE_TEST: public testing::Test {
+class COMMANDHANDLE_TEST : public testing::Test {
 protected:
-    virtual void SetUp() {
-    }
-    virtual void TearDown() {
-    }
+    virtual void SetUp() {}
+    virtual void TearDown() {}
 };
 
 int32_t g_count = 0;
@@ -3826,20 +3827,19 @@ static int32_t handle2(uint32_t type, VOID_PTR data, uint32_t len)
     return 0;
 }
 
-TEST_F(COMMANDHANDLE_TEST, commandHandle_api) {
+TEST_F(COMMANDHANDLE_TEST, commandHandle_api)
+{
     GlobalMockObject::verify();
     ProfRegisterCallback(1, &handle1);
     ProfRegisterCallback(1, &handle2);
     EXPECT_EQ(ACL_SUCCESS, CommandHandleProfInit());
-    std::string retStr(4099,'a');
+    std::string retStr(4099, 'a');
     std::string zeroStr = "{}";
     MOCKER_CPP(&Msprofiler::Api::ProfAclMgr::GetParamJsonStr)
         .stubs()
         .will(returnValue(retStr))
         .then(returnValue(zeroStr));
-    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
-        .stubs()
-        .will(returnValue(false));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide).stubs().will(returnValue(false));
     EXPECT_EQ(ACL_ERROR, CommandHandleProfInit());
     uint32_t devList[] = {0, 1};
     uint32_t devNums = 2;
@@ -3853,16 +3853,16 @@ TEST_F(COMMANDHANDLE_TEST, commandHandle_api) {
     EXPECT_EQ(num, g_count);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, UpdateOpFeature) {
+TEST_F(MSPROF_ACL_CORE_UTEST, UpdateOpFeature)
+{
     GlobalMockObject::verify();
     std::shared_ptr<Analysis::Dvvp::Host::Adapter::ProfParamsAdapter> paramsAdapter(
-            new Analysis::Dvvp::Host::Adapter::ProfParamsAdapter);
+        new Analysis::Dvvp::Host::Adapter::ProfParamsAdapter);
     std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams);
-    std::shared_ptr<Analysis::Dvvp::Host::Adapter::ProfApiStartReq> feature(new Analysis::Dvvp::Host::Adapter::ProfApiStartReq);
+    std::shared_ptr<Analysis::Dvvp::Host::Adapter::ProfApiStartReq> feature(
+        new Analysis::Dvvp::Host::Adapter::ProfApiStartReq);
     feature->l2CacheEvents = "0x0";
-    MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::GetPlatformType)
-        .stubs()
-        .will(returnValue(5));
+    MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::GetPlatformType).stubs().will(returnValue(5));
     Platform::instance()->Uninit();
     Platform::instance()->Init();
     feature->aiCoreEvents = "PipeUtilization";
@@ -3870,21 +3870,19 @@ TEST_F(MSPROF_ACL_CORE_UTEST, UpdateOpFeature) {
     EXPECT_TRUE(params->aiv_profiling == "on");
 }
 
-class TRANSPORT_PIPERANSPORT_TEST: public testing::Test {
+class TRANSPORT_PIPERANSPORT_TEST : public testing::Test {
 protected:
-    virtual void SetUp() {
-    }
+    virtual void SetUp() {}
 
-    virtual void TearDown() {
-    }
+    virtual void TearDown() {}
+
 private:
 };
 
-TEST_F(TRANSPORT_PIPERANSPORT_TEST, SendBuffer) {
+TEST_F(TRANSPORT_PIPERANSPORT_TEST, SendBuffer)
+{
     GlobalMockObject::verify();
-    MOCKER(mmWrite)
-        .stubs()
-        .will(returnValue(0));
+    MOCKER(mmWrite).stubs().will(returnValue(0));
     SHARED_PTR_ALIA<PipeTransport> pipeTransport = std::make_shared<PipeTransport>();
     SHARED_PTR_ALIA<Uploader> pipeUploader = std::make_shared<Uploader>(pipeTransport);
     SHARED_PTR_ALIA<analysis::dvvp::ProfileFileChunk> fileChunkReq;
@@ -3901,20 +3899,20 @@ TEST_F(TRANSPORT_PIPERANSPORT_TEST, SendBuffer) {
     opDesc.modelId = 0;
     opDesc.threadId = 1;
     opDesc.signature = analysis::dvvp::common::utils::Utils::GenerateSignature(
-            reinterpret_cast<uint8_t *>(&opDesc) + sizeof(uint32_t), sizeof(ProfOpDesc) - sizeof(uint32_t));
+        reinterpret_cast<uint8_t*>(&opDesc) + sizeof(uint32_t), sizeof(ProfOpDesc) - sizeof(uint32_t));
     pipeTransport->SendBuffer(&opDesc, sizeof(ProfOpDesc));
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, AddCcuInstructionTest) {
+TEST_F(MSPROF_ACL_CORE_UTEST, AddCcuInstructionTest)
+{
     GlobalMockObject::verify();
-    MOCKER_CPP(&Platform::CheckIfSupport, bool (Platform::*)(const PlatformFeature) const)
+    MOCKER_CPP(&Platform::CheckIfSupport, bool(Platform::*)(const PlatformFeature) const)
         .stubs()
         .will(returnValue(false))
         .then(returnValue(true));
-    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
-        new analysis::dvvp::message::ProfileParams());
+    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
     params->prof_level = "level0";
- 
+
     Msprofiler::Api::ProfAclMgr::instance()->AddCcuInstruction(params);
     EXPECT_EQ("off", params->ccuInstr);
 
@@ -3926,20 +3924,19 @@ TEST_F(MSPROF_ACL_CORE_UTEST, AddCcuInstructionTest) {
     EXPECT_EQ("on", params->ccuInstr);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, CommandHandleFinalizeGuard_Base) {
+TEST_F(MSPROF_ACL_CORE_UTEST, CommandHandleFinalizeGuard_Base)
+{
     Analysis::Dvvp::ProfilerCommon::CommandHandleFinalizeGuard();
     EXPECT_EQ(true, ProfModuleReprotMgr::GetInstance().finalizeGuard_);
-    ProfModuleReprotMgr::GetInstance().finalizeGuard_= false;
+    ProfModuleReprotMgr::GetInstance().finalizeGuard_ = false;
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, MsprofStart_PureCpu) {
+TEST_F(MSPROF_ACL_CORE_UTEST, MsprofStart_PureCpu)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
 
-    MOCKER_CPP(&ProfAclMgr::IsModeOff)
-        .stubs()
-        .will(returnValue(false))
-        .then(returnValue(true));
+    MOCKER_CPP(&ProfAclMgr::IsModeOff).stubs().will(returnValue(false)).then(returnValue(true));
     MOCKER_CPP(&ProfAclMgr::MsprofInitPureCpu)
         .stubs()
         .will(returnValue(static_cast<int32_t>(MSPROF_ERROR)))
@@ -3956,10 +3953,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofStart_PureCpu) {
         .stubs()
         .will(returnValue(static_cast<int32_t>(ACL_ERROR)))
         .then(returnValue(static_cast<int32_t>(ACL_SUCCESS)));
-    MOCKER_CPP(&ProfAclMgr::MsprofTxHandle)
-        .stubs();
-    MOCKER_CPP(&ProfAclMgr::MsprofHostHandle)
-        .stubs();
+    MOCKER_CPP(&ProfAclMgr::MsprofTxHandle).stubs();
+    MOCKER_CPP(&ProfAclMgr::MsprofHostHandle).stubs();
 
     struct MsprofConfig cfg;
     cfg.devNums = 1;
@@ -3970,31 +3965,32 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofStart_PureCpu) {
     (void)strcpy_s(cfg.sampleConfig, MAX_SAMPLE_CONFIG_LEN, "test");
     // invalid input
     EXPECT_EQ(MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, 1));
-    EXPECT_EQ(MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), nullptr, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), nullptr, sizeof(cfg)));
     EXPECT_EQ(MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_DYNAMIC), &cfg, sizeof(cfg)));
     // IsModeOff
-    EXPECT_EQ(MSPROF_ERROR_NONE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR_NONE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
     // MsprofInitPureCpu
-    EXPECT_EQ(MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
     // StartUploaderDumper
-    EXPECT_EQ(MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
     // CommandHandleProfInit
-    EXPECT_EQ(MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
     // CommandHandleProfStart
-    EXPECT_EQ(MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
 
-    EXPECT_EQ(MSPROF_ERROR_NONE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR_NONE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
     EXPECT_EQ(0, ProfAclMgr::instance()->devTasks_.size());
 
     GlobalMockObject::verify();
-    MOCKER_CPP(&ProfAclMgr::IsModeOff)
-        .stubs()
-        .will(returnValue(true))
-        .then(returnValue(false));
-    MOCKER_CPP(&ProfAclMgr::IsCmdMode)
-        .stubs()
-        .will(returnValue(false))
-        .then(returnValue(true));
+    MOCKER_CPP(&ProfAclMgr::IsModeOff).stubs().will(returnValue(true)).then(returnValue(false));
+    MOCKER_CPP(&ProfAclMgr::IsCmdMode).stubs().will(returnValue(false)).then(returnValue(true));
     MOCKER_CPP(&Analysis::Dvvp::ProfilerCommon::CommandHandleProfStop)
         .stubs()
         .will(returnValue(static_cast<int32_t>(ACL_ERROR)))
@@ -4007,10 +4003,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofStart_PureCpu) {
         .stubs()
         .will(returnValue(PROFILING_FAILED))
         .then(returnValue(PROFILING_SUCCESS));
-    MOCKER_CPP(&ProfAclMgr::MsprofTxHandle)
-        .stubs();
-    MOCKER_CPP(&ProfAclMgr::MsprofHostHandle)
-        .stubs();
+    MOCKER_CPP(&ProfAclMgr::MsprofTxHandle).stubs();
+    MOCKER_CPP(&ProfAclMgr::MsprofHostHandle).stubs();
 
     std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
     ProfAclMgr::ProfAclTaskInfo taskInfo = {1, 0, params};
@@ -4019,12 +4013,15 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofStart_PureCpu) {
 
     // invalid input
     EXPECT_EQ(MSPROF_ERROR, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, 1));
-    EXPECT_EQ(MSPROF_ERROR, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), nullptr, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), nullptr, sizeof(cfg)));
     EXPECT_EQ(MSPROF_ERROR, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_DYNAMIC), &cfg, sizeof(cfg)));
     // IsModeOff
-    EXPECT_EQ(MSPROF_ERROR_NONE, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR_NONE, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
     // IsCmdMode
-    EXPECT_EQ(MSPROF_ERROR_NONE, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR_NONE, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
     // CommandHandleProfStop
     EXPECT_EQ(MSPROF_ERROR, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
     // CommandHandleProfFinalize
@@ -4032,17 +4029,17 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofStart_PureCpu) {
     // IdeCloudProfileProcess
     EXPECT_EQ(MSPROF_ERROR, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
 
-    EXPECT_EQ(MSPROF_ERROR_NONE, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR_NONE, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_PURE_CPU), &cfg, sizeof(cfg)));
     ProfAclMgr::instance()->UnInit();
     EXPECT_EQ(0, ProfAclMgr::instance()->devTasks_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_Common) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_Common)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
-    MOCKER_CPP(&ProfAclMgr::GetDevicesNotify)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&ProfAclMgr::GetDevicesNotify).stubs().will(returnValue(true));
     MOCKER_CPP(&analysis::dvvp::host::ProfManager::CheckIfDevicesOnline)
         .stubs()
         .will(returnValue(false))
@@ -4063,10 +4060,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_Common) {
         .stubs()
         .will(returnValue(static_cast<int32_t>(ACL_ERROR)))
         .then(returnValue(static_cast<int32_t>(ACL_SUCCESS)));
-    MOCKER_CPP(&ProfAclMgr::MsprofTxHandle)
-        .stubs();
-    MOCKER_CPP(&ProfAclMgr::MsprofHostHandle)
-        .stubs();
+    MOCKER_CPP(&ProfAclMgr::MsprofTxHandle).stubs();
+    MOCKER_CPP(&ProfAclMgr::MsprofHostHandle).stubs();
 
     struct MsprofConfig cfg;
     cfg.devNums = 1;
@@ -4075,23 +4070,35 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_Common) {
     cfg.profSwitch = 0x7d7f001f;
 
     // CheckIfDevicesOnline
-    EXPECT_EQ(MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
     // StartUploaderDumper
-    EXPECT_EQ(MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
     // MsprofDeviceHandle
-    EXPECT_EQ(MSPROF_ERROR_NONE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR_NONE,
+        MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
     // CommandHandleProfInit
-    EXPECT_EQ(MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
     // CommandHandleProfStart
-    EXPECT_EQ(MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
 
-    EXPECT_EQ(MSPROF_ERROR_NONE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
-    EXPECT_EQ(MSPROF_ERROR_NONE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_JSON), &cfg, sizeof(cfg)));
-    EXPECT_EQ(MSPROF_ERROR_NONE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_GE_OPTION), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR_NONE,
+        MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR_NONE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_JSON), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR_NONE,
+        MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_GE_OPTION), &cfg, sizeof(cfg)));
     EXPECT_EQ(0, ProfAclMgr::instance()->devTasks_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_Common_part2) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_Common_part2)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
     struct MsprofConfig cfg;
@@ -4099,10 +4106,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_Common_part2) {
     cfg.devIdList[0] = 0;
     cfg.metrics = PROF_AICORE_ARITHMETIC_UTILIZATION;
     cfg.profSwitch = 0x7d7f001f;
-    MOCKER_CPP(&ProfAclMgr::IsModeOff)
-        .stubs()
-        .will(returnValue(true))
-        .then(returnValue(false));
+    MOCKER_CPP(&ProfAclMgr::IsModeOff).stubs().will(returnValue(true)).then(returnValue(false));
     MOCKER_CPP(&Analysis::Dvvp::ProfilerCommon::CommandHandleProfStop)
         .stubs()
         .will(returnValue(static_cast<int32_t>(ACL_ERROR)))
@@ -4111,38 +4115,41 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_Common_part2) {
         .stubs()
         .will(returnValue(PROFILING_FAILED))
         .then(returnValue(PROFILING_SUCCESS));
-    MOCKER_CPP(&ProfAclMgr::MsprofTxHandle)
-        .stubs();
-    MOCKER_CPP(&ProfAclMgr::MsprofHostHandle)
-        .stubs();
+    MOCKER_CPP(&ProfAclMgr::MsprofTxHandle).stubs();
+    MOCKER_CPP(&ProfAclMgr::MsprofHostHandle).stubs();
 
     // IsModeOff
-    EXPECT_EQ(ACL_SUCCESS, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_SUCCESS, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
     // CommandHandleProfStop
-    EXPECT_EQ(ACL_ERROR, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
     // devTasks_ not find
-    EXPECT_EQ(ACL_SUCCESS, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_SUCCESS, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
 
     std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
     ProfAclMgr::ProfAclTaskInfo taskInfo = {1, 0, params};
     ProfAclMgr::instance()->devTasks_[0] = taskInfo;
     EXPECT_EQ(1, ProfAclMgr::instance()->devTasks_.size());
     // IdeCloudProfileProcess
-    EXPECT_EQ(ACL_ERROR_PROFILING_FAILURE, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_PROFILING_FAILURE,
+        MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
 
-    EXPECT_EQ(ACL_SUCCESS, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_SUCCESS, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_COMMAND_LINE), &cfg, sizeof(cfg)));
     EXPECT_EQ(ACL_SUCCESS, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_JSON), &cfg, sizeof(cfg)));
     EXPECT_EQ(ACL_SUCCESS, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_GE_OPTION), &cfg, sizeof(cfg)));
     ProfAclMgr::instance()->UnInit();
     EXPECT_EQ(0, ProfAclMgr::instance()->devTasks_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_AclApi) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_AclApi)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
-    MOCKER_CPP(&ProfAclMgr::GetDevicesNotify)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&ProfAclMgr::GetDevicesNotify).stubs().will(returnValue(true));
     MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::PlatformIsHelperHostSide)
         .stubs()
         .will(returnValue(true))
@@ -4155,9 +4162,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_AclApi) {
         .stubs()
         .will(returnValue(PROFILING_FAILED))
         .then(returnValue(PROFILING_SUCCESS));
-    MOCKER_CPP(&analysis::dvvp::host::ProfManager::CheckIfDevicesOnline)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&analysis::dvvp::host::ProfManager::CheckIfDevicesOnline).stubs().will(returnValue(true));
     MOCKER_CPP(&ProfAclMgr::MsprofDeviceHandle)
         .stubs()
         .will(returnValue(PROFILING_FAILED))
@@ -4167,23 +4172,30 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_AclApi) {
         .will(returnValue(PROFILING_FAILED))
         .then(returnValue(PROFILING_SUCCESS));
     MOCKER_CPP(&ProfAclMgr::MsprofTxApiHandle).stubs().will(returnValue(PROFILING_SUCCESS));
-    MOCKER_CPP(&ProfAclMgr::StartUploaderDumper).stubs()
-        .will(returnValue(PROFILING_FAILED)).then(returnValue(PROFILING_SUCCESS));
-    MOCKER_CPP(&Analysis::Dvvp::ProfilerCommon::CommandHandleProfInit).stubs()
-        .will(returnValue(static_cast<int32_t>(ACL_ERROR))).then(returnValue(static_cast<int32_t>(ACL_SUCCESS)));
-    MOCKER_CPP(&Analysis::Dvvp::ProfilerCommon::CommandHandleProfStart).stubs()
-        .will(returnValue(static_cast<int32_t>(ACL_ERROR))).then(returnValue(static_cast<int32_t>(ACL_SUCCESS)));
-    MOCKER_CPP(&ProfAclMgr::StartDeviceTask).stubs()
+    MOCKER_CPP(&ProfAclMgr::StartUploaderDumper)
+        .stubs()
+        .will(returnValue(PROFILING_FAILED))
+        .then(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&Analysis::Dvvp::ProfilerCommon::CommandHandleProfInit)
+        .stubs()
+        .will(returnValue(static_cast<int32_t>(ACL_ERROR)))
+        .then(returnValue(static_cast<int32_t>(ACL_SUCCESS)));
+    MOCKER_CPP(&Analysis::Dvvp::ProfilerCommon::CommandHandleProfStart)
+        .stubs()
+        .will(returnValue(static_cast<int32_t>(ACL_ERROR)))
+        .then(returnValue(static_cast<int32_t>(ACL_SUCCESS)));
+    MOCKER_CPP(&ProfAclMgr::StartDeviceTask)
+        .stubs()
         .will(returnValue(static_cast<int32_t>(ACL_ERROR_PROFILING_FAILURE)))
         .then(returnValue(static_cast<int32_t>(ACL_SUCCESS)));
     MOCKER_CPP(&ProfAclMgr::WaitDeviceResponse).stubs();
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_AclApi_part2) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_AclApi_part2)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
-    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
-        new analysis::dvvp::message::ProfileParams());
+    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
     ProfAclMgr::instance()->params_ = params;
     struct MsprofConfig cfg;
     cfg.devNums = 1;
@@ -4191,30 +4203,41 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_AclApi_part2) {
     cfg.metrics = PROF_AICORE_ARITHMETIC_UTILIZATION;
     cfg.profSwitch = 0x7d7f001f;
     // PlatformIsHelperHostSide
-    EXPECT_EQ(ACL_ERROR_FEATURE_UNSUPPORTED, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_FEATURE_UNSUPPORTED,
+        MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
     // ProfStartPrecheck
-    EXPECT_EQ(ACL_ERROR_PROF_NOT_RUN, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_PROF_NOT_RUN,
+        MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
     // CheckDataTypeSupport
-    EXPECT_EQ(ACL_ERROR_PROFILING_FAILURE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_PROFILING_FAILURE,
+        MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
     // StartReqTrfToInnerParam
-    EXPECT_EQ(ACL_ERROR_PROFILING_FAILURE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_PROFILING_FAILURE,
+        MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
     // StartUploaderDumper
     EXPECT_EQ(MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
     // StartDeviceTask
-    EXPECT_EQ(MSPROF_ERROR_NONE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR_NONE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
     // CommandHandleProfInit
     EXPECT_EQ(MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
     // CommandHandleProfStart
     EXPECT_EQ(MSPROF_ERROR, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
 
-    EXPECT_EQ(MSPROF_ERROR_NONE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        MSPROF_ERROR_NONE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
     std::shared_ptr<analysis::dvvp::message::ProfileParams> params2(new analysis::dvvp::message::ProfileParams());
     ProfAclMgr::ProfAclTaskInfo taskInfo = {1, 0x7d7f001f, params2};
     ProfAclMgr::instance()->devTasks_[0] = taskInfo;
     EXPECT_EQ(1, ProfAclMgr::instance()->devTasks_.size());
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_AclApi_part3) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_AclApi_part3)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
     struct MsprofConfig cfg;
@@ -4230,10 +4253,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_AclApi_part3) {
         .stubs()
         .will(returnValue(static_cast<int32_t>(ACL_ERROR_PROF_NOT_RUN)))
         .then(returnValue(static_cast<int32_t>(ACL_SUCCESS)));
-    MOCKER_CPP(&ProfAclMgr::IsModeOff)
-        .stubs()
-        .will(returnValue(true))
-        .then(returnValue(false));
+    MOCKER_CPP(&ProfAclMgr::IsModeOff).stubs().will(returnValue(true)).then(returnValue(false));
     MOCKER_CPP(&Analysis::Dvvp::ProfilerCommon::CommandHandleProfStop)
         .stubs()
         .will(returnValue(static_cast<int32_t>(ACL_ERROR)))
@@ -4244,18 +4264,26 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_AclApi_part3) {
         .then(returnValue(PROFILING_SUCCESS));
 
     // PlatformIsHelperHostSide
-    EXPECT_EQ(ACL_ERROR_FEATURE_UNSUPPORTED, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_FEATURE_UNSUPPORTED,
+        MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
     // ProfStopPrecheck
-    EXPECT_EQ(ACL_ERROR_PROF_NOT_RUN, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_PROF_NOT_RUN,
+        MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
     // IsModeOff
     EXPECT_EQ(ACL_SUCCESS, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
     // CommandHandleProfStop
     EXPECT_EQ(ACL_ERROR, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
     // IdeCloudProfileProcess
-    EXPECT_EQ(ACL_ERROR_PROFILING_FAILURE, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_PROFILING_FAILURE,
+        MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
     // dataTypeConfig != config->profSwitch
     cfg.profSwitch = 0x7d7f0000;
-    EXPECT_EQ(ACL_ERROR_INVALID_PROFILING_CONFIG, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_INVALID_PROFILING_CONFIG,
+        MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
     cfg.profSwitch = 0x7d7f001f;
 
     EXPECT_EQ(ACL_SUCCESS, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_API), &cfg, sizeof(cfg)));
@@ -4265,7 +4293,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_MsprofStart_AclApi_part3) {
     ProfAclMgr::instance()->UnInit();
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, MsprofStart_AclSubscribe) {
+TEST_F(MSPROF_ACL_CORE_UTEST, MsprofStart_AclSubscribe)
+{
     GlobalMockObject::verify();
     using namespace Msprofiler::Api;
 
@@ -4281,10 +4310,7 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofStart_AclSubscribe) {
         .stubs()
         .will(returnValue(static_cast<int32_t>(ACL_ERROR_INVALID_PARAM)))
         .then(returnValue(static_cast<int32_t>(ACL_SUCCESS)));
-    MOCKER_CPP(&HashData::Init)
-        .stubs()
-        .will(returnValue(PROFILING_FAILED))
-        .then(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&HashData::Init).stubs().will(returnValue(PROFILING_FAILED)).then(returnValue(PROFILING_SUCCESS));
     MOCKER_CPP(&ProfAclMgr::StartDeviceSubscribeTask)
         .stubs()
         .will(returnValue(static_cast<int32_t>(ACL_ERROR_PROFILING_FAILURE)))
@@ -4309,21 +4335,36 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofStart_AclSubscribe) {
     cfg.fd = reinterpret_cast<uintptr_t>(&fdTmp);
     cfg.cacheFlag = 1;
     // PlatformIsHelperHostSide
-    EXPECT_EQ(ACL_ERROR_FEATURE_UNSUPPORTED, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_FEATURE_UNSUPPORTED,
+        MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
     // ProfSubscribePrecheck
-    EXPECT_EQ(ACL_ERROR_PROF_API_CONFLICT, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_PROF_API_CONFLICT,
+        MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
     // CheckSubscribeConfig
-    EXPECT_EQ(ACL_ERROR_INVALID_PARAM, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_INVALID_PARAM,
+        MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
     // HashData::Init
-    EXPECT_EQ(ACL_ERROR_PROFILING_FAILURE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_PROFILING_FAILURE,
+        MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
     // StartDeviceSubscribeTask
-    EXPECT_EQ(ACL_ERROR_PROFILING_FAILURE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_PROFILING_FAILURE,
+        MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
     // StartUploaderDumper
-    EXPECT_EQ(ACL_ERROR_PROFILING_FAILURE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_PROFILING_FAILURE,
+        MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
     // CommandHandleProfStart
-    EXPECT_EQ(ACL_ERROR_PROFILING_FAILURE, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_PROFILING_FAILURE,
+        MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
 
-    EXPECT_EQ(ACL_SUCCESS, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_SUCCESS, MsprofStart(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
     EXPECT_EQ(0, ProfAclMgr::instance()->subscribeInfos_.size());
     EXPECT_EQ(0, ProfAclMgr::instance()->devTasks_.size());
 
@@ -4340,15 +4381,12 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofStart_AclSubscribe) {
         .stubs()
         .will(returnValue(false))
         .then(returnValue(false))
-        .then(returnValue(true)); 
+        .then(returnValue(true));
     MOCKER_CPP(&Analysis::Dvvp::ProfilerCommon::CommandHandleProfStop)
         .stubs()
         .will(returnValue(static_cast<int32_t>(ACL_ERROR_PROFILING_FAILURE)));
-    MOCKER_CPP(&analysis::dvvp::host::ProfManager::IdeCloudProfileProcess)
-        .stubs()
-        .will(returnValue(PROFILING_FAILED));
-    MOCKER_CPP(&ProfAclMgr::CloseSubscribeFdIfHostId)
-        .stubs();
+    MOCKER_CPP(&analysis::dvvp::host::ProfManager::IdeCloudProfileProcess).stubs().will(returnValue(PROFILING_FAILED));
+    MOCKER_CPP(&ProfAclMgr::CloseSubscribeFdIfHostId).stubs();
 
     std::shared_ptr<analysis::dvvp::message::ProfileParams> params = nullptr;
     MSVP_MAKE_SHARED0(params, analysis::dvvp::message::ProfileParams, printf("Failed to make_shared for params"));
@@ -4357,20 +4395,29 @@ TEST_F(MSPROF_ACL_CORE_UTEST, MsprofStart_AclSubscribe) {
     EXPECT_EQ(1, ProfAclMgr::instance()->devTasks_.size());
 
     // PlatformIsHelperHostSide
-    EXPECT_EQ(ACL_ERROR_FEATURE_UNSUPPORTED, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_FEATURE_UNSUPPORTED,
+        MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
     // ProfSubscribePrecheck
-    EXPECT_EQ(ACL_ERROR_PROF_ALREADY_RUN, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_PROF_ALREADY_RUN,
+        MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
     // IsModelSubscribed
-    EXPECT_EQ(ACL_ERROR_INVALID_MODEL_ID, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_INVALID_MODEL_ID,
+        MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
     // IsModelSubscribed
     cfg.modelId = std::numeric_limits<uint32_t>::max();
-    EXPECT_EQ(ACL_ERROR_PROFILING_FAILURE, MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
+    EXPECT_EQ(
+        ACL_ERROR_PROFILING_FAILURE,
+        MsprofStop(static_cast<uint32_t>(ProfConfigType::PROF_CONFIG_ACL_SUBSCRIBE), &cfg, sizeof(cfg)));
     cfg.modelId = 0;
     UploaderMgr::instance()->DelAllUploader();
     ProfAclMgr::instance()->UnInit();
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_Msprof_aclprofGetSupportedFeatures) {
+TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_Msprof_aclprofGetSupportedFeatures)
+{
     int32_t ret = aclprofGetSupportedFeatures(nullptr, nullptr);
     EXPECT_EQ(ACL_ERROR_INVALID_PARAM, ret);
 
@@ -4403,7 +4450,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, DISABLED_Msprof_aclprofGetSupportedFeatures) {
     EXPECT_NE(dataPtr, nullptr);
 }
 
-TEST_F(MSPROF_ACL_CORE_UTEST, GetOutputPath) {
+TEST_F(MSPROF_ACL_CORE_UTEST, GetOutputPath)
+{
     GlobalMockObject::verify();
 
     using namespace Msprofiler::Api;
@@ -4417,12 +4465,8 @@ TEST_F(MSPROF_ACL_CORE_UTEST, GetOutputPath) {
     MOCKER_CPP(&Analysis::Dvvp::Common::Platform::Platform::GetAicoreEvents)
         .stubs()
         .will(returnValue(PROFILING_SUCCESS));
-    MOCKER(analysis::dvvp::common::utils::Utils::IsDirAccessible)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER(analysis::dvvp::common::utils::Utils::CreateDir)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER(analysis::dvvp::common::utils::Utils::IsDirAccessible).stubs().will(returnValue(true));
+    MOCKER(analysis::dvvp::common::utils::Utils::CreateDir).stubs().will(returnValue(PROFILING_SUCCESS));
     MOCKER(analysis::dvvp::common::utils::Utils::CanonicalizePath)
         .stubs()
         .will(returnValue(std::string("/tmp/test_prof_output")));
@@ -4437,28 +4481,24 @@ TEST_F(MSPROF_ACL_CORE_UTEST, GetOutputPath) {
 
 TEST_F(MSPROF_ACL_CORE_UTEST, MsprofResetDeviceHandle_SetUploaderStopped)
 {
-  using namespace Msprofiler::Api;
-  const uint32_t devId = 0;
-  HDC_SESSION session = (HDC_SESSION)0x12345678;
-  auto transport = std::shared_ptr<analysis::dvvp::transport::ITransport>(
-      new analysis::dvvp::transport::HDCTransport(session));
-  auto uploader = std::make_shared<analysis::dvvp::transport::Uploader>(transport);
+    using namespace Msprofiler::Api;
+    const uint32_t devId = 0;
+    HDC_SESSION session = (HDC_SESSION)0x12345678;
+    auto transport =
+        std::shared_ptr<analysis::dvvp::transport::ITransport>(new analysis::dvvp::transport::HDCTransport(session));
+    auto uploader = std::make_shared<analysis::dvvp::transport::Uploader>(transport);
 
-  MOCKER_CPP(&analysis::dvvp::transport::UploaderMgr::GetUploader)
-      .stubs()
-      .with(any(), outBound(uploader));
-  MOCKER(&analysis::dvvp::transport::Uploader::SetTransportStopped).stubs();
-  MOCKER_CPP(&analysis::dvvp::host::ProfManager::IdeCloudProfileProcess)
-      .stubs()
-      .will(returnValue(PROFILING_SUCCESS));
+    MOCKER_CPP(&analysis::dvvp::transport::UploaderMgr::GetUploader).stubs().with(any(), outBound(uploader));
+    MOCKER(&analysis::dvvp::transport::Uploader::SetTransportStopped).stubs();
+    MOCKER_CPP(&analysis::dvvp::host::ProfManager::IdeCloudProfileProcess).stubs().will(returnValue(PROFILING_SUCCESS));
 
-  std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
-  ProfAclMgr::ProfAclTaskInfo taskInfo = {1, 0, params};
-  ProfAclMgr::instance()->devTasks_[devId] = taskInfo;
+    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
+    ProfAclMgr::ProfAclTaskInfo taskInfo = {1, 0, params};
+    ProfAclMgr::instance()->devTasks_[devId] = taskInfo;
 
-  EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofResetDeviceHandle(devId));
-  EXPECT_EQ(true, ProfAclMgr::instance()->devTasks_[devId].params->isCancel);
+    EXPECT_EQ(MSPROF_ERROR_NONE, ProfAclMgr::instance()->MsprofResetDeviceHandle(devId));
+    EXPECT_EQ(true, ProfAclMgr::instance()->devTasks_[devId].params->isCancel);
 
-  ProfAclMgr::instance()->devTasks_.clear();
-  GlobalMockObject::verify();
+    ProfAclMgr::instance()->devTasks_.clear();
+    GlobalMockObject::verify();
 }

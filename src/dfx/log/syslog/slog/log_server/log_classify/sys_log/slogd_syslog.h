@@ -26,4 +26,3 @@ void SlogdSyslogExit(void);
 }
 #endif
 #endif
-

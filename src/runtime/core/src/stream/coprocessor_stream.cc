@@ -13,10 +13,9 @@
 
 namespace cce {
 namespace runtime {
-CoprocessorStream::CoprocessorStream(Device * const dev, const uint32_t prio, const uint32_t stmFlags)
+CoprocessorStream::CoprocessorStream(Device* const dev, const uint32_t prio, const uint32_t stmFlags)
     : Stream(dev, prio, stmFlags)
-{
-}
+{}
 
 rtError_t CoprocessorStream::Setup()
 {
@@ -27,34 +26,35 @@ rtError_t CoprocessorStream::Setup()
     RT_LOG(RT_LOG_DEBUG, "Alloc coprocessor stream, stream_id=%d", streamId_);
 
     /**** alloc sq cq id *****/
-    const auto stmSqCqManage = const_cast<StreamSqCqManage *>(device_->GetStreamSqCqManage());
+    const auto stmSqCqManage = const_cast<StreamSqCqManage*>(device_->GetStreamSqCqManage());
     uint32_t tmpSqId = 0U;
     uint32_t tmpCqId = 0U;
 
     constexpr uint32_t drvFlag = static_cast<uint32_t>(TSDRV_FLAG_REMOTE_ID);
     error = stmSqCqManage->AllocStreamSqCq(this, priority_, drvFlag, tmpSqId, tmpCqId);
     if (error != RT_ERROR_NONE) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Alloc coprocessor sq cq failed, stream_id=%d, retCode=%#x.",
-            streamId_, static_cast<uint32_t>(error));
+        RT_LOG_INNER_MSG(
+            RT_LOG_ERROR, "Alloc coprocessor sq cq failed, stream_id=%d, retCode=%#x.", streamId_,
+            static_cast<uint32_t>(error));
         device_->GetStreamSqCqManage()->DelStreamIdToStream(static_cast<uint32_t>(streamId_));
         (void)device_->Driver_()->StreamIdFree(streamId_, device_->Id_(), device_->DevGetTsId(), flags_);
         streamId_ = -1;
         return error;
     }
     // drv need support mc2 logic cq bind
-    if (device_->IsStarsPlatform() &&
-        device_->CheckFeatureSupport(TS_FEATURE_MC2_ENHANCE)) {
-        error = AllocLogicCq(Runtime::Instance()->GetDisableThread(), device_->IsStarsPlatform(),
-            stmSqCqManage, drvFlag);
+    if (device_->IsStarsPlatform() && device_->CheckFeatureSupport(TS_FEATURE_MC2_ENHANCE)) {
+        error =
+            AllocLogicCq(Runtime::Instance()->GetDisableThread(), device_->IsStarsPlatform(), stmSqCqManage, drvFlag);
         ERROR_RETURN(error, "Failed to alloc coprocessor stream logic cq, retCode=%#x.", error);
     }
     sqId_ = tmpSqId;
     cqId_ = tmpCqId;
-    RT_LOG(RT_LOG_INFO, "Coprocessor stream setup end, stream_id=%d, sqId=%u, cqId=%u, deviceId=%u",
-           streamId_, sqId_, cqId_, device_->Id_());
+    RT_LOG(
+        RT_LOG_INFO, "Coprocessor stream setup end, stream_id=%d, sqId=%u, cqId=%u, deviceId=%u", streamId_, sqId_,
+        cqId_, device_->Id_());
     InitEmbeddedInnerHandle<Stream>(this);
     return RT_ERROR_NONE;
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

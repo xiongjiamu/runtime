@@ -30,30 +30,30 @@ typedef struct {
 
 typedef struct {
     ToolMutex lock;
-    LogQueue *devLogQueue;
-    LogBuff *logBuff;
+    LogQueue* devLogQueue;
+    LogBuff* logBuff;
     uint32_t nodeCnt;
 } DeviceRes;
 
-#define MAX_READY_RETRY_TIMES       10
+#define MAX_READY_RETRY_TIMES 10
 STATIC DeviceRes g_deviceResource[MAX_DEV_NUM];
 STATIC unsigned int g_writeDPrintNum = 0;
 
 #ifdef STATIC_BUFFER
 #include "log_session_manage.h"
-static void SlogdFirmwareLogWrite(void *handle, uint32_t devId)
+static void SlogdFirmwareLogWrite(void* handle, uint32_t devId)
 {
-    SessionItem item = { NULL, SESSION_CONTINUES_EXPORT };
+    SessionItem item = {NULL, SESSION_CONTINUES_EXPORT};
     if (SessionMgrGetSession(&item) != LOG_SUCCESS) {
         return;
     }
     uint32_t bufSize = SlogdBufferGetBufSize(FIRM_LOG_TYPE);
-    char *buffer = (char *)LogMalloc(bufSize);
+    char* buffer = (char*)LogMalloc(bufSize);
     if (buffer == NULL) {
         SELF_LOG_ERROR("malloc buffer for firmware log failed, strerr = %s.", strerror(ToolGetErrorCode()));
         return;
     }
-    LogReportMsg *msg = (LogReportMsg *)buffer;
+    LogReportMsg* msg = (LogReportMsg*)buffer;
     msg->magic = LOG_REPORT_MAGIC;
     msg->logType = FIRM_LOG_TYPE;
     int32_t retry = 0;
@@ -71,29 +71,31 @@ static void SlogdFirmwareLogWrite(void *handle, uint32_t devId)
         msg->devId = (uint8_t)GetHostDeviceID(devId);
         int32_t ret = SessionMgrSendMsg(&item, buffer, dataLen + LOG_SIZEOF(LogReportMsg));
         if (ret != LOG_SUCCESS) {
-            SELF_LOG_ERROR_N(&g_writeDPrintNum, GENERAL_PRINT_NUM,
-                             "send firmware log to host failed, result=%d, strerr=%s, print once every %u times.",
-                             ret, strerror(ToolGetErrorCode()), GENERAL_PRINT_NUM);
+            SELF_LOG_ERROR_N(
+                &g_writeDPrintNum, GENERAL_PRINT_NUM,
+                "send firmware log to host failed, result=%d, strerr=%s, print once every %u times.", ret,
+                strerror(ToolGetErrorCode()), GENERAL_PRINT_NUM);
         }
         retry++;
     }
     XFREE(buffer);
 }
 
-void SlogdFirmwareLogReceive(void *args)
+void SlogdFirmwareLogReceive(void* args)
 {
     ONE_ACT_ERR_LOG(args == NULL, return, "firmware log receive args is NULL.");
-    int32_t deviceId = *(int32_t *)args;
+    int32_t deviceId = *(int32_t*)args;
     ONE_ACT_ERR_LOG(deviceId < 0, return, "firmware log receive device id[%d] is invalid.", deviceId);
-    LogMsgHead *recvBuf = NULL;
+    LogMsgHead* recvBuf = NULL;
     // read by hdc, drv or other
     LogRt ret = LogRecvSafeRead(deviceId, &recvBuf, SlogdBufferGetBufSize(FIRM_LOG_TYPE));
     // for device state change, eg: low power state
     ONE_ACT_NO_LOG(ret == LOG_RECV_NULL, return);
     // happens if deviceInfo equal NULL or parse recvmsg failed
-    ONE_ACT_ERR_LOG(ret != SUCCESS, return, "get log or parse recvmsg failed, result=%d, strerr=%s.",
-                    (int32_t)ret, strerror(ToolGetErrorCode()));
-    void *handle = SlogdBufferHandleOpen(FIRM_LOG_TYPE, NULL, LOG_BUFFER_WRITE_MODE, (uint32_t)deviceId);
+    ONE_ACT_ERR_LOG(
+        ret != SUCCESS, return, "get log or parse recvmsg failed, result=%d, strerr=%s.", (int32_t)ret,
+        strerror(ToolGetErrorCode()));
+    void* handle = SlogdBufferHandleOpen(FIRM_LOG_TYPE, NULL, LOG_BUFFER_WRITE_MODE, (uint32_t)deviceId);
     if (SlogdBufferCheckFull(handle, recvBuf->dataLen)) {
         // flush
         SlogdFirmwareLogWrite(handle, (uint32_t)deviceId);
@@ -104,14 +106,14 @@ void SlogdFirmwareLogReceive(void *args)
     ONE_ACT_ERR_LOG(retValue != LOG_SUCCESS, return, "write to buffer failed, result=%d", retValue);
 }
 
-int32_t SlogdFirmwareLogFlush(void *args, uint32_t len, bool flushFlag)
+int32_t SlogdFirmwareLogFlush(void* args, uint32_t len, bool flushFlag)
 {
     (void)len;
     (void)flushFlag;
     ONE_ACT_ERR_LOG(args == NULL, return LOG_FAILURE, "firmware log flush args is NULL.");
-    int32_t deviceId = *(int32_t *)args;
+    int32_t deviceId = *(int32_t*)args;
     ONE_ACT_ERR_LOG(deviceId < 0, return LOG_FAILURE, "firmware log flush device id[%d] is invalid.", deviceId);
-    void *handle = SlogdBufferHandleOpen(FIRM_LOG_TYPE, NULL, LOG_BUFFER_WRITE_MODE, deviceId);
+    void* handle = SlogdBufferHandleOpen(FIRM_LOG_TYPE, NULL, LOG_BUFFER_WRITE_MODE, deviceId);
     if (!SlogdBufferCheckEmpty(handle)) {
         SlogdFirmwareLogWrite(handle, (uint32_t)deviceId);
     }
@@ -120,7 +122,7 @@ int32_t SlogdFirmwareLogFlush(void *args, uint32_t len, bool flushFlag)
     return LOG_SUCCESS;
 }
 
-void SlogdFirmwareLogGet(SessionItem *handle, void *buffer, uint32_t bufferLen, int32_t devId)
+void SlogdFirmwareLogGet(SessionItem* handle, void* buffer, uint32_t bufferLen, int32_t devId)
 {
     ONE_ACT_ERR_LOG(buffer == NULL, return, "buffer is NULL");
     ONE_ACT_ERR_LOG(devId < 0, return, "get firmware log device id[%d] is invalid.", devId);
@@ -128,14 +130,15 @@ void SlogdFirmwareLogGet(SessionItem *handle, void *buffer, uint32_t bufferLen, 
     int32_t ret = 0;
     char fileName[MAX_FILENAME_LEN] = {0};
 
-    void *bufHandle = SlogdBufferHandleOpen(FIRM_LOG_TYPE, NULL, LOG_BUFFER_READ_MODE, (uint32_t)devId);
+    void* bufHandle = SlogdBufferHandleOpen(FIRM_LOG_TYPE, NULL, LOG_BUFFER_READ_MODE, (uint32_t)devId);
     while (true) {
-        readLen = SlogdBufferRead(bufHandle, (char *)buffer, (uint32_t)bufferLen);
+        readLen = SlogdBufferRead(bufHandle, (char*)buffer, (uint32_t)bufferLen);
         if (readLen == 0) {
             break;
         }
-        SlogdMsgData *msgData = (SlogdMsgData *)buffer;
-        ret = snprintf_s(fileName, MAX_FILENAME_LEN, MAX_FILENAME_LEN - 1, "debug/device-%u/device-%u_%s.log",
+        SlogdMsgData* msgData = (SlogdMsgData*)buffer;
+        ret = snprintf_s(
+            fileName, MAX_FILENAME_LEN, MAX_FILENAME_LEN - 1, "debug/device-%u/device-%u_%s.log",
             GetHostDeviceID((uint32_t)devId), GetHostDeviceID((uint32_t)devId), msgData->timeStr);
         ONE_ACT_ERR_LOG(ret == -1, continue, "snprintf_s for event log, timestamp:%s", msgData->timeStr);
 
@@ -160,20 +163,20 @@ void SlogdFirmwareLogGet(SessionItem *handle, void *buffer, uint32_t bufferLen, 
  * @param [in]nodeCnt: log data node count
  * @return: LogRt, SUCCESS/ARGV_NULL/MALLOC_FAILED/others
  */
-STATIC LogRt EnQueSavedBuff(LogQueue *queue, LogBuff *savedBuff, void *handle, uint32_t *nodeCnt)
+STATIC LogRt EnQueSavedBuff(LogQueue* queue, LogBuff* savedBuff, void* handle, uint32_t* nodeCnt)
 {
     ONE_ACT_WARN_LOG(queue == NULL, return ARGV_NULL, "[input] queue is null.");
     ONE_ACT_WARN_LOG(savedBuff == NULL, return ARGV_NULL, "[input] saved buffer is null.");
     ONE_ACT_WARN_LOG(handle == NULL, return ARGV_NULL, "[input] buffer handle is null.");
     ONE_ACT_WARN_LOG(nodeCnt == NULL, return ARGV_NULL, "[input] node number is null.");
 
-    LogNode *logNode = (LogNode *)LogMalloc(sizeof(LogNode));
+    LogNode* logNode = (LogNode*)LogMalloc(sizeof(LogNode));
     if (logNode == NULL) {
         SELF_LOG_ERROR("malloc failed, strerr=%s.", strerror(ToolGetErrorCode()));
         return MALLOC_FAILED;
     }
     uint32_t bufSize = SlogdBufferGetBufSize(FIRM_LOG_TYPE);
-    logNode->stNodeData = (char *)LogMalloc((size_t)bufSize);
+    logNode->stNodeData = (char*)LogMalloc((size_t)bufSize);
     if (logNode->stNodeData == NULL) {
         SELF_LOG_ERROR("malloc failed, strerr=%s.", strerror(ToolGetErrorCode()));
         XFREE(logNode);
@@ -211,14 +214,14 @@ STATIC LogRt EnQueSavedBuff(LogQueue *queue, LogBuff *savedBuff, void *handle, u
 }
 
 /**
-* @brief BuffEnqueueAndAllocNew: push buffer to queue and malloc new buffer
-* @param [in]queue: log queue instance
-* @param [in]savedBuff: buffer will be enqueued and re-malloced
-* @param [in]handle: savedBuff buffer handle
-* @param [in]nodeCnt: log data node count
-* @return: LogRt, SUCCESS/ARGV_NULL/MALLOC_FAILED/others
-*/
-STATIC LogRt BuffEnqueueAndAllocNew(LogQueue *queue, LogBuff *savedBuff, void *handle, unsigned int *nodeCnt)
+ * @brief BuffEnqueueAndAllocNew: push buffer to queue and malloc new buffer
+ * @param [in]queue: log queue instance
+ * @param [in]savedBuff: buffer will be enqueued and re-malloced
+ * @param [in]handle: savedBuff buffer handle
+ * @param [in]nodeCnt: log data node count
+ * @return: LogRt, SUCCESS/ARGV_NULL/MALLOC_FAILED/others
+ */
+STATIC LogRt BuffEnqueueAndAllocNew(LogQueue* queue, LogBuff* savedBuff, void* handle, unsigned int* nodeCnt)
 {
     ONE_ACT_WARN_LOG(queue == NULL, return ARGV_NULL, "[input] queue is null.");
     ONE_ACT_WARN_LOG(savedBuff == NULL, return ARGV_NULL, "[input] saved buffer is null.");
@@ -229,14 +232,14 @@ STATIC LogRt BuffEnqueueAndAllocNew(LogQueue *queue, LogBuff *savedBuff, void *h
 }
 
 /**
-* @brief FullAddBuffQueue: push buffer to queue if buffer is full. if not full copy new data to savedBuff
-* @param [in]queue: log queue instance
-* @param [in]recvMsg: buffer for log data. this will be cleaned up after enqueued
-* @param [in]nodeCnt: log data node count
-* @param [in]savedBuff: buffer to store log data which will be enqueued
-* @return: LogRt, SUCCESS/ARGV_NULL/STR_COPY_FAILED/others
-*/
-STATIC LogRt FullAddBuffQueue(LogQueue *queue, LogMsgHead *recvMsg, unsigned int *nodeCnt, LogBuff *savedBuff)
+ * @brief FullAddBuffQueue: push buffer to queue if buffer is full. if not full copy new data to savedBuff
+ * @param [in]queue: log queue instance
+ * @param [in]recvMsg: buffer for log data. this will be cleaned up after enqueued
+ * @param [in]nodeCnt: log data node count
+ * @param [in]savedBuff: buffer to store log data which will be enqueued
+ * @return: LogRt, SUCCESS/ARGV_NULL/STR_COPY_FAILED/others
+ */
+STATIC LogRt FullAddBuffQueue(LogQueue* queue, LogMsgHead* recvMsg, unsigned int* nodeCnt, LogBuff* savedBuff)
 {
     LogRt ret;
 
@@ -246,21 +249,23 @@ STATIC LogRt FullAddBuffQueue(LogQueue *queue, LogMsgHead *recvMsg, unsigned int
     ONE_ACT_WARN_LOG(nodeCnt == NULL, return ARGV_NULL, "[input] node number is null.");
 
     // if total length exceed limit or current log type not equal to stored log type, enqueue stored log
-    void *handle = SlogdBufferHandleOpen(FIRM_LOG_TYPE, NULL, LOG_BUFFER_WRITE_MODE, savedBuff->devId);
+    void* handle = SlogdBufferHandleOpen(FIRM_LOG_TYPE, NULL, LOG_BUFFER_WRITE_MODE, savedBuff->devId);
     if (handle == NULL) {
         SELF_LOG_ERROR("get firmware log[device id = %u] buffer handle failed.", savedBuff->devId);
         return FAILED;
     }
     if (SlogdBufferCheckFull(handle, recvMsg->dataLen)) {
         ret = BuffEnqueueAndAllocNew(queue, savedBuff, handle, nodeCnt);
-        TWO_ACT_ERR_LOG(ret != SUCCESS, SlogdBufferHandleClose(&handle), return ret,
+        TWO_ACT_ERR_LOG(
+            ret != SUCCESS, SlogdBufferHandleClose(&handle), return ret,
             "enqueue and allocate new buffer failed, result=%d.", (int32_t)ret);
     }
 
     LogStatus retValue = SlogdBufferWrite(handle, (const char*)recvMsg->data, recvMsg->dataLen);
     SlogdBufferHandleClose(&handle);
-    ONE_ACT_ERR_LOG(retValue != LOG_SUCCESS, return STR_COPY_FAILED,
-                    "write to buffer failed, result=%d, strerr=%s.", retValue, strerror(ToolGetErrorCode()));
+    ONE_ACT_ERR_LOG(
+        retValue != LOG_SUCCESS, return STR_COPY_FAILED, "write to buffer failed, result=%d, strerr=%s.", retValue,
+        strerror(ToolGetErrorCode()));
 
     savedBuff->moduleId = recvMsg->moduleId;
     *nodeCnt = (*nodeCnt) + 1U;
@@ -268,8 +273,8 @@ STATIC LogRt FullAddBuffQueue(LogQueue *queue, LogMsgHead *recvMsg, unsigned int
     return SUCCESS;
 }
 
-STATIC LogRt FullAddBuffQueueS(LogQueue *queue, LogMsgHead *recvMsg,
-                               unsigned int *nodeCnt, LogBuff *buff, ToolMutex *threadLock)
+STATIC LogRt
+FullAddBuffQueueS(LogQueue* queue, LogMsgHead* recvMsg, unsigned int* nodeCnt, LogBuff* buff, ToolMutex* threadLock)
 {
     LogRt ret = SUCCESS;
     do {
@@ -296,7 +301,7 @@ STATIC LogRt FullAddBuffQueueS(LogQueue *queue, LogMsgHead *recvMsg,
  * @param [in]deviceInfo: struct that contains device resources
  * @return: LogRt, SUCCESS/ARGV_NULL/STR_COPY_FAILED/others
  */
-STATIC LogRt AddBuffQueue(LogQueue *queue, LogMsgHead *recvBuf, DeviceRes *deviceInfo)
+STATIC LogRt AddBuffQueue(LogQueue* queue, LogMsgHead* recvBuf, DeviceRes* deviceInfo)
 {
     LogRt ret;
     ONE_ACT_WARN_LOG(queue == NULL, return ARGV_NULL, "[input] queue is null.");
@@ -310,17 +315,17 @@ STATIC LogRt AddBuffQueue(LogQueue *queue, LogMsgHead *recvBuf, DeviceRes *devic
 }
 
 /**
-* @brief: check whether specified time interval was passed by
-* @param [in/out]lastTv: previous time value
-* @return: pointer to result. 1 for time enough, 0 for not
-*/
-STATIC bool TimerEnough(struct timespec *lastTv)
+ * @brief: check whether specified time interval was passed by
+ * @param [in/out]lastTv: previous time value
+ * @return: pointer to result. 1 for time enough, 0 for not
+ */
+STATIC bool TimerEnough(struct timespec* lastTv)
 {
     ONE_ACT_NO_LOG(lastTv == NULL, return false);
 
     struct timespec realTv = {0, 0};
-    NO_ACT_WARN_LOG(LogGetMonotonicTime(&realTv) != LOG_SUCCESS,
-        "get time failed, strerr=%s.", strerror(ToolGetErrorCode()));
+    NO_ACT_WARN_LOG(
+        LogGetMonotonicTime(&realTv) != LOG_SUCCESS, "get time failed, strerr=%s.", strerror(ToolGetErrorCode()));
 
     bool flag = ((realTv.tv_sec - lastTv->tv_sec) >= WRITE_INTERVAL) ? true : false;
 
@@ -328,10 +333,9 @@ STATIC bool TimerEnough(struct timespec *lastTv)
     return flag;
 }
 
-static LogStatus SlogdBuffEnqueue(DeviceRes *deviceInfo)
+static LogStatus SlogdBuffEnqueue(DeviceRes* deviceInfo)
 {
-    void *handle = SlogdBufferHandleOpen(FIRM_LOG_TYPE, NULL, LOG_BUFFER_WRITE_MODE,
-        deviceInfo->logBuff->devId);
+    void* handle = SlogdBufferHandleOpen(FIRM_LOG_TYPE, NULL, LOG_BUFFER_WRITE_MODE, deviceInfo->logBuff->devId);
     if (SlogdBufferCheckEmpty(handle)) {
         SlogdBufferHandleClose(&handle);
         return LOG_SUCCESS;
@@ -351,7 +355,7 @@ static LogStatus SlogdBuffEnqueue(DeviceRes *deviceInfo)
  * @param [in]      : flushFlag     whether to forcibly flush
  * @return          : == LOG_SUCCESS success; others failure
  */
-STATIC int32_t SlogdWriteDeviceLog(DeviceRes *deviceInfo, bool flushFlag)
+STATIC int32_t SlogdWriteDeviceLog(DeviceRes* deviceInfo, bool flushFlag)
 {
     uint32_t deviceId = deviceInfo->devLogQueue->deviceId;
     // Note: lock should be here, can not be putted in func BuffEnqueueAndAllocNew
@@ -365,7 +369,7 @@ STATIC int32_t SlogdWriteDeviceLog(DeviceRes *deviceInfo, bool flushFlag)
             return LOG_FAILURE;
         }
     }
-    LogNode *logNode = NULL;
+    LogNode* logNode = NULL;
     // get data pointer and release lock
     LogRt ret = LogQueueDequeue(deviceInfo->devLogQueue, &logNode);
     UNLOCK_WARN_LOG(&deviceInfo->lock);
@@ -387,25 +391,29 @@ STATIC int32_t SlogdWriteDeviceLog(DeviceRes *deviceInfo, bool flushFlag)
     uint32_t res = LogAgentWriteDeviceLog(GetGlobalLogFileList(), (char*)logNode->stNodeData, &deviceWriteLogInfo);
     XFreeLogNode(&logNode);
     if (res != OK) {
-        SELF_LOG_ERROR_N(&g_writeDPrintNum, GENERAL_PRINT_NUM, "write device log to file failed, device_id=%u,"
-                         "result=%u, print once every %u times.", deviceId, res, GENERAL_PRINT_NUM);
+        SELF_LOG_ERROR_N(
+            &g_writeDPrintNum, GENERAL_PRINT_NUM,
+            "write device log to file failed, device_id=%u,"
+            "result=%u, print once every %u times.",
+            deviceId, res, GENERAL_PRINT_NUM);
     }
     return LOG_SUCCESS;
 }
 
-void SlogdFirmwareLogReceive(void *args)
+void SlogdFirmwareLogReceive(void* args)
 {
     ONE_ACT_ERR_LOG(args == NULL, return, "firmware log receive args is NULL.");
-    int32_t deviceId = *(int32_t *)args;
-    DeviceRes *deviceInfo = &g_deviceResource[deviceId];
-    LogMsgHead *recvBuf = NULL;
+    int32_t deviceId = *(int32_t*)args;
+    DeviceRes* deviceInfo = &g_deviceResource[deviceId];
+    LogMsgHead* recvBuf = NULL;
     // read by hdc, drv or other
     LogRt ret = LogRecvSafeRead(deviceId, &recvBuf, SlogdBufferGetBufSize(FIRM_LOG_TYPE));
     // for device state change, eg: low power state
     ONE_ACT_NO_LOG(ret == LOG_RECV_NULL, return);
     // happens if deviceInfo equal NULL or parse recvmsg failed
-    ONE_ACT_ERR_LOG(ret != SUCCESS, return, "get log or parse recvmsg failed, result=%d, strerr=%s.",
-                    (int32_t)ret, strerror(ToolGetErrorCode()));
+    ONE_ACT_ERR_LOG(
+        ret != SUCCESS, return, "get log or parse recvmsg failed, result=%d, strerr=%s.", (int32_t)ret,
+        strerror(ToolGetErrorCode()));
     ret = AddBuffQueue(deviceInfo->devLogQueue, recvBuf, deviceInfo);
     NO_ACT_ERR_LOG(ret != SUCCESS, "enqueue failed, result=%d.", (int32_t)ret);
     // release recvmsg
@@ -413,15 +421,15 @@ void SlogdFirmwareLogReceive(void *args)
     recvBuf = NULL;
 }
 
-int32_t SlogdFirmwareLogFlush(void *args, uint32_t len, bool flushFlag)
+int32_t SlogdFirmwareLogFlush(void* args, uint32_t len, bool flushFlag)
 {
     (void)len;
     ONE_ACT_ERR_LOG(args == NULL, return LOG_FAILURE, "firmware log flush args is NULL.");
-    int32_t deviceId = *(int32_t *)args;
+    int32_t deviceId = *(int32_t*)args;
     return SlogdWriteDeviceLog(&g_deviceResource[deviceId], flushFlag);
 }
 
-void SlogdFirmwareLogGet(SessionItem *handle, void *buffer, uint32_t bufferLen, int32_t devId)
+void SlogdFirmwareLogGet(SessionItem* handle, void* buffer, uint32_t bufferLen, int32_t devId)
 {
     (void)handle;
     (void)buffer;
@@ -432,10 +440,10 @@ void SlogdFirmwareLogGet(SessionItem *handle, void *buffer, uint32_t bufferLen, 
 #endif
 
 /**
-* @brief: used to clean up resources shared between recv and write thread
-* @param [in]deviceInfo: struct which contains device resources
-*/
-STATIC void CleanUpSharedRes(DeviceRes *deviceInfo)
+ * @brief: used to clean up resources shared between recv and write thread
+ * @param [in]deviceInfo: struct which contains device resources
+ */
+STATIC void CleanUpSharedRes(DeviceRes* deviceInfo)
 {
     ONE_ACT_NO_LOG(deviceInfo == NULL, return);
     LOCK_WARN_LOG(&deviceInfo->lock);
@@ -449,10 +457,10 @@ STATIC void CleanUpSharedRes(DeviceRes *deviceInfo)
 static LogStatus PrepareThreadRes(const unsigned int deviceId)
 {
     // avoid memory leak when thread restart
-    DeviceRes *deviceInfo = &g_deviceResource[deviceId];
+    DeviceRes* deviceInfo = &g_deviceResource[deviceId];
 
     // set and init different device buffer queue
-    LogQueue *devLogQueue = (LogQueue *)LogMalloc(sizeof(LogQueue));
+    LogQueue* devLogQueue = (LogQueue*)LogMalloc(sizeof(LogQueue));
     if (devLogQueue == NULL) {
         SELF_LOG_ERROR("malloc failed, device_id=%u, strerr=%s.", deviceId, strerror(ToolGetErrorCode()));
         return LOG_FAILURE;
@@ -461,7 +469,7 @@ static LogStatus PrepareThreadRes(const unsigned int deviceId)
     // init log buffer queue for every device,one buffer queue for one device
     (void)LogQueueInit(devLogQueue, deviceId);
 
-    LogBuff *logBuff = (LogBuff *)LogMalloc(sizeof(LogBuff));
+    LogBuff* logBuff = (LogBuff*)LogMalloc(sizeof(LogBuff));
     if (logBuff == NULL) {
         SELF_LOG_ERROR("malloc failed, device_id=%u, strerr=%s.", deviceId, strerror(ToolGetErrorCode()));
         XFREE(devLogQueue);
@@ -475,10 +483,10 @@ static LogStatus PrepareThreadRes(const unsigned int deviceId)
     return LOG_SUCCESS;
 }
 
-STATIC LogRt GetDevNumIDs(uint32_t *deviceNum, uint32_t *deviceIdArray)
+STATIC LogRt GetDevNumIDs(uint32_t* deviceNum, uint32_t* deviceIdArray)
 {
     int32_t devNum = 0;
-    int32_t devId[MAX_DEV_NUM] = { 0 };
+    int32_t devId[MAX_DEV_NUM] = {0};
     if ((deviceNum == NULL) || (deviceIdArray == NULL)) {
         return FLAG_FALSE;
     }
@@ -497,7 +505,7 @@ STATIC LogRt GetDevNumIDs(uint32_t *deviceNum, uint32_t *deviceIdArray)
     return SUCCESS;
 }
 
-STATIC int32_t FirmwareDirFilter(const ToolDirent *dir)
+STATIC int32_t FirmwareDirFilter(const ToolDirent* dir)
 {
     ONE_ACT_NO_LOG(dir == NULL, return FILTER_NOK);
     if ((dir->d_type == (uint8_t)DT_DIR) && LogStrStartsWith(dir->d_name, DEVICE_HEAD)) {
@@ -506,7 +514,7 @@ STATIC int32_t FirmwareDirFilter(const ToolDirent *dir)
     return FILTER_NOK;
 }
 
-STATIC int32_t FirmwareFileFilter(const ToolDirent *dir)
+STATIC int32_t FirmwareFileFilter(const ToolDirent* dir)
 {
     ONE_ACT_NO_LOG(dir == NULL, return FILTER_NOK);
     if (LogStrStartsWith(dir->d_name, DEVICE_HEAD)) {
@@ -515,22 +523,23 @@ STATIC int32_t FirmwareFileFilter(const ToolDirent *dir)
     return FILTER_NOK;
 }
 
-STATIC void RenameOldFirmwareDirs(const char *path, const char *dir)
+STATIC void RenameOldFirmwareDirs(const char* path, const char* dir)
 {
     ONE_ACT_NO_LOG(path == NULL, return);
     ONE_ACT_NO_LOG(dir == NULL, return);
-    char srcDir[MAX_FILEDIR_LEN] = { 0 };
+    char srcDir[MAX_FILEDIR_LEN] = {0};
     int32_t ret = snprintf_s(srcDir, MAX_FILEDIR_LEN, MAX_FILEDIR_LEN - 1U, "%s/%s", path, dir);
     ONE_ACT_ERR_LOG(ret == -1, return, "snprintf_s failed, strerr=%s", strerror(ToolGetErrorCode()));
 
-    char dstDir[MAX_FILEDIR_LEN] = { 0 };
+    char dstDir[MAX_FILEDIR_LEN] = {0};
     ret = snprintf_s(dstDir, MAX_FILEDIR_LEN, MAX_FILEDIR_LEN - 1U, "%s/%s/%s", path, DEBUG_DIR_NAME, dir);
     ONE_ACT_ERR_LOG(ret == -1, return, "snprintf_s failed, strerr=%s", strerror(ToolGetErrorCode()));
 
     LogStatus result = LogRenameDir(srcDir, dstDir, FirmwareFileFilter);
     if (result != LOG_SUCCESS) {
-        SELF_LOG_ERROR("rename firmware dir failed, source directory=%s, destined directory=%s, result=%d.",
-                       srcDir, dstDir, result);
+        SELF_LOG_ERROR(
+            "rename firmware dir failed, source directory=%s, destined directory=%s, result=%d.", srcDir, dstDir,
+            result);
     } else {
         SELF_LOG_INFO("rename firmware dir succeed, dir=%s.", srcDir);
     }
@@ -542,10 +551,10 @@ STATIC void RenameOldFirmwareDirs(const char *path, const char *dir)
  * @param [in]  : path      scan path
  * @return      : level
  */
-STATIC void ScanFirmwareDir(const char *path)
+STATIC void ScanFirmwareDir(const char* path)
 {
     ONE_ACT_NO_LOG(path == NULL, return);
-    ToolDirent **namelist = NULL;
+    ToolDirent** namelist = NULL;
     // get dir lists
     int32_t totalNum = ToolScandir(path, &namelist, FirmwareDirFilter, NULL);
     if ((totalNum < 0) || ((totalNum > 0) && (namelist == NULL))) {
@@ -561,7 +570,7 @@ STATIC void ScanFirmwareDir(const char *path)
 static LogStatus SlogdFirmwareLogDirInit(void)
 {
     // scan root path and move dir[device-*] to dir[debug]
-    char *rootPath = LogGetRootPath();
+    char* rootPath = LogGetRootPath();
     ONE_ACT_ERR_LOG(rootPath == NULL, return LOG_FAILURE, "Root path is null.");
     ScanFirmwareDir(rootPath);
     return LOG_SUCCESS;
@@ -575,7 +584,7 @@ LogStatus SlogdFirmwareLogResInit(void)
         g_deviceResource[i].nodeCnt = 0;
         (void)ToolMutexInit(&g_deviceResource[i].lock); // device thread operate lock
     }
-    uint32_t deviceIdArray[MAX_DEV_NUM] = { 0 };    // device-side device id array
+    uint32_t deviceIdArray[MAX_DEV_NUM] = {0};          // device-side device id array
     uint32_t devNum = 0;
     ONE_ACT_ERR_LOG(GetDevNumIDs(&devNum, deviceIdArray) != SUCCESS, return LOG_FAILURE, "get device id failed.");
     LogStatus ret = LOG_SUCCESS;

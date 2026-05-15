@@ -50,4 +50,4 @@ typedef enum {
 }
 #endif
 
-#endif  // CCE_RUNTIME_ELF_BASE_H
+#endif // CCE_RUNTIME_ELF_BASE_H

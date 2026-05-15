@@ -16,36 +16,38 @@
 using namespace Analysis::Dvvp::Common::Platform;
 using namespace analysis::dvvp::common::error;
 
-class PLATFORM_UTEST: public testing::Test {
+class PLATFORM_UTEST : public testing::Test {
 protected:
-    virtual void SetUp() {
-    }
-    virtual void TearDown() {
-    }
+    virtual void SetUp() {}
+    virtual void TearDown() {}
 };
 
-TEST_F(PLATFORM_UTEST, Init) {
+TEST_F(PLATFORM_UTEST, Init)
+{
     GlobalMockObject::verify();
     auto platform = std::make_shared<Platform>();
 
     EXPECT_EQ(PROFILING_SUCCESS, platform->Init());
 }
 
-TEST_F(PLATFORM_UTEST, Uninit) {
+TEST_F(PLATFORM_UTEST, Uninit)
+{
     GlobalMockObject::verify();
     auto platform = std::make_shared<Platform>();
 
     EXPECT_EQ(PROFILING_SUCCESS, platform->Uninit());
 }
 
-TEST_F(PLATFORM_UTEST, PlatformIsRpcSide) {
+TEST_F(PLATFORM_UTEST, PlatformIsRpcSide)
+{
     GlobalMockObject::verify();
     auto platform = std::make_shared<Platform>();
 
     EXPECT_EQ(false, platform->PlatformIsRpcSide());
 }
 
-TEST_F(PLATFORM_UTEST, GetPlatform) {
+TEST_F(PLATFORM_UTEST, GetPlatform)
+{
     GlobalMockObject::verify();
     auto platform = std::make_shared<Platform>();
 

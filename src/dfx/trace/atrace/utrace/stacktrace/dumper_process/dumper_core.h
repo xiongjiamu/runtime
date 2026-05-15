@@ -19,11 +19,10 @@
 extern "C" {
 #endif // __cplusplus
 
-TraStatus ScdCoreStart(void *stack, ThreadArgument *args, pid_t *pid);
+TraStatus ScdCoreStart(void* stack, ThreadArgument* args, pid_t* pid);
 TraStatus ScdCoreEnd(pid_t pid);
 
 #ifdef __cplusplus
 }
 #endif // __cplusplus
 #endif
-

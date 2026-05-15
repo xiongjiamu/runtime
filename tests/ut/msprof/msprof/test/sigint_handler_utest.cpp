@@ -21,32 +21,20 @@ using ProfSignalHandler = void (*)(int);
 
 class SigintHandlerUtest : public testing::Test {
 protected:
-    void SetUp() override
-    {
-        ProfAclMgr::instance()->UnInit();
-    }
-    void TearDown() override
-    {
-        GlobalMockObject::verify();
-    }
+    void SetUp() override { ProfAclMgr::instance()->UnInit(); }
+    void TearDown() override { GlobalMockObject::verify(); }
 };
 
-static void CustomerSigHandler(int signum)
-{
-    (void)signum;
-}
+static void CustomerSigHandler(int signum) { (void)signum; }
 
 static std::atomic<bool> g_customSigHandlerCalled{false};
-static void CustomerSigHandlerWithFlag(int /*signum*/)
-{
-    g_customSigHandlerCalled = true;
-}
+static void CustomerSigHandlerWithFlag(int /*signum*/) { g_customSigHandlerCalled = true; }
 
 TEST_F(SigintHandlerUtest, RegisterSignalHandlerTwice)
 {
     signal(SIGINT, CustomerSigHandler);
 
-    auto *mgr = ProfAclMgr::instance();
+    auto* mgr = ProfAclMgr::instance();
     mgr->isReady_ = true;
 
     mgr->Init();
@@ -70,11 +58,9 @@ TEST_F(SigintHandlerUtest, SigintWatcherThreadCallsMsprofFinalize)
     g_customSigHandlerCalled = false;
     signal(SIGINT, CustomerSigHandlerWithFlag);
 
-    MOCKER_CPP(&ProfAclMgr::MsprofFinalizeHandle)
-        .stubs()
-        .will(returnValue(0));
+    MOCKER_CPP(&ProfAclMgr::MsprofFinalizeHandle).stubs().will(returnValue(0));
 
-    auto *mgr = ProfAclMgr::instance();
+    auto* mgr = ProfAclMgr::instance();
     mgr->isReady_ = true;
     mgr->Init();
 
@@ -95,7 +81,7 @@ TEST_F(SigintHandlerUtest, UnregisterSigalHandlerRestoresOldHandler)
 {
     signal(SIGINT, CustomerSigHandler);
 
-    auto *mgr = ProfAclMgr::instance();
+    auto* mgr = ProfAclMgr::instance();
     mgr->isReady_ = true;
     mgr->Init();
     mgr->UnInit();
@@ -108,7 +94,7 @@ TEST_F(SigintHandlerUtest, SigintWatcherThreadExitsOnUnregister)
 {
     signal(SIGINT, CustomerSigHandler);
 
-    auto *mgr = ProfAclMgr::instance();
+    auto* mgr = ProfAclMgr::instance();
     mgr->isReady_ = true;
     mgr->Init();
     mgr->UnInit();
@@ -120,13 +106,10 @@ TEST_F(SigintHandlerUtest, SigintWatcherThreadExitsOnUnregister)
 TEST_F(SigintHandlerUtest, ProfNotifySetDeviceSkipsCmdlineRestartWhenSigintShuttingDown)
 {
     signal(SIGINT, CustomerSigHandler);
-    MOCKER_CPP(&ProfAclMgr::MsprofFinalizeHandle)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&Analysis::Dvvp::ProfilerCommon::ProfInitIfCommandLine)
-        .expects(never());
+    MOCKER_CPP(&ProfAclMgr::MsprofFinalizeHandle).stubs().will(returnValue(0));
+    MOCKER_CPP(&Analysis::Dvvp::ProfilerCommon::ProfInitIfCommandLine).expects(never());
 
-    auto *mgr = ProfAclMgr::instance();
+    auto* mgr = ProfAclMgr::instance();
     mgr->isReady_ = true;
     mgr->Init();
 
@@ -145,7 +128,7 @@ TEST_F(SigintHandlerUtest, UnregisterSignalHandlerRestoresSIGIGN)
 
     signal(SIGINT, SIG_IGN);
 
-    auto *mgr = ProfAclMgr::instance();
+    auto* mgr = ProfAclMgr::instance();
     mgr->isReady_ = true;
     mgr->Init();
 
@@ -162,7 +145,7 @@ TEST_F(SigintHandlerUtest, UnregisterSignalHandlerRestoresSIGDFL)
 
     signal(SIGINT, SIG_DFL);
 
-    auto *mgr = ProfAclMgr::instance();
+    auto* mgr = ProfAclMgr::instance();
     mgr->isReady_ = true;
     mgr->Init();
 

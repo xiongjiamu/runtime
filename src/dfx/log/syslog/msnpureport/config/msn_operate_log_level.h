@@ -12,16 +12,13 @@
 #define MSN_OPERATE_LOG_LEVEL_H
 #include <stdint.h>
 /**
-    * @brief set or get device log level
-    * @param [in] uint16_t devId: device id
-    * @param [in] const char *logLevel: device log level(debug/info/warning/error/null etc.)
-    * @param [in]logLevelResult: log level result
-    * @param [in]logOperatonType: log operaton type
-    * @return 0: success; other : failed
-    */
-int32_t MsnOperateDeviceLogLevel(uint16_t devId,
-                                 const char *logLevel,
-                                 char *logLevelResult,
-                                 int32_t logLevelResultLength,
-                                 int32_t logOperatonType);
+ * @brief set or get device log level
+ * @param [in] uint16_t devId: device id
+ * @param [in] const char *logLevel: device log level(debug/info/warning/error/null etc.)
+ * @param [in]logLevelResult: log level result
+ * @param [in]logOperatonType: log operaton type
+ * @return 0: success; other : failed
+ */
+int32_t MsnOperateDeviceLogLevel(
+    uint16_t devId, const char* logLevel, char* logLevelResult, int32_t logLevelResultLength, int32_t logOperatonType);
 #endif

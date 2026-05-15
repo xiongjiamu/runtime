@@ -66,7 +66,8 @@ TEST_F(OperatorKernelBatchProcessTest, BatchProcess_Failed_InvalidOpType)
     taskT.paraBase = PtrToValue(&param);
 
     MOCKER(StubHcomSendByOS).stubs().will(returnValue(HCCL_SUCCESS));
-    EXPECT_EQ(batchProcessBase_.BatchProcess(taskT, runContextT, HCOM_OP_TYPE_NUM),
+    EXPECT_EQ(
+        batchProcessBase_.BatchProcess(taskT, runContextT, HCOM_OP_TYPE_NUM),
         static_cast<int32_t>(AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID));
 }
 
@@ -82,14 +83,16 @@ TEST_F(OperatorKernelBatchProcessTest, BatchProcess_Failed_HcclError)
     taskT.paraBase = PtrToValue(&param);
 
     MOCKER(StubHcomSendByOS).stubs().will(returnValue(HCCL_E_NETWORK));
-    EXPECT_EQ(batchProcessBase_.BatchProcess(taskT, runContextT, HCOM_OP_TYPE_SEND),
+    EXPECT_EQ(
+        batchProcessBase_.BatchProcess(taskT, runContextT, HCOM_OP_TYPE_SEND),
         static_cast<int32_t>(AICPU_SCHEDULE_ERROR_CALL_HCCL));
 }
 
 TEST_F(OperatorKernelBatchProcessTest, BatchProcess_Failed_MissingModel)
 {
     AicpuTaskInfo taskT = {};
-    EXPECT_EQ(batchProcessBase_.BatchProcess(taskT, runContextT, HCOM_OP_TYPE_RECV),
+    EXPECT_EQ(
+        batchProcessBase_.BatchProcess(taskT, runContextT, HCOM_OP_TYPE_RECV),
         static_cast<int32_t>(AICPU_SCHEDULE_ERROR_INNER_ERROR));
 }
 
@@ -98,6 +101,7 @@ TEST_F(OperatorKernelBatchProcessTest, BatchProcess_Failed_MissingParam)
     AicpuModel aicpuModel;
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     AicpuTaskInfo taskT = {};
-    EXPECT_EQ(batchProcessBase_.BatchProcess(taskT, runContextT, HCOM_OP_TYPE_RECV),
+    EXPECT_EQ(
+        batchProcessBase_.BatchProcess(taskT, runContextT, HCOM_OP_TYPE_RECV),
         static_cast<int32_t>(AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID));
 }

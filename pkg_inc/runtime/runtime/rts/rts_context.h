@@ -28,7 +28,7 @@ extern "C" {
  * @param [in] devId    device to create context on
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtsCtxCreate(rtContext_t *createCtx, uint64_t flags, int32_t devId);
+RTS_API rtError_t rtsCtxCreate(rtContext_t* createCtx, uint64_t flags, int32_t devId);
 
 /**
  * @ingroup rts_context
@@ -52,7 +52,7 @@ RTS_API rtError_t rtsCtxSetCurrent(rtContext_t currentCtx);
  * @param [out] currentCtx   returned context
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtsCtxGetCurrent(rtContext_t *currentCtx);
+RTS_API rtError_t rtsCtxGetCurrent(rtContext_t* currentCtx);
 
 /**
  * @ingroup rts_context
@@ -70,7 +70,7 @@ RTS_API rtError_t rtsCtxSetSysParamOpt(rtSysParamOpt configOpt, int64_t configVa
  * @param [out] configVal system option's value to be get
  * @return RT_ERROR_NONE for ok, errno for failed
  */
-RTS_API rtError_t rtsCtxGetSysParamOpt(rtSysParamOpt configOpt, int64_t *configVal);
+RTS_API rtError_t rtsCtxGetSysParamOpt(rtSysParamOpt configOpt, int64_t* configVal);
 
 /**
  * @ingroup rts_context
@@ -79,7 +79,7 @@ RTS_API rtError_t rtsCtxGetSysParamOpt(rtSysParamOpt configOpt, int64_t *configV
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsCtxGetCurrentDefaultStream(rtStream_t *stm);
+RTS_API rtError_t rtsCtxGetCurrentDefaultStream(rtStream_t* stm);
 
 /**
  * @ingroup rt_context
@@ -88,7 +88,7 @@ RTS_API rtError_t rtsCtxGetCurrentDefaultStream(rtStream_t *stm);
  * @param [out] flags: Pointer to store flags
  * @return RT_ERROR_NONE for ok, errno for failed
  */
-RTS_API rtError_t rtsGetPrimaryCtxState(const int32_t devId, uint32_t *flags, int32_t *active);
+RTS_API rtError_t rtsGetPrimaryCtxState(const int32_t devId, uint32_t* flags, int32_t* active);
 
 /**
  * @ingroup rts_context
@@ -96,10 +96,10 @@ RTS_API rtError_t rtsGetPrimaryCtxState(const int32_t devId, uint32_t *flags, in
  * @param [out] overflowAddr current ctx's overflowAddr to be get
  * @return RT_ERROR_NONE for ok, errno for failed
  */
-RTS_API rtError_t rtsCtxGetFloatOverflowAddr(void **overflowAddr);
+RTS_API rtError_t rtsCtxGetFloatOverflowAddr(void** overflowAddr);
 
 #if defined(__cplusplus)
 }
 #endif
 
-#endif  // CCE_RUNTIME_RTS_CONTEXT_H
+#endif // CCE_RUNTIME_RTS_CONTEXT_H

@@ -15,46 +15,43 @@
 #include <sys/klog.h>
 #include "log_pm_sig.h"
 extern "C" {
-    #include "log_common.h"
-    #include "slog.h"
-    #include "operate_loglevel.h"
-    #include "klogd.h"
-    #include "log_path_mgr.h"
-    #include "slogd_utest_stub.h"
-    #include "dlog_console.h"
+#include "log_common.h"
+#include "slog.h"
+#include "operate_loglevel.h"
+#include "klogd.h"
+#include "log_path_mgr.h"
+#include "slogd_utest_stub.h"
+#include "dlog_console.h"
 
-    int KlogdLltMain(int argc, char **argv);
-    INT32 ToolGetErrorCode();
-    LogRt LogConfListInit(const char *file);
-    LogRt LogConfListGetValue(const char *confName, uint32_t nameLen, char *confValue, uint32_t valueLen);
-    extern int ReadKernelLog(char *bufP, size_t len);
-    void OpenKernelLog(void);
-    void KLogdSetLogLevel(int lvl);
-    void CloseKernelLog(void);
-    void ParseArgv(int argc, const char **argv);
-    void ProcKernelLog(void);
-    void KLogToSLog(unsigned int priority, const char *msg);
-    void ParseKernelLog(const char *start);
-    int ProcessBuf(char *msg, unsigned int length);
-    void DecodeMsg(char *msg, unsigned int length);
-    char GetChValue(char ch);
-    int IsDigit(char c);
-    int CheckProessBufParm(const char *msg, unsigned int length, char **heapBuf);
+int KlogdLltMain(int argc, char** argv);
+INT32 ToolGetErrorCode();
+LogRt LogConfListInit(const char* file);
+LogRt LogConfListGetValue(const char* confName, uint32_t nameLen, char* confValue, uint32_t valueLen);
+extern int ReadKernelLog(char* bufP, size_t len);
+void OpenKernelLog(void);
+void KLogdSetLogLevel(int lvl);
+void CloseKernelLog(void);
+void ParseArgv(int argc, const char** argv);
+void ProcKernelLog(void);
+void KLogToSLog(unsigned int priority, const char* msg);
+void ParseKernelLog(const char* start);
+int ProcessBuf(char* msg, unsigned int length);
+void DecodeMsg(char* msg, unsigned int length);
+char GetChValue(char ch);
+int IsDigit(char c);
+int CheckProessBufParm(const char* msg, unsigned int length, char** heapBuf);
 }
 #include <getopt.h>
 
-class SlogdSklogd : public testing::Test
-{
+class SlogdSklogd : public testing::Test {
 public:
     void SetUp();
     void TearDown();
 };
 
-void SlogdSklogd::SetUp()
-{}
+void SlogdSklogd::SetUp() {}
 
-void SlogdSklogd::TearDown()
-{}
+void SlogdSklogd::TearDown() {}
 
 TEST_F(SlogdSklogd, IsDigit)
 {
@@ -72,16 +69,16 @@ TEST_F(SlogdSklogd, GetChValue)
     GlobalMockObject::reset();
 }
 
-TEST_F(SlogdSklogd,CheckProessBufParm)
+TEST_F(SlogdSklogd, CheckProessBufParm)
 {
-    char *buf;
+    char* buf;
     MOCKER(malloc).stubs().will(returnValue((void*)NULL));
     EXPECT_EQ(-1, CheckProessBufParm(buf, 2, &buf));
     GlobalMockObject::reset();
 }
-TEST_F(SlogdSklogd,CheckProessBufParmNULL)
+TEST_F(SlogdSklogd, CheckProessBufParmNULL)
 {
-    char *buf;
+    char* buf;
     MOCKER(malloc).stubs().will(returnValue((void*)NULL));
     EXPECT_EQ(-1, CheckProessBufParm(buf, 0, &buf));
     GlobalMockObject::reset();
@@ -93,8 +90,8 @@ TEST_F(SlogdSklogd, ProcessBuf)
 {
     EXPECT_EQ(-1, ProcessBuf(NULL, 0));
 
-    char *msg = "12,1,8269165240,-;h";
-    char *buf = (char*)malloc(COMMON_BUFSIZE);
+    char* msg = "12,1,8269165240,-;h";
+    char* buf = (char*)malloc(COMMON_BUFSIZE);
     strncpy_s(buf, strlen(msg) + 1, msg, strlen(msg) + 1);
     MOCKER(malloc).stubs().will(returnValue((void*)NULL));
     EXPECT_EQ(-1, ProcessBuf(buf, strlen(buf) + 1));
@@ -115,18 +112,18 @@ TEST_F(SlogdSklogd, ProcessBufMaxLong)
 {
     EXPECT_EQ(-1, ProcessBuf(NULL, 0));
 
-    char *msg = "12,1,9999999999999999999999999999999999999999999999,-;test msg";
-    char *msgok = "6,1864,797350183989,-;this is test msg";
-    char *buf = (char*)malloc(strlen(msg) + 1);
-    char *bufok = (char*)malloc(strlen(msgok) + 1);
+    char* msg = "12,1,9999999999999999999999999999999999999999999999,-;test msg";
+    char* msgok = "6,1864,797350183989,-;this is test msg";
+    char* buf = (char*)malloc(strlen(msg) + 1);
+    char* bufok = (char*)malloc(strlen(msgok) + 1);
 
     strncpy_s(buf, strlen(msg) + 1, msg, strlen(msg) + 1);
     EXPECT_EQ(-1, ProcessBuf(buf, strlen(buf) + 1));
     free(buf);
     GlobalMockObject::reset();
 
-    char *msgLevelErr = "65536,1,8269165240,-;h";
-    char *bufLevelErr = (char*)malloc(strlen(msgLevelErr) + 1);
+    char* msgLevelErr = "65536,1,8269165240,-;h";
+    char* bufLevelErr = (char*)malloc(strlen(msgLevelErr) + 1);
     strncpy_s(bufLevelErr, strlen(msgLevelErr) + 1, msgLevelErr, strlen(msgLevelErr) + 1);
     EXPECT_EQ(-1, ProcessBuf(bufLevelErr, strlen(bufLevelErr) + 1));
     free(bufLevelErr);

@@ -57,6 +57,6 @@ void MsprofParamsAdapter::GenerateLlcDefEvents(SHARED_PTR_ALIA<analysis::dvvp::m
         MSPROF_LOGW("The current platform does not support llc profiling.");
     }
 }
-}
-}
-}
+} // namespace Msprof
+} // namespace Dvvp
+} // namespace Analysis

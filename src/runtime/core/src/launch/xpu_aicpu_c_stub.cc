@@ -12,8 +12,9 @@
 namespace cce {
 namespace runtime {
 
-rtError_t XpuLaunchKernelV2(Kernel *const kernel, uint32_t blockDim,
-    const RtArgsWithType *const argsWithType, Stream *const stm, const TaskCfg &taskCfg)
+rtError_t XpuLaunchKernelV2(
+    Kernel* const kernel, uint32_t blockDim, const RtArgsWithType* const argsWithType, Stream* const stm,
+    const TaskCfg& taskCfg)
 {
     UNUSED(kernel);
     UNUSED(blockDim);
@@ -23,5 +24,5 @@ rtError_t XpuLaunchKernelV2(Kernel *const kernel, uint32_t blockDim,
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

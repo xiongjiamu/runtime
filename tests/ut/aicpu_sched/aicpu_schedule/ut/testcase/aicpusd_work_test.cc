@@ -39,18 +39,11 @@ using namespace AicpuSchedule;
 
 class AICPUSDWorkerTEST : public testing::Test {
 protected:
-    static void SetUpTestCase() {
-        std::cout << "AICPUSDWorkerTEST SetUpTestCase" << std::endl;
-    }
+    static void SetUpTestCase() { std::cout << "AICPUSDWorkerTEST SetUpTestCase" << std::endl; }
 
-    static void TearDownTestCase() {
-        std::cout << "AICPUSDWorkerTEST TearDownTestCase" << std::endl;
-    }
+    static void TearDownTestCase() { std::cout << "AICPUSDWorkerTEST TearDownTestCase" << std::endl; }
 
-    virtual void SetUp()
-    {
-        std::cout << "AICPUSDWorkerTEST SetUP" << std::endl;
-    }
+    virtual void SetUp() { std::cout << "AICPUSDWorkerTEST SetUP" << std::endl; }
 
     virtual void TearDown()
     {
@@ -60,33 +53,22 @@ protected:
 };
 
 namespace {
-    int32_t halGetVdevNumStub(uint32_t *num_dev)
-    {
-        *num_dev = 1;
-        return 0;
-    }
+int32_t halGetVdevNumStub(uint32_t* num_dev)
+{
+    *num_dev = 1;
+    return 0;
 }
+} // namespace
 
-TEST_F(AICPUSDWorkerTEST, CreateWorkTest) {
-
+TEST_F(AICPUSDWorkerTEST, CreateWorkTest)
+{
     ThreadPool tp;
-    MOCKER(sem_init)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(sem_wait)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(sem_destroy)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(signal)
-        .stubs()
-        .will(returnValue(sighandler_t(1)));
-    MOCKER_CPP(&ThreadPool::PostSem)
-        .stubs();
-    MOCKER_CPP(&ThreadPool::CreateOneWorker)
-        .stubs()
-        .will(returnValue(0));
+    MOCKER(sem_init).stubs().will(returnValue(0));
+    MOCKER(sem_wait).stubs().will(returnValue(0));
+    MOCKER(sem_destroy).stubs().will(returnValue(0));
+    MOCKER(signal).stubs().will(returnValue(sighandler_t(1)));
+    MOCKER_CPP(&ThreadPool::PostSem).stubs();
+    MOCKER_CPP(&ThreadPool::CreateOneWorker).stubs().will(returnValue(0));
 
     std::vector<uint32_t> deviceId;
     deviceId.push_back(0);
@@ -97,24 +79,14 @@ TEST_F(AICPUSDWorkerTEST, CreateWorkTest) {
     EXPECT_NE(ret, 0);
 }
 
-TEST_F(AICPUSDWorkerTEST, CreateWorkTest_aicpu_num_0) {
-    MOCKER_CPP(&ThreadPool::CreateOneWorker)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(sem_init)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(sem_wait)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(sem_destroy)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(signal)
-        .stubs()
-        .will(returnValue(sighandler_t(1)));
-    MOCKER_CPP(&ThreadPool::PostSem)
-        .stubs();
+TEST_F(AICPUSDWorkerTEST, CreateWorkTest_aicpu_num_0)
+{
+    MOCKER_CPP(&ThreadPool::CreateOneWorker).stubs().will(returnValue(0));
+    MOCKER(sem_init).stubs().will(returnValue(0));
+    MOCKER(sem_wait).stubs().will(returnValue(0));
+    MOCKER(sem_destroy).stubs().will(returnValue(0));
+    MOCKER(signal).stubs().will(returnValue(sighandler_t(1)));
+    MOCKER_CPP(&ThreadPool::PostSem).stubs();
     ThreadPool tp;
     AicpuDrvManager::GetInstance().aicpuNumPerDev_ = 0;
     AicpuDrvManager::GetInstance().deviceVec_.push_back(0);
@@ -125,49 +97,37 @@ TEST_F(AICPUSDWorkerTEST, CreateWorkTest_aicpu_num_0) {
     EXPECT_NE(ret, 0);
 }
 
-TEST_F(AICPUSDWorkerTEST, CreateWorkTest_sem_init_fail) {
+TEST_F(AICPUSDWorkerTEST, CreateWorkTest_sem_init_fail)
+{
     AicpuDrvManager::GetInstance().aicpuNumPerDev_ = 1;
     ThreadPool tp;
-    MOCKER(sem_init)
-        .stubs()
-        .will(returnValue(-1));
+    MOCKER(sem_init).stubs().will(returnValue(-1));
 
     const AicpuSchedMode schedMode = SCHED_MODE_INTERRUPT;
     int32_t ret = tp.CreateWorker(schedMode);
     EXPECT_NE(ret, 0);
 }
 
-TEST_F(AICPUSDWorkerTEST, CreateWorkTest_CreateOneWorker_fail) {
+TEST_F(AICPUSDWorkerTEST, CreateWorkTest_CreateOneWorker_fail)
+{
     AicpuDrvManager::GetInstance().aicpuNumPerDev_ = 1;
     ThreadPool tp;
-    MOCKER(sem_init)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&ThreadPool::CreateOneWorker)
-        .stubs()
-        .will(returnValue(-1));
- 
-     
+    MOCKER(sem_init).stubs().will(returnValue(0));
+    MOCKER_CPP(&ThreadPool::CreateOneWorker).stubs().will(returnValue(-1));
+
     const AicpuSchedMode schedMode = SCHED_MODE_INTERRUPT;
     int32_t ret = tp.CreateWorker(schedMode);
     EXPECT_NE(ret, 0);
 }
 
-TEST_F(AICPUSDWorkerTEST, CreateWorkTest_sem_wait_fail) {
+TEST_F(AICPUSDWorkerTEST, CreateWorkTest_sem_wait_fail)
+{
     AicpuDrvManager::GetInstance().aicpuNumPerDev_ = 1;
     ThreadPool tp;
-    MOCKER(sem_init)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&ThreadPool::CreateOneWorker)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(sem_wait)
-        .stubs()
-        .will(returnValue(-1))
-        .then(returnValue(0));
- 
-     
+    MOCKER(sem_init).stubs().will(returnValue(0));
+    MOCKER_CPP(&ThreadPool::CreateOneWorker).stubs().will(returnValue(0));
+    MOCKER(sem_wait).stubs().will(returnValue(-1)).then(returnValue(0));
+
     const AicpuSchedMode schedMode = SCHED_MODE_INTERRUPT;
     int32_t ret = tp.CreateWorker(schedMode);
     EXPECT_NE(ret, 0);
@@ -175,25 +135,15 @@ TEST_F(AICPUSDWorkerTEST, CreateWorkTest_sem_wait_fail) {
     EXPECT_NE(ret, 0);
 }
 
-TEST_F(AICPUSDWorkerTEST, CreateOneWorkTest) {
+TEST_F(AICPUSDWorkerTEST, CreateOneWorkTest)
+{
     ThreadPool tp;
-    MOCKER(sem_init)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(sem_wait)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(sem_destroy)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(signal)
-        .stubs()
-        .will(returnValue(sighandler_t(1)));
-    MOCKER_CPP(&ThreadPool::PostSem)
-        .stubs();
-    MOCKER_CPP(&ThreadPool::WriteTidForAffinity)
-        .stubs()
-        .will(returnValue(AICPU_SCHEDULE_ERROR_INIT_FAILED));
+    MOCKER(sem_init).stubs().will(returnValue(0));
+    MOCKER(sem_wait).stubs().will(returnValue(0));
+    MOCKER(sem_destroy).stubs().will(returnValue(0));
+    MOCKER(signal).stubs().will(returnValue(sighandler_t(1)));
+    MOCKER_CPP(&ThreadPool::PostSem).stubs();
+    MOCKER_CPP(&ThreadPool::WriteTidForAffinity).stubs().will(returnValue(AICPU_SCHEDULE_ERROR_INIT_FAILED));
 
     std::vector<uint32_t> deviceId;
     deviceId.push_back(0);
@@ -204,14 +154,16 @@ TEST_F(AICPUSDWorkerTEST, CreateOneWorkTest) {
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_INIT_FAILED);
 }
 
-TEST_F(AICPUSDWorkerTEST, SetThreadStatusSuccess) {
+TEST_F(AICPUSDWorkerTEST, SetThreadStatusSuccess)
+{
     ThreadPool tp;
     tp.threadStatusList_ = std::move(std::vector<ThreadStatus>(1, ThreadStatus::THREAD_INIT));
     tp.SetThreadStatus(0, ThreadStatus::THREAD_RUNNING);
     EXPECT_EQ(tp.threadStatusList_[0], ThreadStatus::THREAD_RUNNING);
 }
 
-TEST_F(AICPUSDWorkerTEST, CreateWorkerAicpuIsZero) {
+TEST_F(AICPUSDWorkerTEST, CreateWorkerAicpuIsZero)
+{
     ThreadPool tp;
     tp.hasAicpu_ = true;
     std::vector<uint32_t> deviceId = {0};
@@ -223,18 +175,12 @@ TEST_F(AICPUSDWorkerTEST, CreateWorkerAicpuIsZero) {
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_INIT_FAILED);
 }
 
-TEST_F(AICPUSDWorkerTEST, WorkTest) {
-    MOCKER_CPP(&ThreadPool::SetAffinity)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(system)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(sem_post)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&ThreadPool::PostSem)
-        .stubs();
+TEST_F(AICPUSDWorkerTEST, WorkTest)
+{
+    MOCKER_CPP(&ThreadPool::SetAffinity).stubs().will(returnValue(0));
+    MOCKER(system).stubs().will(returnValue(0));
+    MOCKER(sem_post).stubs().will(returnValue(0));
+    MOCKER_CPP(&ThreadPool::PostSem).stubs();
     ThreadPool tp;
     const AicpuSchedMode schedMode = SCHED_MODE_INTERRUPT;
     AicpuSchedule::ThreadPool::Instance().threadIdLists_ = std::vector<pid_t>(static_cast<size_t>(10), 0);
@@ -242,12 +188,10 @@ TEST_F(AICPUSDWorkerTEST, WorkTest) {
     EXPECT_EQ(tp.semInitedNum_, 0);
 }
 
-TEST_F(AICPUSDWorkerTEST, WorkTest_Fail) {
-    MOCKER(halEschedSubscribeEvent)
-        .stubs()
-        .will(returnValue(1));
-    MOCKER_CPP(&ThreadPool::PostSem)
-        .stubs();
+TEST_F(AICPUSDWorkerTEST, WorkTest_Fail)
+{
+    MOCKER(halEschedSubscribeEvent).stubs().will(returnValue(1));
+    MOCKER_CPP(&ThreadPool::PostSem).stubs();
     ThreadPool tp;
 
     const AicpuSchedMode schedMode = SCHED_MODE_INTERRUPT;
@@ -255,7 +199,8 @@ TEST_F(AICPUSDWorkerTEST, WorkTest_Fail) {
     EXPECT_EQ(tp.schedMode_, SCHED_MODE_INTERRUPT);
 }
 
-TEST_F(AICPUSDWorkerTEST, WorkTestMsqSuccess) {
+TEST_F(AICPUSDWorkerTEST, WorkTestMsqSuccess)
+{
     MOCKER_CPP(&ThreadPool::SetAffinity).stubs().will(returnValue(0));
     MOCKER(system).stubs().will(returnValue(0));
     MOCKER(sem_post).stubs().will(returnValue(0));
@@ -268,37 +213,35 @@ TEST_F(AICPUSDWorkerTEST, WorkTestMsqSuccess) {
     EXPECT_EQ(tp.schedMode_, SCHED_MODE_INTERRUPT);
 }
 
-TEST_F(AICPUSDWorkerTEST, WorkTestMsqFail) {
+TEST_F(AICPUSDWorkerTEST, WorkTestMsqFail)
+{
     MOCKER_CPP(&ThreadPool::SetAffinity).stubs().will(returnValue(0));
     MOCKER(system).stubs().will(returnValue(0));
     MOCKER(sem_post).stubs().will(returnValue(0));
     MOCKER_CPP(&ThreadPool::PostSem).stubs();
     ThreadPool tp;
 
-    MOCKER_CPP(&MessageQueue::InitMessageQueueForThread).stubs()
+    MOCKER_CPP(&MessageQueue::InitMessageQueueForThread)
+        .stubs()
         .will(returnValue(AicpuSchedule::AICPU_SCHEDULE_ERROR_INNER_ERROR));
     const AicpuSchedMode schedMode = SCHED_MODE_MSGQ;
     tp.Work(0, 0, schedMode);
     EXPECT_EQ(tp.schedMode_, SCHED_MODE_INTERRUPT);
 }
 
-TEST_F(AICPUSDWorkerTEST, InitInterruptWorkerFail) {
+TEST_F(AICPUSDWorkerTEST, InitInterruptWorkerFail)
+{
     ThreadPool tp;
     MOCKER(halEschedSubscribeEvent).stubs().will(returnValue(DRV_ERROR_NOT_SUPPORT));
     const int32_t ret = tp.InitInterruptWorker(0, 0);
     EXPECT_EQ(ret, DRV_ERROR_NOT_SUPPORT);
 }
 
-TEST_F(AICPUSDWorkerTEST, SetAffinityBySelfTest) {
-    MOCKER_CPP(&ThreadPool::WriteTidForAffinity)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(pthread_setaffinity_np)
-        .stubs()
-        .will(returnValue(0))
-        .then(returnValue(-1));
-    MOCKER_CPP(&ThreadPool::PostSem)
-        .stubs();
+TEST_F(AICPUSDWorkerTEST, SetAffinityBySelfTest)
+{
+    MOCKER_CPP(&ThreadPool::WriteTidForAffinity).stubs().will(returnValue(0));
+    MOCKER(pthread_setaffinity_np).stubs().will(returnValue(0)).then(returnValue(-1));
+    MOCKER_CPP(&ThreadPool::PostSem).stubs();
     setenv("PROCMGR_AICPU_CPUSET", "0", 1);
     ThreadPool tp;
     tp.threadStatusList_ = std::move(std::vector<ThreadStatus>(1, ThreadStatus::THREAD_INIT));
@@ -335,83 +278,96 @@ TEST_F(AICPUSDWorkerTEST, AddPidToTask_Fail)
     EXPECT_EQ(tp.AddPidToTask(0), AICPU_SCHEDULE_ERROR_FROM_DRV);
 }
 
-TEST_F(AICPUSDWorkerTEST, WriteTidForAffinityTest) {
+TEST_F(AICPUSDWorkerTEST, WriteTidForAffinityTest)
+{
     const size_t threadIndex = 1;
     const size_t aicpuNum = 3;
-    ThreadPool::Instance().threadStatusList_ = std::move(std::vector<ThreadStatus>(aicpuNum, ThreadStatus::THREAD_INIT));
+    ThreadPool::Instance().threadStatusList_ =
+        std::move(std::vector<ThreadStatus>(aicpuNum, ThreadStatus::THREAD_INIT));
     MOCKER(vfork).stubs().will(returnValue(1));
     MOCKER(waitpid).stubs().will(returnValue(0));
     int32_t ret = ThreadPool::Instance().WriteTidForAffinity(threadIndex);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
 
-TEST_F(AICPUSDWorkerTEST, WriteTidForAffinityTestSuccess) {
+TEST_F(AICPUSDWorkerTEST, WriteTidForAffinityTestSuccess)
+{
     const size_t threadIndex = 1;
     const size_t aicpuNum = 3;
-    ThreadPool::Instance().threadStatusList_ = std::move(std::vector<ThreadStatus>(aicpuNum, ThreadStatus::THREAD_INIT));
+    ThreadPool::Instance().threadStatusList_ =
+        std::move(std::vector<ThreadStatus>(aicpuNum, ThreadStatus::THREAD_INIT));
     MOCKER(access).stubs().will(returnValue(0));
     MOCKER_CPP(&AicpuUtil::ExecuteCmd).stubs().will(returnValue(0));
     int32_t ret = ThreadPool::Instance().WriteTidForAffinity(threadIndex);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
 
-TEST_F(AICPUSDWorkerTEST, WriteTidForAffinityErrTest) {
+TEST_F(AICPUSDWorkerTEST, WriteTidForAffinityErrTest)
+{
     const size_t threadIndex = 1;
     const size_t aicpuNum = 3;
-    ThreadPool::Instance().threadStatusList_ = std::move(std::vector<ThreadStatus>(aicpuNum, ThreadStatus::THREAD_INIT));
+    ThreadPool::Instance().threadStatusList_ =
+        std::move(std::vector<ThreadStatus>(aicpuNum, ThreadStatus::THREAD_INIT));
     MOCKER(vfork).stubs().will(returnValue(-1));
     int32_t ret = ThreadPool::Instance().WriteTidForAffinity(threadIndex);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
 
-TEST_F(AICPUSDWorkerTEST, WriteTidForAffinityErrTest2) {
+TEST_F(AICPUSDWorkerTEST, WriteTidForAffinityErrTest2)
+{
     const size_t threadIndex = 1;
     const size_t aicpuNum = 3;
-    ThreadPool::Instance().threadStatusList_ = std::move(std::vector<ThreadStatus>(aicpuNum, ThreadStatus::THREAD_INIT));
+    ThreadPool::Instance().threadStatusList_ =
+        std::move(std::vector<ThreadStatus>(aicpuNum, ThreadStatus::THREAD_INIT));
     MOCKER(vfork).stubs().will(returnValue(1));
     MOCKER(waitpid).stubs().will(returnValue(-1));
     int32_t ret = ThreadPool::Instance().WriteTidForAffinity(threadIndex);
     EXPECT_EQ(ret, AICPU_SCHEDULE_OK);
 }
 
-TEST_F(AICPUSDWorkerTEST, WriteTidForAffinityErrTest3) {
+TEST_F(AICPUSDWorkerTEST, WriteTidForAffinityErrTest3)
+{
     const size_t threadIndex = 1;
     const size_t aicpuNum = 3;
-    ThreadPool::Instance().threadStatusList_ = std::move(std::vector<ThreadStatus>(aicpuNum, ThreadStatus::THREAD_INIT));
+    ThreadPool::Instance().threadStatusList_ =
+        std::move(std::vector<ThreadStatus>(aicpuNum, ThreadStatus::THREAD_INIT));
     MOCKER(vfork).stubs().will(returnValue(1));
     MOCKER(waitpid).stubs().will(returnValue(-1));
-    int32_t ret = ThreadPool::Instance().WriteTidForAffinity(aicpuNum+1);
+    int32_t ret = ThreadPool::Instance().WriteTidForAffinity(aicpuNum + 1);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_INIT_FAILED);
 }
 
-TEST_F(AICPUSDWorkerTEST, WriteTidForAffinityExecuteCmdFail) {
+TEST_F(AICPUSDWorkerTEST, WriteTidForAffinityExecuteCmdFail)
+{
     const size_t threadIndex = 1;
     const size_t aicpuNum = 3;
-    ThreadPool::Instance().threadStatusList_ = std::move(std::vector<ThreadStatus>(aicpuNum, ThreadStatus::THREAD_INIT));
+    ThreadPool::Instance().threadStatusList_ =
+        std::move(std::vector<ThreadStatus>(aicpuNum, ThreadStatus::THREAD_INIT));
     MOCKER(access).stubs().will(returnValue(0));
     MOCKER_CPP(&AicpuUtil::ExecuteCmd).stubs().will(returnValue(1));
     int32_t ret = ThreadPool::Instance().WriteTidForAffinity(0);
     EXPECT_EQ(ret, AICPU_SCHEDULE_ERROR_INIT_FAILED);
 }
 
-TEST_F(AICPUSDWorkerTEST, SetAffinityByPmTest_Succ) {
+TEST_F(AICPUSDWorkerTEST, SetAffinityByPmTest_Succ)
+{
     setenv("PROCMGR_AICPU_CPUSET", "1", 1);
     ThreadPool tp;
     tp.threadStatusList_ = std::move(std::vector<ThreadStatus>(1, ThreadStatus::THREAD_INIT));
     EXPECT_EQ(tp.SetAffinity(0, 0), 0);
 }
 
-TEST_F(AICPUSDWorkerTEST, SetAffinityByPmTest_Failed) {
-    MOCKER(ProcMgrBindThread)
-        .stubs()
-        .will(returnValue(2));
+TEST_F(AICPUSDWorkerTEST, SetAffinityByPmTest_Failed)
+{
+    MOCKER(ProcMgrBindThread).stubs().will(returnValue(2));
     setenv("PROCMGR_AICPU_CPUSET", "1", 1);
     ThreadPool tp;
     tp.threadStatusList_ = std::move(std::vector<ThreadStatus>(1, ThreadStatus::THREAD_INIT));
     EXPECT_NE(tp.SetAffinity(0, 0), 0);
 }
 
-TEST_F(AICPUSDWorkerTEST, SetAffinityByPmTestWithZeroAicpu1_Succ) {
+TEST_F(AICPUSDWorkerTEST, SetAffinityByPmTestWithZeroAicpu1_Succ)
+{
     setenv("PROCMGR_AICPU_CPUSET", "1", 1);
     ThreadPool tp;
     tp.threadStatusList_ = std::move(std::vector<ThreadStatus>(1, ThreadStatus::THREAD_INIT));
@@ -419,7 +375,8 @@ TEST_F(AICPUSDWorkerTEST, SetAffinityByPmTestWithZeroAicpu1_Succ) {
     EXPECT_EQ(tp.SetAffinity(0, 0), 0);
 }
 
-TEST_F(AICPUSDWorkerTEST, SetAffinityByPmTestWithZeroAicpu2_Succ) {
+TEST_F(AICPUSDWorkerTEST, SetAffinityByPmTestWithZeroAicpu2_Succ)
+{
     setenv("PROCMGR_AICPU_CPUSET", "1", 1);
     ThreadPool tp;
     tp.threadStatusList_ = std::move(std::vector<ThreadStatus>(1, ThreadStatus::THREAD_INIT));
@@ -427,7 +384,8 @@ TEST_F(AICPUSDWorkerTEST, SetAffinityByPmTestWithZeroAicpu2_Succ) {
     EXPECT_EQ(tp.SetAffinity(0, 32), 0);
 }
 
-TEST_F(AICPUSDWorkerTEST, SetAffinityByPmTestWithOneAicpu_Succ) {
+TEST_F(AICPUSDWorkerTEST, SetAffinityByPmTestWithOneAicpu_Succ)
+{
     setenv("PROCMGR_AICPU_CPUSET", "1", 1);
     ThreadPool tp;
     tp.threadStatusList_ = std::move(std::vector<ThreadStatus>(1, ThreadStatus::THREAD_INIT));
@@ -435,13 +393,10 @@ TEST_F(AICPUSDWorkerTEST, SetAffinityByPmTestWithOneAicpu_Succ) {
     EXPECT_EQ(tp.SetAffinity(0, 32), 0);
 }
 
-TEST_F(AICPUSDWorkerTEST, SetAffinityBySelfTestWithZeroAicpu1_Succ) {
-    MOCKER_CPP(&ThreadPool::WriteTidForAffinity)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(pthread_setaffinity_np)
-        .stubs()
-        .will(returnValue(0));
+TEST_F(AICPUSDWorkerTEST, SetAffinityBySelfTestWithZeroAicpu1_Succ)
+{
+    MOCKER_CPP(&ThreadPool::WriteTidForAffinity).stubs().will(returnValue(0));
+    MOCKER(pthread_setaffinity_np).stubs().will(returnValue(0));
     setenv("PROCMGR_AICPU_CPUSET", "0", 1);
     ThreadPool tp;
     tp.threadStatusList_ = std::move(std::vector<ThreadStatus>(1, ThreadStatus::THREAD_INIT));
@@ -449,16 +404,11 @@ TEST_F(AICPUSDWorkerTEST, SetAffinityBySelfTestWithZeroAicpu1_Succ) {
     EXPECT_EQ(tp.SetAffinity(0, 0), 0);
 }
 
-TEST_F(AICPUSDWorkerTEST, SetAffinityBySelfTestWithZeroAicpu2_Succ) {
-    MOCKER_CPP(&ThreadPool::WriteTidForAffinity)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(pthread_setaffinity_np)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&halGetVdevNum)
-        .stubs()
-        .will(invoke(halGetVdevNumStub));
+TEST_F(AICPUSDWorkerTEST, SetAffinityBySelfTestWithZeroAicpu2_Succ)
+{
+    MOCKER_CPP(&ThreadPool::WriteTidForAffinity).stubs().will(returnValue(0));
+    MOCKER(pthread_setaffinity_np).stubs().will(returnValue(0));
+    MOCKER_CPP(&halGetVdevNum).stubs().will(invoke(halGetVdevNumStub));
     setenv("PROCMGR_AICPU_CPUSET", "0", 1);
     ThreadPool tp;
     tp.threadStatusList_ = std::move(std::vector<ThreadStatus>(1, ThreadStatus::THREAD_INIT));
@@ -466,16 +416,11 @@ TEST_F(AICPUSDWorkerTEST, SetAffinityBySelfTestWithZeroAicpu2_Succ) {
     EXPECT_EQ(tp.SetAffinity(0, 32), 0);
 }
 
-TEST_F(AICPUSDWorkerTEST, SetAffinityBySelfTestWithOneAicpu_Succ) {
-    MOCKER_CPP(&ThreadPool::WriteTidForAffinity)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER(pthread_setaffinity_np)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&halGetVdevNum)
-        .stubs()
-        .will(invoke(halGetVdevNumStub));
+TEST_F(AICPUSDWorkerTEST, SetAffinityBySelfTestWithOneAicpu_Succ)
+{
+    MOCKER_CPP(&ThreadPool::WriteTidForAffinity).stubs().will(returnValue(0));
+    MOCKER(pthread_setaffinity_np).stubs().will(returnValue(0));
+    MOCKER_CPP(&halGetVdevNum).stubs().will(invoke(halGetVdevNumStub));
     setenv("PROCMGR_AICPU_CPUSET", "0", 1);
     ThreadPool tp;
     tp.threadStatusList_ = std::move(std::vector<ThreadStatus>(1, ThreadStatus::THREAD_INIT));
@@ -483,29 +428,28 @@ TEST_F(AICPUSDWorkerTEST, SetAffinityBySelfTestWithOneAicpu_Succ) {
     EXPECT_EQ(tp.SetAffinity(0, 32), 0);
 }
 
-TEST_F(AICPUSDWorkerTEST, SetThreadSchedModeByTsd_FAIL) {
+TEST_F(AICPUSDWorkerTEST, SetThreadSchedModeByTsd_FAIL)
+{
     ThreadPool tp;
     tp.threadIdLists_ = std::move(std::vector<pid_t>(100, 0));
     tp.SetThreadSchedModeByTsd();
     EXPECT_EQ(tp.threadIdLists_.empty(), false);
 }
 
-TEST_F(AICPUSDWorkerTEST, SetThreadSchedModeByTsd_FAIL_02) {
+TEST_F(AICPUSDWorkerTEST, SetThreadSchedModeByTsd_FAIL_02)
+{
     ThreadPool tp;
     tp.threadIdLists_ = std::move(std::vector<pid_t>(10, 0));
-    MOCKER(SetSubProcScheduleMode)
-        .stubs()
-        .will(returnValue(1));
+    MOCKER(SetSubProcScheduleMode).stubs().will(returnValue(1));
     tp.SetThreadSchedModeByTsd();
     EXPECT_EQ(tp.threadIdLists_.empty(), false);
 }
 
-TEST_F(AICPUSDWorkerTEST, SetThreadSchedModeByTsd_FAIL_03) {
+TEST_F(AICPUSDWorkerTEST, SetThreadSchedModeByTsd_FAIL_03)
+{
     ThreadPool tp;
     tp.threadIdLists_ = std::move(std::vector<pid_t>(10, 0));
-    MOCKER(SetSubProcScheduleMode)
-        .stubs()
-        .will(returnValue(1));
+    MOCKER(SetSubProcScheduleMode).stubs().will(returnValue(1));
     std::vector<uint32_t> deviceVec = AicpuDrvManager::GetInstance().deviceVec_;
     AicpuDrvManager::GetInstance().deviceVec_.clear();
     tp.SetThreadSchedModeByTsd();

@@ -13,6 +13,6 @@
 
 #include "log_error_code.h"
 
-LogStatus SoftwareCompressFile(const char *file);
+LogStatus SoftwareCompressFile(const char* file);
 
 #endif

@@ -19,7 +19,7 @@ namespace runtime {
 // sample
 static void UpdateTaskToSqeFunc(void)
 {
-    PfnTaskToDavidSqe *v201Func = GetDavidSqeFuncAddr();
+    PfnTaskToDavidSqe* v201Func = GetDavidSqeFuncAddr();
     v201Func[TS_TASK_TYPE_DQS_MBUF_FREE] = &ConstructSqeForDqsMbufFreeTask;
     v201Func[TS_TASK_TYPE_DQS_ENQUEUE] = &ConstructSqeForDqsEnqueueTask;
     v201Func[TS_TASK_TYPE_DQS_DEQUEUE] = &ConstructSqeForDqsDequeueTask;
@@ -36,9 +36,9 @@ static void UpdateTaskToSqeFunc(void)
     return;
 }
 
-static void UpdateDoCompleteSuccFunc(const std::vector<rtChipType_t> &chipTypes)
+static void UpdateDoCompleteSuccFunc(const std::vector<rtChipType_t>& chipTypes)
 {
-    PfnDoCompleteSucc *doCompleteSuccFunc = nullptr;
+    PfnDoCompleteSucc* doCompleteSuccFunc = nullptr;
     for (auto chipType : chipTypes) {
         doCompleteSuccFunc = g_taskFuncArrays[chipType].doCompleteSuccFunc;
 
@@ -50,9 +50,9 @@ static void UpdateDoCompleteSuccFunc(const std::vector<rtChipType_t> &chipTypes)
     return;
 }
 
-static void UpdatePrintErrorInfoFunc(const std::vector<rtChipType_t> &chipTypes)
+static void UpdatePrintErrorInfoFunc(const std::vector<rtChipType_t>& chipTypes)
 {
-    PfnPrintErrorInfo *printErrorInfoFunc = nullptr;
+    PfnPrintErrorInfo* printErrorInfoFunc = nullptr;
     for (auto chipType : chipTypes) {
         printErrorInfoFunc = g_taskFuncArrays[chipType].printErrorInfoFunc;
 
@@ -69,9 +69,9 @@ static void UpdatePrintErrorInfoFunc(const std::vector<rtChipType_t> &chipTypes)
     return;
 }
 
-static void UpdateTaskUninitFunc(const std::vector<rtChipType_t> &chipTypes)
+static void UpdateTaskUninitFunc(const std::vector<rtChipType_t>& chipTypes)
 {
-    PfnTaskUnInit *taskUnInitFunc = nullptr;
+    PfnTaskUnInit* taskUnInitFunc = nullptr;
     for (auto chipType : chipTypes) {
         taskUnInitFunc = g_taskFuncArrays[chipType].taskUnInitFunc;
 
@@ -91,10 +91,8 @@ static void UpdateTaskUninitFunc(const std::vector<rtChipType_t> &chipTypes)
 
 void RegTaskFunc(void)
 {
-    static const std::vector<rtChipType_t> chipTypes = {
-        CHIP_MC62CM12A
-    };
-    
+    static const std::vector<rtChipType_t> chipTypes = {CHIP_MC62CM12A};
+
     RegDavidTaskFunc();
 
     // 更新差异化的ToSqe钩子函数
@@ -109,5 +107,5 @@ void RegTaskFunc(void)
     return;
 }
 
-}
-}
+} // namespace runtime
+} // namespace cce

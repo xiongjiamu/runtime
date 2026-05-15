@@ -34,20 +34,17 @@ VISIBILITY_DEFAULT cce::runtime::Runtime* ConstructRuntimeImpl()
     return rt;
 }
 
-VISIBILITY_DEFAULT void DestructorRuntimeImpl(cce::runtime::Runtime *rt)
+VISIBILITY_DEFAULT void DestructorRuntimeImpl(cce::runtime::Runtime* rt)
 {
     delete rt;
     cce::runtime::Runtime::runtime_ = nullptr;
-    #ifndef CFG_DEV_PLATFORM_PC
+#ifndef CFG_DEV_PLATFORM_PC
     delete cce::tprt::TprtManage::tprt_;
     cce::tprt::TprtManage::tprt_ = nullptr;
-    #endif
+#endif
     RT_LOG(RT_LOG_INFO, "RuntimeImpl destructor success");
     return;
 }
 
-VISIBILITY_DEFAULT void DestroyPoolRegistryImpl()
-{
-    PoolRegistry::DestroyPoolRegistry();
-}
+VISIBILITY_DEFAULT void DestroyPoolRegistryImpl() { PoolRegistry::DestroyPoolRegistry(); }
 }

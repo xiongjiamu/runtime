@@ -24,7 +24,7 @@ using namespace analysis::dvvp::common::utils;
 using namespace analysis::dvvp::common::config;
 
 const std::string ASCEND_HAL_LIB = "libascend_hal.so";
-constexpr uint32_t SUPPORT_ADPROF_VERSION = 0x72316;   // driver supported version 0x72316
+constexpr uint32_t SUPPORT_ADPROF_VERSION = 0x72316; // driver supported version 0x72316
 
 bool Platform::CheckIfSupportAdprof(uint32_t deviceId) const
 {
@@ -50,7 +50,7 @@ bool Platform::CheckIfSupportAdprof(uint32_t deviceId) const
 
     return true;
 }
-}
-}
-}
-}
+} // namespace Platform
+} // namespace Common
+} // namespace Dvvp
+} // namespace Analysis

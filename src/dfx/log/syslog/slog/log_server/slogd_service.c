@@ -83,8 +83,8 @@ LogStatus LogServiceInit(int32_t devId, int32_t level, bool isDocker)
 
     // 2. init level
     LogStatus ret = SlogdLevelInit(devId, level, isDocker);
-    TWO_ACT_ERR_LOG(ret != LOG_SUCCESS, ReleaseResource(),
-        return LOG_FAILURE, "init level failed and quit slogd process.");
+    TWO_ACT_ERR_LOG(
+        ret != LOG_SUCCESS, ReleaseResource(), return LOG_FAILURE, "init level failed and quit slogd process.");
 
     if (SlogdIsDevicePooling()) {
         SELF_LOG_INFO("no need to init log service in pooling device.");
@@ -92,18 +92,18 @@ LogStatus LogServiceInit(int32_t devId, int32_t level, bool isDocker)
     }
     // 3. init buffer to record message
     ret = SlogdLogClassifyInit(devId, isDocker);
-    TWO_ACT_ERR_LOG(ret != LOG_SUCCESS, ReleaseResource(),
-        return LOG_FAILURE, "init log classify failed and quit slogd process.");
+    TWO_ACT_ERR_LOG(
+        ret != LOG_SUCCESS, ReleaseResource(), return LOG_FAILURE, "init log classify failed and quit slogd process.");
 
     // 4. init flush
     ret = SlogdFlushInit();
-    TWO_ACT_ERR_LOG(ret != LOG_SUCCESS, ReleaseResource(),
-        return LOG_FAILURE, "init flush failed and quit slogd process.");
+    TWO_ACT_ERR_LOG(
+        ret != LOG_SUCCESS, ReleaseResource(), return LOG_FAILURE, "init flush failed and quit slogd process.");
 
     // 5. init preprocess
     ret = SlogdPreProcessInit();
-    TWO_ACT_ERR_LOG(ret != LOG_SUCCESS, ReleaseResource(),
-        return LOG_FAILURE, "init preprocess failed and quit slogd process.");
+    TWO_ACT_ERR_LOG(
+        ret != LOG_SUCCESS, ReleaseResource(), return LOG_FAILURE, "init preprocess failed and quit slogd process.");
 
     return LOG_SUCCESS;
 }
@@ -121,7 +121,4 @@ void LogServiceProcess(int32_t devId)
     }
 }
 
-void LogServiceExit(void)
-{
-    ReleaseResource();
-}
+void LogServiceExit(void) { ReleaseResource(); }

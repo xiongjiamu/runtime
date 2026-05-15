@@ -15,12 +15,9 @@
 #include "ascend_hal.h"
 #include <pwd.h>
 
-class TraceAttrUtest: public testing::Test {
+class TraceAttrUtest : public testing::Test {
 protected:
-    virtual void SetUp()
-    {
-        system("echo [DBG][TEST][`date +%Y-%m-%d-%H-%M-%S`] Start test case");
-    }
+    virtual void SetUp() { system("echo [DBG][TEST][`date +%Y-%m-%d-%H-%M-%S`] Start test case"); }
 
     virtual void TearDown()
     {
@@ -28,19 +25,13 @@ protected:
         GlobalMockObject::verify();
     }
 
-    static void SetUpTestCase()
-    {
-        system("echo [DBG][TEST][`date +%Y-%m-%d-%H-%M-%S`] Start test suite");
-    }
+    static void SetUpTestCase() { system("echo [DBG][TEST][`date +%Y-%m-%d-%H-%M-%S`] Start test suite"); }
 
-    static void TearDownTestCase()
-    {
-        system("echo [DBG][TEST][`date +%Y-%m-%d-%H-%M-%S`] End test suite");
-    }
+    static void TearDownTestCase() { system("echo [DBG][TEST][`date +%Y-%m-%d-%H-%M-%S`] End test suite"); }
 };
 
 extern "C" {
-    uint32_t TraceAttrGetPlatform(void);
+uint32_t TraceAttrGetPlatform(void);
 }
 TEST_F(TraceAttrUtest, TraceAttrInit)
 {
@@ -63,7 +54,7 @@ TEST_F(TraceAttrUtest, TraceAttrGetPlatform)
     TraceAttrExit();
 }
 
-drvError_t drvGetPlatformInfoStub(uint32_t *info)
+drvError_t drvGetPlatformInfoStub(uint32_t* info)
 {
     *info = 0; // DEVICE_SIDE
     return DRV_ERROR_NONE;
@@ -81,9 +72,7 @@ TEST_F(TraceAttrUtest, TraceAttrGetPlatformHelperHost)
 
 TEST_F(TraceAttrUtest, TraceAttrHelperDevice)
 {
-    MOCKER(drvGetPlatformInfo)
-        .stubs()
-        .will(invoke(drvGetPlatformInfoStub));
+    MOCKER(drvGetPlatformInfo).stubs().will(invoke(drvGetPlatformInfoStub));
     auto ret = TraceAttrInit();
     EXPECT_EQ(TRACE_SUCCESS, ret);
 
@@ -132,7 +121,7 @@ TEST_F(TraceAttrUtest, TestEnvTimeout_InvalidValue)
 
 TEST_F(TraceAttrUtest, TestGlobalAttr)
 {
-    TraceGlobalAttr attr = { 1, 32, 100 };
+    TraceGlobalAttr attr = {1, 32, 100};
     EXPECT_EQ(TRACE_SUCCESS, TraceSetGlobalAttr(&attr));
     EXPECT_EQ(1, TraceAttrGetSaveMode());
     EXPECT_EQ(32, TraceAttrGetGlobalDevId());

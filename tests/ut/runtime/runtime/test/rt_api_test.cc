@@ -50,25 +50,15 @@
 using namespace testing;
 using namespace cce::runtime;
 
-class ApiAbnormalTest : public testing::Test
-{
+class ApiAbnormalTest : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-    }
+    static void SetUpTestCase() {}
 
-    static void TearDownTestCase()
-    {
-    }
+    static void TearDownTestCase() {}
 
-    virtual void SetUp()
-    {
-    }
+    virtual void SetUp() {}
 
-    virtual void TearDown()
-    {
-         GlobalMockObject::verify();
-    }
+    virtual void TearDown() { GlobalMockObject::verify(); }
 };
 
 TEST_F(ApiAbnormalTest, rtMemcpyAsyncPtrAbnormal)
@@ -82,7 +72,7 @@ TEST_F(ApiAbnormalTest, rtMemcpyAsyncPtrAbnormal)
 TEST_F(ApiAbnormalTest, rtReduceAsyncV2Abnormal)
 {
     rtError_t error;
-    Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
+    Runtime* rtInstance = const_cast<Runtime*>(Runtime::Instance());
     EXPECT_NE(rtInstance, nullptr);
     rtChipType_t originType = rtInstance->GetChipType();
     rtInstance->SetChipType(CHIP_DAVID);
@@ -96,7 +86,7 @@ TEST_F(ApiAbnormalTest, rtReduceAsyncV2Abnormal)
 TEST_F(ApiAbnormalTest, rtRDMASendAbnormal)
 {
     rtError_t error;
-    Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
+    Runtime* rtInstance = const_cast<Runtime*>(Runtime::Instance());
     EXPECT_NE(rtInstance, nullptr);
     rtChipType_t originType = rtInstance->GetChipType();
     rtInstance->SetChipType(CHIP_DAVID);
@@ -110,7 +100,7 @@ TEST_F(ApiAbnormalTest, rtRDMASendAbnormal)
 TEST_F(ApiAbnormalTest, rtRDMADBSendAbnormal)
 {
     rtError_t error;
-    Runtime *rtInstance = const_cast<Runtime *>(Runtime::Instance());
+    Runtime* rtInstance = const_cast<Runtime*>(Runtime::Instance());
     EXPECT_NE(rtInstance, nullptr);
     rtChipType_t originType = rtInstance->GetChipType();
     rtInstance->SetChipType(CHIP_DAVID);
@@ -164,7 +154,6 @@ TEST_F(ApiAbnormalTest, rtsNpuClearFloatOverFlowDebugStatus)
     EXPECT_NE(error, RT_ERROR_NONE);
 }
 
-
 TEST_F(ApiAbnormalTest, rtFreeKernelBinAbnormal)
 {
     rtError_t error;
@@ -191,10 +180,8 @@ TEST_F(ApiAbnormalTest, rtsMemcpyAsyncTest)
     rtError_t error;
     char srcPtr[64];
     char dstPtr[64];
-    Api *api = Api::Instance();
-    MOCKER_CPP_VIRTUAL(api, &Api::RtsMemcpyAsync)
-        .stubs()
-        .will(returnValue(RT_ERROR_NONE));
+    Api* api = Api::Instance();
+    MOCKER_CPP_VIRTUAL(api, &Api::RtsMemcpyAsync).stubs().will(returnValue(RT_ERROR_NONE));
     error = rtsMemcpyAsync(srcPtr, 64, dstPtr, 64, RT_MEMCPY_KIND_HOST_TO_HOST, nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
@@ -204,12 +191,10 @@ TEST_F(ApiAbnormalTest, rtsMemcpyTest)
     rtError_t error;
     char srcPtr[64];
     char dstPtr[64];
-    Api *api = Api::Instance();
-    MOCKER_CPP_VIRTUAL(api, &Api::RtsMemcpy)
-        .stubs()
-        .will(returnValue(RT_ERROR_NONE));
+    Api* api = Api::Instance();
+    MOCKER_CPP_VIRTUAL(api, &Api::RtsMemcpy).stubs().will(returnValue(RT_ERROR_NONE));
     error = rtsMemcpy(srcPtr, 64, dstPtr, 64, RT_MEMCPY_KIND_HOST_TO_HOST, nullptr);
-    
+
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
@@ -218,19 +203,19 @@ TEST_F(ApiAbnormalTest, rtsGetMemcpyDescSize_DavidChip_Success)
     rtError_t error;
     size_t size;
     char oriSocVersion[128] = {0};
-    
+
     rtGetSocVersion(oriSocVersion, 128);
     GlobalContainer::SetHardwareSocVersion("");
     (void)rtSetSocVersion("ASCEND950PR_958A");
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     rtChipType_t oriChipType = rtInstance->GetChipType();
     rtInstance->SetChipType(CHIP_DAVID);
     GlobalContainer::SetRtChipType(CHIP_DAVID);
-    
+
     error = rtsGetMemcpyDescSize(RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE, &size);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     EXPECT_EQ(size, MEMCPY_DESC_SIZE_V2);
-    
+
     rtInstance->SetChipType(oriChipType);
     GlobalContainer::SetRtChipType(oriChipType);
     GlobalContainer::SetHardwareSocVersion("");
@@ -247,18 +232,12 @@ TEST_F(ApiAbnormalTest, rtsSetMemcpyDescTest)
     error = rtsSetMemcpyDesc(desc, RT_MEMCPY_KIND_HOST_TO_HOST, srcPtr, dstPtr, count, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    MOCKER_CPP(&ApiImpl::CurrentContext)
-            .stubs()
-            .will(returnValue((Context *)dstPtr));
-    MOCKER_CPP(&Context::SetMemcpyDesc)
-            .stubs()
-            .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&ApiImpl::CurrentContext).stubs().will(returnValue((Context*)dstPtr));
+    MOCKER_CPP(&Context::SetMemcpyDesc).stubs().will(returnValue(RT_ERROR_NONE));
     error = rtsSetMemcpyDesc(desc, RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE, srcPtr, dstPtr, count, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
-    Api *api = Api::Instance();
-    MOCKER_CPP_VIRTUAL(api, &Api::SetMemcpyDesc)
-        .stubs()
-        .will(returnValue(RT_ERROR_NONE));
+    Api* api = Api::Instance();
+    MOCKER_CPP_VIRTUAL(api, &Api::SetMemcpyDesc).stubs().will(returnValue(RT_ERROR_NONE));
     error = rtsSetMemcpyDesc(desc, RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE, srcPtr, dstPtr, count, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
 }
@@ -276,14 +255,11 @@ TEST_F(ApiAbnormalTest, RtsMemcpyAsyncTest)
     rtMemcpyConfig_t config;
     config.attrs = &attr;
     config.numAttrs = 1;
-    MOCKER_CPP_VIRTUAL(api, &ApiErrorDecorator::MemcpyAsync)
-        .stubs()
-        .will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP_VIRTUAL(impl, &ApiImpl::PointerGetAttributes)
-        .stubs()
-        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(api, &ApiErrorDecorator::MemcpyAsync).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(impl, &ApiImpl::PointerGetAttributes).stubs().will(returnValue(RT_ERROR_NONE));
 
-    rtError_t error = api.RtsMemcpyAsync(dstPtr, count, srcPtr, count, RT_MEMCPY_KIND_DEVICE_TO_DEVICE, &config, nullptr);
+    rtError_t error =
+        api.RtsMemcpyAsync(dstPtr, count, srcPtr, count, RT_MEMCPY_KIND_DEVICE_TO_DEVICE, &config, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
     attr.value.checkBitmap = 1;
     attr.id = RT_MEMCPY_ATTRIBUTE_CHECK;
@@ -295,7 +271,8 @@ TEST_F(ApiAbnormalTest, RtsMemcpyAsyncTest)
     EXPECT_EQ(error, RT_ERROR_INVALID_VALUE);
     error = impl.RtsMemcpyAsync(dstPtr, count, srcPtr, count, RT_MEMCPY_KIND_INTER_DEVICE_TO_DEVICE, nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    error = apiDecorator.RtsMemcpyAsync(dstPtr, count, srcPtr, count, RT_MEMCPY_KIND_INTER_DEVICE_TO_DEVICE, nullptr, nullptr);
+    error = apiDecorator.RtsMemcpyAsync(
+        dstPtr, count, srcPtr, count, RT_MEMCPY_KIND_INTER_DEVICE_TO_DEVICE, nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
@@ -312,12 +289,8 @@ TEST_F(ApiAbnormalTest, RtsMemcpyTest)
     uint32_t srcPtr[64];
     uint32_t dstPtr[64];
     uint64_t count = 64;
-    MOCKER_CPP_VIRTUAL(api, &ApiErrorDecorator::MemCopySync)
-        .stubs()
-        .will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP_VIRTUAL(impl, &ApiImpl::PointerGetAttributes)
-        .stubs()
-        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(api, &ApiErrorDecorator::MemCopySync).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(impl, &ApiImpl::PointerGetAttributes).stubs().will(returnValue(RT_ERROR_NONE));
 
     rtError_t error = api.RtsMemcpy(dstPtr, count, srcPtr, count, RT_MEMCPY_KIND_DEVICE_TO_DEVICE, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -341,7 +314,7 @@ TEST_F(ApiAbnormalTest, SetMemcpyDescTest)
     ApiErrorDecorator api(&impl);
     ApiDecorator apiDecorator(&impl);
     char desc[1024];
-    void * descPtr = (void *)((((uint64_t)desc + 64)/64)*64);
+    void* descPtr = (void*)((((uint64_t)desc + 64) / 64) * 64);
     uint32_t srcPtr[64];
     uint32_t dstPtr[64];
     uint64_t count = 64;
@@ -352,9 +325,7 @@ TEST_F(ApiAbnormalTest, SetMemcpyDescTest)
         .stubs()
         .with(outBoundP(&attr))
         .will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP(&ApiImpl::CurrentContext)
-            .stubs()
-            .will(returnValue((Context*)nullptr));
+    MOCKER_CPP(&ApiImpl::CurrentContext).stubs().will(returnValue((Context*)nullptr));
     rtError_t error = api.SetMemcpyDesc(descPtr, dstPtr, srcPtr, count, RT_MEMCPY_KIND_INNER_DEVICE_TO_DEVICE, nullptr);
     EXPECT_NE(error, RT_ERROR_NONE);
 

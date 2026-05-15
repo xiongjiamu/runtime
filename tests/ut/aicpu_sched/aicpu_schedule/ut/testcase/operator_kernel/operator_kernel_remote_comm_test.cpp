@@ -33,7 +33,7 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_Failed_InvalidOpType)
 {
     HcomOpDesc opdesc = {0};
     opdesc.opType = HCOM_OP_TYPE_NUM;
-    Mbuf *mbuf = nullptr;
+    Mbuf* mbuf = nullptr;
     RemoteCommTaskParm param = {};
     param.hcomOpDescAddr = PtrToValue(&opdesc);
     param.buffAddrLen = 1U;
@@ -51,7 +51,7 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_broadcast_success)
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     HcomOpDesc opdesc = {0};
     opdesc.opType = HCOM_OP_TYPE_BROADCAST;
-    Mbuf *mbuf = nullptr;
+    Mbuf* mbuf = nullptr;
     RemoteCommTaskParm param = {};
     param.hcomOpDescAddr = PtrToValue(&opdesc);
     HcomCollOpInfo coll = {};
@@ -72,8 +72,8 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_broadcast_success)
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
     MOCKER(halMbufGetBuffAddr).stubs().will(invoke(halMbufGetBuffAddrFake));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf *>(&placeHolder[0U]);
-    MOCKER_CPP(&MBufferPool::Allocate).stubs().with(outBoundP(&mbufP, sizeof(Mbuf **))).will(returnValue(0));
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(&placeHolder[0U]);
+    MOCKER_CPP(&MBufferPool::Allocate).stubs().with(outBoundP(&mbufP, sizeof(Mbuf**))).will(returnValue(0));
 
     MOCKER(StubHcomBroadcastByOS).stubs().will(returnValue(HCCL_SUCCESS));
     EXPECT_NE(kernel_.Compute(taskT, runContextT), static_cast<int32_t>(AICPU_SCHEDULE_ERROR_TASK_EXECUTE_FAILED));
@@ -85,7 +85,7 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_broadcast_fail_allocate1)
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     HcomOpDesc opdesc = {0};
     opdesc.opType = HCOM_OP_TYPE_BROADCAST;
-    Mbuf *mbuf = nullptr;
+    Mbuf* mbuf = nullptr;
     RemoteCommTaskParm param = {};
     param.hcomOpDescAddr = PtrToValue(&opdesc);
     param.buffAddrLen = 1U;
@@ -105,7 +105,7 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_broadcast_fail_allocate2)
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     HcomOpDesc opdesc = {0};
     opdesc.opType = HCOM_OP_TYPE_BROADCAST;
-    Mbuf *mbuf = nullptr;
+    Mbuf* mbuf = nullptr;
     RemoteCommTaskParm param = {};
     param.hcomOpDescAddr = PtrToValue(&opdesc);
     HcomCollOpInfo coll = {};
@@ -120,10 +120,10 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_broadcast_fail_allocate2)
 
     MOCKER(StubHcomBroadcastByOS).stubs().will(returnValue(HCCL_SUCCESS));
     char placeHolder[1500] = {0};
-    Mbuf *mbufP = reinterpret_cast<Mbuf *>(&placeHolder[0U]);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(&placeHolder[0U]);
     MOCKER_CPP(&MBufferPool::Allocate)
         .stubs()
-        .with(outBoundP(&mbufP, sizeof(Mbuf **)))
+        .with(outBoundP(&mbufP, sizeof(Mbuf**)))
         .will(returnValue(0))
         .then(returnValue(-1));
     MOCKER_CPP(&OperatorKernelCommon::GetMbufAddrAndSize)
@@ -139,7 +139,7 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_broadcast_fail_allocate3)
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     HcomOpDesc opdesc = {0};
     opdesc.opType = HCOM_OP_TYPE_BROADCAST;
-    Mbuf *mbuf = nullptr;
+    Mbuf* mbuf = nullptr;
     RemoteCommTaskParm param = {};
     param.hcomOpDescAddr = PtrToValue(&opdesc);
     HcomCollOpInfo coll = {};
@@ -154,10 +154,10 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_broadcast_fail_allocate3)
 
     MOCKER(StubHcomBroadcastByOS).stubs().will(returnValue(HCCL_SUCCESS));
     char placeHolder[1500] = {0};
-    Mbuf *mbufP = reinterpret_cast<Mbuf *>(&placeHolder[0U]);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(&placeHolder[0U]);
     MOCKER_CPP(&MBufferPool::Allocate)
         .stubs()
-        .with(outBoundP(&mbufP, sizeof(Mbuf **)))
+        .with(outBoundP(&mbufP, sizeof(Mbuf**)))
         .will(returnValue(0))
         .then(returnValue(-1));
     uint64_t psIdDataLen = 1025;
@@ -175,7 +175,7 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_broadcast_fail_allocate4)
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     HcomOpDesc opdesc = {0};
     opdesc.opType = HCOM_OP_TYPE_BROADCAST;
-    Mbuf *mbuf = nullptr;
+    Mbuf* mbuf = nullptr;
     RemoteCommTaskParm param = {};
     param.hcomOpDescAddr = PtrToValue(&opdesc);
     HcomCollOpInfo coll = {};
@@ -197,10 +197,10 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_broadcast_fail_allocate4)
     ;
     MOCKER(halMbufGetBuffAddr).stubs().will(invoke(halMbufGetBuffAddrFake));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf *>(&placeHolder[0U]);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(&placeHolder[0U]);
     MOCKER_CPP(&MBufferPool::Allocate)
         .stubs()
-        .with(outBoundP(&mbufP, sizeof(Mbuf **)))
+        .with(outBoundP(&mbufP, sizeof(Mbuf**)))
         .will(returnValue(0))
         .then(returnValue(-1));
 
@@ -214,7 +214,7 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_broadcast_fail_allocate5)
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     HcomOpDesc opdesc = {0};
     opdesc.opType = HCOM_OP_TYPE_BROADCAST;
-    Mbuf *mbuf = nullptr;
+    Mbuf* mbuf = nullptr;
     RemoteCommTaskParm param = {};
     param.hcomOpDescAddr = PtrToValue(&opdesc);
     HcomCollOpInfo coll = {};
@@ -236,8 +236,8 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_broadcast_fail_allocate5)
         .then(invoke(halMbufGetBuffSizeFake));
     MOCKER(halMbufGetBuffAddr).stubs().will(invoke(halMbufGetBuffAddrFake));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf *>(&placeHolder[0U]);
-    MOCKER_CPP(&MBufferPool::Allocate).stubs().with(outBoundP(&mbufP, sizeof(Mbuf **))).will(returnValue(0));
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(&placeHolder[0U]);
+    MOCKER_CPP(&MBufferPool::Allocate).stubs().with(outBoundP(&mbufP, sizeof(Mbuf**))).will(returnValue(0));
 
     MOCKER(StubHcomBroadcastByOS).stubs().will(returnValue(HCCL_SUCCESS));
     EXPECT_NE(kernel_.Compute(taskT, runContextT), static_cast<int32_t>(-1));
@@ -249,7 +249,7 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_broadcast_fail_dataLen)
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     HcomOpDesc opdesc = {0};
     opdesc.opType = HCOM_OP_TYPE_BROADCAST;
-    Mbuf *mbuf = nullptr;
+    Mbuf* mbuf = nullptr;
     RemoteCommTaskParm param = {};
     param.hcomOpDescAddr = PtrToValue(&opdesc);
     param.buffAddrLen = 1U;
@@ -265,8 +265,8 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_broadcast_fail_dataLen)
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
     MOCKER(halMbufGetBuffAddr).stubs().will(invoke(halMbufGetBuffAddrFake));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf *>(&placeHolder[0U]);
-    MOCKER_CPP(&MBufferPool::Allocate).stubs().with(outBoundP(&mbufP, sizeof(Mbuf **))).will(returnValue(0));
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(&placeHolder[0U]);
+    MOCKER_CPP(&MBufferPool::Allocate).stubs().with(outBoundP(&mbufP, sizeof(Mbuf**))).will(returnValue(0));
     MOCKER_CPP(&MBufferPool::Free).stubs().will(returnValue(0));
 
     MOCKER(StubHcomBroadcastByOS).stubs().will(returnValue(HCCL_SUCCESS));
@@ -279,7 +279,7 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_broadcast_breaked)
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     HcomOpDesc opdesc = {0};
     opdesc.opType = HCOM_OP_TYPE_BROADCAST;
-    Mbuf *mbuf = nullptr;
+    Mbuf* mbuf = nullptr;
     RemoteCommTaskParm param = {};
     param.hcomOpDescAddr = PtrToValue(&opdesc);
     param.buffAddrLen = 1U;
@@ -298,7 +298,7 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_broadcast_failed)
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     HcomOpDesc opdesc = {0};
     opdesc.opType = HCOM_OP_TYPE_BROADCAST;
-    Mbuf *mbuf = nullptr;
+    Mbuf* mbuf = nullptr;
     RemoteCommTaskParm param = {};
     param.hcomOpDescAddr = PtrToValue(&opdesc);
     param.buffAddrLen = 8U;
@@ -315,7 +315,7 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_gather_success)
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     HcomOpDesc opdesc = {0};
     opdesc.opType = HCOM_OP_TYPE_GATHER;
-    Mbuf *mbuf = reinterpret_cast<Mbuf *>(1);
+    Mbuf* mbuf = reinterpret_cast<Mbuf*>(1);
     RemoteCommTaskParm param = {};
     param.hcomOpDescAddr = PtrToValue(&opdesc);
     HcomCollOpInfo coll = {};
@@ -338,8 +338,8 @@ TEST_F(OperatorKernelRemoteCommTest, ModelRemoteComm_gather_breaked)
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     HcomOpDesc opdesc = {0};
     opdesc.opType = HCOM_OP_TYPE_GATHER;
-    Mbuf *mbuf = nullptr;
-    Mbuf *mbuf1 = reinterpret_cast<Mbuf *>(1);
+    Mbuf* mbuf = nullptr;
+    Mbuf* mbuf1 = reinterpret_cast<Mbuf*>(1);
     RemoteCommTaskParm param = {};
     HcomCollOpInfo coll = {};
     int64_t save_step = 37;

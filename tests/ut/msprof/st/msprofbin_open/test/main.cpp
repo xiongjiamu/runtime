@@ -10,10 +10,11 @@
 #include <stdio.h>
 #include "gtest/gtest.h"
 
-int main(int argc, char** argv) {
+int main(int argc, char** argv)
+{
     testing::InitGoogleTest(&argc, argv);
 
     // testing::GTEST_FLAG(filter) = "PROF_PARAM_ADAPTER_OPEN_STEST.GenerateLlcEvents";
-    // Runs all tests using Google Test. 
-    return RUN_ALL_TESTS(); 
+    // Runs all tests using Google Test.
+    return RUN_ALL_TESTS();
 }

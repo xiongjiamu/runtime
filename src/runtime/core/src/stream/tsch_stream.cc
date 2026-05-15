@@ -15,10 +15,9 @@
 
 namespace cce {
 namespace runtime {
-TschStream::TschStream(Device * const dev, const uint32_t prio, const RtSqAllocType type) : Stream(dev, prio, 0U),
-    type_(type)
-{
-}
+TschStream::TschStream(Device* const dev, const uint32_t prio, const RtSqAllocType type)
+    : Stream(dev, prio, 0U), type_(type)
+{}
 
 rtError_t TschStream::Setup()
 {
@@ -29,15 +28,15 @@ rtError_t TschStream::Setup()
     RT_LOG(RT_LOG_DEBUG, "Alloc stream, stream_id=%d", streamId_);
 
     /**** alloc sq cq id *****/
-    const auto stmSqCqManage = const_cast<StreamSqCqManage *>(device_->GetStreamSqCqManage());
+    const auto stmSqCqManage = const_cast<StreamSqCqManage*>(device_->GetStreamSqCqManage());
 
     uint32_t tmpSqId = 0U;
     uint32_t tmpCqId = 0U;
-    error = stmSqCqManage->AllocStreamSqCq(this, priority_, static_cast<uint32_t>(TSDRV_FLAG_ONLY_SQCQ_ID),
-                                           tmpSqId, tmpCqId);
+    error = stmSqCqManage->AllocStreamSqCq(
+        this, priority_, static_cast<uint32_t>(TSDRV_FLAG_ONLY_SQCQ_ID), tmpSqId, tmpCqId);
     if (error != RT_ERROR_NONE) {
-        RT_LOG_INNER_MSG(RT_LOG_ERROR, "Alloc sq cq failed, stream_id=%d, retCode=%#x.",
-            streamId_, static_cast<uint32_t>(error));
+        RT_LOG_INNER_MSG(
+            RT_LOG_ERROR, "Alloc sq cq failed, stream_id=%d, retCode=%#x.", streamId_, static_cast<uint32_t>(error));
         device_->GetStreamSqCqManage()->DelStreamIdToStream(static_cast<uint32_t>(streamId_));
         (void)device_->Driver_()->StreamIdFree(streamId_, device_->Id_(), device_->DevGetTsId());
         streamId_ = -1;
@@ -45,9 +44,11 @@ rtError_t TschStream::Setup()
     }
     sqId_ = tmpSqId;
     cqId_ = tmpCqId;
-    RT_LOG(RT_LOG_INFO, "stream setup end, stream_id=%d, type=%d, IsTaskSink=%d, sqId=%u, cqId=%u, deviceId=%u "
-           "streamResId=%u", streamId_, type_, static_cast<int32_t>(IsTaskSink()), sqId_, cqId_, device_->Id_(),
-           streamResId);
+    RT_LOG(
+        RT_LOG_INFO,
+        "stream setup end, stream_id=%d, type=%d, IsTaskSink=%d, sqId=%u, cqId=%u, deviceId=%u "
+        "streamResId=%u",
+        streamId_, type_, static_cast<int32_t>(IsTaskSink()), sqId_, cqId_, device_->Id_(), streamResId);
     InitEmbeddedInnerHandle<Stream>(this);
     return RT_ERROR_NONE;
 }
@@ -55,14 +56,14 @@ rtError_t TschStream::Setup()
 rtError_t TschStream::AllocDsaSqAddr() const
 {
     NULL_PTR_RETURN(device_, RT_ERROR_DEVICE_NULL);
-    auto * const factory = device_->GetTaskFactory();
+    auto* const factory = device_->GetTaskFactory();
 
     TaskInfo taskSubmit = {};
     rtError_t errorReason;
     Stream* stm = device_->GetCtrlStream(device_->PrimaryStream_());
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
 
-    TaskInfo *tsk = stm->AllocTask(&taskSubmit, TS_TASK_TYPE_ALLOC_DSA_ADDR, errorReason);
+    TaskInfo* tsk = stm->AllocTask(&taskSubmit, TS_TASK_TYPE_ALLOC_DSA_ADDR, errorReason);
     NULL_PTR_RETURN_MSG(tsk, errorReason);
 
     rtError_t error = AllocDsaAddrTaskInit(tsk, static_cast<uint16_t>(sqId_));
@@ -77,5 +78,5 @@ ERROR_TASK:
     return error;
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

@@ -42,34 +42,20 @@ enum class PlatformType {
 };
 
 const std::map<PlatformType, std::string> FREQUENCY_TYPE = {
-    {PlatformType::MINI_TYPE, "19.2"},
-    {PlatformType::CLOUD_TYPE, "100"},
-    {PlatformType::DC_TYPE, "38.4"},
-    {PlatformType::MDC_TYPE, "38.4"},
-    {PlatformType::CHIP_V4_1_0, "50"},
-    {PlatformType::MINI_V3_TYPE, "48"},
-    {PlatformType::CHIP_MDC_MINI_V3, "48"},
-    {PlatformType::CHIP_TINY_V1, "48"},
-    {PlatformType::CHIP_MDC_LITE, "38.4"},
-    {PlatformType::CHIP_CLOUD_V3, "1000"},
-    {PlatformType::CHIP_CLOUD_V4, "1000"},
-    {PlatformType::CHIP_MDC_V2, "38.4"}
-};
+    {PlatformType::MINI_TYPE, "19.2"},      {PlatformType::CLOUD_TYPE, "100"},
+    {PlatformType::DC_TYPE, "38.4"},        {PlatformType::MDC_TYPE, "38.4"},
+    {PlatformType::CHIP_V4_1_0, "50"},      {PlatformType::MINI_V3_TYPE, "48"},
+    {PlatformType::CHIP_MDC_MINI_V3, "48"}, {PlatformType::CHIP_TINY_V1, "48"},
+    {PlatformType::CHIP_MDC_LITE, "38.4"},  {PlatformType::CHIP_CLOUD_V3, "1000"},
+    {PlatformType::CHIP_CLOUD_V4, "1000"},  {PlatformType::CHIP_MDC_V2, "38.4"}};
 
 const std::map<PlatformType, std::string> AIC_TYPE = {
-    {PlatformType::MINI_TYPE, "680"},
-    {PlatformType::CLOUD_TYPE, "800"},
-    {PlatformType::DC_TYPE, "1150"},
-    {PlatformType::MDC_TYPE, "960"},
-    {PlatformType::CHIP_V4_1_0, "800"},
-    {PlatformType::MINI_V3_TYPE, "1250"},
-    {PlatformType::CHIP_MDC_MINI_V3, "1250"},
-    {PlatformType::CHIP_TINY_V1, "1250"},
-    {PlatformType::CHIP_MDC_LITE, "1250"},
-    {PlatformType::CHIP_CLOUD_V3, "800"},
-    {PlatformType::CHIP_CLOUD_V4, "1650"},
-    {PlatformType::CHIP_MDC_V2, "1400"}
-};
+    {PlatformType::MINI_TYPE, "680"},         {PlatformType::CLOUD_TYPE, "800"},
+    {PlatformType::DC_TYPE, "1150"},          {PlatformType::MDC_TYPE, "960"},
+    {PlatformType::CHIP_V4_1_0, "800"},       {PlatformType::MINI_V3_TYPE, "1250"},
+    {PlatformType::CHIP_MDC_MINI_V3, "1250"}, {PlatformType::CHIP_TINY_V1, "1250"},
+    {PlatformType::CHIP_MDC_LITE, "1250"},    {PlatformType::CHIP_CLOUD_V3, "800"},
+    {PlatformType::CHIP_CLOUD_V4, "1650"},    {PlatformType::CHIP_MDC_V2, "1400"}};
 
 class ConfigManager : public analysis::dvvp::common::singleton::Singleton<ConfigManager> {
 public:
@@ -84,7 +70,7 @@ public:
     bool IsDriverSupportLlc() const;
     std::string GetPerfDataDir(const int32_t devId = 0) const;
     std::string GetDefaultWorkDir() const;
-    void GetVersionSpecificMetrics(std::string &aicMetrics) const;
+    void GetVersionSpecificMetrics(std::string& aicMetrics) const;
 
 private:
     void InitFrequency();
@@ -92,8 +78,8 @@ private:
     bool isInit_;
     std::map<std::string, std::string> configMap_;
 };
-}
-}
-}
-}
+} // namespace Config
+} // namespace Common
+} // namespace Dvvp
+} // namespace Analysis
 #endif

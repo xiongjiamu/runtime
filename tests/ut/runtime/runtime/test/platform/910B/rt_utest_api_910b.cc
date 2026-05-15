@@ -11,31 +11,30 @@
 #include "profiling_task.h"
 #include "../../data/elf.h"
 
-class CloudV2ApiTest910b : public testing::Test
-{
+class CloudV2ApiTest910b : public testing::Test {
 public:
     static rtStream_t stream_;
-    static rtEvent_t  event_;
-    static void      *binHandle_;
-    static char       function_;
-    static uint32_t   binary_[32];
-    static Driver*    driver_;
+    static rtEvent_t event_;
+    static void* binHandle_;
+    static char function_;
+    static uint32_t binary_[32];
+    static Driver* driver_;
     static rtChipType_t originType_;
+
 protected:
     static void SetUpTestCase()
     {
         (void)rtSetSocVersion("Ascend910B1");
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-        Runtime *rtInstance = (Runtime *)Runtime::Instance();
-        RawDevice *rawDevice = new RawDevice(0);
+        ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        Runtime* rtInstance = (Runtime*)Runtime::Instance();
+        RawDevice* rawDevice = new RawDevice(0);
         MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
         (void)rtSetDevice(0);
         (void)rtSetTSDevice(1);
         rtError_t error1 = rtStreamCreate(&stream_, 0);
         rtError_t error2 = rtEventCreate(&event_);
 
-        for (uint32_t i = 0; i < sizeof(binary_) / sizeof(uint32_t); i++)
-        {
+        for (uint32_t i = 0; i < sizeof(binary_) / sizeof(uint32_t); i++) {
             binary_[i] = i;
         }
 
@@ -49,40 +48,38 @@ protected:
         rtError_t error4 = rtFunctionRegister(binHandle_, &function_, "foo", NULL, 0);
         delete rawDevice;
 
-        std::cout<<"api test 910b start:"<<error1<<", "<<error2<<", "<<error3<<", "<<error4<<std::endl;
+        std::cout << "api test 910b start:" << error1 << ", " << error2 << ", " << error3 << ", " << error4
+                  << std::endl;
     }
 
     static void TearDownTestCase()
     {
-        Runtime *rtInstance = (Runtime *)Runtime::Instance();
+        Runtime* rtInstance = (Runtime*)Runtime::Instance();
         rtError_t error1 = rtStreamDestroy(stream_);
         rtError_t error2 = rtEventDestroy(event_);
         rtError_t error3 = rtDevBinaryUnRegister(binHandle_);
-        std::cout<<"api test start end : "<<error1<<", "<<error2<<", "<<error3<<std::endl;
+        std::cout << "api test start end : " << error1 << ", " << error2 << ", " << error3 << std::endl;
         GlobalMockObject::verify();
         rtDeviceReset(0);
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);
         (void)rtSetSocVersion("");
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);
     }
 
     virtual void SetUp()
     {
-        RawDevice *rawDevice = new RawDevice(0);
+        RawDevice* rawDevice = new RawDevice(0);
         MOCKER_CPP_VIRTUAL(rawDevice, &RawDevice::SetTschVersionForCmodel).stubs().will(ignoreReturnValue());
         delete rawDevice;
     }
 
-    virtual void TearDown()
-    {
-        GlobalMockObject::verify();
-    }
+    virtual void TearDown() { GlobalMockObject::verify(); }
 };
 rtChipType_t CloudV2ApiTest910b::originType_;
 rtStream_t CloudV2ApiTest910b::stream_ = NULL;
 rtEvent_t CloudV2ApiTest910b::event_ = NULL;
 void* CloudV2ApiTest910b::binHandle_ = nullptr;
-char  CloudV2ApiTest910b::function_ = 'a';
+char CloudV2ApiTest910b::function_ = 'a';
 uint32_t CloudV2ApiTest910b::binary_[32] = {};
 Driver* CloudV2ApiTest910b::driver_ = NULL;
 
@@ -90,9 +87,7 @@ TEST_F(CloudV2ApiTest910b, util_test)
 {
     rtError_t error;
     uint8_t utilValue = 0;
-    MOCKER(halGetDeviceInfo)
-        .stubs()
-        .will(returnValue(DRV_ERROR_NONE));
+    MOCKER(halGetDeviceInfo).stubs().will(returnValue(DRV_ERROR_NONE));
     error = rtGetAllUtilizations(0, RT_UTIL_TYPE_AICORE, &utilValue);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
@@ -126,9 +121,7 @@ TEST_F(CloudV2ApiTest910b, TestRtsGetDeviceInfo)
     size_t totalSize = 0;
     int64_t val = 0;
 
-    MOCKER_CPP(&fe::PlatformInfoManager::InitRuntimePlatformInfos)
-        .stubs()
-        .will(returnValue(0xFFFFFFFF));
+    MOCKER_CPP(&fe::PlatformInfoManager::InitRuntimePlatformInfos).stubs().will(returnValue(0xFFFFFFFF));
 
     error = apiDecorator.MemGetInfoByDeviceId(devid, isHugeOnly, &freeSize, &totalSize);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -513,13 +506,12 @@ TEST_F(CloudV2ApiTest910b, TEST_RT_DEV_SETLIMIT)
     error = rtGetDevice(&device);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    ((Runtime *)Runtime::Instance())->PrimaryContextRetain(device);
+    ((Runtime*)Runtime::Instance())->PrimaryContextRetain(device);
 
     error = rtDeviceSetLimit(device, type, value);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    ((Runtime *)Runtime::Instance())->PrimaryContextRelease(device);
-
+    ((Runtime*)Runtime::Instance())->PrimaryContextRelease(device);
 
     error = rtDeviceReset(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -593,7 +585,7 @@ TEST_F(CloudV2ApiTest910b, TEST_MODEL_LOAD_COMPLETE_FAIL)
     rtError_t error = RT_ERROR_NONE;
     rtModel_t model;
     rtStream_t stream;
-    Engine *engine = new AsyncHwtsEngine(NULL);
+    Engine* engine = new AsyncHwtsEngine(NULL);
 
     error = rtModelCreate(&model, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -604,8 +596,7 @@ TEST_F(CloudV2ApiTest910b, TEST_MODEL_LOAD_COMPLETE_FAIL)
     error = rtModelBindStream(model, stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    MOCKER_CPP_VIRTUAL(engine, &Engine::SubmitTaskNormal).stubs()
-        .will(returnValue(RT_ERROR_INVALID_VALUE));
+    MOCKER_CPP_VIRTUAL(engine, &Engine::SubmitTaskNormal).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 
     error = rtModelLoadComplete(model);
     EXPECT_NE(error, RT_ERROR_NONE);
@@ -657,9 +648,7 @@ TEST_F(CloudV2ApiTest910b, test_get_fault_event)
     uint32_t eventCount;
     rtDmsEventFilter filter;
     rtDmsFaultEvent dmsEvent;
-    MOCKER(halGetFaultEvent)
-        .stubs()
-        .will(returnValue(DRV_ERROR_NONE));
+    MOCKER(halGetFaultEvent).stubs().will(returnValue(DRV_ERROR_NONE));
     error = rtGetFaultEvent(0, &filter, &dmsEvent, sizeof(rtDmsFaultEvent), &eventCount);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
@@ -667,7 +656,8 @@ TEST_F(CloudV2ApiTest910b, test_get_fault_event)
 TEST_F(CloudV2ApiTest910b, TaskFailCallBackManager_Notify)
 {
     rtExceptionInfo_t exceptionInfo = {0};
-    TaskFailCallBackReg("test",  RtPtrToPtr<void *>(StubTaskFailCallback), nullptr,
+    TaskFailCallBackReg(
+        "test", RtPtrToPtr<void*>(StubTaskFailCallback), nullptr,
         TaskFailCallbackType::RT_REG_TASK_FAIL_CALLBACK_BY_MODULE);
     TaskFailCallBackNotify(&exceptionInfo);
     EXPECT_EQ(g_exception_device_id, 0);
@@ -676,10 +666,11 @@ TEST_F(CloudV2ApiTest910b, TaskFailCallBackManager_Notify)
 TEST_F(CloudV2ApiTest910b, TaskFailCallBackManager_NotifyException)
 {
     rtExceptionInfo_t exceptionInfo = {0};
-    TaskFailCallBackReg("test",  RtPtrToPtr<void *>(StubTaskFailCallback), nullptr,
+    TaskFailCallBackReg(
+        "test", RtPtrToPtr<void*>(StubTaskFailCallback), nullptr,
         TaskFailCallbackType::RT_REG_TASK_FAIL_CALLBACK_BY_MODULE);
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    Device *dev = rtInstance->GetDevice(0, 0);
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    Device* dev = rtInstance->GetDevice(0, 0);
     auto& exceptionRegMap = dev->GetExceptionRegMap();
 
     // taskId和streamId作为key值不匹配，从Map中未获取到数据
@@ -709,7 +700,7 @@ TEST_F(CloudV2ApiTest910b, stub_acl_interfaces)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     error = rtModelExit(NULL, NULL);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
-    error = rtModelExecutorSet(NULL,0);
+    error = rtModelExecutorSet(NULL, 0);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
     error = rtModelAbort(NULL);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
@@ -915,7 +906,7 @@ TEST_F(CloudV2ApiTest910b, stream_sync)
 
     error = rtStreamWaitEvent(stream_, event);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    
+
     TsStreamFailureMode old = rt_ut::UnwrapOrNull<Stream>(stream_)->Context_()->GetCtxMode();
     rt_ut::UnwrapOrNull<Stream>(stream_)->Context_()->SetCtxMode(STOP_ON_FAILURE);
     rt_ut::UnwrapOrNull<Stream>(stream_)->Device_()->SetIsRingbufferGetErr(true);
@@ -947,7 +938,7 @@ TEST_F(CloudV2ApiTest910b, stream_switch_adc)
 TEST_F(CloudV2ApiTest910b, stream_state_callback_reg)
 {
     rtError_t error;
-    char *regName = "lltruntime";
+    char* regName = "lltruntime";
     error = rtRegStreamStateCallback(regName, RegStreamStateCallbackFunc);
     EXPECT_EQ(error, RT_ERROR_NONE);
     ApiImpl impl;
@@ -1026,7 +1017,7 @@ TEST_F(CloudV2ApiTest910b, stream_queuy)
     rtError_t error = RT_ERROR_NONE;
 
     error = rtStreamCreate(&stream, 0);
-    Api *api = Api::Instance();
+    Api* api = Api::Instance();
     MOCKER_CPP_VIRTUAL(api, &Api::StreamQuery).stubs().will(returnValue(RT_ERROR_NONE));
     error = rtStreamQuery(stream);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
@@ -1050,13 +1041,13 @@ TEST_F(CloudV2ApiTest910b, stream_create_and_destroy_01)
 {
     rtError_t error;
 
-    Api *api_ = ((Runtime *)Runtime::Instance())->api_;
-    ((Runtime *)Runtime::Instance())->api_ = NULL;
+    Api* api_ = ((Runtime*)Runtime::Instance())->api_;
+    ((Runtime*)Runtime::Instance())->api_ = NULL;
 
     error = rtStreamCreate(NULL, 0);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    ((Runtime *)Runtime::Instance())->api_ = api_;
+    ((Runtime*)Runtime::Instance())->api_ = api_;
 }
 
 TEST_F(CloudV2ApiTest910b, sq_lock_unlock_test)
@@ -1118,7 +1109,7 @@ TEST_F(CloudV2ApiTest910b, set_default_device_id_valid)
     rtError_t error = RT_ERROR_NONE;
     error = rtSetDefaultDeviceId(0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     EXPECT_EQ(rtInstance->defaultDeviceId_, 0);
     EXPECT_EQ(rtInstance->hasSetDefaultDevId_, true);
     error = rtSetDefaultDeviceId(0xFFFFFFFF);
@@ -1130,7 +1121,7 @@ TEST_F(CloudV2ApiTest910b, set_default_device_id)
     rtError_t error = RT_ERROR_NONE;
     error = rtSetDefaultDeviceId(0xFFFFFFFF);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     EXPECT_EQ(rtInstance->defaultDeviceId_, 0xFFFFFFFF);
     EXPECT_EQ(rtInstance->hasSetDefaultDevId_, false);
 }
@@ -1140,7 +1131,7 @@ TEST_F(CloudV2ApiTest910b, set_default_device_id_invalid)
     rtError_t error = RT_ERROR_NONE;
     error = rtSetDefaultDeviceId(1000);
     EXPECT_NE(error, RT_ERROR_NONE);
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     EXPECT_EQ(rtInstance->defaultDeviceId_, 0xFFFFFFFF);
     EXPECT_EQ(rtInstance->hasSetDefaultDevId_, false);
     error = rtSetDefaultDeviceId(0xFFFFFFFF);
@@ -1177,7 +1168,7 @@ TEST_F(CloudV2ApiTest910b, runtime_stream_create_test)
     rtContext_t ctx;
     rtStream_t stream;
 
-    MOCKER(Api::Instance).stubs().will(returnValue((Api *)NULL));
+    MOCKER(Api::Instance).stubs().will(returnValue((Api*)NULL));
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, ACL_ERROR_RT_INTERNAL_ERROR);
@@ -1186,9 +1177,9 @@ TEST_F(CloudV2ApiTest910b, runtime_stream_create_test)
 TEST_F(CloudV2ApiTest910b, runtime_memcpy_Async_test)
 {
     rtError_t error;
-    void *hostPtr = (void*)0x41;
-    void *devPtr = (void*)0x42;
-    uint64_t count = 64*1024*1024+1;
+    void* hostPtr = (void*)0x41;
+    void* devPtr = (void*)0x42;
+    uint64_t count = 64 * 1024 * 1024 + 1;
 
     error = rtMemcpyAsync(devPtr, count, hostPtr, count, RT_MEMCPY_DEVICE_TO_DEVICE, NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1209,12 +1200,12 @@ TEST_F(CloudV2ApiTest910b, rtStreamSynchronizeWithTimeout)
     error = rtStreamCreate(&stream, 5);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream_var_t = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stream_var_t = rt_ut::UnwrapOrNull<Stream>(stream);
     MOCKER_CPP_VIRTUAL(stream_var_t, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_END_OF_SEQUENCE));
 
     error = rtStreamSynchronizeWithTimeout(stream, 100);
     EXPECT_NE(error, RT_ERROR_NONE);
-    Stream *stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stream_var = rt_ut::UnwrapOrNull<Stream>(stream);
     stream_var->pendingNum_.Set(0);
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1233,13 +1224,13 @@ TEST_F(CloudV2ApiTest910b, rtStreamSynchronize_ctx_switch)
     rtCtxGetCurrent(&oldCtx);
     rtContext_t ctx;
     rtCtxCreate(&ctx, 0, 1);
-    Stream *stream_var_t = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stream_var_t = rt_ut::UnwrapOrNull<Stream>(stream);
     MOCKER_CPP_VIRTUAL(stream_var_t, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_END_OF_SEQUENCE));
     error = rtStreamSynchronize(stream);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     error = rtStreamDestroy(stream);
-    EXPECT_NE(error, RT_ERROR_NONE);  // contxt != curCtx err
+    EXPECT_NE(error, RT_ERROR_NONE); // contxt != curCtx err
 
     (void)rtCtxDestroy(ctx);
     rtCtxSetCurrent(oldCtx);
@@ -1254,7 +1245,7 @@ TEST_F(CloudV2ApiTest910b, rtStreamSynchronize)
     error = rtStreamCreate(&stream, 5);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Stream *stream_var_t = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* stream_var_t = rt_ut::UnwrapOrNull<Stream>(stream);
     MOCKER_CPP_VIRTUAL(stream_var_t, &Stream::Synchronize).stubs().will(returnValue(RT_ERROR_END_OF_SEQUENCE));
 
     error = rtStreamSynchronize(stream);
@@ -1269,12 +1260,13 @@ TEST_F(CloudV2ApiTest910b, rtStreamSynchronize)
 TEST_F(CloudV2ApiTest910b, rtStreamSetModeTest_chipAbnorm)
 {
     rtError_t error;
-    void *stm = nullptr;
+    void* stm = nullptr;
     error = rtStreamSetMode(stm, 1);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(CloudV2ApiTest910b, rtStreamAbort_02) {
+TEST_F(CloudV2ApiTest910b, rtStreamAbort_02)
+{
     rtStream_t stream;
     rtError_t error = RT_ERROR_NONE;
     error = rtStreamCreate(&stream, 0);
@@ -1286,18 +1278,14 @@ TEST_F(CloudV2ApiTest910b, rtStreamAbort_02) {
     count = sizeof(ts_ctrl_msg_body_t);
     MOCKER(halTsdrvCtl)
         .stubs()
-	.with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP((void*)&ack, sizeof(ack)), outBoundP(&count, sizeof(count)))
+        .with(
+            mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP((void*)&ack, sizeof(ack)),
+            outBoundP(&count, sizeof(count)))
         .will(returnValue(DRV_ERROR_NONE));
 
-    MOCKER(halSqCqFree)
-        .stubs()
-        .will(returnValue(DRV_ERROR_NONE));
-    MOCKER(halSqCqAllocate)
-        .stubs()
-        .will(returnValue(DRV_ERROR_NONE));
-    MOCKER_CPP(&StreamSqCqManage::UpdateStreamSqCq)
-        .stubs()
-        .will(returnValue(RT_ERROR_NONE));
+    MOCKER(halSqCqFree).stubs().will(returnValue(DRV_ERROR_NONE));
+    MOCKER(halSqCqAllocate).stubs().will(returnValue(DRV_ERROR_NONE));
+    MOCKER_CPP(&StreamSqCqManage::UpdateStreamSqCq).stubs().will(returnValue(RT_ERROR_NONE));
 
     error = rtStreamAbort(stream);
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -1306,7 +1294,8 @@ TEST_F(CloudV2ApiTest910b, rtStreamAbort_02) {
 }
 
 // normal case
-TEST_F(CloudV2ApiTest910b, rtStreamAbort_00) {
+TEST_F(CloudV2ApiTest910b, rtStreamAbort_00)
+{
     rtStream_t stream;
     rtError_t error = RT_ERROR_NONE;
     error = rtStreamCreate(&stream, 0);
@@ -1318,22 +1307,16 @@ TEST_F(CloudV2ApiTest910b, rtStreamAbort_00) {
     count = sizeof(ts_ctrl_msg_body_t);
     MOCKER(halTsdrvCtl)
         .stubs()
-	.with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP((void*)&ack, sizeof(ack)), outBoundP(&count, sizeof(count)))
+        .with(
+            mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP((void*)&ack, sizeof(ack)),
+            outBoundP(&count, sizeof(count)))
         .will(returnValue(DRV_ERROR_NONE));
 
-    MOCKER_CPP(&Context::IsStreamAbortSupported)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&Context::IsStreamAbortSupported).stubs().will(returnValue(true));
 
-    MOCKER(halSqCqFree)
-        .stubs()
-        .will(returnValue(DRV_ERROR_NONE));
-    MOCKER(halSqCqAllocate)
-        .stubs()
-        .will(returnValue(DRV_ERROR_NONE));
-    MOCKER_CPP(&StreamSqCqManage::UpdateStreamSqCq)
-        .stubs()
-        .will(returnValue(RT_ERROR_NONE));
+    MOCKER(halSqCqFree).stubs().will(returnValue(DRV_ERROR_NONE));
+    MOCKER(halSqCqAllocate).stubs().will(returnValue(DRV_ERROR_NONE));
+    MOCKER_CPP(&StreamSqCqManage::UpdateStreamSqCq).stubs().will(returnValue(RT_ERROR_NONE));
 
     error = rtStreamAbort(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1341,7 +1324,8 @@ TEST_F(CloudV2ApiTest910b, rtStreamAbort_00) {
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-TEST_F(CloudV2ApiTest910b, rtsStreamStop) {
+TEST_F(CloudV2ApiTest910b, rtsStreamStop)
+{
     rtStream_t stream;
     rtError_t error = RT_ERROR_NONE;
     error = rtStreamCreate(&stream, 0);
@@ -1359,7 +1343,7 @@ TEST_F(CloudV2ApiTest910b, rtsStreamStop) {
 TEST_F(CloudV2ApiTest910b, rtsSetTaskFailCallback_001)
 {
     rtError_t error;
-    char *regName ="lltruntime";
+    char* regName = "lltruntime";
     error = rtsSetTaskFailCallback(regName, &stubRtsTaskFailCallback, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -1372,7 +1356,7 @@ TEST_F(CloudV2ApiTest910b, rtsSetTaskFailCallback_001)
     error = rtsSetTaskFailCallback(nullptr, &stubRtsTaskFailCallback, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    char *regName1 ="struntime-rts";
+    char* regName1 = "struntime-rts";
     error = rtsSetTaskFailCallback(regName1, &stubRtsTaskFailCallback, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
@@ -1391,7 +1375,7 @@ TEST_F(CloudV2ApiTest910b, rtsSetTaskFailCallback_002)
 TEST_F(CloudV2ApiTest910b, rtsSetTaskFailCallback_003)
 {
     rtError_t error;
-    char *regName ="lltruntime-fake";
+    char* regName = "lltruntime-fake";
     error = rtsSetTaskFailCallbackFake(regName, &stubRtsTaskFailCallback, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
@@ -1399,7 +1383,7 @@ TEST_F(CloudV2ApiTest910b, rtsSetTaskFailCallback_003)
 TEST_F(CloudV2ApiTest910b, rtsSetDeviceTaskAbortCallback_001)
 {
     rtError_t error;
-	char *regName ="HCCL";
+    char* regName = "HCCL";
     error = rtsSetDeviceTaskAbortCallback(regName, nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -1422,7 +1406,7 @@ TEST_F(CloudV2ApiTest910b, rtsSetDeviceTaskAbortCallback_001)
 TEST_F(CloudV2ApiTest910b, rtsSetDeviceTaskAbortCallback_003)
 {
     rtError_t error;
-	char *regName ="HCCL-fake";
+    char* regName = "HCCL-fake";
     error = rtsSetDeviceTaskAbortCallbackFake(regName, &stubRtsDeviceTaskAbortCallback, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
@@ -1430,11 +1414,11 @@ TEST_F(CloudV2ApiTest910b, rtsSetDeviceTaskAbortCallback_003)
 TEST_F(CloudV2ApiTest910b, rtsSetDeviceTaskAbortCallback_004)
 {
     rtError_t error;
-    char *regName ="task-abort";
+    char* regName = "task-abort";
     error = rtsSetDeviceTaskAbortCallback(regName, &stubRtsDeviceTaskAbortCallback, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     error = rtInstance->TaskAbortCallBack(0, RT_DEVICE_ABORT_PRE, 1000);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
@@ -1444,16 +1428,15 @@ TEST_F(CloudV2ApiTest910b, rtsSetDefaultDeviceId_01)
     rtError_t error = RT_ERROR_NONE;
     error = rtsSetDefaultDeviceId(0xFFFFFFFF);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     EXPECT_EQ(rtInstance->defaultDeviceId_, 0xFFFFFFFF);
     EXPECT_EQ(rtInstance->hasSetDefaultDevId_, false);
 }
 
-
 TEST_F(CloudV2ApiTest910b, rtsRegStreamStateCallback_001)
 {
     rtError_t error;
-    char *regName ="streamstate";
+    char* regName = "streamstate";
     error = rtsRegStreamStateCallback(regName, nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -1469,7 +1452,7 @@ TEST_F(CloudV2ApiTest910b, rtsRegStreamStateCallback_001)
     error = rtsRegStreamStateCallback(nullptr, &stubRtsStreamStateCallback, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    char *regName1 ="streamstate-rts";    
+    char* regName1 = "streamstate-rts";
     error = rtsRegStreamStateCallback(regName1, &stubRtsStreamStateCallback, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
@@ -1491,11 +1474,11 @@ TEST_F(CloudV2ApiTest910b, rtsRegStreamStateCallback_003)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-rtError_t rtsRegStreamStateCallbackFake(const char_t *regName, rtsStreamStateCallback callback, void *args)
+rtError_t rtsRegStreamStateCallbackFake(const char_t* regName, rtsStreamStateCallback callback, void* args)
 {
-    Api * const apiInstance = Api::Instance();
-    const rtError_t error = apiInstance->RegStreamStateCallback(regName, RtPtrToPtr<void *>(callback),
-        args, StreamStateCallback::STREAM_CALLBACK_TYPE_MAX);
+    Api* const apiInstance = Api::Instance();
+    const rtError_t error = apiInstance->RegStreamStateCallback(
+        regName, RtPtrToPtr<void*>(callback), args, StreamStateCallback::STREAM_CALLBACK_TYPE_MAX);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1503,16 +1486,15 @@ rtError_t rtsRegStreamStateCallbackFake(const char_t *regName, rtsStreamStateCal
 TEST_F(CloudV2ApiTest910b, rtsRegStreamStateCallback_004)
 {
     rtError_t error;
-    char *regName ="streamstate-fake";
+    char* regName = "streamstate-fake";
     error = rtsRegStreamStateCallbackFake(regName, &stubRtsStreamStateCallback, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
-
 TEST_F(CloudV2ApiTest910b, rtsRegDeviceStateCallback_001)
 {
     rtError_t error;
-    char *regName = "test_001";
+    char* regName = "test_001";
     error = rtsRegDeviceStateCallback(regName, nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -1525,7 +1507,7 @@ TEST_F(CloudV2ApiTest910b, rtsRegDeviceStateCallback_001)
     error = rtsRegDeviceStateCallback(regName, nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    char *regName2 = "test_002";
+    char* regName2 = "test_002";
     error = rtsRegDeviceStateCallback(regName2, &stubRtsDeviceStateCallback, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -1533,11 +1515,11 @@ TEST_F(CloudV2ApiTest910b, rtsRegDeviceStateCallback_001)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
-rtError_t rtsRegDeviceStateCallbackFake(const char_t *regName, rtsDeviceStateCallback callback, void *args)
+rtError_t rtsRegDeviceStateCallbackFake(const char_t* regName, rtsDeviceStateCallback callback, void* args)
 {
-    Api * const apiInstance = Api::Instance();
-    const rtError_t error = apiInstance->RegDeviceStateCallback(regName, RtPtrToPtr<void *>(callback),
-        args, DeviceStateCallback::DEVICE_CALLBACK_TYPE_MAX, DEV_CB_POS_END);
+    Api* const apiInstance = Api::Instance();
+    const rtError_t error = apiInstance->RegDeviceStateCallback(
+        regName, RtPtrToPtr<void*>(callback), args, DeviceStateCallback::DEVICE_CALLBACK_TYPE_MAX, DEV_CB_POS_END);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
@@ -1545,7 +1527,7 @@ rtError_t rtsRegDeviceStateCallbackFake(const char_t *regName, rtsDeviceStateCal
 TEST_F(CloudV2ApiTest910b, rtsRegDeviceStateCallback_002)
 {
     rtError_t error;
-	char *regName ="devstate-fake";
+    char* regName = "devstate-fake";
     error = rtsRegDeviceStateCallbackFake(regName, &stubRtsDeviceStateCallback, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
@@ -1568,15 +1550,14 @@ TEST_F(CloudV2ApiTest910b, rtsProfTrace_005)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     int32_t length = 18;
-    uint8_t data[length] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    uint8_t data[length] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     error = rtsProfTrace(&data, length, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
-
 
 TEST_F(CloudV2ApiTest910b, rtsProfTrace_006)
 {
@@ -1587,12 +1568,12 @@ TEST_F(CloudV2ApiTest910b, rtsProfTrace_006)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     int32_t length = 18;
-    uint8_t data[length] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    uint8_t data[length] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     error = rtsProfTrace(&data, length, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error =rtStreamSynchronize(stream);
+    error = rtStreamSynchronize(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamDestroy(stream);
@@ -1607,14 +1588,14 @@ TEST_F(CloudV2ApiTest910b, rtsProfTrace_007)
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    RawDevice *stubDevice = new RawDevice(0);
+    RawDevice* stubDevice = new RawDevice(0);
     stubDevice->Init();
 
     MOCKER(ProfilerTraceExTaskInit).stubs().will(invoke(ProfilerTraceExTaskInitStub));
 
     int32_t length = 18;
-    uint8_t data[length] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    uint8_t data[length] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     error = rtsProfTrace(&data, length, stream);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
@@ -1632,7 +1613,7 @@ TEST_F(CloudV2ApiTest910b, rtsMemReserveAddress)
     error = rtsMemReserveAddress(nullptr, 10, policy, nullptr, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    void *virPtr = nullptr;
+    void* virPtr = nullptr;
     error = rtsMemReserveAddress(&virPtr, 0, policy, nullptr, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
@@ -1655,7 +1636,7 @@ TEST_F(CloudV2ApiTest910b, rtsMemReserveAddress_01)
 
     rtMallocPolicy policy = RT_MEM_MALLOC_HUGE_ONLY;
 
-    void *virPtr = nullptr;
+    void* virPtr = nullptr;
 
     error = rtsMemReserveAddress(&virPtr, 100, policy, nullptr, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -1663,9 +1644,7 @@ TEST_F(CloudV2ApiTest910b, rtsMemReserveAddress_01)
     error = rtsMemFreeAddress(&virPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    MOCKER(halMemAddressReserve)
-        .stubs()
-        .will(returnValue(DRV_ERROR_INVALID_VALUE));
+    MOCKER(halMemAddressReserve).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
 
     error = rtsMemReserveAddress(&virPtr, 100, policy, nullptr, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
@@ -1677,7 +1656,7 @@ TEST_F(CloudV2ApiTest910b, rtsMemReserveAddress_01)
 TEST_F(CloudV2ApiTest910b, rtsMemReserveAddress_02)
 {
     rtError_t error;
-    void *virPtr = (void *)100;
+    void* virPtr = (void*)100;
     rtMallocPolicy policy = RT_MEM_MALLOC_HUGE_ONLY;
 
     error = rtsMemReserveAddress(&virPtr, 100, policy, nullptr, nullptr);
@@ -1686,10 +1665,8 @@ TEST_F(CloudV2ApiTest910b, rtsMemReserveAddress_02)
     error = rtsMemFreeAddress(&virPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    virPtr = (void *)100;
-    MOCKER(halMemAddressReserve)
-        .stubs()
-        .will(returnValue(DRV_ERROR_INVALID_VALUE));
+    virPtr = (void*)100;
+    MOCKER(halMemAddressReserve).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
 
     error = rtsMemReserveAddress(&virPtr, 100, policy, nullptr, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
@@ -1698,10 +1675,8 @@ TEST_F(CloudV2ApiTest910b, rtsMemReserveAddress_02)
     EXPECT_EQ(error, RT_ERROR_NONE);
     GlobalMockObject::verify();
 
-    virPtr = (void *)100;
-    MOCKER(halMemAddressReserve)
-        .stubs()
-        .will(returnValue(DRV_ERROR_NOT_SUPPORT));
+    virPtr = (void*)100;
+    MOCKER(halMemAddressReserve).stubs().will(returnValue(DRV_ERROR_NOT_SUPPORT));
 
     error = rtsMemReserveAddress(&virPtr, 100, policy, nullptr, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -1721,8 +1696,8 @@ TEST_F(CloudV2ApiTest910b, rtsMemReserveAddress_03)
     cfg.attrs = attrs;
     cfg.numAttrs = sizeof(attrs) / sizeof(rtMallocAttribute_t);
 
-    rtMallocPolicy policy =  RT_MEM_MALLOC_HUGE_ONLY_P2P;
-    void *virPtr = nullptr;
+    rtMallocPolicy policy = RT_MEM_MALLOC_HUGE_ONLY_P2P;
+    void* virPtr = nullptr;
 
     error = rtsMemReserveAddress(&virPtr, 100, policy, nullptr, &cfg);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
@@ -1732,7 +1707,7 @@ TEST_F(CloudV2ApiTest910b, rtsMemMap)
 {
     rtError_t error;
 
-    void *virptr = (void *)10;
+    void* virptr = (void*)10;
     rtMemHandle handVal;
 
     error = rtsMemMap(virptr, 100, 0, handVal, 0);
@@ -1755,12 +1730,10 @@ TEST_F(CloudV2ApiTest910b, rtsMemMap_01)
 {
     rtError_t error;
 
-    void *virptr = (void *)10;
+    void* virptr = (void*)10;
     rtMemHandle handVal;
 
-    MOCKER(halMemMap)
-        .stubs()
-        .will(returnValue(DRV_ERROR_INVALID_VALUE));
+    MOCKER(halMemMap).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
 
     error = rtsMemMap(virptr, 100, 0, handVal, 0);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
@@ -1773,13 +1746,11 @@ TEST_F(CloudV2ApiTest910b, rtsMemMap_02)
 {
     rtError_t error;
 
-    void *virptr = (void *)10;
+    void* virptr = (void*)10;
     rtMemHandle handVal;
 
     GlobalMockObject::verify();
-    MOCKER(halMemMap)
-        .stubs()
-        .will(returnValue(DRV_ERROR_NOT_SUPPORT));
+    MOCKER(halMemMap).stubs().will(returnValue(DRV_ERROR_NOT_SUPPORT));
 
     error = rtsMemMap(virptr, 100, 0, handVal, 0);
     EXPECT_EQ(error, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -1803,7 +1774,7 @@ TEST_F(CloudV2ApiTest910b, rtsMemMallocPhysical)
     cfg.attrs = attrs;
     cfg.numAttrs = sizeof(attrs) / sizeof(rtMallocAttribute_t);
 
-    rtMallocPolicy policy =  RT_MEM_MALLOC_HUGE_FIRST;
+    rtMallocPolicy policy = RT_MEM_MALLOC_HUGE_FIRST;
 
     rtMemHandle handVal;
     rtMemHandle* handle = &handVal;
@@ -1836,7 +1807,7 @@ TEST_F(CloudV2ApiTest910b, rtsMemMallocPhysical_01)
     cfg.attrs = attrs;
     cfg.numAttrs = sizeof(attrs) / sizeof(rtMallocAttribute_t);
 
-    rtMallocPolicy policy =  static_cast<rtMallocPolicy>(RT_MEM_MALLOC_HUGE_ONLY | RT_MEM_TYPE_HIGH_BAND_WIDTH);
+    rtMallocPolicy policy = static_cast<rtMallocPolicy>(RT_MEM_MALLOC_HUGE_ONLY | RT_MEM_TYPE_HIGH_BAND_WIDTH);
 
     rtMemHandle handVal;
     rtMemHandle* handle = &handVal;
@@ -1847,7 +1818,7 @@ TEST_F(CloudV2ApiTest910b, rtsMemMallocPhysical_01)
     error = rtsMemFreePhysical(handle);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtsMemMallocPhysical(nullptr, 0,  policy, nullptr);
+    error = rtsMemMallocPhysical(nullptr, 0, policy, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
@@ -1866,7 +1837,7 @@ TEST_F(CloudV2ApiTest910b, rtsMemMallocPhysical_02)
     cfg.attrs = attrs;
     cfg.numAttrs = sizeof(attrs) / sizeof(rtMallocAttribute_t);
 
-    rtMallocPolicy policy =  static_cast<rtMallocPolicy>(RT_MEM_MALLOC_NORMAL_ONLY | RT_MEM_TYPE_HIGH_BAND_WIDTH);
+    rtMallocPolicy policy = static_cast<rtMallocPolicy>(RT_MEM_MALLOC_NORMAL_ONLY | RT_MEM_TYPE_HIGH_BAND_WIDTH);
 
     rtMemHandle handVal;
     rtMemHandle* handle = &handVal;
@@ -1880,17 +1851,13 @@ TEST_F(CloudV2ApiTest910b, rtsMemMallocPhysical_02)
     error = rtsMemMallocPhysical(handle, 100, policy, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    MOCKER(halMemCreate)
-        .stubs()
-        .will(returnValue(DRV_ERROR_NONE));
+    MOCKER(halMemCreate).stubs().will(returnValue(DRV_ERROR_NONE));
 
     error = rtsMemMallocPhysical(handle, 100, policy, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     GlobalMockObject::verify();
-    MOCKER(halMemCreate)
-        .stubs()
-        .will(returnValue(DRV_ERROR_INVALID_VALUE));
+    MOCKER(halMemCreate).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE));
 
     error = rtsMemMallocPhysical(handle, 100, policy, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
@@ -1910,7 +1877,7 @@ TEST_F(CloudV2ApiTest910b, rtsMemMallocPhysical_03)
     cfg.attrs = attrs;
     cfg.numAttrs = sizeof(attrs) / sizeof(rtMallocAttribute_t);
 
-    rtMallocPolicy policy =  static_cast<rtMallocPolicy>(RT_MEM_MALLOC_NORMAL_ONLY | RT_MEM_TYPE_HIGH_BAND_WIDTH);
+    rtMallocPolicy policy = static_cast<rtMallocPolicy>(RT_MEM_MALLOC_NORMAL_ONLY | RT_MEM_TYPE_HIGH_BAND_WIDTH);
 
     rtMemHandle handVal;
     rtMemHandle* handle = &handVal;
@@ -1938,7 +1905,7 @@ TEST_F(CloudV2ApiTest910b, rtsMemMallocPhysical_04)
     cfg.attrs = attrs;
     cfg.numAttrs = sizeof(attrs) / sizeof(rtMallocAttribute_t);
 
-    rtMallocPolicy policy =  static_cast<rtMallocPolicy>(RT_MEM_MALLOC_NORMAL_ONLY | RT_MEM_TYPE_HIGH_BAND_WIDTH);
+    rtMallocPolicy policy = static_cast<rtMallocPolicy>(RT_MEM_MALLOC_NORMAL_ONLY | RT_MEM_TYPE_HIGH_BAND_WIDTH);
 
     rtMemHandle handVal;
     rtMemHandle* handle = &handVal;
@@ -1954,7 +1921,7 @@ TEST_F(CloudV2ApiTest910b, rtsMemMallocPhysical_05)
     cfg.attrs = nullptr;
     cfg.numAttrs = 1;
 
-    rtMallocPolicy policy =  static_cast<rtMallocPolicy>(RT_MEM_MALLOC_NORMAL_ONLY | RT_MEM_TYPE_HIGH_BAND_WIDTH);
+    rtMallocPolicy policy = static_cast<rtMallocPolicy>(RT_MEM_MALLOC_NORMAL_ONLY | RT_MEM_TYPE_HIGH_BAND_WIDTH);
 
     rtMemHandle handVal;
     rtMemHandle* handle = &handVal;
@@ -1968,8 +1935,8 @@ TEST_F(CloudV2ApiTest910b, rtsMalloc_01)
 {
     // rtMallocConfig_t cfg is nullptr
     rtError_t error;
-    void * devPtr;
-    rtMallocConfig_t * p = nullptr;
+    void* devPtr;
+    rtMallocConfig_t* p = nullptr;
     error = rtsMalloc(&devPtr, 60, RT_MEM_MALLOC_HUGE_FIRST, RT_MEM_ADVISE_NONE, p);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -1990,7 +1957,7 @@ TEST_F(CloudV2ApiTest910b, rtsMalloc_02)
     cfg.attrs = attrs;
     cfg.numAttrs = sizeof(attrs) / sizeof(rtMallocAttribute_t);
     rtError_t error;
-    void * devPtr;
+    void* devPtr;
     error = rtsMalloc(&devPtr, 60, RT_MEM_MALLOC_HUGE_FIRST, RT_MEM_ADVISE_NONE, &cfg);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -2014,7 +1981,7 @@ TEST_F(CloudV2ApiTest910b, rtsMalloc_03)
     cfg.attrs = attrs;
     cfg.numAttrs = sizeof(attrs) / sizeof(rtMallocAttribute_t);
     rtError_t error;
-    void * devPtr;
+    void* devPtr;
     error = rtsMalloc(&devPtr, 60, policy, RT_MEM_ADVISE_CACHED, &cfg);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtFree(devPtr);
@@ -2048,13 +2015,13 @@ TEST_F(CloudV2ApiTest910b, rtsMalloc_04)
     cfg.attrs = attrs;
     cfg.numAttrs = sizeof(attrs) / sizeof(rtMallocAttribute_t);
     rtError_t error;
-    void * devPtr;
+    void* devPtr;
     rtMallocPolicy policy = RT_MEM_ACCESS_USER_SPACE_READONLY;
     error = rtsMalloc(&devPtr, 60, policy, RT_MEM_ADVISE_DVPP, &cfg);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtsFree(devPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    //policy not in  rtMallocPolicy use default
+    // policy not in  rtMallocPolicy use default
     policy = static_cast<rtMallocPolicy>(0xFF);
     error = rtsMalloc(&devPtr, 60, policy, RT_MEM_ADVISE_DVPP, &cfg);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -2081,7 +2048,7 @@ TEST_F(CloudV2ApiTest910b, rtsMalloc_05)
     cfg.attrs = attrs;
     cfg.numAttrs = sizeof(attrs) / sizeof(rtMallocAttribute_t);
     rtError_t error;
-    void * devPtr;
+    void* devPtr;
     error = rtsMalloc(&devPtr, 60, policy, RT_MEM_ADVISE_NONE, &cfg);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -2095,7 +2062,6 @@ TEST_F(CloudV2ApiTest910b, rtsMalloc_05)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtsFree(devPtr);
     EXPECT_EQ(error, RT_ERROR_NONE);
-
 }
 
 TEST_F(CloudV2ApiTest910b, rtsMalloc_06)
@@ -2111,7 +2077,7 @@ TEST_F(CloudV2ApiTest910b, rtsMalloc_06)
     cfg.attrs = attrs;
     cfg.numAttrs = sizeof(attrs) / sizeof(rtMallocAttribute_t);
     rtError_t error;
-    void * devPtr;
+    void* devPtr;
     error = rtsMalloc(&devPtr, 60, RT_MEM_MALLOC_HUGE_FIRST, RT_MEM_ADVISE_NONE, &cfg);
     EXPECT_NE(error, RT_ERROR_NONE);
 }
@@ -2129,7 +2095,7 @@ TEST_F(CloudV2ApiTest910b, rtsMalloc_07)
     cfg.attrs = attrs;
     cfg.numAttrs = sizeof(attrs) / sizeof(rtMallocAttribute_t);
     rtError_t error;
-    void * devPtr;
+    void* devPtr;
     error = rtsMalloc(&devPtr, 60, RT_MEM_MALLOC_HUGE_FIRST, RT_MEM_ADVISE_CACHED, &cfg);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
@@ -2142,7 +2108,7 @@ TEST_F(CloudV2ApiTest910b, label_api)
     rtError_t error;
     rtLabel_t label;
     rtStream_t stream;
-    const char *name = "label";
+    const char* name = "label";
     uint32_t value = 0;
 
     rtModel_t model;
@@ -2179,21 +2145,21 @@ TEST_F(CloudV2ApiTest910b, label_api)
 TEST_F(CloudV2ApiTest910b, kernel_launch)
 {
     rtError_t error;
-    void *args[] = {&error, NULL};
-    void *stubFunc;
+    void* args[] = {&error, NULL};
+    void* stubFunc;
 
     MOCKER(memcpy_s).stubs().will(returnValue(NULL));
 
-    error = rtKernelLaunch(&error, 1, (void *)args, sizeof(args), NULL, stream_);
+    error = rtKernelLaunch(&error, 1, (void*)args, sizeof(args), NULL, stream_);
     EXPECT_NE(error, RT_ERROR_NONE);
 
     error = rtKernelLaunch(&function_, 1, NULL, 0, NULL, stream_);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = rtKernelLaunch(&function_, 0, (void *)args, sizeof(args), NULL, stream_);
+    error = rtKernelLaunch(&function_, 0, (void*)args, sizeof(args), NULL, stream_);
     EXPECT_NE(error, RT_ERROR_NONE);
 
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
+    error = rtKernelLaunch(&function_, 1, (void*)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtGetFunctionByName("foo", &stubFunc);
@@ -2213,13 +2179,13 @@ TEST_F(CloudV2ApiTest910b, kernel_launch)
 TEST_F(CloudV2ApiTest910b, kernel_launch_cloud)
 {
     rtError_t error;
-    void *args[] = {&error, NULL};
+    void* args[] = {&error, NULL};
 
     rtStream_t stream;
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream);
+    error = rtKernelLaunch(&function_, 1, (void*)args, sizeof(args), NULL, stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamSynchronize(stream);
@@ -2229,22 +2195,21 @@ TEST_F(CloudV2ApiTest910b, kernel_launch_cloud)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-
 TEST_F(CloudV2ApiTest910b, kernel_launch_fusion_not_mini)
 {
     rtError_t error;
-    void *args[] = {&error, NULL};
+    void* args[] = {&error, NULL};
 
     error = rtKernelFusionStart(NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, NULL);
+    error = rtKernelLaunch(&function_, 1, (void*)args, sizeof(args), NULL, NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, NULL);
+    error = rtKernelLaunch(&function_, 1, (void*)args, sizeof(args), NULL, NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
+    error = rtKernelLaunch(&function_, 1, (void*)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtKernelFusionEnd(NULL);
@@ -2254,32 +2219,30 @@ TEST_F(CloudV2ApiTest910b, kernel_launch_fusion_not_mini)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-//changed
+// changed
 TEST_F(CloudV2ApiTest910b, kernel_launch_l2_preload_mem_unaligned)
 {
     rtError_t error;
     rtL2Ctrl_t ctrl;
-    void *args[] = {&error, NULL};
+    void* args[] = {&error, NULL};
 
     memset_s(&ctrl, sizeof(rtSmDesc_t), 0, sizeof(rtSmDesc_t));
 
     ctrl.size = 0;
 
-    for (uint32_t i = 0; i < 8; i++)
-    {
+    for (uint32_t i = 0; i < 8; i++) {
         ctrl.data[i].L2_mirror_addr = 0x40 * i;
     }
     ctrl.data[2].L2_mirror_addr = 0x41;
     ctrl.size = 128;
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), &ctrl, stream_);
+    error = rtKernelLaunch(&function_, 1, (void*)args, sizeof(args), &ctrl, stream_);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
-
 
 TEST_F(CloudV2ApiTest910b, kernel_trans_arg)
 {
     rtError_t error;
-    void *arg = NULL;
+    void* arg = NULL;
 
     error = rtKernelConfigTransArg(NULL, 128, 0, &arg);
     EXPECT_NE(error, RT_ERROR_NONE);
@@ -2288,11 +2251,10 @@ TEST_F(CloudV2ApiTest910b, kernel_trans_arg)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-
 TEST_F(CloudV2ApiTest910b, kernel_trans_arg_cmodel)
 {
     rtError_t error;
-    void *arg = NULL;
+    void* arg = NULL;
 
     error = rtKernelConfigTransArg(NULL, 128, 0, &arg);
     EXPECT_NE(error, RT_ERROR_NONE);
@@ -2300,29 +2262,27 @@ TEST_F(CloudV2ApiTest910b, kernel_trans_arg_cmodel)
     error = rtKernelConfigTransArg(&error, 128, 0, &arg);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    void *args[] = {arg, NULL, NULL};
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, stream_);
+    void* args[] = {arg, NULL, NULL};
+    error = rtKernelLaunch(&function_, 1, (void*)args, sizeof(args), NULL, stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtStreamSynchronize(stream_);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-
 TEST_F(CloudV2ApiTest910b, kernel_launch_with_default_stream)
 {
     rtError_t error;
-    void *args[] = {&error, NULL};
+    void* args[] = {&error, NULL};
 
-    error = rtKernelLaunch(&function_, 1, (void *)args, sizeof(args), NULL, NULL);
+    error = rtKernelLaunch(&function_, 1, (void*)args, sizeof(args), NULL, NULL);
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
-
 
 TEST_F(CloudV2ApiTest910b, host_mem_alloc_free)
 {
     rtError_t error;
-    void * hostPtr;
+    void* hostPtr;
 
     error = rtMallocHost(&hostPtr, 0, DEFAULT_MODULEID);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
@@ -2334,12 +2294,11 @@ TEST_F(CloudV2ApiTest910b, host_mem_alloc_free)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-
 TEST_F(CloudV2ApiTest910b, host_mem_alloc_free_02)
 {
     rtError_t error;
-    void * hostPtr;
-    rtMallocConfig_t *malloCfg = (rtMallocConfig_t *)malloc(sizeof(rtMallocConfig_t));
+    void* hostPtr;
+    rtMallocConfig_t* malloCfg = (rtMallocConfig_t*)malloc(sizeof(rtMallocConfig_t));
     rtMallocAttribute_t* mallocAttrs = new rtMallocAttribute_t[1];
     malloCfg->numAttrs = 1;
     malloCfg->attrs = mallocAttrs;
@@ -2357,12 +2316,11 @@ TEST_F(CloudV2ApiTest910b, host_mem_alloc_free_02)
     free(malloCfg);
 }
 
-
 TEST_F(CloudV2ApiTest910b, host_mem_alloc_free_03)
 {
     rtError_t error;
-    void * hostPtr;
-    rtMallocConfig_t *malloCfg = (rtMallocConfig_t *)malloc(sizeof(rtMallocConfig_t));
+    void* hostPtr;
+    rtMallocConfig_t* malloCfg = (rtMallocConfig_t*)malloc(sizeof(rtMallocConfig_t));
     rtMallocAttribute_t* mallocAttrs = new rtMallocAttribute_t[1];
     malloCfg->numAttrs = 1;
     malloCfg->attrs = mallocAttrs;
@@ -2377,12 +2335,11 @@ TEST_F(CloudV2ApiTest910b, host_mem_alloc_free_03)
     free(malloCfg);
 }
 
-
 TEST_F(CloudV2ApiTest910b, host_mem_alloc_free_04)
 {
     rtError_t error;
-    void * hostPtr;
-    rtMallocConfig_t *malloCfg = (rtMallocConfig_t *)malloc(sizeof(rtMallocConfig_t));
+    void* hostPtr;
+    rtMallocConfig_t* malloCfg = (rtMallocConfig_t*)malloc(sizeof(rtMallocConfig_t));
     rtMallocAttribute_t* mallocAttrs = new rtMallocAttribute_t[2];
     malloCfg->numAttrs = 2;
     malloCfg->attrs = mallocAttrs;
@@ -2402,12 +2359,11 @@ TEST_F(CloudV2ApiTest910b, host_mem_alloc_free_04)
     free(malloCfg);
 }
 
-
 TEST_F(CloudV2ApiTest910b, host_mem_alloc_free_05)
 {
     rtError_t error;
-    void * hostPtr;
-    rtMallocConfig_t *malloCfg = (rtMallocConfig_t *)malloc(sizeof(rtMallocConfig_t));
+    void* hostPtr;
+    rtMallocConfig_t* malloCfg = (rtMallocConfig_t*)malloc(sizeof(rtMallocConfig_t));
     rtMallocAttribute_t* mallocAttrs = nullptr;
     malloCfg->numAttrs = 1;
     malloCfg->attrs = mallocAttrs;
@@ -2417,13 +2373,12 @@ TEST_F(CloudV2ApiTest910b, host_mem_alloc_free_05)
     free(malloCfg);
 }
 
-
 TEST_F(CloudV2ApiTest910b, host_mem_alloc_free_apiDec)
 {
     rtError_t error;
-    void * hostPtr;
+    void* hostPtr;
 
-    Api *api = Api::Instance();
+    Api* api = Api::Instance();
     ApiDecorator apiDec(api);
 
     error = apiDec.HostMalloc(&hostPtr, 64);
@@ -2433,11 +2388,10 @@ TEST_F(CloudV2ApiTest910b, host_mem_alloc_free_apiDec)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-
 TEST_F(CloudV2ApiTest910b, memory_attritue_fail)
 {
     rtError_t error;
-    void * hostPtr;
+    void* hostPtr;
     rtPointerAttributes_t attributes;
 
     error = rtMallocHost(&hostPtr, 60, DEFAULT_MODULEID);
@@ -2455,11 +2409,10 @@ TEST_F(CloudV2ApiTest910b, memory_attritue_fail)
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 
-
 TEST_F(CloudV2ApiTest910b, memory_attritue_1)
 {
     rtError_t error;
-    void * hostPtr;
+    void* hostPtr;
     rtPointerAttributes_t attributes;
 
     error = rtMallocHost(&hostPtr, 60, DEFAULT_MODULEID);
@@ -2507,10 +2460,10 @@ TEST_F(CloudV2ApiTest910b, memory_attritue_1)
 TEST_F(CloudV2ApiTest910b, memory_attritue_apiDec)
 {
     rtError_t error;
-    void * hostPtr;
+    void* hostPtr;
     rtPointerAttributes_t attributes;
 
-    Api *api = Api::Instance();
+    Api* api = Api::Instance();
     ApiDecorator apiDec(api);
 
     error = apiDec.HostMalloc(&hostPtr, 60);
@@ -2525,8 +2478,9 @@ TEST_F(CloudV2ApiTest910b, memory_attritue_apiDec)
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
-static drvError_t stubhalGetFaultEvent_MTE(uint32_t devId, struct halEventFilter* filter,
-    struct halFaultEventInfo* eventInfo, uint32_t len, uint32_t *eventCount)
+static drvError_t stubhalGetFaultEvent_MTE(
+    uint32_t devId, struct halEventFilter* filter, struct halFaultEventInfo* eventInfo, uint32_t len,
+    uint32_t* eventCount)
 {
     *eventCount = 1;
     eventInfo[0].event_id = 0x80e01801U;
@@ -2536,21 +2490,17 @@ static drvError_t stubhalGetFaultEvent_MTE(uint32_t devId, struct halEventFilter
 TEST_F(CloudV2ApiTest910b, get_mem_uce_info_proc_fast_recover)
 {
     rtError_t error;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    Device * device = rtInstance->DeviceRetain(0, 0);
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    Device* device = rtInstance->DeviceRetain(0, 0);
     device->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
     GlobalMockObject::verify();
-    MOCKER(halGetFaultEvent)
-        .stubs()
-        .will(invoke(stubhalGetFaultEvent_MTE));
+    MOCKER(halGetFaultEvent).stubs().will(invoke(stubhalGetFaultEvent_MTE));
 
-    MOCKER(halGetDeviceInfoByBuff)
-        .stubs()
-        .will(returnValue(DRV_ERROR_NONE));
+    MOCKER(halGetDeviceInfoByBuff).stubs().will(returnValue(DRV_ERROR_NONE));
 
     rtErrorInfo errorInfo = {};
 
-    error = rtsGetErrorVerbose(0,  &errorInfo);
+    error = rtsGetErrorVerbose(0, &errorInfo);
     EXPECT_EQ(errorInfo.errorType, RT_ERROR_MEMORY);
     EXPECT_EQ(error, RT_ERROR_NONE);
     device->SetDeviceFaultType(DeviceFaultType::HBM_UCE_ERROR);
@@ -2563,13 +2513,13 @@ TEST_F(CloudV2ApiTest910b, get_mem_uce_info_proc_fast_recover)
 TEST_F(CloudV2ApiTest910b, get_mem_uce_info_proc_fast_recover_02)
 {
     rtError_t error;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    Device * device = rtInstance->DeviceRetain(0, 0);
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    Device* device = rtInstance->DeviceRetain(0, 0);
     device->SetDeviceFaultType(DeviceFaultType::LINK_ERROR);
     GlobalMockObject::verify();
     rtErrorInfo errorInfo = {};
 
-    error = rtsGetErrorVerbose(0,  &errorInfo);
+    error = rtsGetErrorVerbose(0, &errorInfo);
     EXPECT_EQ(errorInfo.errorType, RT_ERROR_OTHERS);
     EXPECT_EQ(errorInfo.tryRepair, 0U);
     EXPECT_EQ(error, RT_ERROR_NONE);

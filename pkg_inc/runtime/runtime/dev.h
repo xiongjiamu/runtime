@@ -17,16 +17,16 @@
 extern "C" {
 #endif
 
-#define RT_CAPABILITY_SUPPORT     (0x1U)
+#define RT_CAPABILITY_SUPPORT (0x1U)
 #define RT_CAPABILITY_NOT_SUPPORT (0x0U)
 #define MEMORY_INFO_TS_4G_LIMITED (0x0U) // for compatibility
 
 #define INFO_TYPE_CUBE_NUM (0x775A5A5AU) // for cube core num
 
-#define RT_NPU_UUID_LENGTH  (16)
+#define RT_NPU_UUID_LENGTH (16)
 
 typedef struct tagRTDeviceInfo {
-    uint8_t env_type;  // 0: FPGA  1: EMU 2: ESL
+    uint8_t env_type; // 0: FPGA  1: EMU 2: ESL
     uint32_t ctrl_cpu_ip;
     uint32_t ctrl_cpu_id;
     uint32_t ctrl_cpu_core_num;
@@ -49,10 +49,7 @@ typedef enum tagRtRunMode {
     RT_RUN_MODE_RESERVED
 } rtRunMode;
 
-typedef enum tagRtXpuDevType {
-    RT_DEV_TYPE_DPU = 0,
-    RT_DEV_TYPE_REV
-} rtXpuDevType;
+typedef enum tagRtXpuDevType { RT_DEV_TYPE_DPU = 0, RT_DEV_TYPE_REV } rtXpuDevType;
 
 typedef enum tagRtAicpuDeployType {
     AICPU_DEPLOY_CROSS_OS = 0x0,
@@ -79,19 +76,11 @@ typedef enum tagRtDeviceFeatureType {
     FEATURE_TYPE_END,
 } rtDeviceFeatureType_t;
 
-typedef enum tagMemcpyInfo {
-    MEMCPY_INFO_SUPPORT_ZEROCOPY = 0,
-    MEMCPY_INFO_RSV
-} rtMemcpyInfo_t;
+typedef enum tagMemcpyInfo { MEMCPY_INFO_SUPPORT_ZEROCOPY = 0, MEMCPY_INFO_RSV } rtMemcpyInfo_t;
 
-typedef enum tagMemoryInfo {
-    MEMORY_INFO_TS_LIMITED = 0,
-    MEMORY_INFO_RSV
-} rtMemoryInfo_t;
+typedef enum tagMemoryInfo { MEMORY_INFO_TS_LIMITED = 0, MEMORY_INFO_RSV } rtMemoryInfo_t;
 
-typedef enum tagUpdateSQEInfo {
-    UPDATE_SQE_SUPPORT_DSA = 0
-} rtUpdateSQEInfo_t;
+typedef enum tagUpdateSQEInfo { UPDATE_SQE_SUPPORT_DSA = 0 } rtUpdateSQEInfo_t;
 
 typedef enum tagRtDeviceModuleType {
     RT_MODULE_TYPE_SYSTEM = 0,  /**< system info*/
@@ -102,9 +91,9 @@ typedef enum tagRtDeviceModuleType {
     RT_MODULE_TYPE_TSCPU,       /**< tscpu info*/
     RT_MODULE_TYPE_PCIE,        /**< PCIE info*/
     RT_MODULE_TYPE_VECTOR_CORE, /**< VECTOR CORE info*/
-    RT_MODULE_TYPE_HOST_AICPU,   /**< HOST AICPU info*/
+    RT_MODULE_TYPE_HOST_AICPU,  /**< HOST AICPU info*/
     RT_MODULE_TYPE_QOS,         /**<qos info> */
-    RT_MODULE_TYPE_MEMORY      /**<memory info*/
+    RT_MODULE_TYPE_MEMORY       /**<memory info*/
 } rtDeviceModuleType_t;
 
 typedef enum tagRtPhyDeviceInfoType {
@@ -121,7 +110,7 @@ typedef enum tagRtMemRequestFeature {
 } rtMemRequestFeature_t;
 
 // used for rtGetDevMsg callback function
-typedef void (*rtGetMsgCallback)(const char_t *msg, uint32_t len);
+typedef void (*rtGetMsgCallback)(const char_t* msg, uint32_t len);
 
 typedef enum tagGetDevMsgType {
     RT_GET_DEV_ERROR_MSG = 0,
@@ -130,10 +119,7 @@ typedef enum tagGetDevMsgType {
     RT_GET_DEV_MSG_RESERVE
 } rtGetDevMsgType_t;
 
-typedef enum {
-    QUERY_PROCESS_TOKEN,
-    QUERY_TYPE_BUFF
-} rtUbDevQueryCmd;
+typedef enum { QUERY_PROCESS_TOKEN, QUERY_TYPE_BUFF } rtUbDevQueryCmd;
 
 typedef struct {
     uint64_t va;
@@ -155,12 +141,12 @@ typedef enum {
 } rtDevResType_t;
 
 typedef enum {
-    RT_PROCESS_CP1 = 0,    /* aicpu_scheduler */
-    RT_PROCESS_CP2,        /* custom_process */
-    RT_PROCESS_DEV_ONLY,   /* TDT */
-    RT_PROCESS_QS,         /* queue_scheduler */
-    RT_PROCESS_HCCP,       /* hccp server */
-    RT_PROCESS_USER,       /* user proc, can bind many on host or device. not surport quert from host pid */
+    RT_PROCESS_CP1 = 0,  /* aicpu_scheduler */
+    RT_PROCESS_CP2,      /* custom_process */
+    RT_PROCESS_DEV_ONLY, /* TDT */
+    RT_PROCESS_QS,       /* queue_scheduler */
+    RT_PROCESS_HCCP,     /* hccp server */
+    RT_PROCESS_USER,     /* user proc, can bind many on host or device. not surport quert from host pid */
     RT_PROCESS_CPTYPE_MAX
 } rtDevResProcType_t;
 
@@ -174,7 +160,7 @@ typedef enum {
 } rtDevStatus_t;
 
 typedef struct {
-    uint32_t dieId;  // for ccu res need set devId, for others set 0
+    uint32_t dieId; // for ccu res need set devId, for others set 0
     rtDevResProcType_t procType;
     rtDevResType_t resType;
     uint32_t resId;
@@ -182,52 +168,49 @@ typedef struct {
 } rtDevResInfo;
 
 typedef struct {
-    uint64_t *resAddress;
-    uint32_t *len;
+    uint64_t* resAddress;
+    uint32_t* len;
 } rtDevResAddrInfo;
 
-typedef void *rtHdcServer_t;
-typedef void *rtHdcClient_t;
-typedef void *rtHdcSession_t;
+typedef void* rtHdcServer_t;
+typedef void* rtHdcClient_t;
+typedef void* rtHdcSession_t;
 
 /* consistent with drvHdcServiceType in inc/driver/ascend_hal.h */
 typedef enum {
-    RT_HDC_SERVICE_TYPE_DMP                 = 0,
-    RT_HDC_SERVICE_TYPE_PROFILING           = 1,
-    RT_HDC_SERVICE_TYPE_IDE1                = 2,
-    RT_HDC_SERVICE_TYPE_FILE_TRANS          = 3,
-    RT_HDC_SERVICE_TYPE_IDE2                = 4,
-    RT_HDC_SERVICE_TYPE_LOG                 = 5,
-    RT_HDC_SERVICE_TYPE_RDMA                = 6,
-    RT_HDC_SERVICE_TYPE_BBOX                = 7,
-    RT_HDC_SERVICE_TYPE_FRAMEWORK           = 8,
-    RT_HDC_SERVICE_TYPE_TSD                 = 9,
-    RT_HDC_SERVICE_TYPE_TDT                 = 10,
-    RT_HDC_SERVICE_TYPE_PROF                = 11,
-    RT_HDC_SERVICE_TYPE_IDE_FILE_TRANS      = 12,
-    RT_HDC_SERVICE_TYPE_DUMP                = 13,
-    RT_HDC_SERVICE_TYPE_USER3               = 14,
-    RT_HDC_SERVICE_TYPE_DVPP                = 15,
-    RT_HDC_SERVICE_TYPE_QUEUE               = 16,
-    RT_HDC_SERVICE_TYPE_UPGRADE             = 17,
-    RT_HDC_SERVICE_TYPE_RDMA_V2             = 18,
-    RT_HDC_SERVICE_TYPE_TEST                = 19,
-    RT_HDC_SERVICE_TYPE_USER_START          = 64,
-    RT_HDC_SERVICE_TYPE_USER_END            = 127,
+    RT_HDC_SERVICE_TYPE_DMP = 0,
+    RT_HDC_SERVICE_TYPE_PROFILING = 1,
+    RT_HDC_SERVICE_TYPE_IDE1 = 2,
+    RT_HDC_SERVICE_TYPE_FILE_TRANS = 3,
+    RT_HDC_SERVICE_TYPE_IDE2 = 4,
+    RT_HDC_SERVICE_TYPE_LOG = 5,
+    RT_HDC_SERVICE_TYPE_RDMA = 6,
+    RT_HDC_SERVICE_TYPE_BBOX = 7,
+    RT_HDC_SERVICE_TYPE_FRAMEWORK = 8,
+    RT_HDC_SERVICE_TYPE_TSD = 9,
+    RT_HDC_SERVICE_TYPE_TDT = 10,
+    RT_HDC_SERVICE_TYPE_PROF = 11,
+    RT_HDC_SERVICE_TYPE_IDE_FILE_TRANS = 12,
+    RT_HDC_SERVICE_TYPE_DUMP = 13,
+    RT_HDC_SERVICE_TYPE_USER3 = 14,
+    RT_HDC_SERVICE_TYPE_DVPP = 15,
+    RT_HDC_SERVICE_TYPE_QUEUE = 16,
+    RT_HDC_SERVICE_TYPE_UPGRADE = 17,
+    RT_HDC_SERVICE_TYPE_RDMA_V2 = 18,
+    RT_HDC_SERVICE_TYPE_TEST = 19,
+    RT_HDC_SERVICE_TYPE_USER_START = 64,
+    RT_HDC_SERVICE_TYPE_USER_END = 127,
     RT_HDC_SERVICE_TYPE_MAX
 } rtHdcServiceType_t;
 
 typedef struct tagRtDbgCoreInfo {
-	uint64_t aicBitmap0;
+    uint64_t aicBitmap0;
     uint64_t aicBitmap1;
-	uint64_t aivBitmap0;
-	uint64_t aivBitmap1;
+    uint64_t aivBitmap0;
+    uint64_t aivBitmap1;
 } rtDbgCoreInfo_t;
 
-typedef enum tagRtDumpMode {
-    RT_DEBUG_DUMP_ON_EXCEPTION = 1,
-    RT_DEBUG_DUMP_MAX
-} rtDumpMode_t;
+typedef enum tagRtDumpMode { RT_DEBUG_DUMP_ON_EXCEPTION = 1, RT_DEBUG_DUMP_MAX } rtDumpMode_t;
 
 typedef struct tagRtUuid {
     char bytes[RT_NPU_UUID_LENGTH];
@@ -258,7 +241,7 @@ RTS_API void rtDeinit(void);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetDeviceCount(int32_t *cnt);
+RTS_API rtError_t rtGetDeviceCount(int32_t* cnt);
 /**
  * @ingroup dvrt_dev
  * @brief get device ids
@@ -266,7 +249,7 @@ RTS_API rtError_t rtGetDeviceCount(int32_t *cnt);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_DRV_ERR for error
  */
-RTS_API rtError_t rtGetDeviceIDs(uint32_t *devices, uint32_t len);
+RTS_API rtError_t rtGetDeviceIDs(uint32_t* devices, uint32_t len);
 
 /**
  * @ingroup dvrt_dev
@@ -300,19 +283,19 @@ RTS_API rtError_t rtGetDeviceIDs(uint32_t *devices, uint32_t len);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_DRV_ERR for error
  */
-RTS_API rtError_t rtGetDeviceInfo(uint32_t deviceId, int32_t moduleType, int32_t infoType, int64_t *val);
+RTS_API rtError_t rtGetDeviceInfo(uint32_t deviceId, int32_t moduleType, int32_t infoType, int64_t* val);
 
 /**
-* @ingroup dvrt_dev
-* @brief get phy device infomation.
-* @param [int] phyId        the physic Id
-* @param [int] moduleType   module type
-* @param [int] infoType     info type
-* @param [out] val          the device info
-* @return RT_ERROR_NONE for ok
-* @return RT_ERROR_DRV_ERR for error
-*/
-RTS_API rtError_t rtGetPhyDeviceInfo(uint32_t phyId, int32_t moduleType, int32_t infoType, int64_t *val);
+ * @ingroup dvrt_dev
+ * @brief get phy device infomation.
+ * @param [int] phyId        the physic Id
+ * @param [int] moduleType   module type
+ * @param [int] infoType     info type
+ * @param [out] val          the device info
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_DRV_ERR for error
+ */
+RTS_API rtError_t rtGetPhyDeviceInfo(uint32_t phyId, int32_t moduleType, int32_t infoType, int64_t* val);
 
 /**
  * @ingroup dvrt_dev
@@ -340,7 +323,7 @@ RTS_API rtError_t rtSetDeviceEx(int32_t devId);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetDeviceIndexByPhyId(uint32_t phyId, uint32_t *devIndex);
+RTS_API rtError_t rtGetDeviceIndexByPhyId(uint32_t phyId, uint32_t* devIndex);
 
 /**
  * @ingroup dvrt_dev
@@ -350,7 +333,7 @@ RTS_API rtError_t rtGetDeviceIndexByPhyId(uint32_t phyId, uint32_t *devIndex);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetDevicePhyIdByIndex(uint32_t devIndex, uint32_t *phyId);
+RTS_API rtError_t rtGetDevicePhyIdByIndex(uint32_t devIndex, uint32_t* phyId);
 
 /**
  * @ingroup dvrt_dev
@@ -381,7 +364,7 @@ RTS_API rtError_t rtDisableP2P(uint32_t devIdDes, uint32_t phyIdSrc);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtDeviceCanAccessPeer(int32_t *canAccessPeer, uint32_t devId, uint32_t peerDevice);
+RTS_API rtError_t rtDeviceCanAccessPeer(int32_t* canAccessPeer, uint32_t devId, uint32_t peerDevice);
 
 /**
  * @ingroup dvrt_dev
@@ -392,7 +375,7 @@ RTS_API rtError_t rtDeviceCanAccessPeer(int32_t *canAccessPeer, uint32_t devId, 
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetP2PStatus(uint32_t devIdDes, uint32_t phyIdSrc, uint32_t *status);
+RTS_API rtError_t rtGetP2PStatus(uint32_t devIdDes, uint32_t phyIdSrc, uint32_t* status);
 
 /**
  * @ingroup dvrt_dev
@@ -400,7 +383,7 @@ RTS_API rtError_t rtGetP2PStatus(uint32_t devIdDes, uint32_t phyIdSrc, uint32_t 
  * @param [in|out] pid   value of pid
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtDeviceGetBareTgid(uint32_t *pid);
+RTS_API rtError_t rtDeviceGetBareTgid(uint32_t* pid);
 
 /**
  * @ingroup dvrt_dev
@@ -409,7 +392,7 @@ RTS_API rtError_t rtDeviceGetBareTgid(uint32_t *pid);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetDevice(int32_t *devId);
+RTS_API rtError_t rtGetDevice(int32_t* devId);
 
 /**
  * @ingroup dvrt_dev
@@ -474,7 +457,7 @@ RTS_API rtError_t rtDeviceTaskAbort(int32_t devId, uint32_t timeout);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtDeviceGetStreamPriorityRange(int32_t *leastPriority, int32_t *greatestPriority);
+RTS_API rtError_t rtDeviceGetStreamPriorityRange(int32_t* leastPriority, int32_t* greatestPriority);
 
 /**
  * @ingroup dvrt_dev
@@ -492,7 +475,7 @@ RTS_API rtError_t rtSetTSDevice(uint32_t tsId);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetTSDevice(uint32_t *tsId);
+RTS_API rtError_t rtGetTSDevice(uint32_t* tsId);
 
 /**
  * @ingroup dvrt_dev
@@ -501,7 +484,7 @@ RTS_API rtError_t rtGetTSDevice(uint32_t *tsId);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_DRV_ERR for can not get run mode
  */
-RTS_API rtError_t rtGetRunMode(rtRunMode *runMode);
+RTS_API rtError_t rtGetRunMode(rtRunMode* runMode);
 
 /**
  * @ingroup dvrt_dev
@@ -510,21 +493,21 @@ RTS_API rtError_t rtGetRunMode(rtRunMode *runMode);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_DRV_ERR for can not get aicpu deploy
  */
-RTS_API rtError_t rtGetAicpuDeploy(rtAicpuDeployType_t *deployType);
+RTS_API rtError_t rtGetAicpuDeploy(rtAicpuDeployType_t* deployType);
 
 /**
  * @ingroup dvrt_dev
  * @brief set chipType
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtSetSocVersion(const char_t *ver);
+RTS_API rtError_t rtSetSocVersion(const char_t* ver);
 
 /**
  * @ingroup dvrt_dev
  * @brief get chipType
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtGetSocVersion(char_t *ver, const uint32_t maxLen);
+RTS_API rtError_t rtGetSocVersion(char_t* ver, const uint32_t maxLen);
 
 /**
  * @ingroup dvrt_dev
@@ -533,7 +516,7 @@ RTS_API rtError_t rtGetSocVersion(char_t *ver, const uint32_t maxLen);
  * @param [in] omArchVersion   OM ArchVersion
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtModelCheckCompatibility(const char_t *omSocVersion, const char_t *omArchVersion);
+RTS_API rtError_t rtModelCheckCompatibility(const char_t* omSocVersion, const char_t* omArchVersion);
 
 /**
  * @ingroup dvrt_dev
@@ -542,7 +525,7 @@ RTS_API rtError_t rtModelCheckCompatibility(const char_t *omSocVersion, const ch
  * @param [out] canCompatible Check compatibility: return 1 for compatible, 0 for incompatible
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtCheckArchCompatibility(const char_t *omSocVersion, int32_t *canCompatible);
+RTS_API rtError_t rtCheckArchCompatibility(const char_t* omSocVersion, int32_t* canCompatible);
 
 /**
  * @ingroup dvrt_dev
@@ -551,7 +534,7 @@ RTS_API rtError_t rtCheckArchCompatibility(const char_t *omSocVersion, int32_t *
  * @param [out] deviceStatus the device statue
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtDeviceStatusQuery(const uint32_t devId, rtDeviceStatus *deviceStatus);
+RTS_API rtError_t rtDeviceStatusQuery(const uint32_t devId, rtDeviceStatus* deviceStatus);
 
 /**
  * @ingroup dvrt_dev
@@ -562,7 +545,7 @@ RTS_API rtError_t rtDeviceStatusQuery(const uint32_t devId, rtDeviceStatus *devi
  * @param [in|out] val   pair info
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtGetPairDevicesInfo(uint32_t devId, uint32_t otherDevId, int32_t infoType, int64_t *val);
+RTS_API rtError_t rtGetPairDevicesInfo(uint32_t devId, uint32_t otherDevId, int32_t infoType, int64_t* val);
 
 /**
  * @ingroup dvrt_dev
@@ -573,7 +556,7 @@ RTS_API rtError_t rtGetPairDevicesInfo(uint32_t devId, uint32_t otherDevId, int3
  * @param [in|out] val   pair info
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtGetPairPhyDevicesInfo(uint32_t devId, uint32_t otherDevId, int32_t infoType, int64_t *val);
+RTS_API rtError_t rtGetPairPhyDevicesInfo(uint32_t devId, uint32_t otherDevId, int32_t infoType, int64_t* val);
 
 /**
  * @ingroup dvrt_dev
@@ -591,7 +574,7 @@ RTS_API rtError_t rtGetPairPhyDevicesInfo(uint32_t devId, uint32_t otherDevId, i
  * @param [out] val  the capability info RT_CAPABILITY_SUPPORT or RT_CAPABILITY_NOT_SUPPORT
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtGetRtCapability(rtFeatureType_t featureType, int32_t featureInfo, int64_t *val);
+RTS_API rtError_t rtGetRtCapability(rtFeatureType_t featureType, int32_t featureInfo, int64_t* val);
 
 /**
  * @ingroup dvrt_dev
@@ -643,7 +626,7 @@ RTS_API rtError_t rtSetDeviceSatMode(rtFloatOverflowMode_t floatOverflowMode);
  * @param [out] saturation mode.
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtGetDeviceSatMode(rtFloatOverflowMode_t *floatOverflowMode);
+RTS_API rtError_t rtGetDeviceSatMode(rtFloatOverflowMode_t* floatOverflowMode);
 
 /**
  * @ingroup
@@ -652,7 +635,7 @@ RTS_API rtError_t rtGetDeviceSatMode(rtFloatOverflowMode_t *floatOverflowMode);
  * @param [out] saturation mode.
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtGetDeviceSatModeForStream(rtStream_t stm, rtFloatOverflowMode_t *floatOverflowMode);
+RTS_API rtError_t rtGetDeviceSatModeForStream(rtStream_t stm, rtFloatOverflowMode_t* floatOverflowMode);
 
 /**
  * @ingroup
@@ -662,7 +645,7 @@ RTS_API rtError_t rtGetDeviceSatModeForStream(rtStream_t stm, rtFloatOverflowMod
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetVisibleDeviceIdByLogicDeviceId(const int32_t logicDeviceId, int32_t * const visibleDeviceId);
+RTS_API rtError_t rtGetVisibleDeviceIdByLogicDeviceId(const int32_t logicDeviceId, int32_t* const visibleDeviceId);
 /**
  * @ingroup
  * @brief get aicore/aivectoe/aicpu utilizations
@@ -672,7 +655,7 @@ RTS_API rtError_t rtGetVisibleDeviceIdByLogicDeviceId(const int32_t logicDeviceI
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetAllUtilizations(const int32_t devId, const rtTypeUtil_t kind, uint8_t * const util);
+RTS_API rtError_t rtGetAllUtilizations(const int32_t devId, const rtTypeUtil_t kind, uint8_t* const util);
 /**
  * @ingroup
  * @brief get serverid by sdid
@@ -681,7 +664,7 @@ RTS_API rtError_t rtGetAllUtilizations(const int32_t devId, const rtTypeUtil_t k
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetServerIDBySDID(uint32_t sdid, uint32_t *srvId);
+RTS_API rtError_t rtGetServerIDBySDID(uint32_t sdid, uint32_t* srvId);
 
 /**
  * @ingroup dvrt_dev
@@ -708,16 +691,16 @@ RTS_API rtError_t rtDeviceResetForce(int32_t devId);
 RTS_API rtError_t rtSetDeviceFailureMode(uint64_t failureMode);
 
 /**
- * @ingroup 
+ * @ingroup
  * @brief get system param option's value
  * @param [in] configOpt system option to be get value
  * @param [out] configVal system option's value to be get
  * @return RT_ERROR_NONE for ok, errno for failed
  */
-RTS_API rtError_t rtGetSysParamOpt(const rtSysParamOpt configOpt, int64_t * const configVal);
+RTS_API rtError_t rtGetSysParamOpt(const rtSysParamOpt configOpt, int64_t* const configVal);
 
 /**
- * @ingroup 
+ * @ingroup
  * @brief set system param option
  * @param [in] configOpt system option to be set
  * @param [in] configVal system option's value to be set
@@ -733,7 +716,7 @@ RTS_API rtError_t rtSetSysParamOpt(const rtSysParamOpt configOpt, const int64_t 
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetDeviceStatus(const int32_t devId, rtDevStatus_t * const status);
+RTS_API rtError_t rtGetDeviceStatus(const int32_t devId, rtDevStatus_t* const status);
 
 /**
  * @ingroup
@@ -744,7 +727,7 @@ RTS_API rtError_t rtGetDeviceStatus(const int32_t devId, rtDevStatus_t * const s
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtHdcServerCreate(const int32_t devId, const rtHdcServiceType_t type, rtHdcServer_t * const server);
+RTS_API rtError_t rtHdcServerCreate(const int32_t devId, const rtHdcServiceType_t type, rtHdcServer_t* const server);
 
 /**
  * @ingroup
@@ -756,92 +739,92 @@ RTS_API rtError_t rtHdcServerCreate(const int32_t devId, const rtHdcServiceType_
 RTS_API rtError_t rtHdcServerDestroy(rtHdcServer_t const server);
 
 /**
-* @ingroup
-* @brief create HDC session for host and device communication
-* @param [in]  peerNode : the node number of the node where the device is located. currently only 1 node is supported.
-* remote nodes are not supported. you need to pass a fixed value of 0
-* @param [in]  peerDevId: device's uniform ID in the host (number in each node)
-* @param [in]  client   : HDC client handle corresponding to the newly created session
-* @param [out] session  : created session
-* @return RT_ERROR_NONE for ok
-* @return RT_ERROR_INVALID_VALUE for error input
-*/
-RTS_API rtError_t rtHdcSessionConnect(const int32_t peerNode, const int32_t peerDevId, rtHdcClient_t const client,
-    rtHdcSession_t * const session);
+ * @ingroup
+ * @brief create HDC session for host and device communication
+ * @param [in]  peerNode : the node number of the node where the device is located. currently only 1 node is supported.
+ * remote nodes are not supported. you need to pass a fixed value of 0
+ * @param [in]  peerDevId: device's uniform ID in the host (number in each node)
+ * @param [in]  client   : HDC client handle corresponding to the newly created session
+ * @param [out] session  : created session
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtHdcSessionConnect(
+    const int32_t peerNode, const int32_t peerDevId, rtHdcClient_t const client, rtHdcSession_t* const session);
 
 /**
-* @ingroup
-* @brief close HDC session for communication between host and device
-* @param [in] session  : specify in which session to receive data
-* @return RT_ERROR_NONE for ok
-* @return RT_ERROR_INVALID_VALUE for error input
-*/
+ * @ingroup
+ * @brief close HDC session for communication between host and device
+ * @param [in] session  : specify in which session to receive data
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
 RTS_API rtError_t rtHdcSessionClose(rtHdcSession_t const session);
 
 /**
-* @ingroup
-* @brief get the device ID in the host CPU scenario
-* @param [out] devId  : assigned device ID
-* @return RT_ERROR_NONE for ok
-* @return RT_ERROR_INVALID_VALUE for error input
-*/
-RTS_API rtError_t rtGetHostCpuDevId(int32_t * const devId);
+ * @ingroup
+ * @brief get the device ID in the host CPU scenario
+ * @param [out] devId  : assigned device ID
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtGetHostCpuDevId(int32_t* const devId);
 
 /**
-* @ingroup
-* @brief convert user device ID to logic device ID
-* @param [in] userDevId     : user device ID
-* @param [out] logicDevId   : logic device ID
-* @return RT_ERROR_NONE for ok
-* @return RT_ERROR_INVALID_VALUE for error input
-*/
-RTS_API rtError_t rtGetLogicDevIdByUserDevId(const int32_t userDevId, int32_t * const logicDevId);
+ * @ingroup
+ * @brief convert user device ID to logic device ID
+ * @param [in] userDevId     : user device ID
+ * @param [out] logicDevId   : logic device ID
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtGetLogicDevIdByUserDevId(const int32_t userDevId, int32_t* const logicDevId);
 
 /**
-* @ingroup
-* @brief convert logic device ID to user device ID
-* @param [in] logicDevId    : logic device ID
-* @param [out] userDevId    : user device ID
-* @return RT_ERROR_NONE for ok
-* @return RT_ERROR_INVALID_VALUE for error input
-*/
-RTS_API rtError_t rtGetUserDevIdByLogicDevId(const int32_t logicDevId, int32_t * const userDevId);
+ * @ingroup
+ * @brief convert logic device ID to user device ID
+ * @param [in] logicDevId    : logic device ID
+ * @param [out] userDevId    : user device ID
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtGetUserDevIdByLogicDevId(const int32_t logicDevId, int32_t* const userDevId);
 
 /**
-* @ingroup
-* @brief set debug dump mode
-* @param [in] mode    : dump mode
-* @return RT_ERROR_NONE for ok
-* @return RT_ERROR_INVALID_VALUE for error input
-*/
+ * @ingroup
+ * @brief set debug dump mode
+ * @param [in] mode    : dump mode
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
 RTS_API rtError_t rtDebugSetDumpMode(const uint64_t mode);
 
 /**
-* @ingroup
-* @brief get stalled core id in current process
-* @param [out] coreInfo    : physics core id used
-* @return RT_ERROR_NONE for ok
-* @return RT_ERROR_INVALID_VALUE for error input
-*/
-RTS_API rtError_t rtDebugGetStalledCore(rtDbgCoreInfo_t *const coreInfo);
+ * @ingroup
+ * @brief get stalled core id in current process
+ * @param [out] coreInfo    : physics core id used
+ * @return RT_ERROR_NONE for ok
+ * @return RT_ERROR_INVALID_VALUE for error input
+ */
+RTS_API rtError_t rtDebugGetStalledCore(rtDbgCoreInfo_t* const coreInfo);
 
 /**
-* @ingroup dvrt_dev
-* @brief Get device uuid
-* @param [in] devId user device ID
-* @param [out] uuid rtUuid struct
-* @return ACL_RT_SUCCESS for get uuid successfully
-* @return ACL_ERROR_RT_FEATURE_NOT_SUPPORT for driver or device not support uuid feature
-*/
-RTS_API rtError_t rtGetDeviceUuid(const int32_t devId, rtUuid_t *uuid);
+ * @ingroup dvrt_dev
+ * @brief Get device uuid
+ * @param [in] devId user device ID
+ * @param [out] uuid rtUuid struct
+ * @return ACL_RT_SUCCESS for get uuid successfully
+ * @return ACL_ERROR_RT_FEATURE_NOT_SUPPORT for driver or device not support uuid feature
+ */
+RTS_API rtError_t rtGetDeviceUuid(const int32_t devId, rtUuid_t* uuid);
 #define RT_DEVICE_FLAG_DEFAULT (0x0U)
 #define RT_DEVICE_FLAG_NOT_START_CPU_SCHED (0x1U)
 
 /**
  * @ingroup dvrt_dev
  * @brief set device with different flags
-* @param [in] deviceId    : device id
-* @param [in] flags    : flags
+ * @param [in] deviceId    : device id
+ * @param [in] flags    : flags
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
@@ -851,4 +834,4 @@ RTS_API rtError_t rtSetDeviceWithFlags(int32_t deviceId, uint64_t flags);
 }
 #endif
 
-#endif  // CCE_RUNTIME_DEVICE_H
+#endif // CCE_RUNTIME_DEVICE_H

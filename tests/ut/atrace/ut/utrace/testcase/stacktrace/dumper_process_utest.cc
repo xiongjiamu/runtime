@@ -35,18 +35,18 @@
 #include "atrace_stackcore_api.h"
 
 extern "C" {
-    void TraceInit(void);
-    void TraceExit(void);
-    TraStatus ScdCoreDumpData(const ThreadArgument *args);
-    int32_t ScdCoreEntry(void *args);
-    uintptr_t TraceGetStackBaseAddr(void);
-    int ScdWaitPid(pid_t pid, int *status, int flags);
-    TraStatus TraceGetExePath(char *path, uint32_t len);
+void TraceInit(void);
+void TraceExit(void);
+TraStatus ScdCoreDumpData(const ThreadArgument* args);
+int32_t ScdCoreEntry(void* args);
+uintptr_t TraceGetStackBaseAddr(void);
+int ScdWaitPid(pid_t pid, int* status, int flags);
+TraStatus TraceGetExePath(char* path, uint32_t len);
 }
 
-#define STACKTRACE_DUMP_MODE_1  0xAABB0001
-#define STACKTRACE_DUMP_MODE_2  0xAABB0002
-#define STACKTRACE_DUMP_MODE_3  0xAABB0003
+#define STACKTRACE_DUMP_MODE_1 0xAABB0001
+#define STACKTRACE_DUMP_MODE_2 0xAABB0002
+#define STACKTRACE_DUMP_MODE_3 0xAABB0003
 
 static int32_t g_signalMode = 0;
 static void SetSignalMode(int32_t mode)
@@ -67,9 +67,9 @@ static void SetSignalMode(int32_t mode)
     }
 }
 
-static void TraceSignalHandlerStub(int32_t signo, siginfo_t *siginfo, void *ucontext)
+static void TraceSignalHandlerStub(int32_t signo, siginfo_t* siginfo, void* ucontext)
 {
-    ThreadArgument info = { 0 };
+    ThreadArgument info = {0};
     info.stackBaseAddr = TraceGetStackBaseAddr();
     info.pid = getpid();
     info.tid = gettid();
@@ -82,13 +82,13 @@ static void TraceSignalHandlerStub(int32_t signo, siginfo_t *siginfo, void *ucon
     EXPECT_EQ(ScdCoreDumpData(&info), TRACE_SUCCESS);
 }
 
-class DumperProcessUtest: public testing::Test {
+class DumperProcessUtest : public testing::Test {
 protected:
     virtual void SetUp()
     {
-        system("mkdir -p " LLT_TEST_DIR );
+        system("mkdir -p " LLT_TEST_DIR);
         system("rm -rf " LLT_TEST_DIR "/*");
-        struct passwd *pwd = getpwuid(getuid());
+        struct passwd* pwd = getpwuid(getuid());
         pwd->pw_dir = LLT_TEST_DIR;
         MOCKER(getpwuid).stubs().will(returnValue(pwd));
         TraceInit();
@@ -98,17 +98,16 @@ protected:
     {
         TraceExit();
         GlobalMockObject::verify();
-        system("rm -rf " LLT_TEST_DIR );
+        system("rm -rf " LLT_TEST_DIR);
     }
 };
 
-
 static bool g_exit = false;
-static char g_getName[THREAD_NAME_LEN] = { 0 };
-void *SetThreadName(void *arg)
+static char g_getName[THREAD_NAME_LEN] = {0};
+void* SetThreadName(void* arg)
 {
     if (arg != NULL) {
-        char *threadName = (char *)arg;
+        char* threadName = (char*)arg;
         prctl(PR_SET_NAME, threadName); // threadName不能超过16个字节,会被截断
     } else {
         prctl(PR_SET_NAME, "");
@@ -129,7 +128,7 @@ TEST_F(DumperProcessUtest, Test_MultiThread)
 
     g_exit = false;
     int32_t threadNum = 2;
-    pthread_t theadId[threadNum] = { 0 };
+    pthread_t theadId[threadNum] = {0};
     int32_t ret;
 
     for (int i = 0; i < threadNum; i++) {
@@ -153,7 +152,7 @@ TEST_F(DumperProcessUtest, Test_ScdProcessLoadThreads)
     pid_t pid = getpid();
     pid_t tid = gettid();
 
-    MOCKER(vsnprintf_s).stubs().will(returnValue(-1));// snprintf_s failed
+    MOCKER(vsnprintf_s).stubs().will(returnValue(-1)); // snprintf_s failed
     ret = ScdProcessLoadAllThreads(pid, tid);
     EXPECT_EQ(TRACE_FAILURE, ret);
     GlobalMockObject::verify();
@@ -171,7 +170,7 @@ TEST_F(DumperProcessUtest, Test_DumperThreadGetRegs)
     TraStatus ret = TRACE_FAILURE;
     pid_t pid = getpid();
     pid_t tid = gettid();
-    uintptr_t regs[TRACE_CORE_REG_NUM + 1] = { 0 };
+    uintptr_t regs[TRACE_CORE_REG_NUM + 1] = {0};
 
     ret = DumperThreadGetRegs(tid, NULL, 0); // null pointer
     EXPECT_EQ(TRACE_FAILURE, ret);
@@ -182,7 +181,7 @@ TEST_F(DumperProcessUtest, Test_DumperThreadGetRegs)
 
 TEST_F(DumperProcessUtest, Test_DumperThreadGetName)
 {
-    char threadName[THREAD_NAME_LEN] = { 0 };
+    char threadName[THREAD_NAME_LEN] = {0};
     uint32_t nameLen = THREAD_NAME_LEN;
     pid_t pid = getpid();
     pid_t tid = gettid();
@@ -205,7 +204,7 @@ TEST_F(DumperProcessUtest, TestScdCoreDumpData_success)
 {
     g_exit = false;
     int32_t threadNum = 10;
-    pthread_t theadId[threadNum] = { 0 };
+    pthread_t theadId[threadNum] = {0};
     int32_t ret;
 
     for (int i = 0; i < threadNum; i++) {
@@ -213,11 +212,10 @@ TEST_F(DumperProcessUtest, TestScdCoreDumpData_success)
         EXPECT_EQ(0, ret);
     }
 
-    ThreadArgument info = { 0 };
+    ThreadArgument info = {0};
     info.stackBaseAddr = TraceGetStackBaseAddr();
     info.pid = getpid();
     info.tid = gettid();
-
 
     pid_t child = fork();
     if (child == 0) {
@@ -244,13 +242,12 @@ TEST_F(DumperProcessUtest, TestScdCoreDumpData_success)
     }
 }
 
-
 TEST_F(DumperProcessUtest, TestScdCoreDumpData_failed)
 {
     TraStatus ret = TRACE_FAILURE;
     ret = ScdProcessLoadAllThreads(getpid(), gettid());
     EXPECT_EQ(TRACE_SUCCESS, ret);
-    ThreadArgument info = { 0 };
+    ThreadArgument info = {0};
     info.stackBaseAddr = TraceGetStackBaseAddr();
     info.pid = getpid();
     info.tid = gettid();
@@ -283,7 +280,7 @@ TEST_F(DumperProcessUtest, TestScdCoreEntry_failed)
 {
     g_exit = false;
     int32_t threadNum = 2;
-    pthread_t theadId[threadNum] = { 0 };
+    pthread_t theadId[threadNum] = {0};
     int32_t ret;
 
     for (int i = 0; i < threadNum; i++) {
@@ -291,7 +288,7 @@ TEST_F(DumperProcessUtest, TestScdCoreEntry_failed)
         EXPECT_EQ(0, ret);
     }
 
-    ThreadArgument info = { 0 };
+    ThreadArgument info = {0};
     info.stackBaseAddr = TraceGetStackBaseAddr();
     info.pid = getpid();
     info.tid = gettid();
@@ -301,7 +298,7 @@ TEST_F(DumperProcessUtest, TestScdCoreEntry_failed)
         // 子进程
         sleep(1);
         MOCKER(ScdProcessUnwindStack).stubs().will(returnValue(TRACE_FAILURE));
-        EXPECT_EQ(ScdCoreEntry((void *)&info), 1);
+        EXPECT_EQ(ScdCoreEntry((void*)&info), 1);
         exit(0);
     }
     EXPECT_LT(0, child);
@@ -320,11 +317,11 @@ TEST_F(DumperProcessUtest, TestScdCoreEntry_failed)
     }
 }
 
-static void TestThreadName(const char *setName)
+static void TestThreadName(const char* setName)
 {
     g_exit = false;
     pthread_t thread = 0;
-    pthread_create(&thread, NULL, SetThreadName, (void *)setName);
+    pthread_create(&thread, NULL, SetThreadName, (void*)setName);
 
     // thread exit
     g_exit = true;
@@ -336,8 +333,8 @@ TEST_F(DumperProcessUtest, TestGetThreadName)
     std::string strA;
     std::string strB;
     // thread name is less than THREAD_NAME_LEN(16)
-    strA.assign(THREAD_NAME_LEN , 'A');
-    strB.assign(THREAD_NAME_LEN -1 , 'A');
+    strA.assign(THREAD_NAME_LEN, 'A');
+    strB.assign(THREAD_NAME_LEN - 1, 'A');
     TestThreadName(strA.c_str());
     EXPECT_STREQ(strB.c_str(), g_getName);
 
@@ -349,8 +346,8 @@ TEST_F(DumperProcessUtest, TestGetThreadName_failed)
 {
     pid_t pid = getpid();
     pid_t tid = 123;
-    char getName[THREAD_NAME_LEN] = { 0 };
-    auto mocker = reinterpret_cast<int (*)(char *, int)>(open);
+    char getName[THREAD_NAME_LEN] = {0};
+    auto mocker = reinterpret_cast<int (*)(char*, int)>(open);
     MOCKER(mocker).expects(never());
     DumperThreadGetName(pid, tid, NULL, 0);
     GlobalMockObject::verify();
@@ -366,7 +363,7 @@ TEST_F(DumperProcessUtest, TestGetThreadName_failed)
     EXPECT_STREQ("unknown", getName);
 }
 
-pid_t WaitpidStubStopped(pid_t pid, int *wstatus, int options)
+pid_t WaitpidStubStopped(pid_t pid, int* wstatus, int options)
 {
     printf("WaitpidStubStopped\n");
     *wstatus = 0x137F;
@@ -374,19 +371,19 @@ pid_t WaitpidStubStopped(pid_t pid, int *wstatus, int options)
     usleep(1000);
     return 0;
 }
-pid_t WaitpidStubOtherSignal(pid_t pid, int *wstatus, int options)
+pid_t WaitpidStubOtherSignal(pid_t pid, int* wstatus, int options)
 {
     printf("WaitpidStubOtherSignal\n");
     *wstatus = 0x27F;
     return 0;
 }
-pid_t WaitpidStubFailed(pid_t pid, int *wstatus, int options)
+pid_t WaitpidStubFailed(pid_t pid, int* wstatus, int options)
 {
     errno = 0;
     return -1;
 }
 
-pid_t WaitpidNotStopped(pid_t pid, int *wstatus, int options)
+pid_t WaitpidNotStopped(pid_t pid, int* wstatus, int options)
 {
     *wstatus = 0xFF;
     // wait for thread stopped;
@@ -395,15 +392,11 @@ pid_t WaitpidNotStopped(pid_t pid, int *wstatus, int options)
 }
 TEST_F(DumperProcessUtest, TestScdThreadWaitTidStopped)
 {
-    MOCKER(ScdWaitPid)
-        .stubs()
-        .will(invoke(WaitpidStubFailed));
+    MOCKER(ScdWaitPid).stubs().will(invoke(WaitpidStubFailed));
     EXPECT_EQ(DumperThreadWaitTidStopped(0), TRACE_FAILURE);
     GlobalMockObject::verify();
 
-    MOCKER(ScdWaitPid)
-        .stubs()
-        .will(invoke(WaitpidNotStopped));
+    MOCKER(ScdWaitPid).stubs().will(invoke(WaitpidNotStopped));
     EXPECT_EQ(DumperThreadWaitTidStopped(0), TRACE_FAILURE);
     GlobalMockObject::verify();
 
@@ -418,7 +411,7 @@ TEST_F(DumperProcessUtest, TestScdThreadWaitTidStopped)
 
 TEST_F(DumperProcessUtest, TestTraceGetExePath)
 {
-    char path[MAX_BIN_PATH_LEN] = { 0 };
+    char path[MAX_BIN_PATH_LEN] = {0};
     TraStatus ret = TRACE_FAILURE;
 
     MOCKER(mmDladdr).stubs().will(returnValue(-1));
@@ -443,14 +436,12 @@ TEST_F(DumperProcessUtest, TestTraceGetExePath)
     EXPECT_EQ(TRACE_FAILURE, ret);
     GlobalMockObject::verify();
 
-    MOCKER(TraceRealPath).stubs().will(returnValue(EOK))
-        .then(returnValue(-1));
+    MOCKER(TraceRealPath).stubs().will(returnValue(EOK)).then(returnValue(-1));
     ret = TraceGetExePath(path, MAX_BIN_PATH_LEN);
     EXPECT_EQ(TRACE_FAILURE, ret);
     GlobalMockObject::verify();
 
-    MOCKER(strncpy_s).stubs().will(returnValue(EOK))
-        .then(returnValue(-1));
+    MOCKER(strncpy_s).stubs().will(returnValue(EOK)).then(returnValue(-1));
     ret = TraceGetExePath(path, MAX_BIN_PATH_LEN);
     EXPECT_EQ(TRACE_FAILURE, ret);
     GlobalMockObject::verify();
@@ -501,7 +492,7 @@ TEST_F(DumperProcessUtest, TestRealTime_Mode3)
     raise(SIG_ATRACE);
 
     // parse bin file
-    MOCKER(vsnprintf_s).stubs().will(returnValue(-1));// snprintf_s failed
+    MOCKER(vsnprintf_s).stubs().will(returnValue(-1)); // snprintf_s failed
     const char* binFile = TraceSafeGetFilePath();
     TraStatus ret = AtraceStackcoreParse(binFile, strlen(binFile));
     EXPECT_EQ(TRACE_SUCCESS, ret);

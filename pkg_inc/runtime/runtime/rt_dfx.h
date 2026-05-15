@@ -18,7 +18,7 @@ extern "C" {
 #endif
 
 // max task tag buffer is 1024(include '\0')
-#define TASK_TAG_MAX_LEN    1024U
+#define TASK_TAG_MAX_LEN 1024U
 
 /**
  * @brief set task tag.
@@ -31,7 +31,7 @@ extern "C" {
  * @return RT_ERROR_NONE for ok
  * @return other failed
  */
-RTS_API rtError_t rtSetTaskTag(const char_t *taskTag);
+RTS_API rtError_t rtSetTaskTag(const char_t* taskTag);
 
 /**
  * @brief set aicpu device attribute.
@@ -41,7 +41,7 @@ RTS_API rtError_t rtSetTaskTag(const char_t *taskTag);
  * @return RT_ERROR_NONE for ok
  * @return other failed
  */
-RTS_API rtError_t rtSetAicpuAttr(const char_t *key, const char_t *val);
+RTS_API rtError_t rtSetAicpuAttr(const char_t* key, const char_t* val);
 
 #if defined(__cplusplus)
 }

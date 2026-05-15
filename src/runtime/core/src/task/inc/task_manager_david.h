@@ -14,6 +14,6 @@ namespace cce {
 namespace runtime {
 
 void RegDavidTaskFunc(void);
-}  // namespace runtime
-}  // namespace cce
-#endif  // RUNTIME_TASK_MANAGER_DAVID_H
+} // namespace runtime
+} // namespace cce
+#endif // RUNTIME_TASK_MANAGER_DAVID_H

@@ -16,9 +16,10 @@
 
 namespace cce {
 namespace runtime {
-    rtError_t XpuLaunchKernelV2(Kernel *const kernel, uint32_t blockDim, const RtArgsWithType *const argsWithType,
-        Stream *const stm, const TaskCfg &taskCfg);
-}  // namespace runtime
-}  // namespace cce
+rtError_t XpuLaunchKernelV2(
+    Kernel* const kernel, uint32_t blockDim, const RtArgsWithType* const argsWithType, Stream* const stm,
+    const TaskCfg& taskCfg);
+} // namespace runtime
+} // namespace cce
 
 #endif // __CCE_RUNTIME_XPU_AICPU_C_HPP__

@@ -29,20 +29,20 @@ public:
     BqsMsprofApiAdapter();
     ~BqsMsprofApiAdapter() = default;
 
-    static BqsMsprofApiAdapter &GetInstance();
-    ProfStatus MsprofInit(uint32_t dataType, void *data, uint32_t dataLen);
+    static BqsMsprofApiAdapter& GetInstance();
+    ProfStatus MsprofInit(uint32_t dataType, void* data, uint32_t dataLen);
     ProfStatus MsprofFinalize();
-    ProfStatus MsprofRegTypeInfo(uint16_t level, uint32_t typeId, const char *typeName);
+    ProfStatus MsprofRegTypeInfo(uint16_t level, uint32_t typeId, const char* typeName);
     ProfStatus MsprofRegisterCallback(uint32_t moduleId, ProfCommandHandle handle);
-    ProfStatus MsprofReportApi(uint32_t agingFlag, const MsprofApi *api);
-    ProfStatus MsprofReportEvent(uint32_t agingFlag, const MsprofEvent *event);
+    ProfStatus MsprofReportApi(uint32_t agingFlag, const MsprofApi* api);
+    ProfStatus MsprofReportEvent(uint32_t agingFlag, const MsprofEvent* event);
     uint64_t MsprofSysCycleTime();
 
 private:
-    BqsMsprofApiAdapter(const BqsMsprofApiAdapter &) = delete;
-    BqsMsprofApiAdapter &operator=(const BqsMsprofApiAdapter &) = delete;
-    BqsMsprofApiAdapter(BqsMsprofApiAdapter &&) = delete;
-    BqsMsprofApiAdapter &operator=(BqsMsprofApiAdapter &&) = delete;
+    BqsMsprofApiAdapter(const BqsMsprofApiAdapter&) = delete;
+    BqsMsprofApiAdapter& operator=(const BqsMsprofApiAdapter&) = delete;
+    BqsMsprofApiAdapter(BqsMsprofApiAdapter&&) = delete;
+    BqsMsprofApiAdapter& operator=(BqsMsprofApiAdapter&&) = delete;
 };
 } // namespace bqs
 

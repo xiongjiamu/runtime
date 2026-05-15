@@ -10,12 +10,12 @@
 #include "msprof_stub.h"
 #include "error_manager.h"
 
-void ReportErrMessage(const char *errorCode, char *args[], char *argValues[], int32_t argsNum)
+void ReportErrMessage(const char* errorCode, char* args[], char* argValues[], int32_t argsNum)
 {
     MSPROF_LOGI("ReportErrMessage: error code: %s", errorCode);
 }
 
-void FormatReportInner(const char *errorCode, const char *fmt, ...)
+void FormatReportInner(const char* errorCode, const char* fmt, ...)
 {
     MSPROF_LOGI("FormatReportInner: error code: %s", errorCode);
 }

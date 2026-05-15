@@ -62,17 +62,16 @@ static const std::string GetSocVersion()
         }
     }
 
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     return rtInstance->GetSocVersion();
 }
 
-static rtError_t GetDeviceResByFe(const uint32_t devId, int32_t moduleType, int64_t &value)
+static rtError_t GetDeviceResByFe(const uint32_t devId, int32_t moduleType, int64_t& value)
 {
     const std::string socVersion = GetSocVersion();
     uint32_t platformRet = fe::PlatformInfoManager::GeInstance().InitRuntimePlatformInfos(socVersion);
     if (platformRet != 0U) {
-        RT_LOG(RT_LOG_ERROR,
-            "drv devId=%u, socVersion=%s, platformRet=%u", devId, socVersion.c_str(), platformRet);
+        RT_LOG(RT_LOG_ERROR, "drv devId=%u, socVersion=%s, platformRet=%u", devId, socVersion.c_str(), platformRet);
         return RT_ERROR_INVALID_VALUE;
     }
 
@@ -105,7 +104,9 @@ static rtError_t GetDeviceResByFe(const uint32_t devId, int32_t moduleType, int6
     try {
         value = std::stoll(strVal);
     } catch (...) {
-        RT_LOG(RT_LOG_ERROR, "strVal[%s] can not be converted to digital value, moduleType=%d", strVal.c_str(), moduleType);
+        RT_LOG(
+            RT_LOG_ERROR, "strVal[%s] can not be converted to digital value, moduleType=%d", strVal.c_str(),
+            moduleType);
         return RT_ERROR_INVALID_VALUE;
     }
 
@@ -165,5 +166,5 @@ void RawDevice::ResetResLimit(void)
         resLimitArray_[i] = resInitArray_[i];
     }
 }
-}  // namespace runtime
-}
+} // namespace runtime
+} // namespace cce

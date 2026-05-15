@@ -13,13 +13,12 @@
 
 #include "operator_kernel.h"
 
-
 namespace AicpuSchedule {
 class OperatorKernelSetUpdateResp : public OperatorKernel {
 public:
     OperatorKernelSetUpdateResp() = default;
     ~OperatorKernelSetUpdateResp() = default;
-    int32_t Compute(const AicpuTaskInfo &kernelTaskInfo, const RunContext &taskContext) override;
+    int32_t Compute(const AicpuTaskInfo& kernelTaskInfo, const RunContext& taskContext) override;
 };
-}  // namespace AicpuSchedule
-#endif  // OPERATOR_KERNEL_SET_UPDATE_RESP_H
+} // namespace AicpuSchedule
+#endif // OPERATOR_KERNEL_SET_UPDATE_RESP_H

@@ -42,7 +42,7 @@ int32_t LogDaemonServersInit(void)
 void LogDaemonServersExit(void)
 {
     ServerMgrExit();
-	FileDumpExit();
+    FileDumpExit();
     FileMonitorExit();
     CpuDetectServerExit();
 }

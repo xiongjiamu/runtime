@@ -13,11 +13,11 @@
 namespace cce {
 namespace runtime {
 __THREAD_LOCAL__ uint32_t InnerThreadLocalContainer::lastTaskId_ = 0xFFFFFFFFU; /* 0xFFFFFFFF is UINT32_MAX */
-__THREAD_LOCAL__ uint32_t InnerThreadLocalContainer::lastStreamId_ = 0xFFFFU; /* 0xFFFF is UINT16_MAX */
+__THREAD_LOCAL__ uint32_t InnerThreadLocalContainer::lastStreamId_ = 0xFFFFU;   /* 0xFFFF is UINT16_MAX */
 __THREAD_LOCAL__ uint32_t InnerThreadLocalContainer::tsId_ = 0U;
-__THREAD_LOCAL__ Context *InnerThreadLocalContainer::curCtx_ = nullptr;
-__THREAD_LOCAL__ RefObject<Context *> *InnerThreadLocalContainer::curRef_ = nullptr;
-__THREAD_LOCAL__ Device *InnerThreadLocalContainer::device_ = nullptr;
+__THREAD_LOCAL__ Context* InnerThreadLocalContainer::curCtx_ = nullptr;
+__THREAD_LOCAL__ RefObject<Context*>* InnerThreadLocalContainer::curRef_ = nullptr;
+__THREAD_LOCAL__ Device* InnerThreadLocalContainer::device_ = nullptr;
 __THREAD_LOCAL__ rtStreamCaptureMode InnerThreadLocalContainer::threadCaptureMode_ = RT_STREAM_CAPTURE_MODE_MAX;
 __THREAD_LOCAL__ rtStreamCaptureMode InnerThreadLocalContainer::exchangeCaptureMode_ = RT_STREAM_CAPTURE_MODE_GLOBAL;
 __THREAD_LOCAL__ rtError_t InnerThreadLocalContainer::globalError_ = ACL_RT_SUCCESS;
@@ -26,74 +26,39 @@ __THREAD_LOCAL__ const Stream* InnerThreadLocalContainer::curResLimitStream_ = n
 __THREAD_LOCAL__
 std::array<uint32_t, RT_STREAM_CAPTURE_MODE_MAX> InnerThreadLocalContainer::threadCaptureModeRefNum_ = {0U};
 
-uint32_t InnerThreadLocalContainer::GetLastTaskId(void)
-{
-    return lastTaskId_;
-}
-void InnerThreadLocalContainer::SetLastTaskId(const uint32_t inLastTaskId)
-{
-    lastTaskId_ = inLastTaskId;
-}
+uint32_t InnerThreadLocalContainer::GetLastTaskId(void) { return lastTaskId_; }
+void InnerThreadLocalContainer::SetLastTaskId(const uint32_t inLastTaskId) { lastTaskId_ = inLastTaskId; }
 
-uint32_t InnerThreadLocalContainer::GetLastStreamId(void)
-{
-    return lastStreamId_;
-}
-void InnerThreadLocalContainer::SetLastStreamId(const uint32_t inLastStreamId)
-{
-    lastStreamId_ = inLastStreamId;
-}
+uint32_t InnerThreadLocalContainer::GetLastStreamId(void) { return lastStreamId_; }
+void InnerThreadLocalContainer::SetLastStreamId(const uint32_t inLastStreamId) { lastStreamId_ = inLastStreamId; }
 
-uint32_t InnerThreadLocalContainer::GetTsId(void)
-{
-    return tsId_;
-}
+uint32_t InnerThreadLocalContainer::GetTsId(void) { return tsId_; }
 
-void InnerThreadLocalContainer::SetTsId(const uint32_t inTsId)
-{
-    tsId_ = inTsId;
-}
+void InnerThreadLocalContainer::SetTsId(const uint32_t inTsId) { tsId_ = inTsId; }
 
-Context* InnerThreadLocalContainer::GetCurCtx(void)
-{
-    return curCtx_;
-}
-void InnerThreadLocalContainer::SetCurCtx(Context * const inCurCtx)
+Context* InnerThreadLocalContainer::GetCurCtx(void) { return curCtx_; }
+void InnerThreadLocalContainer::SetCurCtx(Context* const inCurCtx)
 {
     curCtx_ = inCurCtx;
-    if (inCurCtx != nullptr)
-    {
+    if (inCurCtx != nullptr) {
         device_ = inCurCtx->Device_();
     }
 }
 
-RefObject<Context *>* InnerThreadLocalContainer::GetCurRef(void)
-{
-    return curRef_;
-}
-void InnerThreadLocalContainer::SetCurRef(RefObject<Context *> * const inCurRef)
+RefObject<Context*>* InnerThreadLocalContainer::GetCurRef(void) { return curRef_; }
+void InnerThreadLocalContainer::SetCurRef(RefObject<Context*>* const inCurRef)
 {
     curRef_ = inCurRef;
-    if ((inCurRef != nullptr) && (inCurRef->GetVal() != nullptr))
-    {
+    if ((inCurRef != nullptr) && (inCurRef->GetVal() != nullptr)) {
         device_ = inCurRef->GetVal()->Device_();
-    }    
+    }
 }
 
-Device* InnerThreadLocalContainer::GetDevice(void)
-{
-    return device_; 
-}
+Device* InnerThreadLocalContainer::GetDevice(void) { return device_; }
 
-uint8_t InnerThreadLocalContainer::GetGroupId(void)
-{
-    return groupId_;
-}
+uint8_t InnerThreadLocalContainer::GetGroupId(void) { return groupId_; }
 
-void InnerThreadLocalContainer::SetGroupId(const uint8_t groupId)
-{
-    groupId_ = groupId;
-} 
+void InnerThreadLocalContainer::SetGroupId(const uint8_t groupId) { groupId_ = groupId; }
 
 void InnerThreadLocalContainer::ThreadCaptureModeRefNumInc(rtStreamCaptureMode mode)
 {
@@ -112,15 +77,9 @@ uint32_t InnerThreadLocalContainer::GetThreadCaptureModeRefNum(rtStreamCaptureMo
     return threadCaptureModeRefNum_[mode];
 }
 
-rtStreamCaptureMode InnerThreadLocalContainer::GetThreadCaptureMode(void)
-{
-    return threadCaptureMode_;
-}
+rtStreamCaptureMode InnerThreadLocalContainer::GetThreadCaptureMode(void) { return threadCaptureMode_; }
 
-void InnerThreadLocalContainer::SetThreadCaptureMode(rtStreamCaptureMode mode)
-{
-    threadCaptureMode_ = mode;
-}
+void InnerThreadLocalContainer::SetThreadCaptureMode(rtStreamCaptureMode mode) { threadCaptureMode_ = mode; }
 
 void InnerThreadLocalContainer::ThreadCaptureModeEnter(rtStreamCaptureMode mode)
 {
@@ -153,15 +112,9 @@ void InnerThreadLocalContainer::ThreadCaptureModeExit(rtStreamCaptureMode mode)
     SetThreadCaptureMode(RT_STREAM_CAPTURE_MODE_MAX);
 }
 
-rtStreamCaptureMode InnerThreadLocalContainer::GetThreadExchangeCaptureMode(void)
-{
-    return exchangeCaptureMode_;
-}
+rtStreamCaptureMode InnerThreadLocalContainer::GetThreadExchangeCaptureMode(void) { return exchangeCaptureMode_; }
 
-void InnerThreadLocalContainer::SetThreadExchangeCaptureMode(rtStreamCaptureMode mode)
-{
-    exchangeCaptureMode_ = mode;
-}
+void InnerThreadLocalContainer::SetThreadExchangeCaptureMode(rtStreamCaptureMode mode) { exchangeCaptureMode_ = mode; }
 
 rtError_t InnerThreadLocalContainer::GetGlobalErr()
 {
@@ -170,24 +123,12 @@ rtError_t InnerThreadLocalContainer::GetGlobalErr()
     return error;
 }
 
-rtError_t InnerThreadLocalContainer::PeekGlobalErr()
-{
-    return globalError_;
-}
+rtError_t InnerThreadLocalContainer::PeekGlobalErr() { return globalError_; }
 
-void InnerThreadLocalContainer::SetGlobalErr(const rtError_t errCode)
-{
-    globalError_ = errCode;
-}
+void InnerThreadLocalContainer::SetGlobalErr(const rtError_t errCode) { globalError_ = errCode; }
 
-void InnerThreadLocalContainer::SetCurrentResLimitStream(const Stream *stm)
-{
-    curResLimitStream_ = stm;
-}
+void InnerThreadLocalContainer::SetCurrentResLimitStream(const Stream* stm) { curResLimitStream_ = stm; }
 
-const Stream *InnerThreadLocalContainer::GetCurrentResLimitStream()
-{
-    return curResLimitStream_;
-}
-}
-}
+const Stream* InnerThreadLocalContainer::GetCurrentResLimitStream() { return curResLimitStream_; }
+} // namespace runtime
+} // namespace cce

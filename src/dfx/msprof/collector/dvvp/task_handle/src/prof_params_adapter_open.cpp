@@ -32,13 +32,14 @@ using namespace analysis::dvvp::common::utils;
 using namespace Analysis::Dvvp::Common::Platform;
 using namespace analysis::dvvp::common::validation;
 
-void ProfParamsAdapter::UpdateHardwareMemParams(SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> dstParams,
+void ProfParamsAdapter::UpdateHardwareMemParams(
+    SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> dstParams,
     SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> srcParams) const
 {
     if (dstParams->hardware_mem.compare("on") == 0) {
         const int32_t periodUs = dstParams->hardware_mem_sampling_interval;
-        const int32_t periodMs = (periodUs > DEFAULT_PROFILING_INTERVAL_10000US) ?
-            (periodUs / US_CONVERT_MS) : DEFAULT_PROFILING_INTERVAL_10MS;
+        const int32_t periodMs = (periodUs > DEFAULT_PROFILING_INTERVAL_10000US) ? (periodUs / US_CONVERT_MS) :
+                                                                                   DEFAULT_PROFILING_INTERVAL_10MS;
         dstParams->llc_profiling = "on";
         dstParams->msprof_llc_profiling = "on";
         dstParams->llc_profiling_events = srcParams->llc_profiling_events;
@@ -87,7 +88,7 @@ void ProfParamsAdapter::GenerateLlcDefEvents(SHARED_PTR_ALIA<analysis::dvvp::mes
         MSPROF_LOGW("[GenerateLlcDefEvents]The current platform does not support llc profiling.");
     }
 }
-}   // Adaptor
-}   // Host
-}   // Dvvp
-}   // Analysis
+} // namespace Adapter
+} // namespace Host
+} // namespace Dvvp
+} // namespace Analysis

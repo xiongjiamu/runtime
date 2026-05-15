@@ -33,15 +33,16 @@
 namespace Adx {
 namespace {
 const std::set<char> INVALID_FILE_NAME_CHAR = {' ', '.', '/', '\\'};
-constexpr uint64_t JSON_SUFFIX_LEN = 5;  // length of ".json"
+constexpr uint64_t JSON_SUFFIX_LEN = 5; // length of ".json"
 constexpr uint32_t ELF_STT_TYPE = 0xF;
 constexpr uint32_t ELF_STB_BIND = 4;
-}  // namespace
+} // namespace
 
-int32_t StartCollectKernelAsync(std::shared_ptr<KernelInfoCollector> collector, const std::string &dumpPath) {
+int32_t StartCollectKernelAsync(std::shared_ptr<KernelInfoCollector> collector, const std::string& dumpPath)
+{
     int32_t ret = collector->LoadKernelBinBuffer();
     IDE_LOGD("Start collecting kernel file.");
-    std::thread collectKernel([collector, dumpPath](){	
+    std::thread collectKernel([collector, dumpPath]() {
         int32_t tid = mmGetTid();
         ThreadManager::Instance().TaskAdd(tid);
         (void)collector->StartCollectKernel(dumpPath);
@@ -51,25 +52,26 @@ int32_t StartCollectKernelAsync(std::shared_ptr<KernelInfoCollector> collector, 
     return ret;
 }
 
-void KernelInfoCollector::LoadKernelInfo(const rtExceptionArgsInfo &argsInfo)
+void KernelInfoCollector::LoadKernelInfo(const rtExceptionArgsInfo& argsInfo)
 {
-    kernelBinHandle_ = argsInfo.exceptionKernelInfo.bin;  // binHandle
+    kernelBinHandle_ = argsInfo.exceptionKernelInfo.bin; // binHandle
     kernelBinSize_ = argsInfo.exceptionKernelInfo.binSize;
     if ((argsInfo.exceptionKernelInfo.kernelName != nullptr) && (argsInfo.exceptionKernelInfo.kernelNameSize != 0)) {
         kernelName_ = std::string(argsInfo.exceptionKernelInfo.kernelName, argsInfo.exceptionKernelInfo.kernelNameSize);
     }
-    IDE_LOGI("Kernel handle: %p, kernel size: %u, name addr: %p, name size: %u, kernel name: %s", kernelBinHandle_,
-             kernelBinSize_, argsInfo.exceptionKernelInfo.kernelName, argsInfo.exceptionKernelInfo.kernelNameSize,
-             kernelName_.c_str());
+    IDE_LOGI(
+        "Kernel handle: %p, kernel size: %u, name addr: %p, name size: %u, kernel name: %s", kernelBinHandle_,
+        kernelBinSize_, argsInfo.exceptionKernelInfo.kernelName, argsInfo.exceptionKernelInfo.kernelNameSize,
+        kernelName_.c_str());
 }
 
 int32_t KernelInfoCollector::LoadKernelBinBuffer()
 {
-    if (kernelBinHandle_ == nullptr){
+    if (kernelBinHandle_ == nullptr) {
         return ADUMP_SUCCESS;
     }
     uint32_t binSize = 0;
-    void *binAddr = nullptr;
+    void* binAddr = nullptr;
     rtError_t rtRet = rtGetBinBuffer(kernelBinHandle_, RT_BIN_HOST_ADDR, &binAddr, &binSize);
     if (rtRet != RT_ERROR_NONE || binAddr == nullptr || binSize == 0) {
         IDE_LOGE("rtGetBinBuffer kernel bin addr failed, ret: %d", static_cast<int32_t>(rtRet));
@@ -85,7 +87,7 @@ std::string KernelInfoCollector::GetProcessedKernelName() const
 {
     std::string kernelName = kernelName_;
     std::string mixSuffix[] = {"_mix_aic", "_mix_aiv"};
-    for (const auto &suffix : mixSuffix) {
+    for (const auto& suffix : mixSuffix) {
         std::string::size_type pos = kernelName.find(suffix);
         if (pos != std::string::npos) {
             kernelName.replace(pos, suffix.size(), "");
@@ -94,7 +96,7 @@ std::string KernelInfoCollector::GetProcessedKernelName() const
     return kernelName;
 }
 
-int32_t KernelInfoCollector::StartCollectKernel(const std::string &dumpPath) const
+int32_t KernelInfoCollector::StartCollectKernel(const std::string& dumpPath) const
 {
     if (kernelName_.empty() || kernelBinHandle_ == nullptr || kernelBinSize_ == 0) {
         IDE_LOGI("Kernel name or kernel bin is empty, skip dump kernel.");
@@ -117,7 +119,7 @@ int32_t KernelInfoCollector::StartCollectKernel(const std::string &dumpPath) con
     return ret;
 }
 
-bool KernelInfoCollector::ContainsString(const std::string &filePath, const std::string &targetString) const
+bool KernelInfoCollector::ContainsString(const std::string& filePath, const std::string& targetString) const
 {
     Path jsonFilePath(filePath);
     if (!jsonFilePath.RealPath()) {
@@ -144,8 +146,8 @@ bool KernelInfoCollector::ContainsString(const std::string &filePath, const std:
     return false;
 }
 
-bool KernelInfoCollector::IsTargetLine(const std::string &currentLine, const std::string &key,
-                                       const std::string &value) const
+bool KernelInfoCollector::IsTargetLine(
+    const std::string& currentLine, const std::string& key, const std::string& value) const
 {
     size_t curPlace = 0;
     if (GetFirstItem(currentLine, curPlace) != key) {
@@ -157,7 +159,7 @@ bool KernelInfoCollector::IsTargetLine(const std::string &currentLine, const std
     return true;
 }
 
-std::string KernelInfoCollector::GetFirstItem(const std::string &curLine, size_t &curPlace) const
+std::string KernelInfoCollector::GetFirstItem(const std::string& curLine, size_t& curPlace) const
 {
     size_t head = curLine.find_first_of('"', curPlace);
     if (head == std::string::npos) {
@@ -171,7 +173,7 @@ std::string KernelInfoCollector::GetFirstItem(const std::string &curLine, size_t
     return StrUtils::Trim(curLine.substr(head + 1, end - head - 1));
 }
 
-std::string KernelInfoCollector::SearchJsonFiles(const std::string &rootPath, const std::string &targetString) const
+std::string KernelInfoCollector::SearchJsonFiles(const std::string& rootPath, const std::string& targetString) const
 {
     std::stack<std::string> directories;
     directories.push(rootPath);
@@ -180,13 +182,13 @@ std::string KernelInfoCollector::SearchJsonFiles(const std::string &rootPath, co
         std::string currentDir = directories.top();
         directories.pop();
 
-        DIR *dir = opendir(currentDir.c_str());
+        DIR* dir = opendir(currentDir.c_str());
         if (!dir) {
             IDE_LOGW("Unable to open directory[%s].", currentDir.c_str());
             continue;
         }
 
-        struct dirent *entry;
+        struct dirent* entry;
         while ((entry = readdir(dir)) != nullptr) {
             std::string name = entry->d_name;
             if (name == "." || name == ".." ||
@@ -230,7 +232,7 @@ std::string KernelInfoCollector::SearchJsonFiles(const std::string &rootPath, co
  * @param [in]  : dumpPath      path of the exception dump file
  * @return      : ADUMP_SUCCESS succeed; ADUMP_FAILED failed
  */
-int32_t KernelInfoCollector::DumpHostKernelBin(const std::string &kernelName, const std::string &dumpPath) const
+int32_t KernelInfoCollector::DumpHostKernelBin(const std::string& kernelName, const std::string& dumpPath) const
 {
     if (kernelBinData_.empty()) {
         IDE_LOGE("Kernel bin data is empty.");
@@ -253,12 +255,12 @@ int32_t KernelInfoCollector::DumpHostKernelBin(const std::string &kernelName, co
         return ADUMP_FAILED;
     }
     IDE_LOGE("[Dump][Exception] dump host kernel to file, file: %s", hostKernelBinPath.GetCString());
-    (void)mmChmod(hostKernelBinPath.GetCString(), M_IRUSR);  // 安全要求,落盘文件置为最小权限:用户只读, 400
+    (void)mmChmod(hostKernelBinPath.GetCString(), M_IRUSR); // 安全要求,落盘文件置为最小权限:用户只读, 400
 
     return ADUMP_SUCCESS;
 }
 
-std::vector<std::string> KernelInfoCollector::SplitString(const std::string &str, char delimiter) const
+std::vector<std::string> KernelInfoCollector::SplitString(const std::string& str, char delimiter) const
 {
     std::vector<std::string> result;
     std::stringstream ss(str);
@@ -291,12 +293,12 @@ std::vector<std::string> KernelInfoCollector::GetSearchPath() const
         searchPath.emplace_back(envStr);
         IDE_LOGI("Add HOME[%s] to search path.", envStr.c_str());
     }
-    
+
     // custom install path
     ADX_GET_ENV(MM_ENV_ASCEND_CUSTOM_OPP_PATH, envStr);
     if (!envStr.empty()) {
         std::vector<std::string> customPaths = SplitString(envStr, ':');
-        for (const auto &customPath : customPaths) {
+        for (const auto& customPath : customPaths) {
             searchPath.emplace_back(customPath);
             IDE_LOGI("Add ASCEND_CUSTOM_OPP_PATH[%s] to search path.", customPath.c_str());
         }
@@ -327,12 +329,12 @@ std::vector<std::string> KernelInfoCollector::GetSearchPath() const
     return searchPath;
 }
 
-int32_t KernelInfoCollector::CollectKernelFile(const std::string &kernelName, const std::string &dumpPath) const
+int32_t KernelInfoCollector::CollectKernelFile(const std::string& kernelName, const std::string& dumpPath) const
 {
     std::vector<std::string> searchPath = GetSearchPath();
 
     bool failFlag = false;
-    for (const auto &path : searchPath) {
+    for (const auto& path : searchPath) {
         std::string jsonFilePath = SearchJsonFiles(path, kernelName);
         if (jsonFilePath.empty()) {
             continue;
@@ -348,7 +350,7 @@ int32_t KernelInfoCollector::CollectKernelFile(const std::string &kernelName, co
             failFlag = true;
         } else {
             IDE_LOGE("[Dump][Exception] dump kernel json to file, file: %s", dumpJsonPath.GetCString());
-            (void)mmChmod(dumpJsonPath.GetCString(), M_IRUSR);  // 安全要求,落盘文件置为最小权限:用户只读, 400
+            (void)mmChmod(dumpJsonPath.GetCString(), M_IRUSR); // 安全要求,落盘文件置为最小权限:用户只读, 400
         }
 
         std::string kernelBinPath = jsonFilePath.substr(0, jsonFilePath.size() - JSON_SUFFIX_LEN) + ".o";
@@ -356,12 +358,12 @@ int32_t KernelInfoCollector::CollectKernelFile(const std::string &kernelName, co
         Path dumpKernelPath(dumpPath);
         dumpKernelPath.Concat(kernelPath.GetFileName());
         if (File::Copy(kernelBinPath, dumpKernelPath.GetString()) != ADUMP_SUCCESS) {
-            IDE_LOGE("Copy kernel file[%s] to dump path[%s] failed.", kernelBinPath.c_str(),
-                     dumpKernelPath.GetCString());
+            IDE_LOGE(
+                "Copy kernel file[%s] to dump path[%s] failed.", kernelBinPath.c_str(), dumpKernelPath.GetCString());
             failFlag = true;
         } else {
             IDE_LOGE("[Dump][Exception] dump kernel to file, file: %s", dumpKernelPath.GetCString());
-            (void)mmChmod(dumpKernelPath.GetCString(), M_IRUSR);  // 安全要求,落盘文件置为最小权限:用户只读, 400
+            (void)mmChmod(dumpKernelPath.GetCString(), M_IRUSR); // 安全要求,落盘文件置为最小权限:用户只读, 400
         }
         break;
     }
@@ -372,32 +374,35 @@ int32_t KernelInfoCollector::CollectKernelFile(const std::string &kernelName, co
     return ADUMP_SUCCESS;
 }
 
-int32_t KernelInfoCollector::GetExceptionRegInfo(const rtExceptionInfo &exception, ExceptionRegInfo &exceptionRegInfo)
+int32_t KernelInfoCollector::GetExceptionRegInfo(const rtExceptionInfo& exception, ExceptionRegInfo& exceptionRegInfo)
 {
     rtError_t rtRet = rtGetExceptionRegInfo(&exception, &exceptionRegInfo.errRegInfo, &exceptionRegInfo.coreNum);
-    IDE_CTRL_VALUE_FAILED(rtRet == RT_ERROR_NONE, return ADUMP_FAILED,
+    IDE_CTRL_VALUE_FAILED(
+        rtRet == RT_ERROR_NONE, return ADUMP_FAILED,
         "Call rtGetExceptionRegInfo for error register information failed. ret: %d", static_cast<int32_t>(rtRet));
     IDE_LOGE("Get error register information. coreNum=%u", exceptionRegInfo.coreNum);
     return ADUMP_SUCCESS;
 }
 
-void KernelInfoCollector::GetKernelBinInfo(const rtExceptionInfo &exception, std::vector<char> &binData,
-    uint32_t *binSize)
+void KernelInfoCollector::GetKernelBinInfo(
+    const rtExceptionInfo& exception, std::vector<char>& binData, uint32_t* binSize)
 {
     rtExceptionArgsInfo_t exceptionArgsInfo{};
     rtExceptionExpandType_t exceptionTaskType = exception.expandInfo.type;
     (void)ExceptionInfoCommon::GetExceptionInfo(exception, exceptionTaskType, exceptionArgsInfo);
-    void *binAddr = nullptr;
+    void* binAddr = nullptr;
     rtError_t rtRet = rtGetBinBuffer(exceptionArgsInfo.exceptionKernelInfo.bin, RT_BIN_HOST_ADDR, &binAddr, binSize);
-    IDE_CTRL_VALUE_FAILED((rtRet == RT_ERROR_NONE) && (binAddr != nullptr), return,
+    IDE_CTRL_VALUE_FAILED(
+        (rtRet == RT_ERROR_NONE) && (binAddr != nullptr), return,
         "Call rtGetBinBuffer for host kernel object failed. ret: %d", static_cast<int32_t>(rtRet));
     binData.assign(static_cast<char*>(binAddr), static_cast<char*>(binAddr) + *binSize);
     IDE_LOGI("Get host kernel object success. kernel size=%u", *binSize);
 }
 
-void KernelInfoCollector::DumpKernelErrorSymbols(const rtExceptionInfo &exception, ExceptionRegInfo &exceptionRegInfo)
+void KernelInfoCollector::DumpKernelErrorSymbols(const rtExceptionInfo& exception, ExceptionRegInfo& exceptionRegInfo)
 {
-    IDE_CTRL_VALUE_FAILED(GetExceptionRegInfo(exception, exceptionRegInfo) == ADUMP_SUCCESS, return,
+    IDE_CTRL_VALUE_FAILED(
+        GetExceptionRegInfo(exception, exceptionRegInfo) == ADUMP_SUCCESS, return,
         "Get exception register information failed!");
     std::vector<char> binData;
     uint32_t binSize = 0;
@@ -408,7 +413,7 @@ void KernelInfoCollector::DumpKernelErrorSymbols(const rtExceptionInfo &exceptio
     PrintKernelErrorSymbols(kernelSymbols, exceptionRegInfo);
 }
 
-void KernelInfoCollector::DumpKernelErrorSymbols(const rtExceptionInfo &exception)
+void KernelInfoCollector::DumpKernelErrorSymbols(const rtExceptionInfo& exception)
 {
     ExceptionRegInfo exceptionRegInfo{0, nullptr};
     DumpKernelErrorSymbols(exception, exceptionRegInfo);
@@ -428,8 +433,8 @@ bool KernelInfoCollector::EndsWith(const char* source, const char* suffix)
     return strncmp(source + srcLen - suffixLen, suffix, suffixLen) == 0;
 }
 
-void KernelInfoCollector::ParseSuperKernelSymbols(const Elf64_Sym *symbolTable, size_t symbolSize,
-    const char *strTable, KernelSymbols &kernelSymbols)
+void KernelInfoCollector::ParseSuperKernelSymbols(
+    const Elf64_Sym* symbolTable, size_t symbolSize, const char* strTable, KernelSymbols& kernelSymbols)
 {
     uint32_t functionCount = 0;
     uint32_t globalCount = 0;
@@ -474,23 +479,23 @@ void KernelInfoCollector::ParseSuperKernelSymbols(const Elf64_Sym *symbolTable, 
     }
 }
 
-void KernelInfoCollector::ParseKernelSymbols(const char *elf, KernelSymbols &kernelSymbols)
+void KernelInfoCollector::ParseKernelSymbols(const char* elf, KernelSymbols& kernelSymbols)
 {
     IDE_CTRL_VALUE_FAILED(elf != nullptr, return, "kernel object is nil");
-    const Elf64_Ehdr *ehdr = reinterpret_cast<const Elf64_Ehdr *>(elf);
+    const Elf64_Ehdr* ehdr = reinterpret_cast<const Elf64_Ehdr*>(elf);
     uint64_t sectionCount = ehdr->e_shnum;
-    const Elf64_Shdr *sectionHeader = reinterpret_cast<const Elf64_Shdr *>(elf + ehdr->e_shoff);
-    const char *sectionStrTable = elf + sectionHeader[ehdr->e_shstrndx].sh_offset;
-    const char *strTable = nullptr;
-    const Elf64_Sym *symbolTable = nullptr;
+    const Elf64_Shdr* sectionHeader = reinterpret_cast<const Elf64_Shdr*>(elf + ehdr->e_shoff);
+    const char* sectionStrTable = elf + sectionHeader[ehdr->e_shstrndx].sh_offset;
+    const char* strTable = nullptr;
+    const Elf64_Sym* symbolTable = nullptr;
     size_t symbolSize = 0;
     for (uint64_t i = 0; i < sectionCount; i++) {
         if (sectionHeader[i].sh_type == SHT_NULL || sectionHeader[i].sh_type == SHT_NOBITS) {
             continue;
         }
-        const char *sectionName = sectionStrTable + sectionHeader[i].sh_name;
+        const char* sectionName = sectionStrTable + sectionHeader[i].sh_name;
         if (strcmp(".symtab", sectionName) == 0) {
-            symbolTable = reinterpret_cast<const Elf64_Sym *>(elf + sectionHeader[i].sh_offset);
+            symbolTable = reinterpret_cast<const Elf64_Sym*>(elf + sectionHeader[i].sh_offset);
             symbolSize = sectionHeader[i].sh_size;
         } else if (strcmp(".strtab", sectionName) == 0) {
             strTable = elf + sectionHeader[i].sh_offset;
@@ -503,8 +508,8 @@ void KernelInfoCollector::ParseKernelSymbols(const char *elf, KernelSymbols &ker
     ParseSuperKernelSymbols(symbolTable, symbolSize, strTable, kernelSymbols);
 }
 
-void KernelInfoCollector::PrintKernelErrorSymbols(const KernelSymbols &kernelSymbols,
-    const ExceptionRegInfo &exceptionRegInfo)
+void KernelInfoCollector::PrintKernelErrorSymbols(
+    const KernelSymbols& kernelSymbols, const ExceptionRegInfo& exceptionRegInfo)
 {
     rtExceptionErrRegInfo_t coreErrRegInfo;
     uint64_t offset = 0;
@@ -517,12 +522,13 @@ void KernelInfoCollector::PrintKernelErrorSymbols(const KernelSymbols &kernelSym
         } else {
             continue;
         }
-        IDE_LOGI("coreId=%u, coreType=%hhu, startPC=%lx, currentPC=%lx, offset=%lx",
-            coreErrRegInfo.coreId, coreErrRegInfo.coreType, coreErrRegInfo.startPC,
-            coreErrRegInfo.currentPC, offset);
-        for (const KernelSymbolInfo &symbolInfo: kernelSymbols.symbols) {
+        IDE_LOGI(
+            "coreId=%u, coreType=%hhu, startPC=%lx, currentPC=%lx, offset=%lx", coreErrRegInfo.coreId,
+            coreErrRegInfo.coreType, coreErrRegInfo.startPC, coreErrRegInfo.currentPC, offset);
+        for (const KernelSymbolInfo& symbolInfo : kernelSymbols.symbols) {
             if (symbolInfo.offset <= offset && offset < symbolInfo.offset + symbolInfo.size) {
-                IDE_LOGE("[Dump][Exception] coreId=%u, coreType=%hhu, startPC=%lx, currentPC=%lx, offset=%lx, "
+                IDE_LOGE(
+                    "[Dump][Exception] coreId=%u, coreType=%hhu, startPC=%lx, currentPC=%lx, offset=%lx, "
                     "symbol name=%s, symbol size=%lx, symbol offset=%lx",
                     coreErrRegInfo.coreId, coreErrRegInfo.coreType, coreErrRegInfo.startPC, coreErrRegInfo.currentPC,
                     offset, symbolInfo.name.c_str(), symbolInfo.size, symbolInfo.offset);
@@ -530,4 +536,4 @@ void KernelInfoCollector::PrintKernelErrorSymbols(const KernelSymbols &kernelSym
         }
     }
 }
-}  // namespace Adx
+} // namespace Adx

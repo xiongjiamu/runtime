@@ -14,13 +14,12 @@ namespace runtime {
 class Context;
 class ContextProtect {
 public:
-    explicit ContextProtect(Context *const protectCtx) : ctx_(protectCtx)
-    {}
+    explicit ContextProtect(Context* const protectCtx) : ctx_(protectCtx) {}
     virtual ~ContextProtect();
 
 private:
-  Context *ctx_;
+    Context* ctx_;
 };
-}
-}
-#endif  // CCE_RUNTIME_CONTEXT_PROTECT_HPP
+} // namespace runtime
+} // namespace cce
+#endif // CCE_RUNTIME_CONTEXT_PROTECT_HPP
