@@ -8,6 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 set(profilerSrcFiles
+    ${MSPROF_SOURCE_DIR}//dvvp/driver/channel/drv_hal_loader.cpp
     ${MSPROF_SOURCE_DIR}//dvvp/driver/devmgmt/ai_drv_dev_api.cpp
     ${MSPROF_SOURCE_DIR}//dvvp/driver/devmgmt/ai_drv_dev_api_closed.cpp
     ${MSPROF_SOURCE_DIR}//dvvp/driver/channel/ai_drv_prof_api.cpp
@@ -34,6 +35,7 @@ set(localSrcFiles
     ../stub/devdrv_runtime_api_stub.cpp
     ../stub/profile_drv_user_stub.cpp
     test/ai_drv_api_utest.cpp
+    test/drv_hal_loader_utest.cpp
     #test/data_handle_utest.cpp
 )
 

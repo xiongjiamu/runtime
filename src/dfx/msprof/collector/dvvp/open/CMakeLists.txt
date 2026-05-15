@@ -39,6 +39,7 @@ set(profimplCpp
     ../common/validation/param_validation.cpp
     ../common/validation/param_validation_open.cpp
     ../common/json/json.cpp
+    ../driver/channel/drv_hal_loader.cpp
     ../driver/channel/ai_drv_prof_api.cpp
     ../driver/devmgmt/ai_drv_dev_api.cpp
     ../driver/devmgmt/ai_drv_dev_api_open.cpp
@@ -232,18 +233,6 @@ target_link_options(profimpl_fwk_share PRIVATE
     -Wl,--exclude-libs=ALL
 )
 
-if (PRODUCT)
-    if (${TARGET_SYSTEM_NAME} STREQUAL "Windows")
-        target_link_libraries(profimpl_fwk_share PRIVATE
-            ascend_hal
-        )
-    else()
-        target_link_libraries(profimpl_fwk_share PRIVATE
-            ascend_hal_stub
-        )
-    endif()
-endif()
-
 target_link_libraries(profimpl_fwk_share PRIVATE
     $<BUILD_INTERFACE:intf_pub>
     $<BUILD_INTERFACE:mmpa_headers>
@@ -255,7 +244,7 @@ target_link_libraries(profimpl_fwk_share PRIVATE
     c_sec
     alog
     mmpa
-    ascend_hal_stub
+    dl
     error_manager
     -Wl,--as-needed
 )
@@ -288,6 +277,7 @@ set(devprofimplCpp
     ../common/platform/platform.cpp
     ../common/platform/platform_open.cpp
     ../depend/stub/error_manager/msprof_error_manager_stub.cpp
+    ../driver/channel/drv_hal_loader.cpp
     ../driver/devmgmt/ai_drv_dev_api.cpp
     ../driver/devmgmt/ai_drv_dev_api_open.cpp
     ../message/codec.cpp

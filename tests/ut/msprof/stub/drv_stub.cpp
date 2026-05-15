@@ -26,11 +26,34 @@ drvError_t drvGetDeviceSplitMode(unsigned int dev_id, unsigned int *mode)
     return DRV_ERROR_NONE;
 }
 
+extern drvError_t drvGetDevNum(uint32_t *);
+extern drvError_t drvGetDevIDs(uint32_t *, uint32_t);
+extern drvError_t drvGetPlatformInfo(uint32_t *);
+extern drvError_t drvDeviceStatus(uint32_t, drvStatus_t *);
+extern drvError_t halGetDeviceInfo(uint32_t, int32_t, int32_t, int64_t *);
+extern int halProfDataFlush(unsigned int, unsigned int, unsigned int *);
+extern int prof_drv_get_channels(unsigned int, channel_list_t *);
+extern int prof_drv_start(unsigned int, unsigned int, struct prof_start_para *);
+extern int prof_stop(unsigned int, unsigned int);
+extern int prof_channel_read(unsigned int, unsigned int, char *, unsigned int);
+extern int prof_channel_poll(struct prof_poll_info *, int, int);
+
 std::map<std::string, void*> g_map = {
     {"halGetAPIVersion", (void *)halGetAPIVersion},
     {"drvGetDeviceSplitMode", (void *)drvGetDeviceSplitMode},
     {"halEschedQueryInfo", (void *)halEschedQueryInfo},
     {"halEschedCreateGrpEx", (void *)halEschedCreateGrpEx},
+    {"drvGetDevNum",          (void *)drvGetDevNum},
+    {"drvGetDevIDs",          (void *)drvGetDevIDs},
+    {"drvGetPlatformInfo",    (void *)drvGetPlatformInfo},
+    {"drvDeviceStatus",       (void *)drvDeviceStatus},
+    {"halGetDeviceInfo",      (void *)halGetDeviceInfo},
+    {"halProfDataFlush",      (void *)halProfDataFlush},
+    {"prof_drv_get_channels", (void *)prof_drv_get_channels},
+    {"prof_drv_start",        (void *)prof_drv_start},
+    {"prof_stop",             (void *)prof_stop},
+    {"prof_channel_read",     (void *)prof_channel_read},
+    {"prof_channel_poll",     (void *)prof_channel_poll},
 };
 
 void *mmDlsym(void *handle, const char* funcName)
