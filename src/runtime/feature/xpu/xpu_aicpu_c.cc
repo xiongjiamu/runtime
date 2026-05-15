@@ -15,7 +15,6 @@
 #include "kernel.hpp"
 #include "inner_thread_local.hpp"
 #include "stream_xpu_c.hpp"
-#include "para_convertor.hpp"
 
 namespace cce {
 namespace runtime {
@@ -70,16 +69,7 @@ rtError_t XpuLaunchKernel(const Kernel * const kernel, const uint32_t coreDim, c
         streamId, useArgPool, static_cast<uint32_t>(error));
 
     XpuSetArgsAicpu(argsInfo, kernelTask, &result);
-    // new kernel need post proc
-    kernelTask->needPostProc = true;
-    AicpuTaskInfo *aicpuTask = &(kernelTask->u.aicpuTaskInfo);
-    aicpuTask->kernel = newKernel;
-    aicpuTask->aicpuFlags = flag;
-    aicpuTask->aicpuKernelType = static_cast<uint8_t>(kernel->GetAicpuKernelType_());
-    aicpuTask->timeout = ConvertAicpuTimeout(argsInfo, taskCfg, flag);
-    RT_LOG(RT_LOG_INFO, "kernel type=%u, flag=0x%x, timeout=%hus, kernelFlag=0x%x, blkdim=%u, argsSize=%u.",
-           kernel->GetAicpuKernelType_(),
-           flag, aicpuTask->timeout, aicpuTask->comm.kernelFlag, aicpuTask->comm.dim, argsInfo->argsSize);
+    XpuSetAicpuTaskKernelInfo(kernelTask, newKernel, kernel, argsInfo, taskCfg);
     error = XpuSendTask(kernelTask, stm);
     ERROR_RETURN_MSG_INNER(error, "stream_id=%d submit task failed, retCode=%#x.", streamId, static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();

@@ -24,6 +24,8 @@ namespace runtime {
     rtError_t XpuCheckTaskCanSend(Stream * const stm);
     void XpuSetArgsAicpu(const rtAicpuArgsEx_t *const aicpuArgsInfo,
         TaskInfo *const taskInfo, DavidArgLoaderResult *const result);
+    void XpuSetAicpuTaskKernelInfo(TaskInfo *const kernelTask, Kernel *const newKernel,
+        const Kernel *const kernel, const rtAicpuArgsEx_t *const argsInfo, const TaskCfg *const taskCfg);
 }  // namespace runtime
 }  // namespace cce
 #endif  // __CCE_RUNTIME_TASK_XPU_HPP__
