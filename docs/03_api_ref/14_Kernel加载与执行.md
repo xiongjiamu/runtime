@@ -41,6 +41,7 @@
 - [`aclError aclrtFunctionGetBinary(const aclrtFuncHandle funcHandle, aclrtBinHandle *binHandle)`](#aclrtFunctionGetBinary)：根据核函数句柄获取算子二进制句柄。
 - [`aclError aclrtFunctionGetParamCount(const void *func, size_t *paramCount)`](#aclrtFunctionGetParamCount)：从核函数句柄获取参数个数。
 - [`aclError aclrtFunctionGetParamInfo(const void *func, size_t paramIndex, size_t *paramOffset, size_t *paramSize)`](#aclrtFunctionGetParamInfo)：根据索引从核函数句柄获取参数信息。
+- [`aclError aclrtGetFuncBySymbol(const void *symbolPtr, aclrtFuncHandle *funcHandle)`](#aclrtGetFuncBySymbol)：根据主机端设备核函数指针获取核函数句柄。
 
 ## 概念及使用说明
 
@@ -1689,3 +1690,44 @@ aclError aclrtFunctionGetParamInfo(const void *func, size_t paramIndex, size_t *
 
 返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。
 
+
+<br>
+<br>
+<br>
+
+
+
+<a id="aclrtGetFuncBySymbol"></a>
+
+## aclrtGetFuncBySymbol
+
+```c
+aclError aclrtGetFuncBySymbol(const void *symbolPtr, aclrtFuncHandle *funcHandle)
+```
+
+### 产品支持情况
+
+
+| 产品 | 是否支持 |
+| --- | :---: |
+| Ascend 950PR/Ascend 950DT | √ |
+| Atlas A3 训练系列产品/Atlas A3 推理系列产品 | √ |
+| Atlas A2 训练系列产品/Atlas A2 推理系列产品 | √ |
+
+### 功能说明
+
+根据主机端设备函数指针获取核函数句柄。
+
+本接口用于异构编译场景下，用户定义device侧函数后，通过该函数在主机端函数指针将其转换为 Runtime 可识别、可用于后续能力的核函数句柄，例如：配合 Kernel Launch 类接口下发执行（以实际场景与接口约束为准）。
+
+### 参数说明
+
+
+| 参数名 | 输入/输出 | 说明 |
+| --- | :---: | --- |
+| symbolPtr | 输入 | 主机端设备函数指针。|
+| funcHandle | 输出 | 核函数句柄。类型定义请参见[aclrtFuncHandle](25_数据类型及其操作接口.md#aclrtFuncHandle)。 |
+
+### 返回值说明
+
+返回0表示成功，返回其他值表示失败，请参见[aclError](25_数据类型及其操作接口.md#aclError)。

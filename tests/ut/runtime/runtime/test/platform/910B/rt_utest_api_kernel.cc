@@ -533,6 +533,40 @@ TEST_F(CloudV2ApiKernelTest, TestFuncGetSchedMode)
     EXPECT_EQ(attrValue, 1);
 }
 
+TEST_F(CloudV2ApiKernelTest, TestApiImplrtFuncGetBySymbol_Success)
+{
+    const void *symbolPtr = (const void *)0x01;
+    rtFuncHandle funcHandle = nullptr;
+    ApiImpl apiImpl;
+    MOCKER_CPP_VIRTUAL(apiImpl, &ApiImpl::FunctionGetBySymbol).stubs().will(returnValue(RT_ERROR_NONE));
+    rtError_t ret = rtFuncGetBySymbol(symbolPtr, &funcHandle);
+    EXPECT_EQ(ret, ACL_RT_SUCCESS);
+}
+
+TEST_F(CloudV2ApiKernelTest, TestApiImplrtFuncGetBySymbol_SymbolNotFound)
+{
+    const void *symbolPtr = (const void *)0x01;
+    Kernel *outKernel = nullptr;
+    ApiImpl apiImpl;
+    rtError_t ret = apiImpl.FunctionGetBySymbol(symbolPtr, &outKernel);
+    EXPECT_EQ(ret, RT_ERROR_INVALID_DEVICE_FUNCTION);
+}
+
+TEST_F(CloudV2ApiKernelTest, TestApiImplrtFuncGetBySymbol_SymbolFound)
+{
+    const void *symbolPtr = (const void *)0x01;
+    Kernel *outKernel = nullptr;
+    ApiImpl apiImpl;
+    ElfProgram program(RT_KERNEL_ATTR_TYPE_AICORE);
+    uint64_t tilingKey = 0;
+    Kernel kernel("testKernelName", tilingKey, &program, RT_KERNEL_ATTR_TYPE_AICORE, 2048, 1024, 0, 0, 0);
+    
+    const Kernel *retKernel = &kernel;
+    MOCKER_CPP(&Runtime::KernelLookup).stubs().will(returnValue(retKernel));
+    rtError_t ret = apiImpl.FunctionGetBySymbol(symbolPtr, &outKernel);
+    EXPECT_EQ(ret, RT_ERROR_NONE);
+}
+
 TEST_F(CloudV2ApiKernelTest, TestApiImplBinaryGetGlobal_Success)
 {
     ElfProgram prog;
