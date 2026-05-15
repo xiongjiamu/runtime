@@ -49,22 +49,13 @@ using namespace cce::runtime;
 
 class TinyStubTest : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        std::cout << "TinyStubTest test start" << std::endl;
-    }
+    static void SetUpTestCase() { std::cout << "TinyStubTest test start" << std::endl; }
 
-    static void TearDownTestCase()
-    {
-        std::cout << "TinyStubTest test start end" << std::endl;
-    }
+    static void TearDownTestCase() { std::cout << "TinyStubTest test start end" << std::endl; }
 
     virtual void SetUp() {}
 
-    virtual void TearDown()
-    {
-        GlobalMockObject::verify();
-    }
+    virtual void TearDown() { GlobalMockObject::verify(); }
 };
 
 TEST_F(TinyStubTest, api_c_stub)
@@ -446,7 +437,7 @@ TEST_F(TinyStubTest, api_profile_log_stub)
 
 TEST_F(TinyStubTest, context_stub)
 {
-    RawDevice *dev = new RawDevice(0);
+    RawDevice* dev = new RawDevice(0);
     dev->Init();
     Context ctx(dev, 0);
     ctx.Init();
@@ -607,14 +598,14 @@ TEST_F(TinyStubTest, easy_model_stub)
     ret = rtTaskBuild(&taskInput, &taskLen);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
-    void *elfData = nullptr;
+    void* elfData = nullptr;
     uint32_t elfLen;
     uint32_t offset;
     ret = rtGetElfOffset(elfData, elfLen, &offset);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
-    char_t *binFileName = nullptr;
-    char_t *buffer = nullptr;
+    char_t* binFileName = nullptr;
+    char_t* buffer = nullptr;
     uint32_t length = 0;
     ret = rtGetKernelBin(binFileName, &buffer, &length);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
@@ -622,20 +613,20 @@ TEST_F(TinyStubTest, easy_model_stub)
     ret = rtFreeKernelBin(buffer);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
-    void *srcAddrPtr = nullptr;
+    void* srcAddrPtr = nullptr;
     size_t srcLen = 0;
     rtCmoOpCode_t cmoType;
     ret = rtCmoAsync(srcAddrPtr, srcLen, cmoType, stream);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
-    rtCmoTaskInfo_t *taskInfo = nullptr;
+    rtCmoTaskInfo_t* taskInfo = nullptr;
     uint32_t flag;
     ret = rtCmoTaskLaunch(taskInfo, stream, flag);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
-    void *dst = nullptr;
+    void* dst = nullptr;
     uint64_t destMax;
-    void *src = nullptr;
+    void* src = nullptr;
     uint64_t cnt;
     rtRecudeKind_t kind;
     rtDataType_t dataType;
@@ -646,7 +637,7 @@ TEST_F(TinyStubTest, easy_model_stub)
     ret = rtReduceAsyncWithCfg(dst, destMax, src, cnt, kind, dataType, stream, qosCfg);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
-    rtTaskCfgInfo_t *cfgInfo = nullptr;
+    rtTaskCfgInfo_t* cfgInfo = nullptr;
     ret = rtReduceAsyncWithCfgV2(dst, destMax, src, cnt, kind, dataType, stream, cfgInfo);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 
@@ -678,7 +669,7 @@ TEST_F(TinyStubTest, npu_snapshot_stub)
 TEST_F(TinyStubTest, rtGetStreamBufferLen_stub)
 {
     const bool isHuge = true;
-    uint32_t * const bufferLen = nullptr;
+    uint32_t* const bufferLen = nullptr;
     auto ret = rtGetStreamBufferLen(isHuge, bufferLen);
     EXPECT_EQ(ret, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
 }
@@ -703,8 +694,8 @@ TEST_F(TinyStubTest, simt_printf_stub)
 
 TEST_F(TinyStubTest, engine_stub)
 {
-    RawDevice *device = new RawDevice(0);
-    StarsEngine *engine = nullptr;
+    RawDevice* device = new RawDevice(0);
+    StarsEngine* engine = nullptr;
     engine = static_cast<cce::runtime::StarsEngine*>(EngineFactory::CreateEngine(CHIP_ASCEND_031, device));
     EXPECT_NE(engine, nullptr);
     delete engine;

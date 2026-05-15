@@ -20,34 +20,35 @@ using namespace cce::runtime;
 namespace cce {
 namespace runtime {
 TIMESTAMP_EXTERN(rtLaunchDvppTask);
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce
 
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
 
 VISIBILITY_DEFAULT
-rtError_t rtDevBinaryRegister(const rtDevBinary_t *bin, void **hdl)
+rtError_t rtDevBinaryRegister(const rtDevBinary_t* bin, void** hdl)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->DevBinaryRegister(bin, RtPtrToPtr<Program **>(hdl));
+    const rtError_t ret = apiInstance->DevBinaryRegister(bin, RtPtrToPtr<Program**>(hdl));
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsLaunchKernelWithHostArgs(rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm, rtKernelLaunchCfg_t *cfg,
-    void *hostArgs, uint32_t argsSize, rtPlaceHolderInfo_t *placeHolderArray, uint32_t placeHolderNum)
+rtError_t rtsLaunchKernelWithHostArgs(
+    rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm, rtKernelLaunchCfg_t* cfg, void* hostArgs,
+    uint32_t argsSize, rtPlaceHolderInfo_t* placeHolderArray, uint32_t placeHolderNum)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(funcHandle, RT_ERROR_INVALID_VALUE);
- 
-    Kernel * const kernel = RtPtrToPtr<Kernel *>(funcHandle);
+
+    Kernel* const kernel = RtPtrToPtr<Kernel*>(funcHandle);
     const KernelRegisterType regType = kernel->GetKernelRegisterType();
     RtArgsWithType argsWithType = {};
     rtArgsEx_t argsInfo = {};
@@ -56,7 +57,7 @@ rtError_t rtsLaunchKernelWithHostArgs(rtFuncHandle funcHandle, uint32_t numBlock
     if (regType == RT_KERNEL_REG_TYPE_NON_CPU) {
         argsInfo.args = hostArgs;
         argsInfo.argsSize = argsSize;
-        argsInfo.hostInputInfoPtr = RtPtrToPtr<rtHostInputInfo_t *>(placeHolderArray);
+        argsInfo.hostInputInfoPtr = RtPtrToPtr<rtHostInputInfo_t*>(placeHolderArray);
         argsInfo.hostInputInfoNum = placeHolderNum;
         argsInfo.isNoNeedH2DCopy = 0U;
 
@@ -65,7 +66,7 @@ rtError_t rtsLaunchKernelWithHostArgs(rtFuncHandle funcHandle, uint32_t numBlock
     } else {
         cpuArgsInfo.baseArgs.args = hostArgs;
         cpuArgsInfo.baseArgs.argsSize = argsSize;
-        cpuArgsInfo.baseArgs.hostInputInfoPtr = RtPtrToPtr<rtHostInputInfo_t *>(placeHolderArray);
+        cpuArgsInfo.baseArgs.hostInputInfoPtr = RtPtrToPtr<rtHostInputInfo_t*>(placeHolderArray);
         cpuArgsInfo.baseArgs.hostInputInfoNum = placeHolderNum;
         cpuArgsInfo.baseArgs.isNoNeedH2DCopy = 0;
 
@@ -73,32 +74,32 @@ rtError_t rtsLaunchKernelWithHostArgs(rtFuncHandle funcHandle, uint32_t numBlock
         argsWithType.args.cpuArgsInfo = &cpuArgsInfo;
     }
 
-    const rtError_t ret = apiInstance->LaunchKernelV2(kernel, numBlocks, &argsWithType,
-        exeStream, cfg);
+    const rtError_t ret = apiInstance->LaunchKernelV2(kernel, numBlocks, &argsWithType, exeStream, cfg);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsLaunchCpuKernel(const rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm,
-    const rtKernelLaunchCfg_t *cfg, rtCpuKernelArgs_t *argsInfo)
+rtError_t rtsLaunchCpuKernel(
+    const rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm, const rtKernelLaunchCfg_t* cfg,
+    rtCpuKernelArgs_t* argsInfo)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(funcHandle, RT_ERROR_INVALID_VALUE);
 
-    Kernel * const kernel = RtPtrToPtr<Kernel *>(funcHandle);
+    Kernel* const kernel = RtPtrToPtr<Kernel*>(funcHandle);
     const KernelRegisterType regType = kernel->GetKernelRegisterType();
-    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(regType != RT_KERNEL_REG_TYPE_CPU, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017,
-        __func__, "kernel", "current API only support CPU kernel");
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(
+        regType != RT_KERNEL_REG_TYPE_CPU, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017, __func__, "kernel",
+        "current API only support CPU kernel");
     RtArgsWithType argsWithType = {};
     argsWithType.type = RT_ARGS_CPU_EX;
     argsWithType.args.cpuArgsInfo = argsInfo;
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
-    const rtError_t ret = apiInstance->LaunchKernelV2(kernel, numBlocks, &argsWithType,
-        exeStream, cfg);
+    const rtError_t ret = apiInstance->LaunchKernelV2(kernel, numBlocks, &argsWithType, exeStream, cfg);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
 
@@ -106,50 +107,50 @@ rtError_t rtsLaunchCpuKernel(const rtFuncHandle funcHandle, uint32_t numBlocks, 
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsLaunchKernelWithConfig(rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm, rtKernelLaunchCfg_t *cfg,
-    rtArgsHandle argsHandle, void* reserve)
+rtError_t rtsLaunchKernelWithConfig(
+    rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm, rtKernelLaunchCfg_t* cfg, rtArgsHandle argsHandle,
+    void* reserve)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((reserve != nullptr), 
-        RT_ERROR_INVALID_VALUE, reserve, "nullptr");
-    Api * const apiInstance = Api::Instance();
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((reserve != nullptr), RT_ERROR_INVALID_VALUE, reserve, "nullptr");
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RtArgsWithType argsWithType = {};
     argsWithType.type = RT_ARGS_HANDLE;
-    argsWithType.args.argHandle = RtPtrToPtr<RtArgsHandle *>(argsHandle);
+    argsWithType.args.argHandle = RtPtrToPtr<RtArgsHandle*>(argsHandle);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
-    const rtError_t ret = apiInstance->LaunchKernelV2(RtPtrToPtr<Kernel *>(funcHandle), numBlocks, &argsWithType,
-        exeStream, cfg);
+    const rtError_t ret =
+        apiInstance->LaunchKernelV2(RtPtrToPtr<Kernel*>(funcHandle), numBlocks, &argsWithType, exeStream, cfg);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsLaunchKernelWithDevArgs(rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm, rtKernelLaunchCfg_t *cfg,
-                                     const void *args, uint32_t argsSize, void *reserve)
+rtError_t rtsLaunchKernelWithDevArgs(
+    rtFuncHandle funcHandle, uint32_t numBlocks, rtStream_t stm, rtKernelLaunchCfg_t* cfg, const void* args,
+    uint32_t argsSize, void* reserve)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((reserve != nullptr), 
-        RT_ERROR_INVALID_VALUE, reserve, "nullptr");
-    Api * const apiInstance = Api::Instance();
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM((reserve != nullptr), RT_ERROR_INVALID_VALUE, reserve, "nullptr");
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(funcHandle, RT_ERROR_INVALID_VALUE);
 
-    Kernel * const kernel = RtPtrToPtr<Kernel *>(funcHandle);
+    Kernel* const kernel = RtPtrToPtr<Kernel*>(funcHandle);
     const KernelRegisterType regType = kernel->GetKernelRegisterType();
 
     RtArgsWithType argsWithType = {};
     rtArgsEx_t argsInfo = {};
     rtCpuKernelArgs_t cpuArgsInfo = {};
     if (regType == RT_KERNEL_REG_TYPE_NON_CPU) {
-        argsInfo.args = RtPtrToUnConstPtr<void *>(args);
+        argsInfo.args = RtPtrToUnConstPtr<void*>(args);
         argsInfo.argsSize = argsSize;
         argsInfo.isNoNeedH2DCopy = 1;
         argsWithType.type = RT_ARGS_NON_CPU_EX;
         argsWithType.args.nonCpuArgsInfo = &argsInfo;
     } else {
-        cpuArgsInfo.baseArgs.args = RtPtrToUnConstPtr<void *>(args);
+        cpuArgsInfo.baseArgs.args = RtPtrToUnConstPtr<void*>(args);
         cpuArgsInfo.baseArgs.argsSize = argsSize;
         cpuArgsInfo.baseArgs.isNoNeedH2DCopy = 1;
         argsWithType.type = RT_ARGS_CPU_EX;
@@ -157,26 +158,27 @@ rtError_t rtsLaunchKernelWithDevArgs(rtFuncHandle funcHandle, uint32_t numBlocks
     }
 
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
-    const rtError_t ret = apiInstance->LaunchKernelV2(RtPtrToPtr<Kernel *>(funcHandle), numBlocks, &argsWithType,
-        exeStream, cfg);
+    const rtError_t ret =
+        apiInstance->LaunchKernelV2(RtPtrToPtr<Kernel*>(funcHandle), numBlocks, &argsWithType, exeStream, cfg);
     COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtLaunchDvppTask(const void *sqe, uint32_t sqeLen, rtStream_t stm, rtDvppCfg_t *cfg)
+rtError_t rtLaunchDvppTask(const void* sqe, uint32_t sqeLen, rtStream_t stm, rtDvppCfg_t* cfg)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
 
     const rtChipType_t chipType = rtInstance->GetChipType();
     const bool isNotSupport = !IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_TASK_DVPP);
-    COND_RETURN_WARN(isNotSupport, ACL_ERROR_RT_FEATURE_NOT_SUPPORT,
-        "chip type(%d) does not support.", static_cast<int32_t>(chipType));
-    
-    Api * const apiInstance = Api::Instance();
+    COND_RETURN_WARN(
+        isNotSupport, ACL_ERROR_RT_FEATURE_NOT_SUPPORT, "chip type(%d) does not support.",
+        static_cast<int32_t>(chipType));
+
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     TIMESTAMP_BEGIN(rtLaunchDvppTask);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
@@ -189,15 +191,16 @@ rtError_t rtLaunchDvppTask(const void *sqe, uint32_t sqeLen, rtStream_t stm, rtD
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsLaunchRandomNumTask(const rtRandomNumTaskInfo_t *taskInfo, const rtStream_t stm, void *reserve)
+rtError_t rtsLaunchRandomNumTask(const rtRandomNumTaskInfo_t* taskInfo, const rtStream_t stm, void* reserve)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     const rtChipType_t chipType = rtInstance->GetChipType();
-    COND_RETURN_WARN(!IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_TASK_RAND_GENERATOR), 
+    COND_RETURN_WARN(
+        !IS_SUPPORT_CHIP_FEATURE(chipType, RtOptionalFeatureType::RT_FEATURE_TASK_RAND_GENERATOR),
         ACL_ERROR_RT_FEATURE_NOT_SUPPORT, "chip type(%d) does not support.", static_cast<int32_t>(chipType));
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     const rtError_t error = apiInstance->LaunchRandomNumTask(taskInfo, exeStream, reserve);
@@ -212,13 +215,14 @@ rtError_t rtsNpuClearFloatOverFlowStatus(uint32_t checkMode, rtStream_t stm)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsNpuGetFloatOverFlowStatus(void *outputAddrPtr, uint64_t outputSize, uint32_t checkMode, rtStream_t stm)
+rtError_t rtsNpuGetFloatOverFlowStatus(void* outputAddrPtr, uint64_t outputSize, uint32_t checkMode, rtStream_t stm)
 {
     return rtNpuGetFloatStatus(outputAddrPtr, outputSize, checkMode, stm);
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsNpuGetFloatOverFlowDebugStatus(void *outputAddrPtr, uint64_t outputSize, uint32_t checkMode, rtStream_t stm)
+rtError_t rtsNpuGetFloatOverFlowDebugStatus(
+    void* outputAddrPtr, uint64_t outputSize, uint32_t checkMode, rtStream_t stm)
 {
     return rtNpuGetFloatDebugStatus(outputAddrPtr, outputSize, checkMode, stm);
 }
@@ -230,110 +234,115 @@ rtError_t rtsNpuClearFloatOverFlowDebugStatus(uint32_t checkMode, rtStream_t stm
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsKernelArgsInit(rtFuncHandle funcHandle, rtArgsHandle *argsHandle)
+rtError_t rtsKernelArgsInit(rtFuncHandle funcHandle, rtArgsHandle* argsHandle)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->KernelArgsInit(RtPtrToPtr<Kernel *>(funcHandle), 
-        RtPtrToPtr<RtArgsHandle **>(argsHandle));
+    const rtError_t error =
+        apiInstance->KernelArgsInit(RtPtrToPtr<Kernel*>(funcHandle), RtPtrToPtr<RtArgsHandle**>(argsHandle));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
 
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsKernelArgsAppend(rtArgsHandle argsHandle, void *para, size_t paraSize, rtParaHandle *paraHandle)
+rtError_t rtsKernelArgsAppend(rtArgsHandle argsHandle, void* para, size_t paraSize, rtParaHandle* paraHandle)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->KernelArgsAppend(RtPtrToPtr<RtArgsHandle *>(argsHandle), para, paraSize,
-        RtPtrToPtr<ParaDetail **>(paraHandle));
+    const rtError_t error = apiInstance->KernelArgsAppend(
+        RtPtrToPtr<RtArgsHandle*>(argsHandle), para, paraSize, RtPtrToPtr<ParaDetail**>(paraHandle));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsKernelArgsAppendPlaceHolder(rtArgsHandle argsHandle, rtParaHandle *paraHandle)
+rtError_t rtsKernelArgsAppendPlaceHolder(rtArgsHandle argsHandle, rtParaHandle* paraHandle)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->KernelArgsAppendPlaceHolder(RtPtrToPtr<RtArgsHandle *>(argsHandle), 
-        RtPtrToPtr<ParaDetail **>(paraHandle));
-    ERROR_RETURN_WITH_EXT_ERRCODE(error);
-
-    return ACL_RT_SUCCESS;
-}
-
-VISIBILITY_DEFAULT
-rtError_t rtsKernelArgsGetPlaceHolderBuffer(rtArgsHandle argsHandle, rtParaHandle paraHandle, size_t dataSize, void **bufferAddr)
-{
-    Api * const apiInstance = Api::Instance();
-    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->KernelArgsGetPlaceHolderBuffer(RtPtrToPtr<RtArgsHandle *>(argsHandle), 
-        RtPtrToPtr<ParaDetail *>(paraHandle), dataSize, bufferAddr);
+    const rtError_t error = apiInstance->KernelArgsAppendPlaceHolder(
+        RtPtrToPtr<RtArgsHandle*>(argsHandle), RtPtrToPtr<ParaDetail**>(paraHandle));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
 
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsKernelArgsGetHandleMemSize(rtFuncHandle funcHandle, size_t *memSize)
+rtError_t rtsKernelArgsGetPlaceHolderBuffer(
+    rtArgsHandle argsHandle, rtParaHandle paraHandle, size_t dataSize, void** bufferAddr)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->KernelArgsGetHandleMemSize(RtPtrToPtr<Kernel *>(funcHandle), 
-        memSize);
+    const rtError_t error = apiInstance->KernelArgsGetPlaceHolderBuffer(
+        RtPtrToPtr<RtArgsHandle*>(argsHandle), RtPtrToPtr<ParaDetail*>(paraHandle), dataSize, bufferAddr);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
 
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsKernelArgsGetMemSize(rtFuncHandle funcHandle, size_t userArgsSize, size_t *actualArgsSize)
+rtError_t rtsKernelArgsGetHandleMemSize(rtFuncHandle funcHandle, size_t* memSize)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->KernelArgsGetMemSize(RtPtrToPtr<Kernel *>(funcHandle), 
-        userArgsSize, actualArgsSize);
+    const rtError_t error = apiInstance->KernelArgsGetHandleMemSize(RtPtrToPtr<Kernel*>(funcHandle), memSize);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
 
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsKernelArgsInitByUserMem(rtFuncHandle funcHandle, rtArgsHandle argsHandle, void *userHostMem, size_t actualArgsSize)
+rtError_t rtsKernelArgsGetMemSize(rtFuncHandle funcHandle, size_t userArgsSize, size_t* actualArgsSize)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->KernelArgsInitByUserMem(RtPtrToPtr<Kernel *>(funcHandle), 
-        RtPtrToPtr<RtArgsHandle *>(argsHandle), userHostMem, actualArgsSize);
+    const rtError_t error =
+        apiInstance->KernelArgsGetMemSize(RtPtrToPtr<Kernel*>(funcHandle), userArgsSize, actualArgsSize);
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
 
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsKernelArgsParaUpdate(rtArgsHandle argsHandle, rtParaHandle paraHandle, void *para, size_t paraSize)
+rtError_t rtsKernelArgsInitByUserMem(
+    rtFuncHandle funcHandle, rtArgsHandle argsHandle, void* userHostMem, size_t actualArgsSize)
+{
+    Api* const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t error = apiInstance->KernelArgsInitByUserMem(
+        RtPtrToPtr<Kernel*>(funcHandle), RtPtrToPtr<RtArgsHandle*>(argsHandle), userHostMem, actualArgsSize);
+    ERROR_RETURN_WITH_EXT_ERRCODE(error);
+
+    return ACL_RT_SUCCESS;
+}
+
+VISIBILITY_DEFAULT
+rtError_t rtsKernelArgsParaUpdate(rtArgsHandle argsHandle, rtParaHandle paraHandle, void* para, size_t paraSize)
 {
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(argsHandle, RT_ERROR_INVALID_VALUE);
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(paraHandle, RT_ERROR_INVALID_VALUE);
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(para, RT_ERROR_INVALID_VALUE);
 
-    RtArgsHandle *handle = RtPtrToPtr<RtArgsHandle *>(argsHandle);
-    ParaDetail *pHandle = RtPtrToPtr<ParaDetail *>(paraHandle);
+    RtArgsHandle* handle = RtPtrToPtr<RtArgsHandle*>(argsHandle);
+    ParaDetail* pHandle = RtPtrToPtr<ParaDetail*>(paraHandle);
     // 0 is Common param, 1 is place holder param
-    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((pHandle->type != 0U), RT_ERROR_INVALID_VALUE, ErrorCode::EE1003,
-        __func__, std::to_string(pHandle->type), "pHandle->type", "0");
-    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((pHandle->paraSize != paraSize), RT_ERROR_INVALID_VALUE, ErrorCode::EE1017,
-        __func__, "paraHandle->paraSize or paraSize", "The value of paraHandle->paraSize " +
-        std::to_string(pHandle->paraSize) + " must be equal to that of paraSize " + std::to_string(paraSize));
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(
+        (pHandle->type != 0U), RT_ERROR_INVALID_VALUE, ErrorCode::EE1003, __func__, std::to_string(pHandle->type),
+        "pHandle->type", "0");
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(
+        (pHandle->paraSize != paraSize), RT_ERROR_INVALID_VALUE, ErrorCode::EE1017, __func__,
+        "paraHandle->paraSize or paraSize",
+        "The value of paraHandle->paraSize " + std::to_string(pHandle->paraSize) +
+            " must be equal to that of paraSize " + std::to_string(paraSize));
 
     const uint64_t offset = RtPtrToValue(handle->buffer) + pHandle->paraOffset;
-    const errno_t ret = memcpy_s(RtValueToPtr<void *>(offset), paraSize, para, paraSize);
-    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((ret != EOK), RT_ERROR_INVALID_VALUE,
-        ErrorCode::EE1020, __func__, "memcpy_s", std::to_string(ret), strerror(ret),
+    const errno_t ret = memcpy_s(RtValueToPtr<void*>(offset), paraSize, para, paraSize);
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(
+        (ret != EOK), RT_ERROR_INVALID_VALUE, ErrorCode::EE1020, __func__, "memcpy_s", std::to_string(ret),
+        strerror(ret),
         "src=" + std::to_string(RtPtrToValue(para)) + ", dest=" + std::to_string((offset)) +
-        ", dest_max=" + std::to_string(paraSize) + ", count=" + std::to_string(paraSize) + ".");
+            ", dest_max=" + std::to_string(paraSize) + ", count=" + std::to_string(paraSize) + ".");
     handle->isParamUpdating = 1U;
 
     return ACL_RT_SUCCESS;
@@ -342,84 +351,78 @@ rtError_t rtsKernelArgsParaUpdate(rtArgsHandle argsHandle, rtParaHandle paraHand
 VISIBILITY_DEFAULT
 rtError_t rtsKernelArgsFinalize(rtArgsHandle argsHandle)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t error = apiInstance->KernelArgsFinalize(RtPtrToPtr<RtArgsHandle *>(argsHandle));
+    const rtError_t error = apiInstance->KernelArgsFinalize(RtPtrToPtr<RtArgsHandle*>(argsHandle));
     ERROR_RETURN_WITH_EXT_ERRCODE(error);
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsBinaryLoadFromFile(const char_t * const binPath, const rtLoadBinaryConfig_t * const optionalCfg,
-                                rtBinHandle *handle)
+rtError_t rtsBinaryLoadFromFile(
+    const char_t* const binPath, const rtLoadBinaryConfig_t* const optionalCfg, rtBinHandle* handle)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->BinaryLoadFromFile(binPath, optionalCfg, RtPtrToPtr<Program **>(handle));
+    const rtError_t ret = apiInstance->BinaryLoadFromFile(binPath, optionalCfg, RtPtrToPtr<Program**>(handle));
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsBinaryLoadFromData(const void * const data, const uint64_t length,
-                                const rtLoadBinaryConfig_t * const optionalCfg, rtBinHandle *handle)
+rtError_t rtsBinaryLoadFromData(
+    const void* const data, const uint64_t length, const rtLoadBinaryConfig_t* const optionalCfg, rtBinHandle* handle)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->BinaryLoadFromData(data, length, optionalCfg,
-        RtPtrToPtr<Program **>(handle));
+    const rtError_t ret = apiInstance->BinaryLoadFromData(data, length, optionalCfg, RtPtrToPtr<Program**>(handle));
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsBinaryUnload(const rtBinHandle binHandle)
-{
-    return rtBinaryUnLoad(binHandle);
-}
+rtError_t rtsBinaryUnload(const rtBinHandle binHandle) { return rtBinaryUnLoad(binHandle); }
 
 VISIBILITY_DEFAULT
-rtError_t rtsFuncGetByName(const rtBinHandle binHandle, const char_t *kernelName, rtFuncHandle *funcHandle)
+rtError_t rtsFuncGetByName(const rtBinHandle binHandle, const char_t* kernelName, rtFuncHandle* funcHandle)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->BinaryGetFunctionByName(RtPtrToPtr<Program *>(binHandle),
-                                                               kernelName,
-                                                               RtPtrToPtr<Kernel **>(funcHandle));
+    const rtError_t ret = apiInstance->BinaryGetFunctionByName(
+        RtPtrToPtr<Program*>(binHandle), kernelName, RtPtrToPtr<Kernel**>(funcHandle));
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsFuncGetByEntry(const rtBinHandle binHandle, const uint64_t funcEntry, rtFuncHandle *funcHandle)
+rtError_t rtsFuncGetByEntry(const rtBinHandle binHandle, const uint64_t funcEntry, rtFuncHandle* funcHandle)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->BinaryGetFunctionByEntry(RtPtrToPtr<Program *>(binHandle),
-                                                                funcEntry,
-                                                                RtPtrToPtr<Kernel **>(funcHandle));
+    const rtError_t ret = apiInstance->BinaryGetFunctionByEntry(
+        RtPtrToPtr<Program*>(binHandle), funcEntry, RtPtrToPtr<Kernel**>(funcHandle));
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsFuncGetAddr(const rtFuncHandle funcHandle, void **aicAddr, void **aivAddr)
+rtError_t rtsFuncGetAddr(const rtFuncHandle funcHandle, void** aicAddr, void** aivAddr)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->FuncGetAddr(RtPtrToPtr<Kernel *>(funcHandle), aicAddr, aivAddr);
+    const rtError_t ret = apiInstance->FuncGetAddr(RtPtrToPtr<Kernel*>(funcHandle), aicAddr, aivAddr);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
 rtError_t rtsRegisterCpuFunc(
-    rtBinHandle binHandle, const char_t *const funcName, const char_t *const kernelName, rtFuncHandle *funcHandle)
+    rtBinHandle binHandle, const char_t* const funcName, const char_t* const kernelName, rtFuncHandle* funcHandle)
 {
     GLOBAL_STATE_WAIT_IF_LOCKED();
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
     const rtError_t ret = apiInstance->RegisterCpuFunc(binHandle, funcName, kernelName, funcHandle);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
@@ -428,45 +431,39 @@ rtError_t rtsRegisterCpuFunc(
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsRegKernelLaunchFillFunc(const char_t *symbol, rtKernelLaunchFillFunc callback)
+rtError_t rtsRegKernelLaunchFillFunc(const char_t* symbol, rtKernelLaunchFillFunc callback)
 {
     return rtRegKernelLaunchFillFunc(symbol, callback);
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsUnRegKernelLaunchFillFunc(const char_t *symbol)
-{
-    return rtUnRegKernelLaunchFillFunc(symbol);
-}
+rtError_t rtsUnRegKernelLaunchFillFunc(const char_t* symbol) { return rtUnRegKernelLaunchFillFunc(symbol); }
 
 VISIBILITY_DEFAULT
-rtError_t rtsGetNonCacheAddrOffset(uint32_t deviceId, uint64_t *offset)
-{
-    return rtGetL2CacheOffset(deviceId, offset);
-}
+rtError_t rtsGetNonCacheAddrOffset(uint32_t deviceId, uint64_t* offset) { return rtGetL2CacheOffset(deviceId, offset); }
 
 VISIBILITY_DEFAULT
-rtError_t rtsFuncGetName(const rtFuncHandle funcHandle, const uint32_t maxLen, char_t * const name)
+rtError_t rtsFuncGetName(const rtFuncHandle funcHandle, const uint32_t maxLen, char_t* const name)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_PTR_RETURN_NOLOG(apiInstance, ACL_ERROR_RT_INTERNAL_ERROR);
-    const rtError_t ret = apiInstance->FuncGetName(RtPtrToPtr<Kernel *>(funcHandle), maxLen, name);
+    const rtError_t ret = apiInstance->FuncGetName(RtPtrToPtr<Kernel*>(funcHandle), maxLen, name);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtsGetHardwareSyncAddr(void **addr)
+rtError_t rtsGetHardwareSyncAddr(void** addr)
 {
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(addr, RT_ERROR_INVALID_VALUE);
     uint32_t len;
     uint64_t c2cAddr;
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
-    const static bool isSupportSyncAddr = IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(),
- 	    RtOptionalFeatureType::RT_FEATURE_KERNEL_INTER_CORE_SYNC_ADDR);
+    const static bool isSupportSyncAddr = IS_SUPPORT_CHIP_FEATURE(
+        rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_KERNEL_INTER_CORE_SYNC_ADDR);
     if (!isSupportSyncAddr) {
         REPORT_FUNC_ERROR_REASON(RT_ERROR_FEATURE_NOT_SUPPORT);
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_FEATURE_NOT_SUPPORT);
@@ -479,22 +476,22 @@ rtError_t rtsGetHardwareSyncAddr(void **addr)
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtBinarySetExceptionCallback(rtBinHandle binHandle, rtOpExceptionCallback callback, void *userData)
+rtError_t rtBinarySetExceptionCallback(rtBinHandle binHandle, rtOpExceptionCallback callback, void* userData)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->BinarySetExceptionCallback(RtPtrToPtr<Program *>(binHandle),
-                                                                  RtPtrToPtr<void *>(callback), userData);
+    const rtError_t ret =
+        apiInstance->BinarySetExceptionCallback(RtPtrToPtr<Program*>(binHandle), RtPtrToPtr<void*>(callback), userData);
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtGetFuncHandleFromExceptionInfo(const rtExceptionInfo_t *info, rtFuncHandle *func)
+rtError_t rtGetFuncHandleFromExceptionInfo(const rtExceptionInfo_t* info, rtFuncHandle* func)
 {
-    Api * const apiInstance = Api::Instance();
+    Api* const apiInstance = Api::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
-    const rtError_t ret = apiInstance->GetFuncHandleFromExceptionInfo(info, RtPtrToPtr<Kernel **>(func));
+    const rtError_t ret = apiInstance->GetFuncHandleFromExceptionInfo(info, RtPtrToPtr<Kernel**>(func));
     ERROR_RETURN_WITH_EXT_ERRCODE(ret);
     return ACL_RT_SUCCESS;
 }

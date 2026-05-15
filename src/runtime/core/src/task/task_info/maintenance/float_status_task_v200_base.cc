@@ -15,18 +15,15 @@
 namespace cce {
 namespace runtime {
 
-void ConstructDavidSqeForNpuGetFloatStaTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
-    uint64_t sqBaseAddr)
+void ConstructDavidSqeForNpuGetFloatStaTask(TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidStarsGetFloatStatusSqe &sqe = davidSqe->getFloatStatusSqe;
-    NpuGetFloatStatusTaskInfo * const npuGetFltSta = &(taskInfo->u.npuGetFloatStatusTask);
-    Stream * const stm = taskInfo->stream;
+    RtDavidStarsGetFloatStatusSqe& sqe = davidSqe->getFloatStatusSqe;
+    NpuGetFloatStatusTaskInfo* const npuGetFltSta = &(taskInfo->u.npuGetFloatStatusTask);
+    Stream* const stm = taskInfo->stream;
     sqe.debugFlag = npuGetFltSta->debugFlag ? 1U : 0U;
-    ConstructGetFloatStatusInstr(
-        RtPtrToValue(npuGetFltSta->outputAddrPtr),
-        npuGetFltSta->outputSize, sqe);
+    ConstructGetFloatStatusInstr(RtPtrToValue(npuGetFltSta->outputAddrPtr), npuGetFltSta->outputSize, sqe);
 
     sqe.header.type = RT_DAVID_SQE_TYPE_COND;
     sqe.header.preP = 1U;
@@ -36,18 +33,19 @@ void ConstructDavidSqeForNpuGetFloatStaTask(TaskInfo * const taskInfo, rtDavidSq
     sqe.csc = 1U;
 
     PrintDavidSqe(davidSqe, "NpuGetFloatStatusTask");
-    RT_LOG(RT_LOG_INFO, "NpuGetFloatStatusTask finish, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, "
-        "debugFlag=%hhu.", taskInfo->stream->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn,
-        sqe.debugFlag);
+    RT_LOG(
+        RT_LOG_INFO,
+        "NpuGetFloatStatusTask finish, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, "
+        "debugFlag=%hhu.",
+        taskInfo->stream->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn, sqe.debugFlag);
 }
 
-void ConstructDavidSqeForNpuClrFloatStaTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
-    uint64_t sqBaseAddr)
+void ConstructDavidSqeForNpuClrFloatStaTask(TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidPlaceHolderSqe * const sqe = &(davidSqe->phSqe);
-    NpuClearFloatStatusTaskInfo * const npuClrFltSta = &(taskInfo->u.npuClrFloatStatusTask);
+    RtDavidPlaceHolderSqe* const sqe = &(davidSqe->phSqe);
+    NpuClearFloatStatusTaskInfo* const npuClrFltSta = &(taskInfo->u.npuClrFloatStatusTask);
 
     sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
     sqe->header.preP = 1U;
@@ -56,7 +54,8 @@ void ConstructDavidSqeForNpuClrFloatStaTask(TaskInfo * const taskInfo, rtDavidSq
     sqe->u.debugStatusInfo.debugFlag = npuClrFltSta->debugFlag ? 1U : 0U;
 
     PrintDavidSqe(davidSqe, "NpuClearFloatStatusTask");
-    RT_LOG(RT_LOG_INFO, "NpuClearFloatStatusTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, debugFlag=%d.",
+    RT_LOG(
+        RT_LOG_INFO, "NpuClearFloatStatusTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, debugFlag=%d.",
         taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(), taskInfo->id, taskInfo->taskSn,
         npuClrFltSta->debugFlag);
 }

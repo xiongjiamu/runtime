@@ -16,34 +16,34 @@
 #include "bqs_status.h"
 
 namespace bqs {
-    class BqsServer {
-    public:
-        static BqsServer &GetInstance();
+class BqsServer {
+public:
+    static BqsServer& GetInstance();
 
-        BqsServer(const BqsServer &) = delete;
+    BqsServer(const BqsServer&) = delete;
 
-        BqsServer(BqsServer &&) = delete;
+    BqsServer(BqsServer&&) = delete;
 
-        BqsServer &operator=(const BqsServer &) = delete;
+    BqsServer& operator=(const BqsServer&) = delete;
 
-        BqsServer &operator=(BqsServer &&) = delete;
+    BqsServer& operator=(BqsServer&&) = delete;
 
-        /**
-         * Init bqs server, including init easycomm server
-         * @return BQS_STATUS_OK:success other:failed
-         */
-        BqsStatus InitBqsServer(const std::string &qsInitGrpName, const uint32_t deviceId);
+    /**
+     * Init bqs server, including init easycomm server
+     * @return BQS_STATUS_OK:success other:failed
+     */
+    BqsStatus InitBqsServer(const std::string& qsInitGrpName, const uint32_t deviceId);
 
-        /**
-         * Bqs server enqueue bind msg request process
-         * @return NA
-         */
-        void BindMsgProc();
+    /**
+     * Bqs server enqueue bind msg request process
+     * @return NA
+     */
+    void BindMsgProc();
 
-    private:
-        BqsServer();
+private:
+    BqsServer();
 
-        ~BqsServer();
-    };
-}      // namespace bqs
-#endif  // BQS_STUB_SERVER_H
+    ~BqsServer();
+};
+} // namespace bqs
+#endif // BQS_STUB_SERVER_H

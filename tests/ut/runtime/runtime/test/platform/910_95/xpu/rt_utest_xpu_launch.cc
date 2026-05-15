@@ -43,37 +43,22 @@
 using namespace cce::runtime;
 class XpuLaunchTest : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-    }
+    static void SetUpTestCase() {}
 
-    static void TearDownTestCase()
-    {
+    static void TearDownTestCase() {}
 
-    }
+    virtual void SetUp() {}
 
-    virtual void SetUp()
-    {
+    virtual void TearDown() { GlobalMockObject::verify(); }
 
-    }
-
-    virtual void TearDown()
-    {
-        GlobalMockObject::verify();
-    }
-
-    static XpuContext* GetContext() 
+    static XpuContext* GetContext()
     {
         Context* ctx = InnerThreadLocalContainer::GetCurCtx();
         return dynamic_cast<XpuContext*>(ctx);
     }
-
 };
 
-uint32_t WorkMock(cce::tprt::TprtSqHandle *sqHandle, const TprtSqe_t *sqe)
-{
-    return TPRT_SUCCESS;
-}
+uint32_t WorkMock(cce::tprt::TprtSqHandle* sqHandle, const TprtSqe_t* sqe) { return TPRT_SUCCESS; }
 
 TEST_F(XpuLaunchTest, XpuCheckTaskCanSend_Success_01)
 {
@@ -81,22 +66,22 @@ TEST_F(XpuLaunchTest, XpuCheckTaskCanSend_Success_01)
     MOCKER_CPP(&XpuDevice::ParseXpuConfigInfo).stubs().will(invoke(ParseXpuConfigInfo_mock));
     rtError_t error = rtSetXpuDevice(RT_DEV_TYPE_DPU, 0);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
-    Runtime *rt = (Runtime *)Runtime::Instance();
-    XpuContext *context = static_cast<XpuContext*>(rt->GetXpuCtxt());
+    Runtime* rt = (Runtime*)Runtime::Instance();
+    XpuContext* context = static_cast<XpuContext*>(rt->GetXpuCtxt());
     const uint32_t prio = RT_STREAM_PRIORITY_DEFAULT;
     const uint32_t flag = 0;
-    Stream **result = new Stream*(nullptr);
+    Stream** result = new Stream*(nullptr);
     error = context->StreamCreate(prio, flag, result);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     TaskInfo taskInfo = TaskInfo{};
-    TaskInfo *taskInfoPtr = &taskInfo;
+    TaskInfo* taskInfoPtr = &taskInfo;
     taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{};
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
-    Program *program = &stubProg;
+    Program* program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
-    Kernel *kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    Kernel* kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
     kernel->SetStub_(stubFunc);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
     TaskCfg taskCfg{};
@@ -129,20 +114,18 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_Success_01)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     MOCKER(XpuCheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     TaskInfo taskInfo = TaskInfo{};
-    TaskInfo *taskInfoPtr = nullptr;
+    TaskInfo* taskInfoPtr = nullptr;
     taskInfoPtr = &taskInfo;
-    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{}; 
+    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{};
     MOCKER_CPP(&XpuStream::LoadArgsInfo<rtAicpuArgsEx_t>).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(XpuAllocTaskInfo).stubs().with(outBoundP(&taskInfoPtr, mockcpp::any())).will(returnValue(RT_ERROR_NONE));
-    MOCKER(XpuSendTask)
-    .stubs()
-    .will(returnValue(RT_ERROR_NONE));
+    MOCKER(XpuSendTask).stubs().will(returnValue(RT_ERROR_NONE));
 
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
-    Program *program = &stubProg;
+    Program* program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
-    Kernel * kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    Kernel* kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
     kernel->SetStub_(stubFunc);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
     kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
@@ -184,20 +167,18 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_Success_argSize_MoreThan4K)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     MOCKER(XpuCheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     TaskInfo taskInfo = TaskInfo{};
-    TaskInfo *taskInfoPtr = nullptr;
+    TaskInfo* taskInfoPtr = nullptr;
     taskInfoPtr = &taskInfo;
-    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{}; 
+    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{};
     MOCKER_CPP(&XpuStream::LoadArgsInfo<rtAicpuArgsEx_t>).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(XpuAllocTaskInfo).stubs().with(outBoundP(&taskInfoPtr, mockcpp::any())).will(returnValue(RT_ERROR_NONE));
-    MOCKER(XpuSendTask)
-    .stubs()
-    .will(returnValue(RT_ERROR_NONE));
+    MOCKER(XpuSendTask).stubs().will(returnValue(RT_ERROR_NONE));
 
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
-    Program *program = &stubProg;
+    Program* program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
-    Kernel * kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    Kernel* kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
     kernel->SetStub_(stubFunc);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
     kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
@@ -240,20 +221,18 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_Failed_01)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     MOCKER(XpuCheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     TaskInfo taskInfo = TaskInfo{};
-    TaskInfo *taskInfoPtr = nullptr;
+    TaskInfo* taskInfoPtr = nullptr;
     taskInfoPtr = &taskInfo;
-    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{}; 
+    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{};
     MOCKER_CPP(&XpuStream::LoadArgsInfo<rtAicpuArgsEx_t>).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(XpuAllocTaskInfo).stubs().with(outBoundP(&taskInfoPtr, mockcpp::any())).will(returnValue(RT_ERROR_NONE));
-    MOCKER(XpuSendTask)
-    .stubs()
-    .will(returnValue(RT_ERROR_NONE));
+    MOCKER(XpuSendTask).stubs().will(returnValue(RT_ERROR_NONE));
 
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
-    Program *program = &stubProg;
+    Program* program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
-    Kernel * kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    Kernel* kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
     kernel->SetStub_(stubFunc);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_NON_CPU);
     kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
@@ -295,20 +274,18 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_NonCpu)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     MOCKER(XpuCheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     TaskInfo taskInfo = TaskInfo{};
-    TaskInfo *taskInfoPtr = nullptr;
+    TaskInfo* taskInfoPtr = nullptr;
     taskInfoPtr = &taskInfo;
-    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{}; 
+    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{};
     MOCKER_CPP(&XpuStream::LoadArgsInfo<rtAicpuArgsEx_t>).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(XpuAllocTaskInfo).stubs().with(outBoundP(&taskInfoPtr, mockcpp::any())).will(returnValue(RT_ERROR_NONE));
-    MOCKER(XpuSendTask)
-    .stubs()
-    .will(returnValue(RT_ERROR_NONE));
+    MOCKER(XpuSendTask).stubs().will(returnValue(RT_ERROR_NONE));
 
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
-    Program *program = &stubProg;
+    Program* program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
-    Kernel * kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    Kernel* kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
     kernel->SetStub_(stubFunc);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
     kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
@@ -350,20 +327,18 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_DumpEnable)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     MOCKER(XpuCheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     TaskInfo taskInfo = TaskInfo{};
-    TaskInfo *taskInfoPtr = nullptr;
+    TaskInfo* taskInfoPtr = nullptr;
     taskInfoPtr = &taskInfo;
-    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{}; 
+    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{};
     MOCKER_CPP(&XpuStream::LoadArgsInfo<rtAicpuArgsEx_t>).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER(XpuAllocTaskInfo).stubs().with(outBoundP(&taskInfoPtr, mockcpp::any())).will(returnValue(RT_ERROR_NONE));
-    MOCKER(XpuSendTask)
-    .stubs()
-    .will(returnValue(RT_ERROR_NONE));
+    MOCKER(XpuSendTask).stubs().will(returnValue(RT_ERROR_NONE));
 
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
-    Program *program = &stubProg;
+    Program* program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
-    Kernel * kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    Kernel* kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
     kernel->SetStub_(stubFunc);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
     kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
@@ -405,20 +380,18 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_LoadArgsInfo_Dev_Fail)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     MOCKER(XpuCheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     TaskInfo taskInfo = TaskInfo{};
-    TaskInfo *taskInfoPtr = nullptr;
+    TaskInfo* taskInfoPtr = nullptr;
     taskInfoPtr = &taskInfo;
-    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{}; 
+    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{};
     MOCKER_CPP(&XpuStream::LoadArgsInfo<rtAicpuArgsEx_t>).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
     MOCKER(XpuAllocTaskInfo).stubs().with(outBoundP(&taskInfoPtr, mockcpp::any())).will(returnValue(RT_ERROR_NONE));
-    MOCKER(XpuSendTask)
-    .stubs()
-    .will(returnValue(RT_ERROR_NONE));
+    MOCKER(XpuSendTask).stubs().will(returnValue(RT_ERROR_NONE));
 
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
-    Program *program = &stubProg;
+    Program* program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
-    Kernel * kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    Kernel* kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
     kernel->SetStub_(stubFunc);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
     kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
@@ -433,7 +406,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_LoadArgsInfo_Dev_Fail)
     rtAicpuArgsEx_t baseArgs = rtAicpuArgsEx_t{};
     baseArgs.argsSize = XPU_ARG_POOL_COPY_SIZE + 1;
     cpuArgsInfo.baseArgs = baseArgs;
-    
+
     rtKernelLaunchCfg_t taskCfg;
     taskCfg.numAttrs = 1;
     rtLaunchKernelAttr_t attrs[1];
@@ -460,20 +433,18 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_LoadArgsInfo_Fail)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     MOCKER(XpuCheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     TaskInfo taskInfo = TaskInfo{};
-    TaskInfo *taskInfoPtr = nullptr;
+    TaskInfo* taskInfoPtr = nullptr;
     taskInfoPtr = &taskInfo;
-    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{}; 
+    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{};
     MOCKER_CPP(&XpuStream::LoadArgsInfo<rtAicpuArgsEx_t>).stubs().will(returnValue(RT_ERROR_MEMORY_ALLOCATION));
     MOCKER(XpuAllocTaskInfo).stubs().with(outBoundP(&taskInfoPtr, mockcpp::any())).will(returnValue(RT_ERROR_NONE));
-    MOCKER(XpuSendTask)
-    .stubs()
-    .will(returnValue(RT_ERROR_NONE));
+    MOCKER(XpuSendTask).stubs().will(returnValue(RT_ERROR_NONE));
 
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
-    Program *program = &stubProg;
+    Program* program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
-    Kernel * kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    Kernel* kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
     kernel->SetStub_(stubFunc);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
     kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
@@ -487,7 +458,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_LoadArgsInfo_Fail)
     argsWithType.args.cpuArgsInfo = &cpuArgsInfo;
     rtAicpuArgsEx_t baseArgs = rtAicpuArgsEx_t{};
     cpuArgsInfo.baseArgs = baseArgs;
-    
+
     rtKernelLaunchCfg_t taskCfg;
     taskCfg.numAttrs = 1;
     rtLaunchKernelAttr_t attrs[1];
@@ -514,20 +485,21 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_XpuAllocTaskInfo_Fail)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     MOCKER(XpuCheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     TaskInfo taskInfo = TaskInfo{};
-    TaskInfo *taskInfoPtr = nullptr;
+    TaskInfo* taskInfoPtr = nullptr;
     taskInfoPtr = &taskInfo;
-    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{}; 
+    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{};
     MOCKER_CPP(&XpuStream::LoadArgsInfo<rtAicpuArgsEx_t>).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER(XpuAllocTaskInfo).stubs().with(outBoundP(&taskInfoPtr, mockcpp::any())).will(returnValue(RT_ERROR_INVALID_VALUE));
-    MOCKER(XpuSendTask)
-    .stubs()
-    .will(returnValue(RT_ERROR_NONE));
+    MOCKER(XpuAllocTaskInfo)
+        .stubs()
+        .with(outBoundP(&taskInfoPtr, mockcpp::any()))
+        .will(returnValue(RT_ERROR_INVALID_VALUE));
+    MOCKER(XpuSendTask).stubs().will(returnValue(RT_ERROR_NONE));
 
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
-    Program *program = &stubProg;
+    Program* program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
-    Kernel * kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    Kernel* kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
     kernel->SetStub_(stubFunc);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
     kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
@@ -541,7 +513,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_XpuAllocTaskInfo_Fail)
     argsWithType.args.cpuArgsInfo = &cpuArgsInfo;
     rtAicpuArgsEx_t baseArgs = rtAicpuArgsEx_t{};
     cpuArgsInfo.baseArgs = baseArgs;
-    
+
     rtKernelLaunchCfg_t taskCfg;
     taskCfg.numAttrs = 1;
     rtLaunchKernelAttr_t attrs[1];
@@ -568,20 +540,21 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_XpuSendTask_Fail)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
     MOCKER(XpuCheckTaskCanSend).stubs().will(returnValue(RT_ERROR_NONE));
     TaskInfo taskInfo = TaskInfo{};
-    TaskInfo *taskInfoPtr = nullptr;
+    TaskInfo* taskInfoPtr = nullptr;
     taskInfoPtr = &taskInfo;
-    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{}; 
+    taskInfoPtr->u.aicpuTaskInfo = AicpuTaskInfo{};
     MOCKER_CPP(&XpuStream::LoadArgsInfo<rtAicpuArgsEx_t>).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER(XpuAllocTaskInfo).stubs().with(outBoundP(&taskInfoPtr, mockcpp::any())).will(returnValue(RT_ERROR_INVALID_VALUE));
-    MOCKER(XpuSendTask)
-    .stubs()
-    .will(returnValue(RT_ERROR_INVALID_VALUE));
+    MOCKER(XpuAllocTaskInfo)
+        .stubs()
+        .with(outBoundP(&taskInfoPtr, mockcpp::any()))
+        .will(returnValue(RT_ERROR_INVALID_VALUE));
+    MOCKER(XpuSendTask).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
 
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
-    Program *program = &stubProg;
+    Program* program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
-    Kernel * kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    Kernel* kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
     kernel->SetStub_(stubFunc);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
     kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
@@ -595,7 +568,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_XpuSendTask_Fail)
     argsWithType.args.cpuArgsInfo = &cpuArgsInfo;
     rtAicpuArgsEx_t baseArgs = rtAicpuArgsEx_t{};
     cpuArgsInfo.baseArgs = baseArgs;
-    
+
     rtKernelLaunchCfg_t taskCfg;
     taskCfg.numAttrs = 1;
     rtLaunchKernelAttr_t attrs[1];
@@ -614,11 +587,7 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_XpuSendTask_Fail)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
 
-
-uint32_t AicpuFuncFailMock(uint32_t a)
-{
-    return a++;
-}
+uint32_t AicpuFuncFailMock(uint32_t a) { return a++; }
 
 uint32_t AicpuFuncSuccessMock(uint32_t a)
 {
@@ -634,14 +603,14 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_NoMocker_Success)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
-    Program *program = &stubProg;
+    Program* program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
-    Kernel * kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    Kernel* kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
     kernel->SetStub_(stubFunc);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
     kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
-    kernel->SetKernelLiteralNameDevAddr(nullptr, (void *)(&AicpuFuncSuccessMock), 0);
+    kernel->SetKernelLiteralNameDevAddr(nullptr, (void*)(&AicpuFuncSuccessMock), 0);
     rtStream_t stream;
     rtsStreamCreate(&stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -682,14 +651,14 @@ TEST_F(XpuLaunchTest, XpuLaunchKernelV2_NoMocker_Fail)
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 
     PlainProgram stubProg(RT_KERNEL_ATTR_TYPE_AICPU);
-    Program *program = &stubProg;
+    Program* program = &stubProg;
     const char* stub = "";
     void* stubFunc = nullptr;
-    Kernel * kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
+    Kernel* kernel = new (std::nothrow) Kernel("", 0ULL, program, RT_KERNEL_ATTR_TYPE_AICPU, 0);
     kernel->SetStub_(stubFunc);
     kernel->SetKernelRegisterType(RT_KERNEL_REG_TYPE_CPU);
     kernel->SetAicpuKernelType_(KERNEL_TYPE_AICPU);
-    kernel->SetKernelLiteralNameDevAddr(nullptr, (void *)(&AicpuFuncFailMock), 0);
+    kernel->SetKernelLiteralNameDevAddr(nullptr, (void*)(&AicpuFuncFailMock), 0);
     rtStream_t stream;
     rtsStreamCreate(&stream, nullptr);
     EXPECT_EQ(error, RT_ERROR_NONE);

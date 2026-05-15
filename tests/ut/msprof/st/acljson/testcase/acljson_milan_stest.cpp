@@ -27,7 +27,7 @@ static const char MILAN_RM_RF[] = "rm -rf ./acljsonMilanstest_workspace";
 static const char MILAN_MKDIR[] = "mkdir ./acljsonMilanstest_workspace";
 static const char MILAN_OUTPUT_DIR[] = "./acljsonMilanstest_workspace/output";
 
-class AclJsonMilanStest: public testing::Test {
+class AclJsonMilanStest : public testing::Test {
 protected:
     virtual void SetUp()
     {

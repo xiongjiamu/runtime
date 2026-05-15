@@ -18,15 +18,9 @@
 
 STATIC int32_t g_devId = -1;
 
-void TraceServerSetDevId(int32_t devId)
-{
-    g_devId = devId;
-}
+void TraceServerSetDevId(int32_t devId) { g_devId = devId; }
 
-STATIC INLINE int32_t TraceServerGetDevId(void)
-{
-    return g_devId;
-}
+STATIC INLINE int32_t TraceServerGetDevId(void) { return g_devId; }
 
 TraStatus TraceServerMgrProcess(void)
 {
@@ -44,15 +38,12 @@ TraStatus TraceServerMgrProcess(void)
     return TRACE_SUCCESS;
 }
 
-void TraceServerMgrExit(void)
-{
-    TraceServerSessionExit();
-}
+void TraceServerMgrExit(void) { TraceServerSessionExit(); }
 
-STATIC TraStatus GetDevNumIDs(uint32_t *deviceNum, uint32_t *deviceIdArray)
+STATIC TraStatus GetDevNumIDs(uint32_t* deviceNum, uint32_t* deviceIdArray)
 {
     int32_t devNum = 0;
-    int32_t devId[MAX_DEV_NUM] = { 0 };
+    int32_t devId[MAX_DEV_NUM] = {0};
     int32_t ret = log_get_device_id(devId, &devNum, MAX_DEV_NUM);
     if ((ret != 0) || (devNum > MAX_DEV_NUM) || (devNum < 0)) {
         ADIAG_ERR("get device id failed, result=%d, device_number=%d.", ret, devNum);
@@ -70,7 +61,7 @@ STATIC TraStatus GetDevNumIDs(uint32_t *deviceNum, uint32_t *deviceIdArray)
 
 STATIC TraStatus TraceServerPfProcess(void)
 {
-    uint32_t deviceIdArray[MAX_DEV_NUM] = { 0U };    // device-side device id array
+    uint32_t deviceIdArray[MAX_DEV_NUM] = {0U}; // device-side device id array
     uint32_t devNum = 0;
     TraStatus ret = GetDevNumIDs(&devNum, deviceIdArray);
     if (ret != TRACE_SUCCESS) {
@@ -92,7 +83,7 @@ STATIC TraStatus TraceServerPfProcess(void)
 
 STATIC TraStatus TraceServerVfProcess(uint32_t devId)
 {
-    uint32_t deviceIdArray[1] = { devId };
+    uint32_t deviceIdArray[1] = {devId};
     TraStatus ret = KtraceTsCreateThread(1U, deviceIdArray);
     if (ret != TRACE_SUCCESS) {
         ADIAG_ERR("create trace ts thread failed.");
@@ -125,12 +116,6 @@ void TraceServerRecvExit(void)
     KtraceTsDestroyThread();
 }
 
-TraStatus TraceServerSendProcess(void)
-{
-    return TraceServerCreateSendThread();
-}
+TraStatus TraceServerSendProcess(void) { return TraceServerCreateSendThread(); }
 
-void TraceServerSendExit(void)
-{
-    TraceServerDestroySendThread();
-}
+void TraceServerSendExit(void) { TraceServerDestroySendThread(); }

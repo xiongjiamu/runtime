@@ -14,40 +14,41 @@ namespace cce {
 namespace runtime {
 #if F_DESC("DavinciKernelTask")
 
-void ConstructDavidAICpuSqeForDavinciTask(TaskInfo *const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
+void ConstructDavidAICpuSqeForDavinciTask(TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
     ConstructDavidAICpuSqeForDavinciTaskBase(taskInfo, davidSqe, sqBaseAddr);
-    RtDavidStarsAicpuKernelSqe *const sqe = &(davidSqe->aicpuSqe);
+    RtDavidStarsAicpuKernelSqe* const sqe = &(davidSqe->aicpuSqe);
 
     // swap buffer use host pid
     sqe->header.type = RT_DAVID_SQE_TYPE_AICPU_D;
     UpdateDavidAICpuKernelSqeForDavinciTask(sqe);
 
     PrintDavidSqe(davidSqe, "AICpuTask");
-    RT_LOG(RT_LOG_INFO, "type=%hu, topic_type=%hu, kernel_type=%u, dump_en=%u",
-        sqe->header.type, sqe->topicType, sqe->kernelType,  sqe->debugDumpEn);
+    RT_LOG(
+        RT_LOG_INFO, "type=%hu, topic_type=%hu, kernel_type=%u, dump_en=%u", sqe->header.type, sqe->topicType,
+        sqe->kernelType, sqe->debugDumpEn);
     return;
 }
 
-void UpdateDavidAICoreSqeForDavinciTask(RtDavidStarsAicAivKernelSqe * const sqe)
+void UpdateDavidAICoreSqeForDavinciTask(RtDavidStarsAicAivKernelSqe* const sqe)
 {
     sqe->piMix = 1U;
     return;
 }
 
-void UpdateDavidAICpuControlSqeForDavinciTask(RtDavidStarsAicpuControlSqe * const sqe)
+void UpdateDavidAICpuControlSqeForDavinciTask(RtDavidStarsAicpuControlSqe* const sqe)
 {
- 	sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_SRC_PID;
- 	return;
+    sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_SRC_PID;
+    return;
 }
 
-void UpdateDavidAICpuKernelSqeForDavinciTask(RtDavidStarsAicpuKernelSqe * const sqe)
+void UpdateDavidAICpuKernelSqeForDavinciTask(RtDavidStarsAicpuKernelSqe* const sqe)
 {
- 	sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_SRC_PID;
- 	return;
+    sqe->topicType = TOPIC_TYPE_DEVICE_AICPU_SRC_PID;
+    return;
 }
 
 #endif
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

@@ -15,7 +15,7 @@ namespace cce {
 namespace runtime {
 namespace {
 
-const char *GetResourceNameByMagic(const uint64_t magic)
+const char* GetResourceNameByMagic(const uint64_t magic)
 {
     switch (magic) {
         case RT_MODEL_MAGIC:
@@ -35,15 +35,16 @@ const char *GetResourceNameByMagic(const uint64_t magic)
     }
 }
 
-rtError_t ValidateInnerObject(const void *handle, const uint64_t expectedMagic)
+rtError_t ValidateInnerObject(const void* handle, const uint64_t expectedMagic)
 {
-    const auto * const innerObject = static_cast<const rtInnerObject *>(handle);
+    const auto* const innerObject = static_cast<const rtInnerObject*>(handle);
     const uint64_t actualMagic = innerObject->magic.load();
 
     if (actualMagic != expectedMagic) {
-        const char * const objectName = GetResourceNameByMagic(expectedMagic);
-        RT_LOG(RT_LOG_ERROR, "Validate %s failed, magic mismatch, expected=%#" PRIx64 ", actual=%#" PRIx64 ". %s",
-               objectName, expectedMagic, actualMagic, (actualMagic == 0 ? "(Already destroyed)" : ""));
+        const char* const objectName = GetResourceNameByMagic(expectedMagic);
+        RT_LOG(
+            RT_LOG_ERROR, "Validate %s failed, magic mismatch, expected=%#" PRIx64 ", actual=%#" PRIx64 ". %s",
+            objectName, expectedMagic, actualMagic, (actualMagic == 0 ? "(Already destroyed)" : ""));
         return RT_ERROR_INVALID_HANDLE;
     }
     return RT_ERROR_NONE;
@@ -51,7 +52,7 @@ rtError_t ValidateInnerObject(const void *handle, const uint64_t expectedMagic)
 
 } // namespace
 
-rtError_t GetValidatedObjectImpl(void *handle, uint64_t expectedMagic, void *&outRealObj)
+rtError_t GetValidatedObjectImpl(void* handle, uint64_t expectedMagic, void*& outRealObj)
 {
     if (handle == nullptr) {
         outRealObj = nullptr;
@@ -63,7 +64,7 @@ rtError_t GetValidatedObjectImpl(void *handle, uint64_t expectedMagic, void *&ou
         return ret;
     }
 
-    const auto *inner = static_cast<const rtInnerObject *>(handle);
+    const auto* inner = static_cast<const rtInnerObject*>(handle);
     outRealObj = inner->object;
     return RT_ERROR_NONE;
 }

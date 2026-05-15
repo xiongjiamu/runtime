@@ -22,28 +22,16 @@
 #include "binary_loader.hpp"
 #undef private
 
-
 using namespace testing;
 using namespace cce::runtime;
 
-class CloudV2ApiContextTest : public testing::Test
-{
+class CloudV2ApiContextTest : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        std::cout<<"CloudV2ApiContextTest test start start. "<<std::endl;
-    }
+    static void SetUpTestCase() { std::cout << "CloudV2ApiContextTest test start start. " << std::endl; }
 
-    static void TearDownTestCase()
-    {
-        std::cout<<"CloudV2ApiContextTest test start end. "<<std::endl;
+    static void TearDownTestCase() { std::cout << "CloudV2ApiContextTest test start end. " << std::endl; }
 
-    }
-
-    virtual void SetUp()
-    {
-        (void)rtSetDevice(0);
-    }
+    virtual void SetUp() { (void)rtSetDevice(0); }
 
     virtual void TearDown()
     {
@@ -67,7 +55,6 @@ TEST_F(CloudV2ApiContextTest, TestRtsCtxGetAndSetCurrent)
     uint32_t flag;
     error = rtsGetPrimaryCtxState(devId, &flag, &state);
     EXPECT_EQ(error, RT_ERROR_NONE);
-
 
     rtContext_t ctxA, ctxB, ctxC;
     rtContext_t current = NULL;
@@ -93,7 +80,7 @@ TEST_F(CloudV2ApiContextTest, TestRtsCtxGetAndSetCurrent)
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     error = rtsCtxCreate(&ctxC, 1, devId);
-    EXPECT_EQ(error,  ACL_ERROR_RT_PARAM_INVALID);
+    EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
     error = rtsCtxSetCurrent(ctxA);
     EXPECT_EQ(error, RT_ERROR_NONE);
@@ -149,7 +136,6 @@ TEST_F(CloudV2ApiContextTest, TestRtsGetPrimaryCtxState)
     ContextManage::QueryContextInUse(0, isInUse);
     rtCtxDestroy(ctx);
     EXPECT_EQ(error, RT_ERROR_NONE);
-
 }
 TEST_F(CloudV2ApiContextTest, TestRtsCtxGetAndSetSysParamOpt)
 {
@@ -167,10 +153,10 @@ TEST_F(CloudV2ApiContextTest, TestRtsCtxGetAndSetSysParamOpt)
     EXPECT_EQ(val, 1);
 
     // abnormal test
-    error =rtsCtxSetSysParamOpt(SYS_OPT_RESERVED, 1);
+    error = rtsCtxSetSysParamOpt(SYS_OPT_RESERVED, 1);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 
-    error =rtsCtxGetSysParamOpt(SYS_OPT_RESERVED, &val);
+    error = rtsCtxGetSysParamOpt(SYS_OPT_RESERVED, &val);
     EXPECT_EQ(error, ACL_ERROR_RT_PARAM_INVALID);
 }
 

@@ -57,16 +57,15 @@ namespace Api {
  * @param  : [in] msprofStartCfg : msprof cfg
  * @param  : [out] ProfApiStartReq : acl api struct cfg
  */
-void ProfAclMgr::TaskBasedCfgTrfToReq(const uint64_t dataTypeConfig, ProfAicoreMetrics aicMetrics,
-    SHARED_PTR_ALIA<ProfApiStartReq> feature) const
+void ProfAclMgr::TaskBasedCfgTrfToReq(
+    const uint64_t dataTypeConfig, ProfAicoreMetrics aicMetrics, SHARED_PTR_ALIA<ProfApiStartReq> feature) const
 {
     // task-based StartCfg Transfer
     MSPROF_LOGI("Begin to transfer task=based msprof StartCfg to api StartReq");
     feature->featureName = PROF_FEATURE_TASK;
     // ts_timeline & hwts
     if (ConfigManager::instance()->GetPlatformType() == PlatformType::MINI_TYPE) {
-        if ((dataTypeConfig & PROF_SCHEDULE_TIMELINE_MASK) != 0 ||
-            (dataTypeConfig & PROF_TASK_TIME_MASK) != 0) {
+        if ((dataTypeConfig & PROF_SCHEDULE_TIMELINE_MASK) != 0 || (dataTypeConfig & PROF_TASK_TIME_MASK) != 0) {
             feature->tsTimeline = "on";
         }
     } else if ((dataTypeConfig & PROF_TASK_TIME_MASK) != 0) {
@@ -98,7 +97,7 @@ void ProfAclMgr::TaskBasedCfgTrfToReq(const uint64_t dataTypeConfig, ProfAicoreM
     }
 }
 
-void ProfAclMgr::AicoreMetricsEnumToNameTwo(ProfAicoreMetrics aicMetrics, std::string &name) const
+void ProfAclMgr::AicoreMetricsEnumToNameTwo(ProfAicoreMetrics aicMetrics, std::string& name) const
 {
     std::string value = "";
     std::string reason = "The aicore metrics enum is not supported on the current platform";
@@ -130,12 +129,13 @@ void ProfAclMgr::AicoreMetricsEnumToNameTwo(ProfAicoreMetrics aicMetrics, std::s
     }
 
     if (!value.empty()) {
-        MSPROF_INPUT_ERROR("EK0001", std::vector<std::string>({"value", "param", "reason"}),
+        MSPROF_INPUT_ERROR(
+            "EK0001", std::vector<std::string>({"value", "param", "reason"}),
             std::vector<std::string>({value, "aicoreMetrics", reason}));
     }
 }
 
-void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::string &name) const
+void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::string& name) const
 {
     switch (aicMetrics) {
         case PROF_AICORE_ARITHMETIC_UTILIZATION:
@@ -164,15 +164,15 @@ void ProfAclMgr::AicoreMetricsEnumToName(ProfAicoreMetrics aicMetrics, std::stri
     }
 }
 
-int32_t ProfAclMgr::MsprofAclJsonMetricsConstruct(NanoJson::Json &acljsonCfg)
+int32_t ProfAclMgr::MsprofAclJsonMetricsConstruct(NanoJson::Json& acljsonCfg)
 {
     std::string aiCoreMetrics;
     if (ConfigManager::instance()->GetPlatformType() == PlatformType::MINI_V3_TYPE ||
         ConfigManager::instance()->GetPlatformType() == PlatformType::CHIP_MDC_MINI_V3 ||
         ConfigManager::instance()->GetPlatformType() == PlatformType::CHIP_TINY_V1 ||
         ConfigManager::instance()->GetPlatformType() == PlatformType::CHIP_MDC_LITE) {
-        aiCoreMetrics = GetJsonMetricsParam(acljsonCfg, "aic_metrics", PIPE_EXECUTION_UTILIZATION,
-            PIPE_EXECUTION_UTILIZATION);
+        aiCoreMetrics =
+            GetJsonMetricsParam(acljsonCfg, "aic_metrics", PIPE_EXECUTION_UTILIZATION, PIPE_EXECUTION_UTILIZATION);
     } else {
         aiCoreMetrics = GetJsonMetricsParam(acljsonCfg, "aic_metrics", PIPE_UTILIZATION, PIPE_UTILIZATION);
     }
@@ -182,17 +182,18 @@ int32_t ProfAclMgr::MsprofAclJsonMetricsConstruct(NanoJson::Json &acljsonCfg)
     ret = Platform::instance()->GetAicoreEvents(aiVectMetrics, params_->aiv_profiling_events);
     if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("The parameter of aic_metrics in aclJsonConfig is invalid");
-        MSPROF_INPUT_ERROR("EK0003", std::vector<std::string>({"config", "value", "reason"}),
-            std::vector<std::string>({
-                "aic_metrics", aiCoreMetrics, "The parameter of aic_metrics in aclJsonConfig is invalid"
-            }));
+        MSPROF_INPUT_ERROR(
+            "EK0003", std::vector<std::string>({"config", "value", "reason"}),
+            std::vector<std::string>(
+                {"aic_metrics", aiCoreMetrics, "The parameter of aic_metrics in aclJsonConfig is invalid"}));
         return MSPROF_ERROR_CONFIG_INVALID;
     }
     params_->ai_core_metrics = aiCoreMetrics;
     params_->aiv_metrics = aiVectMetrics;
-    MSPROF_LOGI("MsprofInitAclJson, aicoreMetricsType:%s, aicoreEvents:%s, hcclTrace: %s",
-        params_->ai_core_metrics.c_str(), params_->ai_core_profiling_events.c_str(), params_->hcclTrace.c_str());
+    MSPROF_LOGI(
+        "MsprofInitAclJson, aicoreMetricsType:%s, aicoreEvents:%s, hcclTrace: %s", params_->ai_core_metrics.c_str(),
+        params_->ai_core_profiling_events.c_str(), params_->hcclTrace.c_str());
     return MSPROF_ERROR_NONE;
 }
-}   // namespace Api
-}   // namespace Msprofiler
+} // namespace Api
+} // namespace Msprofiler

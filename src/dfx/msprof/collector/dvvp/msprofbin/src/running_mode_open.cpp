@@ -43,18 +43,55 @@ AppMode::AppMode(std::string preCheckParams, SHARED_PTR_ALIA<ProfileParams> para
     : RunningMode(preCheckParams, "app", params)
 {
     whiteSet_ = {
-        ARGS_OUTPUT, ARGS_STORAGE_LIMIT, ARGS_APPLICATION, ARGS_ENVIRONMENT, ARGS_DYNAMIC_PROF, ARGS_DYNAMIC_PROF_PID,
-        ARGS_AIC_MODE, ARGS_AIC_METRICS, ARGS_AIV_MODE, ARGS_AIV_METRICS, ARGS_LLC_PROFILING,
-        ARGS_ASCENDCL, ARGS_AI_CORE, ARGS_AIV, ARGS_MODEL_EXECUTION, ARGS_TASK_MEMORY,
-        ARGS_RUNTIME_API, ARGS_TASK_TIME, ARGS_GE_API, ARGS_AICPU,
-        ARGS_CPU_PROFILING, ARGS_SYS_PROFILING, ARGS_PID_PROFILING, ARGS_HARDWARE_MEM, ARGS_IO_PROFILING,
-        ARGS_INTERCONNECTION_PROFILING, ARGS_DVPP_PROFILING, ARGS_L2_PROFILING, ARGS_AIC_FREQ,
-        ARGS_AIV_FREQ, ARGS_INSTR_PROFILING_FREQ, ARGS_INSTR_PROFILING, ARGS_HCCL,
-        ARGS_SYS_SAMPLING_FREQ, ARGS_PID_SAMPLING_FREQ, ARGS_HARDWARE_MEM_SAMPLING_FREQ,
-        ARGS_IO_SAMPLING_FREQ, ARGS_DVPP_FREQ,  ARGS_CPU_SAMPLING_FREQ, ARGS_INTERCONNECTION_FREQ,
-        ARGS_HOST_SYS, ARGS_PYTHON_PATH, ARGS_MSPROFTX, ARGS_DELAY_PROF, ARGS_DURATION_PROF, ARGS_SCALE,
-        ARGS_EXPORT_TYPE, ARGS_MSTX_DOMAIN_INCLUDE, ARGS_MSTX_DOMAIN_EXCLUDE
-    };
+        ARGS_OUTPUT,
+        ARGS_STORAGE_LIMIT,
+        ARGS_APPLICATION,
+        ARGS_ENVIRONMENT,
+        ARGS_DYNAMIC_PROF,
+        ARGS_DYNAMIC_PROF_PID,
+        ARGS_AIC_MODE,
+        ARGS_AIC_METRICS,
+        ARGS_AIV_MODE,
+        ARGS_AIV_METRICS,
+        ARGS_LLC_PROFILING,
+        ARGS_ASCENDCL,
+        ARGS_AI_CORE,
+        ARGS_AIV,
+        ARGS_MODEL_EXECUTION,
+        ARGS_TASK_MEMORY,
+        ARGS_RUNTIME_API,
+        ARGS_TASK_TIME,
+        ARGS_GE_API,
+        ARGS_AICPU,
+        ARGS_CPU_PROFILING,
+        ARGS_SYS_PROFILING,
+        ARGS_PID_PROFILING,
+        ARGS_HARDWARE_MEM,
+        ARGS_IO_PROFILING,
+        ARGS_INTERCONNECTION_PROFILING,
+        ARGS_DVPP_PROFILING,
+        ARGS_L2_PROFILING,
+        ARGS_AIC_FREQ,
+        ARGS_AIV_FREQ,
+        ARGS_INSTR_PROFILING_FREQ,
+        ARGS_INSTR_PROFILING,
+        ARGS_HCCL,
+        ARGS_SYS_SAMPLING_FREQ,
+        ARGS_PID_SAMPLING_FREQ,
+        ARGS_HARDWARE_MEM_SAMPLING_FREQ,
+        ARGS_IO_SAMPLING_FREQ,
+        ARGS_DVPP_FREQ,
+        ARGS_CPU_SAMPLING_FREQ,
+        ARGS_INTERCONNECTION_FREQ,
+        ARGS_HOST_SYS,
+        ARGS_PYTHON_PATH,
+        ARGS_MSPROFTX,
+        ARGS_DELAY_PROF,
+        ARGS_DURATION_PROF,
+        ARGS_SCALE,
+        ARGS_EXPORT_TYPE,
+        ARGS_MSTX_DOMAIN_INCLUDE,
+        ARGS_MSTX_DOMAIN_EXCLUDE};
 }
 
 int32_t RunningMode::HandleProfilingParams() const
@@ -83,8 +120,8 @@ int32_t RunningMode::HandleProfilingParams() const
     params_->ai_core_metrics = aiCoreMetrics;
     ret = Platform::instance()->GetAicoreEvents(aiVectMetrics, params_->aiv_profiling_events);
     params_->aiv_metrics = aiVectMetrics;
-    Platform::instance()->L2CacheAdaptor(params_->npuEvents, params_->l2CacheTaskProfiling,
-        params_->l2CacheTaskProfilingEvents);
+    Platform::instance()->L2CacheAdaptor(
+        params_->npuEvents, params_->l2CacheTaskProfiling, params_->l2CacheTaskProfilingEvents);
     Analysis::Dvvp::Msprof::MsprofParamsAdapter::instance()->GenerateLlcEvents(params_);
     params_->msprofBinPid = Utils::GetPid();
     return MsprofParamsAdapter::instance()->UpdateParams(params_);
@@ -116,17 +153,41 @@ SystemMode::SystemMode(std::string preCheckParams, SHARED_PTR_ALIA<ProfileParams
     : RunningMode(preCheckParams, "system", params)
 {
     whiteSet_ = {
-        ARGS_OUTPUT, ARGS_STORAGE_LIMIT, ARGS_AIC_MODE, ARGS_SYS_DEVICES,
-        ARGS_AIC_METRICS, ARGS_AIV_MODE, ARGS_AIV_METRICS, ARGS_LLC_PROFILING,
-        ARGS_AI_CORE, ARGS_AIV, ARGS_CPU_PROFILING, ARGS_SYS_PROFILING,
-        ARGS_PID_PROFILING, ARGS_HARDWARE_MEM, ARGS_IO_PROFILING, ARGS_INTERCONNECTION_PROFILING,
-        ARGS_DVPP_PROFILING, ARGS_AIC_FREQ, ARGS_AIV_FREQ,
-        ARGS_INSTR_PROFILING_FREQ, ARGS_INSTR_PROFILING, ARGS_SYS_SAMPLING_FREQ, ARGS_PID_SAMPLING_FREQ,
-        ARGS_HARDWARE_MEM_SAMPLING_FREQ, ARGS_IO_SAMPLING_FREQ, ARGS_DVPP_FREQ,
-        ARGS_CPU_SAMPLING_FREQ, ARGS_INTERCONNECTION_FREQ, ARGS_HOST_SYS, ARGS_SYS_PERIOD,
-        ARGS_HOST_SYS_PID, ARGS_HOST_SYS_USAGE, ARGS_HOST_SYS_USAGE_FREQ, ARGS_PYTHON_PATH
-    };
-    neccessarySet_ = { ARGS_OUTPUT, ARGS_SYS_PERIOD };
+        ARGS_OUTPUT,
+        ARGS_STORAGE_LIMIT,
+        ARGS_AIC_MODE,
+        ARGS_SYS_DEVICES,
+        ARGS_AIC_METRICS,
+        ARGS_AIV_MODE,
+        ARGS_AIV_METRICS,
+        ARGS_LLC_PROFILING,
+        ARGS_AI_CORE,
+        ARGS_AIV,
+        ARGS_CPU_PROFILING,
+        ARGS_SYS_PROFILING,
+        ARGS_PID_PROFILING,
+        ARGS_HARDWARE_MEM,
+        ARGS_IO_PROFILING,
+        ARGS_INTERCONNECTION_PROFILING,
+        ARGS_DVPP_PROFILING,
+        ARGS_AIC_FREQ,
+        ARGS_AIV_FREQ,
+        ARGS_INSTR_PROFILING_FREQ,
+        ARGS_INSTR_PROFILING,
+        ARGS_SYS_SAMPLING_FREQ,
+        ARGS_PID_SAMPLING_FREQ,
+        ARGS_HARDWARE_MEM_SAMPLING_FREQ,
+        ARGS_IO_SAMPLING_FREQ,
+        ARGS_DVPP_FREQ,
+        ARGS_CPU_SAMPLING_FREQ,
+        ARGS_INTERCONNECTION_FREQ,
+        ARGS_HOST_SYS,
+        ARGS_SYS_PERIOD,
+        ARGS_HOST_SYS_PID,
+        ARGS_HOST_SYS_USAGE,
+        ARGS_HOST_SYS_USAGE_FREQ,
+        ARGS_PYTHON_PATH};
+    neccessarySet_ = {ARGS_OUTPUT, ARGS_SYS_PERIOD};
 }
 
 bool SystemMode::IsDeviceJob() const
@@ -167,6 +228,6 @@ SHARED_PTR_ALIA<ProfileParams> SystemMode::GenerateDeviceParam(SHARED_PTR_ALIA<P
     }
     return dstParams;
 }
-}
-}
-}
+} // namespace Msprofbin
+} // namespace Dvvp
+} // namespace Collector

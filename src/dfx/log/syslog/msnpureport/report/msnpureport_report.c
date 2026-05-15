@@ -25,15 +25,18 @@
 #include "extra_config.h"
 #include "ide_daemon_api.h"
 
-#define SLOG_PATH           "slog"
-#define STACKCORE_PATH      "stackcore"
-#define MESSAGE_PATH        "message"
-#define EVENT_PATH          "event_sched"
-#define SYSTEM_INFO_PATH    "system_info"
-#define DRV_DSMI_LIB        "libdrvdsmi_host.so"
+#define SLOG_PATH "slog"
+#define STACKCORE_PATH "stackcore"
+#define MESSAGE_PATH "message"
+#define EVENT_PATH "event_sched"
+#define SYSTEM_INFO_PATH "system_info"
+#define DRV_DSMI_LIB "libdrvdsmi_host.so"
 #define TIME_SIZE 128
-#define DEFAULT_JOINABLE_THREAD_ATTR { 0, 0, 0, 0, 0, 1, 128 * 1024 } // Default ThreadSize(128KB), joinable
-#define BLOCK_RETURN_CODE 4 // device check hdc-client is in docker
+#define DEFAULT_JOINABLE_THREAD_ATTR \
+    {                                \
+        0, 0, 0, 0, 0, 1, 128 * 1024 \
+    }                          // Default ThreadSize(128KB), joinable
+#define BLOCK_RETURN_CODE 4    // device check hdc-client is in docker
 #define TMP_STR_SIZE 16
 #define DEFAULT_TIMEOUT 10000U // 10000ms
 #define MAX_DIR_NUM 4
@@ -41,14 +44,14 @@
 #define RECV_BUFF_SIZE (1024 * 1024 + sizeof(LogReportMsg))
 #define MAX_RETRY_TIME 3
 #define RETRY_WAIT_TIME 10000
-#define SLOGD_WAIT_TIME 9        // 9s
+#define SLOGD_WAIT_TIME 9   // 9s
 #define MAX_RECV_TIMEOUT_COUNT 5
-#define INVALID_DEV_ID (-1)     // BboxStartDump input this id means all device
+#define INVALID_DEV_ID (-1) // BboxStartDump input this id means all device
 #define PERMANENT_TIMEOUT 1000U
 #define WAIT_ALL_DEVICE_UPDATE_TIME 10
 #define INVALID_MASTER_ID (-1)
 
-typedef int32_t (*DsmiSubscribeFaultEvent) (int, struct dsmi_event_filter, fault_event_callback);
+typedef int32_t (*DsmiSubscribeFaultEvent)(int, struct dsmi_event_filter, fault_event_callback);
 
 typedef struct {
     int32_t logType;
@@ -67,12 +70,12 @@ typedef struct {
     uint32_t magic;
     uint32_t version;
     int32_t retCode;
-    uint8_t reserve[116];  // reserve 124 bytes
-    char retMsg[128]; // msg length 128 bytes
+    uint8_t reserve[116]; // reserve 124 bytes
+    char retMsg[128];     // msg length 128 bytes
 } MsnServerResultInfo;
 
 typedef struct {
-    uint32_t devId;                 // user input logic id
+    uint32_t devId; // user input logic id
     uint32_t phyId;
     int64_t masterId;
     uint32_t devNum;
@@ -82,14 +85,14 @@ typedef struct {
     int64_t masterIds[MAX_DEV_NUM]; // map logic id to master id
 } MsnDeviceInfo;
 
-STATIC char g_logPath[MMPA_MAX_PATH + 1] = { 0 };
+STATIC char g_logPath[MMPA_MAX_PATH + 1] = {0};
 STATIC ThreadInfo g_slogdThread[MAX_DEV_NUM];
 STATIC ThreadInfo g_logDaemonThread[MAX_DEV_NUM];
 static ThreadArgInfo g_threadArgInfo[MAX_DEV_NUM];
-static void *g_drvDsmiLibHandle = NULL;
-static MsnDeviceInfo g_msnDeviceInfo = { 0 };
+static void* g_drvDsmiLibHandle = NULL;
+static MsnDeviceInfo g_msnDeviceInfo = {0};
 
-static bool IsScriptDumpLabel(const char *label)
+static bool IsScriptDumpLabel(const char* label)
 {
     size_t itemNum = sizeof(MSNPUREPORT_FILE_DUMP_INFO) / sizeof(MSNPUREPORT_FILE_DUMP_INFO[0]);
     for (size_t i = 0; i < itemNum; ++i) {
@@ -152,14 +155,14 @@ STATIC int32_t MsnReportInitDevInfo(uint32_t devId)
  * @param [in]logPath: logPath
  * @return EN_OK/EN_ERROR
  */
-static int GetSpecificLogs(const ThreadArgInfo *threadArgInfo, int logType, const char *logPath, uint32_t timeout)
+static int GetSpecificLogs(const ThreadArgInfo* threadArgInfo, int logType, const char* logPath, uint32_t timeout)
 {
     if ((threadArgInfo->logType != (int32_t)ALL_LOG) && (threadArgInfo->logType != (int32_t)logType)) {
         return EN_OK;
     }
 
     int32_t ret = 0;
-    const char *hostFilePath = logPath;
+    const char* hostFilePath = logPath;
     char subDir[TMP_STR_SIZE] = {0};
     if (IsScriptDumpLabel(logPath)) {
         hostFilePath = SYSTEM_INFO_PATH;
@@ -168,20 +171,23 @@ static int GetSpecificLogs(const ThreadArgInfo *threadArgInfo, int logType, cons
     } else if (strcmp(logPath, EVENT_PATH) == 0) {
         hostFilePath = SYSTEM_INFO_PATH;
         ret = snprintf_s(subDir, TMP_STR_SIZE, TMP_STR_SIZE - 1, "/%s", EVENT_PATH);
-        ONE_ACT_ERR_LOG(ret == -1, return EN_ERROR, "snprintf_s failed for %s, strerr=%s.",
-                        EVENT_PATH, strerror(mmGetErrorCode()));
+        ONE_ACT_ERR_LOG(
+            ret == -1, return EN_ERROR, "snprintf_s failed for %s, strerr=%s.", EVENT_PATH, strerror(mmGetErrorCode()));
     }
-    char fullPath[MMPA_MAX_PATH + 1] = { 0 };
-    ret = snprintf_s(fullPath, MMPA_MAX_PATH + 1, MMPA_MAX_PATH, "%s/%s/dev-os-%ld%s", g_logPath, hostFilePath,
+    char fullPath[MMPA_MAX_PATH + 1] = {0};
+    ret = snprintf_s(
+        fullPath, MMPA_MAX_PATH + 1, MMPA_MAX_PATH, "%s/%s/dev-os-%ld%s", g_logPath, hostFilePath,
         threadArgInfo->devOsId, subDir);
-    ONE_ACT_ERR_LOG(ret == -1, return EN_ERROR, "copy path failed, device os %ld, strerr=%s.",
-                    threadArgInfo->devOsId, strerror(mmGetErrorCode()));
+    ONE_ACT_ERR_LOG(
+        ret == -1, return EN_ERROR, "copy path failed, device os %ld, strerr=%s.", threadArgInfo->devOsId,
+        strerror(mmGetErrorCode()));
     if (MsnMkdirMulti(fullPath) != EN_OK) {
         return EN_ERROR;
     }
     if (strcmp(logPath, SINGLE_EXPORT_LOG) == 0) {
-        ret = AdxGetSpecifiedFile((uint16_t)(threadArgInfo->phyId), fullPath, logPath,
-            (int32_t)HDC_SERVICE_TYPE_LOG, (int32_t)COMPONENT_SYS_GET);
+        ret = AdxGetSpecifiedFile(
+            (uint16_t)(threadArgInfo->phyId), fullPath, logPath, (int32_t)HDC_SERVICE_TYPE_LOG,
+            (int32_t)COMPONENT_SYS_GET);
     } else {
         ret = AdxGetDeviceFileTimeout((uint16_t)(threadArgInfo->phyId), fullPath, logPath, timeout);
     }
@@ -197,7 +203,7 @@ static int GetSpecificLogs(const ThreadArgInfo *threadArgInfo, int logType, cons
     return EN_OK;
 }
 
-static int32_t GetSystemInfoLogs(const ThreadArgInfo *threadArgInfo)
+static int32_t GetSystemInfoLogs(const ThreadArgInfo* threadArgInfo)
 {
     size_t itemNum = sizeof(MSNPUREPORT_FILE_DUMP_INFO) / sizeof(MSNPUREPORT_FILE_DUMP_INFO[0]);
     uint32_t mask = 1U << threadArgInfo->logType;
@@ -205,18 +211,19 @@ static int32_t GetSystemInfoLogs(const ThreadArgInfo *threadArgInfo)
         if ((MSNPUREPORT_FILE_DUMP_INFO[i].type & mask) == 0) {
             continue;
         }
-        if (GetSpecificLogs(threadArgInfo, threadArgInfo->logType,
-            MSNPUREPORT_FILE_DUMP_INFO[i].label, MSNPUREPORT_FILE_DUMP_INFO[i].timeout) != EN_OK) {
+        if (GetSpecificLogs(
+                threadArgInfo, threadArgInfo->logType, MSNPUREPORT_FILE_DUMP_INFO[i].label,
+                MSNPUREPORT_FILE_DUMP_INFO[i].timeout) != EN_OK) {
             return EN_ERROR;
         }
     }
     return EN_OK;
 }
 
-STATIC void* SlogSyncThread(void *arg)
+STATIC void* SlogSyncThread(void* arg)
 {
     ONE_ACT_ERR_LOG(arg == NULL, return NULL, "arg of SlogSyncThread is null.");
-    ThreadArgInfo *threadArgInfo = (ThreadArgInfo *)arg;
+    ThreadArgInfo* threadArgInfo = (ThreadArgInfo*)arg;
     char threadName[TMP_STR_SIZE] = {0};
     int32_t ret = 0;
     ret = sprintf_s(threadName, TMP_STR_SIZE, "MsnLogRecv%ld", threadArgInfo->devOsId);
@@ -259,18 +266,18 @@ STATIC void* SlogSyncThread(void *arg)
     }
 
     if (!successFlag) {
-        MSNPU_FPRINTF("ERROR: export device os %ld files failed, check syslog for more information.\n",
-            threadArgInfo->devOsId);
+        MSNPU_FPRINTF(
+            "ERROR: export device os %ld files failed, check syslog for more information.\n", threadArgInfo->devOsId);
     }
     return NULL;
 }
 
-static int32_t MsnReportCreateThreadForAllDevice(ThreadInfo *threadInfo, uint32_t threadNum, bool isUseMasterId)
+static int32_t MsnReportCreateThreadForAllDevice(ThreadInfo* threadInfo, uint32_t threadNum, bool isUseMasterId)
 {
     (void)threadNum;
     mmThreadAttr threadAttr = DEFAULT_JOINABLE_THREAD_ATTR;
 
-    bool devFlag[MAX_DEV_NUM] = { false };
+    bool devFlag[MAX_DEV_NUM] = {false};
     int64_t devOsId = 0;
     uint32_t i;
     for (i = 0; i < g_msnDeviceInfo.devNum; i++) {
@@ -291,8 +298,9 @@ static int32_t MsnReportCreateThreadForAllDevice(ThreadInfo *threadInfo, uint32_
         }
         int32_t ret = mmCreateTaskWithThreadAttr(&threadInfo[logicId].tid, &threadInfo[logicId].block, &threadAttr);
         if (ret != EN_OK) {
-            SELF_LOG_ERROR("create task(SlogSyncThread) failed, dev_id=%u, strerr=%s.",
-                           g_msnDeviceInfo.devIds[i], strerror(mmGetErrorCode()));
+            SELF_LOG_ERROR(
+                "create task(SlogSyncThread) failed, dev_id=%u, strerr=%s.", g_msnDeviceInfo.devIds[i],
+                strerror(mmGetErrorCode()));
             continue;
         }
         devFlag[devOsId] = true;
@@ -307,7 +315,7 @@ static int32_t MsnReportCreateThreadForAllDevice(ThreadInfo *threadInfo, uint32_
     return EN_ERROR;
 }
 
-static uint32_t MsnGetAllLogicIdByMatserId(int64_t masterId, uint32_t *logicIds, uint32_t size)
+static uint32_t MsnGetAllLogicIdByMatserId(int64_t masterId, uint32_t* logicIds, uint32_t size)
 {
     uint32_t idNum = 0;
     for (uint32_t i = 0; i < g_msnDeviceInfo.devNum; i++) {
@@ -319,7 +327,7 @@ static uint32_t MsnGetAllLogicIdByMatserId(int64_t masterId, uint32_t *logicIds,
     return idNum;
 }
 
-static void MsnSetThreadInfo(ThreadInfo *threadInfo, ThreadArgInfo *threadArg, void * (*func)(void *), int32_t logType)
+static void MsnSetThreadInfo(ThreadInfo* threadInfo, ThreadArgInfo* threadArg, void* (*func)(void*), int32_t logType)
 {
     for (uint32_t i = 0; i < g_msnDeviceInfo.devNum; i++) {
         uint32_t logicId = g_msnDeviceInfo.devIds[i];
@@ -329,11 +337,11 @@ static void MsnSetThreadInfo(ThreadInfo *threadInfo, ThreadArgInfo *threadArg, v
         threadArg[logicId].isThreadExit = false;
         threadArg[logicId].logType = logType;
         threadInfo[logicId].block.procFunc = func;
-        threadInfo[logicId].block.pulArg = (void *)&threadArg[logicId];
+        threadInfo[logicId].block.pulArg = (void*)&threadArg[logicId];
     }
 }
 
-STATIC int32_t MsnReportCreateThreadSingle(uint32_t devId, ThreadInfo *threadInfo)
+STATIC int32_t MsnReportCreateThreadSingle(uint32_t devId, ThreadInfo* threadInfo)
 {
     mmThreadAttr threadAttr = DEFAULT_JOINABLE_THREAD_ATTR;
     int32_t ret = mmCreateTaskWithThreadAttr(&threadInfo[devId].tid, &threadInfo[devId].block, &threadAttr);
@@ -344,14 +352,14 @@ STATIC int32_t MsnReportCreateThreadSingle(uint32_t devId, ThreadInfo *threadInf
     return EN_OK;
 }
 
-STATIC int32_t MsnReportCreateThreadSingleOs(uint32_t devId, ThreadInfo *threadInfo, bool isUseMasterId)
+STATIC int32_t MsnReportCreateThreadSingleOs(uint32_t devId, ThreadInfo* threadInfo, bool isUseMasterId)
 {
     int64_t devOsId = g_msnDeviceInfo.masterIds[devId];
     if (devOsId == INVALID_MASTER_ID) {
         return EN_ERROR;
     }
 
-    uint32_t logicIds[MAX_DEV_NUM] = { 0 };
+    uint32_t logicIds[MAX_DEV_NUM] = {0};
     uint32_t logicNum = MsnGetAllLogicIdByMatserId(devOsId, logicIds, MAX_DEV_NUM);
     int32_t ret = EN_ERROR;
     for (uint32_t i = 0; i < logicNum; i++) {
@@ -390,7 +398,7 @@ static int SlogStartSyncFile(uint32_t logicId, int32_t logType)
     }
 }
 
-static void MsnJoinThreads(ThreadInfo *threadInfo, uint32_t threadNum)
+static void MsnJoinThreads(ThreadInfo* threadInfo, uint32_t threadNum)
 {
     int32_t ret = 0;
     for (uint32_t i = 0; i < threadNum; i++) {
@@ -405,10 +413,10 @@ static void MsnJoinThreads(ThreadInfo *threadInfo, uint32_t threadNum)
     }
 }
 
-static void* ExportRegisterThread(void *arg)
+static void* ExportRegisterThread(void* arg)
 {
     ONE_ACT_ERR_LOG(arg == NULL, return NULL, "arg is null.");
-    ThreadArgInfo *threadArgInfo = (ThreadArgInfo *)arg;
+    ThreadArgInfo* threadArgInfo = (ThreadArgInfo*)arg;
     ArgInfo argInfo = {REPORT, 0, threadArgInfo->logicId, 0, -1, 0, 0, 0, 0, {0}};
     if (MsnConfig(&argInfo) == EN_OK) {
         MSNPU_WAR("Need reboot after export register.");
@@ -440,7 +448,7 @@ static void ExportDeviceRegister(uint32_t logicId)
  * @param [in]opt: bbox dump opt
  * @return EN_OK/EN_ERROR
  */
-static int BboxStartSyncFile(uint32_t logicId, const struct BboxDumpOpt *opt, int32_t logType)
+static int BboxStartSyncFile(uint32_t logicId, const struct BboxDumpOpt* opt, int32_t logType)
 {
     if (logType == (int32_t)HISILOGS_LOG) {
         ExportDeviceRegister(logicId);
@@ -452,7 +460,7 @@ static int BboxStartSyncFile(uint32_t logicId, const struct BboxDumpOpt *opt, in
         // wait bbox sync thread stop
         BboxStopDump();
     } else {
-        uint32_t logicIds[MAX_DEV_NUM] = { 0 };
+        uint32_t logicIds[MAX_DEV_NUM] = {0};
         uint32_t logicNum = MsnGetAllLogicIdByMatserId(g_msnDeviceInfo.masterId, logicIds, MAX_DEV_NUM);
         for (uint32_t i = 0; i < logicNum; i++) {
             // the bbox interface does not support multiple device concurrency
@@ -466,7 +474,7 @@ static int BboxStartSyncFile(uint32_t logicId, const struct BboxDumpOpt *opt, in
 
 STATIC void GetHostDrvLog(void)
 {
-    char *fullPath = (char *)calloc(1, MMPA_MAX_PATH + 1);
+    char* fullPath = (char*)calloc(1, MMPA_MAX_PATH + 1);
     ONE_ACT_ERR_LOG(fullPath == NULL, return, "calloc failed for host drv, strerr=%s.", strerror(mmGetErrorCode()));
     int32_t ret = 0;
     do {
@@ -478,7 +486,7 @@ STATIC void GetHostDrvLog(void)
         }
 
         int32_t len = (int32_t)strlen(fullPath);
-        drvError_t err = halGetDeviceInfoByBuff(0, MODULE_TYPE_LOG, INFO_TYPE_HOST_KERN_LOG, (void *)fullPath, &len);
+        drvError_t err = halGetDeviceInfoByBuff(0, MODULE_TYPE_LOG, INFO_TYPE_HOST_KERN_LOG, (void*)fullPath, &len);
         if (err != DRV_ERROR_NONE) {
             if (err == DRV_ERROR_NOT_SUPPORT) {
                 SELF_LOG_WARN("Current environment not support export host driver log.");
@@ -517,7 +525,7 @@ static void MsnReportStop(void)
  * @param [in]logType: log type
  * @return EN_OK/EN_ERROR
  */
-static int32_t MsnSyncDeviceLog(uint32_t logicId, const struct BboxDumpOpt *opt, int logType)
+static int32_t MsnSyncDeviceLog(uint32_t logicId, const struct BboxDumpOpt* opt, int logType)
 {
     int32_t ret = SlogStartSyncFile(logicId, logType);
     if (ret != EN_OK) {
@@ -544,10 +552,10 @@ static int32_t MsnSyncDeviceLog(uint32_t logicId, const struct BboxDumpOpt *opt,
  * @param [in/out]timeBuffer: timestamp buffer
  * @return EN_OK/EN_ERROR
  */
-static int GetLocalTimeForPath(unsigned int bufLen, char *timeBuffer)
+static int GetLocalTimeForPath(unsigned int bufLen, char* timeBuffer)
 {
-    mmTimeval currentTimeval = { 0 };
-    struct tm timeInfo = { 0 };
+    mmTimeval currentTimeval = {0};
+    struct tm timeInfo = {0};
 
     int32_t ret = mmGetTimeOfDay(&currentTimeval, NULL);
     ONE_ACT_ERR_LOG(ret != EN_OK, return EN_ERROR, "get times failed.");
@@ -556,9 +564,9 @@ static int GetLocalTimeForPath(unsigned int bufLen, char *timeBuffer)
     ret = mmLocalTimeR(&sec, &timeInfo);
     ONE_ACT_ERR_LOG(ret != EN_OK, return EN_ERROR, "get timestamp failed.");
 
-    ret = snprintf_s(timeBuffer, bufLen, bufLen - 1, "%04d-%02d-%02d-%02d-%02d-%02d",
-                     timeInfo.tm_year, timeInfo.tm_mon, timeInfo.tm_mday,
-                     timeInfo.tm_hour, timeInfo.tm_min, timeInfo.tm_sec);
+    ret = snprintf_s(
+        timeBuffer, bufLen, bufLen - 1, "%04d-%02d-%02d-%02d-%02d-%02d", timeInfo.tm_year, timeInfo.tm_mon,
+        timeInfo.tm_mday, timeInfo.tm_hour, timeInfo.tm_min, timeInfo.tm_sec);
     ONE_ACT_ERR_LOG(ret == -1, return EN_ERROR, "copy time buffer failed, strerr=%s.", strerror(mmGetErrorCode()));
 
     return EN_OK;
@@ -570,11 +578,11 @@ static int GetLocalTimeForPath(unsigned int bufLen, char *timeBuffer)
  */
 STATIC int32_t CreateLogRootPath(void)
 {
-    char timer[TIME_SIZE + 1] = { 0 };
+    char timer[TIME_SIZE + 1] = {0};
     if (GetLocalTimeForPath(TIME_SIZE, timer) != EN_OK) {
         return EN_ERROR;
     }
-    char *currentPath = (char *)calloc(1, MMPA_MAX_PATH + 1);
+    char* currentPath = (char*)calloc(1, MMPA_MAX_PATH + 1);
     ONE_ACT_ERR_LOG(currentPath == NULL, return EN_ERROR, "calloc failed, strerr=%s.", strerror(mmGetErrorCode()));
 
     bool flag = false;
@@ -616,7 +624,7 @@ STATIC bool IsHaveExecPermission(void)
  * @param [in]logType: log type
  * @return EN_OK: succ EN_ERROR: failed
  */
-STATIC int32_t SyncDeviceLog(uint32_t logicId, const struct BboxDumpOpt *opt, int32_t logType)
+STATIC int32_t SyncDeviceLog(uint32_t logicId, const struct BboxDumpOpt* opt, int32_t logType)
 {
     if (!IsHaveExecPermission()) {
         SELF_LOG_ERROR("Not have permission to export files.");
@@ -639,8 +647,8 @@ STATIC int32_t SyncDeviceLog(uint32_t logicId, const struct BboxDumpOpt *opt, in
     return ret;
 }
 
-static int32_t MsnReportCreateLongLink(uint32_t devId, uint32_t timeout, void **handle, int32_t serverType,
-    ComponentType compType)
+static int32_t MsnReportCreateLongLink(
+    uint32_t devId, uint32_t timeout, void** handle, int32_t serverType, ComponentType compType)
 {
     AdxCommHandle adxHandle = AdxCreateCommHandle(serverType, (int32_t)devId, compType);
     int32_t ret = AdxIsCommHandleValid(adxHandle);
@@ -650,9 +658,10 @@ static int32_t MsnReportCreateLongLink(uint32_t devId, uint32_t timeout, void **
     }
 
     // receive ack
-    char *buffer = (char *)MsnMalloc(ACK_LEN);
-    ONE_ACT_ERR_LOG(buffer == NULL, return EN_ERROR, "Malloc for ack buffer failed, devId=%u, strerr=%s.", devId,
-                    strerror(ToolGetErrorCode()));
+    char* buffer = (char*)MsnMalloc(ACK_LEN);
+    ONE_ACT_ERR_LOG(
+        buffer == NULL, return EN_ERROR, "Malloc for ack buffer failed, devId=%u, strerr=%s.", devId,
+        strerror(ToolGetErrorCode()));
     uint32_t bufLen = ACK_LEN;
     do {
         ret = AdxRecvMsg(adxHandle, &buffer, &bufLen, timeout);
@@ -681,12 +690,12 @@ static int32_t MsnReportCreateLongLink(uint32_t devId, uint32_t timeout, void **
         return EN_ERROR;
     }
 
-    *handle = (void *)adxHandle;
+    *handle = (void*)adxHandle;
     return EN_OK;
 }
 
-static int32_t MsnReportServerLongLink(uint32_t devId, uint32_t timeout, void **handle, int32_t serverType,
-    ComponentType compType)
+static int32_t MsnReportServerLongLink(
+    uint32_t devId, uint32_t timeout, void** handle, int32_t serverType, ComponentType compType)
 {
     AdxCommHandle adxHandle = AdxCreateCommHandle(serverType, (int32_t)devId, compType);
     int32_t ret = AdxIsCommHandleValid(adxHandle);
@@ -696,12 +705,13 @@ static int32_t MsnReportServerLongLink(uint32_t devId, uint32_t timeout, void **
     }
 
     // receive ack
-    MsnServerResultInfo *buffer = (MsnServerResultInfo *)MsnMalloc(sizeof(MsnServerResultInfo));
-    ONE_ACT_ERR_LOG(buffer == NULL, return EN_ERROR, "Malloc for ack buffer failed, devId=%u, strerr=%s.", devId,
-                    strerror(ToolGetErrorCode()));
+    MsnServerResultInfo* buffer = (MsnServerResultInfo*)MsnMalloc(sizeof(MsnServerResultInfo));
+    ONE_ACT_ERR_LOG(
+        buffer == NULL, return EN_ERROR, "Malloc for ack buffer failed, devId=%u, strerr=%s.", devId,
+        strerror(ToolGetErrorCode()));
     uint32_t bufLen = sizeof(MsnServerResultInfo);
     do {
-        ret = AdxRecvMsg(adxHandle, (char **)&buffer, &bufLen, timeout);
+        ret = AdxRecvMsg(adxHandle, (char**)&buffer, &bufLen, timeout);
         if ((ret != IDE_DAEMON_OK) || (bufLen == 0U)) {
             SELF_LOG_ERROR("AdxRecvMsg failed, ret=%d, length=%u bytes.", ret, bufLen);
             ret = EN_ERROR;
@@ -721,21 +731,22 @@ static int32_t MsnReportServerLongLink(uint32_t devId, uint32_t timeout, void **
         return EN_ERROR;
     }
 
-    *handle = (void *)adxHandle;
+    *handle = (void*)adxHandle;
     return EN_OK;
 }
 
-static void MsnReportReleaseHandle(void **handle)
+static void MsnReportReleaseHandle(void** handle)
 {
     AdxDestroyCommHandle((AdxCommHandle)(*handle));
     *handle = NULL;
 }
 
-static void MsnReportSaveSlog(uint32_t devId, uint32_t timeout, void **handle, ThreadArgInfo *threadArgInfo)
+static void MsnReportSaveSlog(uint32_t devId, uint32_t timeout, void** handle, ThreadArgInfo* threadArgInfo)
 {
-    void *buffer = MsnMalloc(RECV_BUFF_SIZE);
-    ONE_ACT_ERR_LOG(buffer == NULL, return, "Malloc slog receive buffer failed, devId=%u, strerr=%s", devId,
-                    strerror(ToolGetErrorCode()));
+    void* buffer = MsnMalloc(RECV_BUFF_SIZE);
+    ONE_ACT_ERR_LOG(
+        buffer == NULL, return, "Malloc slog receive buffer failed, devId=%u, strerr=%s", devId,
+        strerror(ToolGetErrorCode()));
 
     uint32_t bufLen = 0;
     int32_t retryTime = 0;
@@ -752,9 +763,9 @@ static void MsnReportSaveSlog(uint32_t devId, uint32_t timeout, void **handle, T
             continue;
         }
         bufLen = RECV_BUFF_SIZE;
-        ret = AdxRecvMsg((AdxCommHandle)(*handle), (char **)&buffer, &bufLen, timeout);
+        ret = AdxRecvMsg((AdxCommHandle)(*handle), (char**)&buffer, &bufLen, timeout);
         if ((ret != IDE_DAEMON_OK) || (bufLen == 0U)) {
-            if (ret == IDE_DAEMON_SOCK_CLOSE) {        // 对端不存在, slogd 进程退出, 等待9s slogd重新被拉起
+            if (ret == IDE_DAEMON_SOCK_CLOSE) { // 对端不存在, slogd 进程退出, 等待9s slogd重新被拉起
                 SELF_LOG_WARN("Can not receive data, slogd process exit, try to connect again.");
                 MsnReportReleaseHandle(handle);
                 sleep(SLOGD_WAIT_TIME);
@@ -773,21 +784,20 @@ static void MsnReportSaveSlog(uint32_t devId, uint32_t timeout, void **handle, T
     XFREE(buffer);
 }
 
-STATIC void *MsnReportRecvSlogd(void *args)
+STATIC void* MsnReportRecvSlogd(void* args)
 {
     ONE_ACT_ERR_LOG(args == NULL, return NULL, "args of MsnReportRecvSlogd is null, thead exit.");
-    ThreadArgInfo *threadArgInfo = (ThreadArgInfo *)args;
+    ThreadArgInfo* threadArgInfo = (ThreadArgInfo*)args;
 
     char threadName[TMP_STR_SIZE] = {0};
     int32_t ret = 0;
     ret = sprintf_s(threadName, TMP_STR_SIZE, "MsnRecvSlog%ld", threadArgInfo->devOsId);
-    ONE_ACT_ERR_LOG(ret == -1, return NULL, "Call sprintf_s failed for slogd thread name %ld.",
-        threadArgInfo->devOsId);
+    ONE_ACT_ERR_LOG(ret == -1, return NULL, "Call sprintf_s failed for slogd thread name %ld.", threadArgInfo->devOsId);
     ret = ToolSetThreadName(threadName);
     NO_ACT_WARN_LOG(ret != SYS_OK, "can not set thread name %s.", threadName);
 
     uint32_t logicId = threadArgInfo->logicId;
-    void *handle = NULL;
+    void* handle = NULL;
     uint32_t timeout = 1000;
     ret = MsnReportCreateLongLink(logicId, timeout, &handle, HDC_SERVICE_TYPE_LOG, COMPONENT_SYS_REPORT);
     if (ret != EN_OK) {
@@ -805,7 +815,7 @@ STATIC void *MsnReportRecvSlogd(void *args)
     return NULL;
 }
 
-static int32_t MsnReportConnectToLogDaemon(void **handle, uint32_t timeout, int32_t devMasterId, uint32_t logicId)
+static int32_t MsnReportConnectToLogDaemon(void** handle, uint32_t timeout, int32_t devMasterId, uint32_t logicId)
 {
     int32_t ret = 0;
     char threadName[TMP_STR_SIZE] = {0};
@@ -815,8 +825,7 @@ static int32_t MsnReportConnectToLogDaemon(void **handle, uint32_t timeout, int3
     NO_ACT_WARN_LOG(ret != SYS_OK, "Can not set thread name %s.", threadName);
 
     ret = MsnReportServerLongLink(logicId, timeout, handle, HDC_SERVICE_TYPE_IDE_FILE_TRANS, COMPONENT_FILE_REPORT);
-    ONE_ACT_ERR_LOG(ret != EN_OK, return EN_ERROR,
-                    "Create long link to log deamon failed, devId=%u.", logicId);
+    ONE_ACT_ERR_LOG(ret != EN_OK, return EN_ERROR, "Create long link to log deamon failed, devId=%u.", logicId);
 
     // send device os id
     char devOsId[ACK_LEN] = {0};
@@ -835,11 +844,11 @@ static int32_t MsnReportConnectToLogDaemon(void **handle, uint32_t timeout, int3
  * @brief MsnReportBboxHBL: export bbox when device heart beat lost
  * @param [in]threadArgs: thread args
  */
-static void MsnReportBboxHBL(uint32_t logicId, ThreadArgInfo *threadArgs)
+static void MsnReportBboxHBL(uint32_t logicId, ThreadArgInfo* threadArgs)
 {
-    struct BboxDumpOpt opt = { false, false, false, true, MsnGetLogPrintMode(), MsnPrintGetLogLevel() };
+    struct BboxDumpOpt opt = {false, false, false, true, MsnGetLogPrintMode(), MsnPrintGetLogLevel()};
     int32_t ret = 0;
-    if (!g_msnDeviceInfo.isSMPEnv) {     // not SMP env
+    if (!g_msnDeviceInfo.isSMPEnv) { // not SMP env
         ret = BboxStartDump((int32_t)logicId, g_logPath, (int32_t)strlen(g_logPath), &opt);
         ONE_ACT_ERR_LOG(ret != BBOX_SUCCESS, return, "Start bbox dump device %u failed.", logicId);
         BboxStopDump();
@@ -847,7 +856,7 @@ static void MsnReportBboxHBL(uint32_t logicId, ThreadArgInfo *threadArgs)
     }
 
     // SMP env
-    sleep(WAIT_ALL_DEVICE_UPDATE_TIME);      // wait 10s for all device update status
+    sleep(WAIT_ALL_DEVICE_UPDATE_TIME); // wait 10s for all device update status
     for (uint32_t i = 0; i < g_msnDeviceInfo.devNum; i++) {
         if (g_msnDeviceInfo.masterIds[g_msnDeviceInfo.devIds[i]] == threadArgs->devOsId) {
             ret = BboxStartDump((int32_t)g_msnDeviceInfo.devIds[i], g_logPath, (int32_t)strlen(g_logPath), &opt);
@@ -873,13 +882,13 @@ STATIC bool MsnReportCheckDeviceAlive(uint32_t logicId)
     return true;
 }
 
-STATIC void *MsnReportRecvLogDaemon(void *args)
+STATIC void* MsnReportRecvLogDaemon(void* args)
 {
     ONE_ACT_ERR_LOG(args == NULL, return NULL, "args of MsnReportRecvLogDaemon is null, thead exit.");
-    ThreadArgInfo *threadArgs = (ThreadArgInfo *)args;
+    ThreadArgInfo* threadArgs = (ThreadArgInfo*)args;
     uint32_t logicId = threadArgs->logicId;
 
-    void *handle = NULL;
+    void* handle = NULL;
     int32_t ret = MsnReportConnectToLogDaemon(&handle, PERMANENT_TIMEOUT, (int32_t)threadArgs->devOsId, logicId);
     TWO_ACT_ERR_LOG(ret != EN_OK, threadArgs->isThreadExit = true, return NULL, "Connect to log daemon failed");
 
@@ -902,7 +911,7 @@ STATIC void *MsnReportRecvLogDaemon(void *args)
         if (ret == IDE_DAEMON_OK) {
             timeoutCount = 0;
             (void)MsnFileMgrSaveFile(filename, MMPA_MAX_PATH, logicId);
-        } else if (ret == IDE_DAEMON_SOCK_CLOSE) {        // 对端不存在, log daemon 进程退出, 等待9s log daemon重新被拉起
+        } else if (ret == IDE_DAEMON_SOCK_CLOSE) { // 对端不存在, log daemon 进程退出, 等待9s log daemon重新被拉起
             SELF_LOG_WARN("Can not receive data, log daemon process exit, try to connect again.");
             MsnReportReleaseHandle(&handle);
             sleep(SLOGD_WAIT_TIME);
@@ -923,12 +932,13 @@ STATIC void *MsnReportRecvLogDaemon(void *args)
     return NULL;
 }
 
-STATIC void MsnReportFaultEventHandle(struct dsmi_event *event)
+STATIC void MsnReportFaultEventHandle(struct dsmi_event* event)
 {
     uint32_t devId = event->event_t.dms_event.deviceid;
-    SELF_LOG_INFO("Receive fault event, event_id:0x%X, device id:%u, assertion:%u", event->event_t.dms_event.event_id, 
-                  devId, (uint8_t)event->event_t.dms_event.assertion);
-    if (event->event_t.dms_event.assertion == 0) {  // 故障恢复
+    SELF_LOG_INFO(
+        "Receive fault event, event_id:0x%X, device id:%u, assertion:%u", event->event_t.dms_event.event_id, devId,
+        (uint8_t)event->event_t.dms_event.assertion);
+    if (event->event_t.dms_event.assertion == 0) { // 故障恢复
         return;
     }
 
@@ -945,7 +955,8 @@ STATIC void MsnReportFaultEventHandle(struct dsmi_event *event)
     char relativePath[MMPA_MAX_PATH] = {0};
     char absolutePath[MMPA_MAX_PATH] = {0};
     int32_t ret = 0;
-    ret = sprintf_s(relativePath, MMPA_MAX_PATH, "%s/device-%u/fault_event_0x%X_", SYSTEM_INFO_PATH, phyId,
+    ret = sprintf_s(
+        relativePath, MMPA_MAX_PATH, "%s/device-%u/fault_event_0x%X_", SYSTEM_INFO_PATH, phyId,
         event->event_t.dms_event.event_id);
     ONE_ACT_ERR_LOG(ret == -1, return, "Call sprintf_s failed.");
     ret = MsnGetTimeStr(relativePath + (int32_t)strlen(relativePath), MMPA_MAX_PATH - (int32_t)strlen(relativePath));
@@ -956,8 +967,8 @@ STATIC void MsnReportFaultEventHandle(struct dsmi_event *event)
     ONE_ACT_ERR_LOG(ret == -1, return, "Call sprintf_s failed.");
     size_t itemNum = sizeof(MSNPUREPORT_FILE_DUMP_INFO) / sizeof(MsnpureportFileDumpTable);
     for (uint32_t i = 0; i < (uint32_t)itemNum; i++) {
-        ret = AdxGetDeviceFileTimeout((uint16_t)phyId, absolutePath, MSNPUREPORT_FILE_DUMP_INFO[i].label,
-            MSNPUREPORT_FILE_DUMP_INFO[i].timeout);
+        ret = AdxGetDeviceFileTimeout(
+            (uint16_t)phyId, absolutePath, MSNPUREPORT_FILE_DUMP_INFO[i].label, MSNPUREPORT_FILE_DUMP_INFO[i].timeout);
         NO_ACT_WARN_LOG(ret != IDE_DAEMON_OK, "Get %s failed.", MSNPUREPORT_FILE_DUMP_INFO[i].label);
     }
 
@@ -978,11 +989,12 @@ STATIC void MsnReportFaultEventHandle(struct dsmi_event *event)
 static int32_t MsnReportSubscribeFaultEvent(void)
 {
     g_drvDsmiLibHandle = dlopen(DRV_DSMI_LIB, RTLD_NOW | RTLD_GLOBAL | RTLD_NODELETE);
-    ONE_ACT_ERR_LOG(g_drvDsmiLibHandle == NULL, return EN_ERROR, "Dlopen api from %s failed, dlopen error: %s",
-                    DRV_DSMI_LIB, dlerror())
+    ONE_ACT_ERR_LOG(
+        g_drvDsmiLibHandle == NULL, return EN_ERROR, "Dlopen api from %s failed, dlopen error: %s", DRV_DSMI_LIB,
+        dlerror())
     DsmiSubscribeFaultEvent func = (DsmiSubscribeFaultEvent)dlsym(g_drvDsmiLibHandle, "dsmi_subscribe_fault_event");
     ONE_ACT_ERR_LOG(func == NULL, return EN_ERROR, "Dlsym api dsmi_read_fault_event failed.");
-    struct dsmi_event_filter filter = { 0 };
+    struct dsmi_event_filter filter = {0};
     int32_t ret = func(-1, filter, MsnReportFaultEventHandle);
     ONE_ACT_ERR_LOG(ret != 0, return EN_ERROR, "Call dsmi_subscribe_fault_event failed, ret:%d", ret);
 
@@ -1031,7 +1043,7 @@ STATIC int32_t MsnReportCreateThread(uint32_t devId)
     return EN_OK;
 }
 
-STATIC int32_t MsnReportPermanent(uint32_t devId, FileAgeingParam *param)
+STATIC int32_t MsnReportPermanent(uint32_t devId, FileAgeingParam* param)
 {
     // Verifying the root Permission
     if (!IsHaveExecPermission()) {
@@ -1071,17 +1083,18 @@ STATIC int32_t MsnReportPermanent(uint32_t devId, FileAgeingParam *param)
     return ret;
 }
 
-int32_t MsnReport(ArgInfo *argInfo)
+int32_t MsnReport(ArgInfo* argInfo)
 {
     if (argInfo->cmdType == REPORT_PERMANENT) {
-        return MsnReportPermanent(argInfo->deviceId, (FileAgeingParam *)argInfo->value);
+        return MsnReportPermanent(argInfo->deviceId, (FileAgeingParam*)argInfo->value);
     }
 
-    struct BboxDumpOpt bboxDumpOpt = { false, false, false, false, argInfo->printMode, argInfo->selfLogLevel };
+    struct BboxDumpOpt bboxDumpOpt = {false, false, false, false, argInfo->printMode, argInfo->selfLogLevel};
     if (argInfo->subCmd == REPORT_ALL) {
         bboxDumpOpt.all = true;
-    } else if ((argInfo->subCmd == REPORT_FORCE) ||
-               ((argInfo->subCmd == REPORT_TYPE) && (argInfo->reportType == HISILOGS_LOG))) {
+    } else if (
+        (argInfo->subCmd == REPORT_FORCE) ||
+        ((argInfo->subCmd == REPORT_TYPE) && (argInfo->reportType == HISILOGS_LOG))) {
         bboxDumpOpt.force = true;
     } else if (argInfo->reportType == VMCORE_FILE) {
         bboxDumpOpt.vmcore = true;

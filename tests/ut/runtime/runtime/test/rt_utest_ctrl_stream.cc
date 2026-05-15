@@ -39,21 +39,21 @@ static uint16_t ind = 0;
 
 class CtrlStreamTest : public testing::Test {
 public:
-    static Api        *oldApi_;
+    static Api* oldApi_;
     static rtStream_t stream_;
-    static rtEvent_t  event_;
-    static void      *binHandle_;
-    static char       function_;
-    static uint32_t   binary_[32];
+    static rtEvent_t event_;
+    static void* binHandle_;
+    static char function_;
+    static uint32_t binary_[32];
 
 protected:
     static void SetUpTestCase()
     {
-        std::cout<<"stream test start"<<std::endl;
+        std::cout << "stream test start" << std::endl;
         (void)rtSetSocVersion("Ascend910B1");
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
-        ((Runtime *)Runtime::Instance())->SetDisableThread(true);
-        Runtime *rtInstance = (Runtime *)Runtime::Instance();
+        ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        ((Runtime*)Runtime::Instance())->SetDisableThread(true);
+        Runtime* rtInstance = (Runtime*)Runtime::Instance();
         rtInstance->SetChipType(CHIP_CLOUD);
         GlobalContainer::SetRtChipType(CHIP_CLOUD);
         (void)rtSetTSDevice(0);
@@ -62,9 +62,9 @@ protected:
 
     static void TearDownTestCase()
     {
-        std::cout<<"stream test end"<<std::endl;
-        ((Runtime *)Runtime::Instance())->SetDisableThread(false);
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        std::cout << "stream test end" << std::endl;
+        ((Runtime*)Runtime::Instance())->SetDisableThread(false);
+        ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);
     }
 
     virtual void SetUp()
@@ -81,58 +81,50 @@ protected:
     }
 };
 
-Api * CtrlStreamTest::oldApi_ = nullptr;
+Api* CtrlStreamTest::oldApi_ = nullptr;
 rtStream_t CtrlStreamTest::stream_ = nullptr;
 rtEvent_t CtrlStreamTest::event_ = nullptr;
 void* CtrlStreamTest::binHandle_ = nullptr;
-char  CtrlStreamTest::function_ = 'a';
+char CtrlStreamTest::function_ = 'a';
 uint32_t CtrlStreamTest::binary_[32] = {};
 
-TEST_F(CtrlStreamTest, SynchronizeTest)
-{
-}
+TEST_F(CtrlStreamTest, SynchronizeTest) {}
 
 class CtrlStreamResource {
 public:
     CtrlStreamResource()
     {
-        device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(1, 0);
+        device_ = ((Runtime*)Runtime::Instance())->DeviceRetain(1, 0);
         ctrlRes_ = new (std::nothrow) CtrlResEntry();
         ctrlRes_->Init(device_);
     }
     ~CtrlStreamResource() noexcept
     {
-        ((Runtime *)Runtime::Instance())->DeviceRelease(device_);
+        ((Runtime*)Runtime::Instance())->DeviceRelease(device_);
         DELETE_O(ctrlRes_);
     }
-    Device* Dev() const
-    {
-        return device_;
-    }
-    CtrlResEntry* CtrlRes() const
-    {
-        return ctrlRes_;
-    }
+    Device* Dev() const { return device_; }
+    CtrlResEntry* CtrlRes() const { return ctrlRes_; }
+
 private:
-    Device  *device_;
+    Device* device_;
     CtrlResEntry* ctrlRes_;
 };
 
-rtError_t CtrlSqCqAllocateStub(Driver *This, const uint32_t deviceId,
-    const uint32_t tsId, uint32_t * const sqId,
-    uint32_t * const cqId, const uint32_t logicCqId)
+rtError_t CtrlSqCqAllocateStub(
+    Driver* This, const uint32_t deviceId, const uint32_t tsId, uint32_t* const sqId, uint32_t* const cqId,
+    const uint32_t logicCqId)
 {
     return DRV_ERROR_INVALID_VALUE;
 }
 
-rtError_t LogicCqFreeStub(Driver *This, const uint32_t devId, const uint32_t tsId, const uint32_t cqId)
+rtError_t LogicCqFreeStub(Driver* This, const uint32_t devId, const uint32_t tsId, const uint32_t cqId)
 {
     return DRV_ERROR_INVALID_VALUE;
 }
 
-rtError_t utest_get_head_pos_from_ctrl_sq(CtrlStream *This, uint32_t &sqHead)
+rtError_t utest_get_head_pos_from_ctrl_sq(CtrlStream* This, uint32_t& sqHead)
 {
     sqHead = 0;
     return RT_ERROR_NONE;
 }
-

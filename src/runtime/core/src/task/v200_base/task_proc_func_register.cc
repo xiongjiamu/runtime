@@ -11,10 +11,7 @@
 #include "task_manager_david.h"
 namespace cce {
 namespace runtime {
-void RegTaskFunc(void)
-{
-    RegDavidTaskFunc();
-}
+void RegTaskFunc(void) { RegDavidTaskFunc(); }
 
 } // namespace runtime
 } // namespace cce

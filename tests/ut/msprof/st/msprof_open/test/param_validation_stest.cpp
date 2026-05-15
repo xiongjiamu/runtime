@@ -24,16 +24,14 @@ using namespace analysis::dvvp::common::error;
 using namespace Analysis::Dvvp::Common::Platform;
 using namespace Analysis::Dvvp::Common::Config;
 
-class COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST: public testing::Test {
+class COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST : public testing::Test {
 protected:
-    virtual void SetUp() {
-    }
-    virtual void TearDown() {
-    }
-
+    virtual void SetUp() {}
+    virtual void TearDown() {}
 };
 
-static int _drv_get_dev_ids(int num_devices, std::vector<int> & dev_ids) {
+static int _drv_get_dev_ids(int num_devices, std::vector<int>& dev_ids)
+{
     static int phase = 0;
     if (phase == 0) {
         phase++;
@@ -46,22 +44,23 @@ static int _drv_get_dev_ids(int num_devices, std::vector<int> & dev_ids) {
     }
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckProfilingParams) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckProfilingParams)
+{
     std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
     auto entry = analysis::dvvp::common::validation::ParamValidation::instance();
     params->devices = "all";
-    //jobStartReq == nullptr
+    // jobStartReq == nullptr
     EXPECT_EQ(false, entry->CheckProfilingParams(nullptr));
-    //job_id is empty
+    // job_id is empty
     EXPECT_EQ(true, entry->CheckProfilingParams(params));
     params->host_sys = "cpu";
     EXPECT_EQ(true, entry->CheckProfilingParams(params));
-    //job_id is illegal
+    // job_id is illegal
     params->job_id = "0aA-$";
     EXPECT_EQ(true, entry->CheckProfilingParams(params));
     params->job_id = "0aA-";
     EXPECT_EQ(true, entry->CheckProfilingParams(params));
-    //profiling_mode is empty
+    // profiling_mode is empty
     EXPECT_EQ(true, entry->CheckProfilingParams(params));
     params->profiling_mode = "def_mode";
     params->devices = "0,1";
@@ -80,7 +79,8 @@ TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckProfilingParams) {
     EXPECT_EQ(true, entry->CheckProfilingParams(params));
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckProfilingIntervalIsValid) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckProfilingIntervalIsValid)
+{
     std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
     auto entry = analysis::dvvp::common::validation::ParamValidation::instance();
     EXPECT_EQ(false, entry->CheckProfilingIntervalIsValid(nullptr));
@@ -96,32 +96,33 @@ TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckProfilingIntervalIsVa
     params->aicore_sampling_interval = 10;
     EXPECT_EQ(false, entry->CheckProfilingIntervalIsValid(params));
     params->aiv_sampling_interval = 10;
-    params->hccsInterval  = 0;
+    params->hccsInterval = 0;
     EXPECT_EQ(false, entry->CheckProfilingIntervalIsValid(params));
     params->hccsInterval = 10;
-    params->pcieInterval  = 0;
+    params->pcieInterval = 0;
     EXPECT_EQ(false, entry->CheckProfilingIntervalIsValid(params));
     params->pcieInterval = 10;
-    params->roceInterval  = 0;
+    params->roceInterval = 0;
     EXPECT_EQ(false, entry->CheckProfilingIntervalIsValid(params));
     params->roceInterval = 10;
-    params->llc_interval  = 0;
+    params->llc_interval = 0;
     EXPECT_EQ(false, entry->CheckProfilingIntervalIsValid(params));
     params->llc_interval = 10;
-    params->ddr_interval  = 0;
+    params->ddr_interval = 0;
     EXPECT_EQ(false, entry->CheckProfilingIntervalIsValid(params));
     params->ddr_interval = 10;
-    params->hbmInterval  = 0;
+    params->hbmInterval = 0;
     EXPECT_EQ(false, entry->CheckProfilingIntervalIsValid(params));
     params->hbmInterval = 10;
-    params->hardware_mem_sampling_interval   = 0;
+    params->hardware_mem_sampling_interval = 0;
     EXPECT_EQ(false, entry->CheckProfilingIntervalIsValid(params));
     params->hardware_mem_sampling_interval = 10;
-    params->profiling_period    = 0;
+    params->profiling_period = 0;
     EXPECT_EQ(true, entry->CheckProfilingIntervalIsValid(params));
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckSystemTraceSwitchProfiling) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckSystemTraceSwitchProfiling)
+{
     std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
     auto entry = analysis::dvvp::common::validation::ParamValidation::instance();
     EXPECT_EQ(false, entry->CheckSystemTraceSwitchProfiling(nullptr));
@@ -161,14 +162,16 @@ TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckSystemTraceSwitchProf
     EXPECT_EQ(true, entry->CheckSystemTraceSwitchProfiling(params));
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckControlSwitchProfiling) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckControlSwitchProfiling)
+{
     std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
     auto entry = analysis::dvvp::common::validation::ParamValidation::instance();
     params->taskTsfw = "asd";
     EXPECT_EQ(true, entry->CheckControlSwitchProfiling(params));
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckTsSwitchProfiling) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckTsSwitchProfiling)
+{
     std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
     auto entry = analysis::dvvp::common::validation::ParamValidation::instance();
     params->ts_task_track = "asd";
@@ -201,7 +204,8 @@ TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckTsSwitchProfiling) {
     EXPECT_EQ(true, entry->CheckTsSwitchProfiling(params));
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckPmuSwitchProfiling) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckPmuSwitchProfiling)
+{
     std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
     auto entry = analysis::dvvp::common::validation::ParamValidation::instance();
     params->ai_core_profiling = "asd";
@@ -211,9 +215,9 @@ TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckPmuSwitchProfiling) {
     EXPECT_EQ(false, entry->CheckPmuSwitchProfiling(params));
     params->aiv_profiling = "on";
     params->llc_profiling = "on";
-    params->ddr_profiling="asd";
+    params->ddr_profiling = "asd";
     EXPECT_EQ(false, entry->CheckPmuSwitchProfiling(params));
-    params->ddr_profiling="on";
+    params->ddr_profiling = "on";
     params->hccsProfiling = "asd";
     EXPECT_EQ(false, entry->CheckPmuSwitchProfiling(params));
     params->pcieProfiling = "asd";
@@ -226,57 +230,65 @@ TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckPmuSwitchProfiling) {
     EXPECT_EQ(true, entry->CheckPmuSwitchProfiling(params));
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckAivEventCoresIsValid) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckAivEventCoresIsValid)
+{
     auto entry = analysis::dvvp::common::validation::ParamValidation::instance();
-    const std::vector<int> coreId = {0,1,2,3,4,5,6,7,8};
+    const std::vector<int> coreId = {0, 1, 2, 3, 4, 5, 6, 7, 8};
     EXPECT_EQ(true, entry->CheckAivEventCoresIsValid(coreId));
-    const std::vector<int> coreId1 = {0,1,2,3,-4};
+    const std::vector<int> coreId1 = {0, 1, 2, 3, -4};
     EXPECT_EQ(false, entry->CheckAivEventCoresIsValid(coreId1));
-    const std::vector<int> coreId2 = {0,1,2,3,4};
+    const std::vector<int> coreId2 = {0, 1, 2, 3, 4};
     EXPECT_EQ(true, entry->CheckAivEventCoresIsValid(coreId2));
     const std::vector<int> coreId3(81);
     EXPECT_EQ(false, entry->CheckAivEventCoresIsValid(coreId3));
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckTsCpuEventIsValid) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckTsCpuEventIsValid)
+{
     auto entry = analysis::dvvp::common::validation::ParamValidation::instance();
-    std::vector<std::string> events = {"read","write","read","write","read", "asd","write","read","write"};
+    std::vector<std::string> events = {"read", "write", "read", "write", "read", "asd", "write", "read", "write"};
     EXPECT_EQ(false, entry->CheckTsCpuEventIsValid(events));
-    std::vector<std::string> events1 = {"read","write","read","write"};
+    std::vector<std::string> events1 = {"read", "write", "read", "write"};
     EXPECT_EQ(false, entry->CheckTsCpuEventIsValid(events1));
     std::vector<std::string> events2 = {"0xa"};
     EXPECT_EQ(true, entry->CheckTsCpuEventIsValid(events2));
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckDdrEventsIsValid) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckDdrEventsIsValid)
+{
     auto entry = analysis::dvvp::common::validation::ParamValidation::instance();
-    std::vector<std::string> events = {"read","write","read","write","read","write","read","write","read","write"};
+    std::vector<std::string> events = {"read",  "write", "read",  "write", "read",
+                                       "write", "read",  "write", "read",  "write"};
     EXPECT_EQ(false, entry->CheckDdrEventsIsValid(events));
-    events = {"read","write1"};
+    events = {"read", "write1"};
     EXPECT_EQ(false, entry->CheckDdrEventsIsValid(events));
-    events = {"read","write"};
+    events = {"read", "write"};
     EXPECT_EQ(true, entry->CheckDdrEventsIsValid(events));
     events = {"master_id"};
     EXPECT_EQ(true, entry->CheckDdrEventsIsValid(events));
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckHbmEventsIsValid) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckHbmEventsIsValid)
+{
     auto entry = analysis::dvvp::common::validation::ParamValidation::instance();
-    std::vector<std::string> events = {"read","write","read","write","read","write","read","write","read","write"};
+    std::vector<std::string> events = {"read",  "write", "read",  "write", "read",
+                                       "write", "read",  "write", "read",  "write"};
     EXPECT_EQ(false, entry->CheckHbmEventsIsValid(events));
-    events = {"read","write1"};
+    events = {"read", "write1"};
     EXPECT_EQ(false, entry->CheckHbmEventsIsValid(events));
-    events = {"read","write"};
+    events = {"read", "write"};
     EXPECT_EQ(true, entry->CheckHbmEventsIsValid(events));
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckAivEventsIsValid) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckAivEventsIsValid)
+{
     auto entry = analysis::dvvp::common::validation::ParamValidation::instance();
     const std::vector<std::string> aiv;
     EXPECT_EQ(true, entry->CheckAivEventsIsValid(aiv));
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckAppNameIsValid) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckAppNameIsValid)
+{
     auto entry = analysis::dvvp::common::validation::ParamValidation::instance();
     EXPECT_EQ(false, entry->CheckAppNameIsValid(""));
 
@@ -287,27 +299,32 @@ TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckAppNameIsValid) {
     EXPECT_EQ(false, entry->CheckAppNameIsValid(invalidAppName));
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckProfilingParams1) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckProfilingParams1)
+{
     std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams());
     std::shared_ptr<analysis::dvvp::proto::JobStartReq> start(new analysis::dvvp::proto::JobStartReq);
     auto entry = analysis::dvvp::common::validation::ParamValidation::instance();
-    //profiling_mode is illegal
-    std::string sampleConfig = "{\"result_dir\":\"/tmp/\", \"job_id\":\"aaaZZZZ000-\", \"profiling_mode\":\"system-wide\", \"devices\":\"1\"}";
+    // profiling_mode is illegal
+    std::string sampleConfig =
+        "{\"result_dir\":\"/tmp/\", \"job_id\":\"aaaZZZZ000-\", \"profiling_mode\":\"system-wide\", \"devices\":\"1\"}";
     params->FromString(sampleConfig);
     EXPECT_EQ(true, entry->CheckProfilingParams(params));
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, Init) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, Init)
+{
     GlobalMockObject::verify();
     EXPECT_EQ(0, analysis::dvvp::common::validation::ParamValidation::instance()->Init());
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, UnInit) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, UnInit)
+{
     GlobalMockObject::verify();
     EXPECT_EQ(0, analysis::dvvp::common::validation::ParamValidation::instance()->Uninit());
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckLlcEventsIsValid) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckLlcEventsIsValid)
+{
     GlobalMockObject::verify();
 
     std::string llcEvents;
@@ -329,7 +346,8 @@ TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckEventsSize)
     EXPECT_EQ(PROFILING_FAILED, entry->CheckEventsSize("0x1,0x2,0x3,0x4,0x5,0x6,0x7,0x8,0x9"));
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckSocPmuEventsValid) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckSocPmuEventsValid)
+{
     using namespace analysis::dvvp::common::validation;
     GlobalMockObject::verify();
     MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::GetPlatformType)
@@ -343,7 +361,8 @@ TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckSocPmuEventsValid) {
     Platform::instance()->Uninit();
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, IsValidSleepPeriod) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, IsValidSleepPeriod)
+{
     GlobalMockObject::verify();
 
     auto entry = analysis::dvvp::common::validation::ParamValidation::instance();
@@ -351,7 +370,8 @@ TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, IsValidSleepPeriod) {
     EXPECT_EQ(1, entry->IsValidSleepPeriod(1));
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckHostSysOptionsIsValid) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckHostSysOptionsIsValid)
+{
     GlobalMockObject::verify();
 
     auto entry = analysis::dvvp::common::validation::ParamValidation::instance();
@@ -363,7 +383,8 @@ TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckHostSysOptionsIsValid
     EXPECT_EQ(true, entry->CheckHostSysOptionsIsValid(hostSysOptions));
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckHostSysPidIsValid) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckHostSysPidIsValid)
+{
     GlobalMockObject::verify();
 
     auto entry = analysis::dvvp::common::validation::ParamValidation::instance();
@@ -375,10 +396,10 @@ TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckHostSysPidIsValid) {
     EXPECT_EQ(1, entry->CheckHostSysPidIsValid(hostSysPid));
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckStorageLimit) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckStorageLimit)
+{
     using namespace analysis::dvvp::common::validation;
-    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(
-    new analysis::dvvp::message::ProfileParams);
+    std::shared_ptr<analysis::dvvp::message::ProfileParams> params(new analysis::dvvp::message::ProfileParams);
 
     params->storageLimit = "MB";
     bool ret = ParamValidation::instance()->CheckStorageLimit(params);
@@ -417,7 +438,8 @@ TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckStorageLimit) {
     EXPECT_EQ(true, ret);
 }
 
-TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckInstrProfilingFreqValid) {
+TEST_F(COMMON_VALIDATION_PARAM_VALIDATION_OPEN_STEST, CheckInstrProfilingFreqValid)
+{
     GlobalMockObject::verify();
     MOCKER_CPP(&Analysis::Dvvp::Common::Config::ConfigManager::GetPlatformType)
         .stubs()

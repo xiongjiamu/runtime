@@ -20,16 +20,14 @@
 
 #define TIMESTAMP_MAX_LENGTH 29U
 
-class TraceRecorderUtest: public testing::Test {
+class TraceRecorderUtest : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-    }
+    static void SetUpTestCase() {}
 
     virtual void SetUp()
     {
         system("mkdir -p " LLT_TEST_DIR "/ascend");
-        struct passwd *pwd = getpwuid(getuid());
+        struct passwd* pwd = getpwuid(getuid());
         pwd->pw_dir = LLT_TEST_DIR;
         MOCKER(getpwuid).stubs().will(returnValue(pwd));
         EXPECT_EQ(TRACE_SUCCESS, TraceAttrInit());
@@ -44,23 +42,20 @@ protected:
         GlobalMockObject::verify();
     }
 
-    static void TearDownTestCase()
-    {
-        system("rm -rf " LLT_TEST_DIR );
-    }
+    static void TearDownTestCase() { system("rm -rf " LLT_TEST_DIR); }
 };
 
-void TestRecorderWrite(uint32_t dirNum, uint32_t fileNum, uint32_t msgNum, const char *suffix)
+void TestRecorderWrite(uint32_t dirNum, uint32_t fileNum, uint32_t msgNum, const char* suffix)
 {
     for (uint32_t i = 0; i < dirNum; i++) {
         char timeStr[TIMESTAMP_MAX_LENGTH] = {0};
         TraStatus ret = TimestampToFileStr(GetRealTime() + i * 100, timeStr, TIMESTAMP_MAX_LENGTH);
         EXPECT_EQ(TRACE_SUCCESS, ret);
-        TraceDirInfo dirInfo = { TRACER_SCHEDULE_NAME, TraceGetPid(), timeStr };
+        TraceDirInfo dirInfo = {TRACER_SCHEDULE_NAME, TraceGetPid(), timeStr};
         printf("dir[%u] time = [%s]\n", i, timeStr);
         for (uint32_t j = 0; j < fileNum; j++) {
             std::string objName = "HCCL_" + std::to_string(i) + "_" + std::to_string(j);
-            TraceFileInfo fileInfo = { TRACER_SCHEDULE_NAME, objName.c_str(), suffix };
+            TraceFileInfo fileInfo = {TRACER_SCHEDULE_NAME, objName.c_str(), suffix};
             int32_t fd = -1;
             ret = TraceRecorderGetFd(&dirInfo, &fileInfo, &fd);
             EXPECT_EQ(TRACE_SUCCESS, ret);
@@ -74,7 +69,7 @@ void TestRecorderWrite(uint32_t dirNum, uint32_t fileNum, uint32_t msgNum, const
     }
 }
 
-void *RecordTrace(void *arg)
+void* RecordTrace(void* arg)
 {
     (void)arg;
     sleep(1);
@@ -89,7 +84,7 @@ TEST_F(TraceRecorderUtest, TestRecord_Concurrent)
     EXPECT_EQ(TRACE_SUCCESS, TraceRecorderInit());
 
     int32_t threadNum = 10;
-    pthread_t theadId[threadNum] = { 0 };
+    pthread_t theadId[threadNum] = {0};
 
     for (int i = 0; i < threadNum; i++) {
         int32_t ret = pthread_create(&theadId[i], NULL, RecordTrace, NULL);
@@ -136,14 +131,13 @@ TEST_F(TraceRecorderUtest, TestRecordEnvInvalidPath)
     unsetenv("ASCEND_WORK_PATH");
 }
 
-
 TEST_F(TraceRecorderUtest, TestRecordEnv_MkdirRecurFailed)
 {
     printf("path doesn't exist, then create it.\n");
     printf("strdup failed.\n");
     TraceRecorderExit();
     setenv("ASCEND_WORK_PATH", LLT_TEST_DIR "/env/", 1);
-    MOCKER(strdup).stubs().will(returnValue((char *)0));
+    MOCKER(strdup).stubs().will(returnValue((char*)0));
     EXPECT_EQ(TRACE_SUCCESS, TraceRecorderInit());
     GlobalMockObject::verify();
 
@@ -181,10 +175,7 @@ TEST_F(TraceRecorderUtest, TestRecordRealPathFailed)
     unsetenv("ASCEND_WORK_PATH");
 }
 
-TEST_F(TraceRecorderUtest, TestRecordHomePath)
-{
-    TestRecorderWrite(1, 1, 2, TRACE_FILE_TXT_SUFFIX);
-}
+TEST_F(TraceRecorderUtest, TestRecordHomePath) { TestRecorderWrite(1, 1, 2, TRACE_FILE_TXT_SUFFIX); }
 
 TEST_F(TraceRecorderUtest, TestGetDirMkdirFailed)
 {
@@ -193,31 +184,26 @@ TEST_F(TraceRecorderUtest, TestGetDirMkdirFailed)
     EXPECT_EQ(TRACE_SUCCESS, ret);
 
     int testNum = 4;
-    for (int i = 0 ; i < testNum; i++) {
-        MOCKER(mkdir)
-            .stubs()
-            .will(repeat(0, i))
-            .then(returnValue(-1));
+    for (int i = 0; i < testNum; i++) {
+        MOCKER(mkdir).stubs().will(repeat(0, i)).then(returnValue(-1));
         MOCKER(access).stubs().will(returnValue(-1));
         MOCKER(chown).stubs().will(returnValue(0));
         MOCKER(chmod).stubs().will(returnValue(0));
-        TraceDirInfo dirInfo = { TRACER_SCHEDULE_NAME, getpid(), timeStr };
-        const TraceDirNode *dir = TraceRecorderGetDirPath(&dirInfo);
-        EXPECT_EQ((const TraceDirNode *)0, dir);
+        TraceDirInfo dirInfo = {TRACER_SCHEDULE_NAME, getpid(), timeStr};
+        const TraceDirNode* dir = TraceRecorderGetDirPath(&dirInfo);
+        EXPECT_EQ((const TraceDirNode*)0, dir);
         GlobalMockObject::verify();
     }
 }
 
 TEST_F(TraceRecorderUtest, TestSafeGetFdMkdirFailed)
 {
-    MOCKER(mkdir)
-        .stubs()
-        .will(returnValue(-1));
+    MOCKER(mkdir).stubs().will(returnValue(-1));
     char dirTimeStr[TIMESTAMP_MAX_LENGTH] = {0};
     auto ret = TimestampToFileStr(std::time(0), dirTimeStr, TIMESTAMP_MAX_LENGTH);
     EXPECT_EQ(TRACE_SUCCESS, ret);
-    TraceDirInfo dirInfo = {  TRACER_STACKCORE_NAME, getpid(), dirTimeStr};
-    TraceFileInfo fileInfo = { TRACER_SCHEDULE_NAME, "HCCL", TRACE_FILE_TXT_SUFFIX };
+    TraceDirInfo dirInfo = {TRACER_STACKCORE_NAME, getpid(), dirTimeStr};
+    TraceFileInfo fileInfo = {TRACER_SCHEDULE_NAME, "HCCL", TRACE_FILE_TXT_SUFFIX};
     int32_t fd;
     ret = TraceRecorderSafeGetFd(&dirInfo, &fileInfo, &fd);
     EXPECT_EQ(TRACE_FAILURE, ret);
@@ -228,8 +214,8 @@ TEST_F(TraceRecorderUtest, TestSafeGetFd)
     char dirTimeStr[TIMESTAMP_MAX_LENGTH] = {0};
     auto ret = TimestampToFileStr(std::time(0), dirTimeStr, TIMESTAMP_MAX_LENGTH);
     EXPECT_EQ(TRACE_SUCCESS, ret);
-    TraceDirInfo dirInfo = {  TRACER_STACKCORE_NAME, getpid(), dirTimeStr};
-    TraceFileInfo fileInfo = { TRACER_SCHEDULE_NAME, "HCCL", TRACE_FILE_TXT_SUFFIX };
+    TraceDirInfo dirInfo = {TRACER_STACKCORE_NAME, getpid(), dirTimeStr};
+    TraceFileInfo fileInfo = {TRACER_SCHEDULE_NAME, "HCCL", TRACE_FILE_TXT_SUFFIX};
     int32_t fd;
     ret = TraceRecorderSafeGetFd(&dirInfo, &fileInfo, &fd);
     EXPECT_EQ(TRACE_SUCCESS, ret);
@@ -240,8 +226,8 @@ TEST_F(TraceRecorderUtest, TestSafeGetBinFd)
     char dirTimeStr[TIMESTAMP_MAX_LENGTH] = {0};
     auto ret = TimestampToFileStr(std::time(0), dirTimeStr, TIMESTAMP_MAX_LENGTH);
     EXPECT_EQ(TRACE_SUCCESS, ret);
-    TraceDirInfo dirInfo = {  TRACER_STACKCORE_NAME, getpid(), dirTimeStr};
-    TraceFileInfo fileInfo = { TRACER_SCHEDULE_NAME, "HCCL", TRACE_FILE_TXT_SUFFIX };
+    TraceDirInfo dirInfo = {TRACER_STACKCORE_NAME, getpid(), dirTimeStr};
+    TraceFileInfo fileInfo = {TRACER_SCHEDULE_NAME, "HCCL", TRACE_FILE_TXT_SUFFIX};
     int32_t fd;
     ret = TraceRecorderSafeGetFd(&dirInfo, &fileInfo, &fd);
     EXPECT_EQ(TRACE_SUCCESS, ret);
@@ -253,10 +239,10 @@ TEST_F(TraceRecorderUtest, TraceRecorderGetFd_Failed)
     auto ret = TimestampToFileStr(std::time(0), timeStr, TIMESTAMP_MAX_LENGTH);
     EXPECT_EQ(TRACE_SUCCESS, ret);
 
-    TraceDirInfo dirInfo = { TRACER_SCHEDULE_NAME, getpid(), timeStr };
-    TraceFileInfo info = { TRACER_SCHEDULE_NAME,  "ts_0", ".txt" };
+    TraceDirInfo dirInfo = {TRACER_SCHEDULE_NAME, getpid(), timeStr};
+    TraceFileInfo info = {TRACER_SCHEDULE_NAME, "ts_0", ".txt"};
     int32_t fd = -1;
-    MOCKER(TraceRecorderGetDirPath).stubs().will(returnValue((const TraceDirNode *)0));
+    MOCKER(TraceRecorderGetDirPath).stubs().will(returnValue((const TraceDirNode*)0));
     ret = TraceRecorderGetFd(&dirInfo, &info, &fd);
     EXPECT_EQ(TRACE_FAILURE, ret);
 }
@@ -269,8 +255,8 @@ TEST_F(TraceRecorderUtest, TestTraceRecorderSafeGetFd_Failed)
     char timeStr[TIMESTAMP_MAX_LENGTH] = {0};
     ret = TimestampToFileStr(std::time(0), timeStr, TIMESTAMP_MAX_LENGTH);
     EXPECT_EQ(TRACE_SUCCESS, ret);
-    TraceDirInfo dirInfo = { TRACER_STACKCORE_NAME, getpid(), timeStr };
-    TraceFileInfo fileInfo = { TRACER_SCHEDULE_NAME, "HCCL", ".txt" };
+    TraceDirInfo dirInfo = {TRACER_STACKCORE_NAME, getpid(), timeStr};
+    TraceFileInfo fileInfo = {TRACER_SCHEDULE_NAME, "HCCL", ".txt"};
     int32_t fd = -1;
     TraStatus status = TRACE_FAILURE;
 
@@ -295,25 +281,20 @@ TEST_F(TraceRecorderUtest, TestTraceRecorderSafeMkdirPath_Failed)
     char timeStr[TIMESTAMP_MAX_LENGTH] = {0};
     auto ret = TimestampToFileStr(std::time(0), timeStr, TIMESTAMP_MAX_LENGTH);
     EXPECT_EQ(TRACE_SUCCESS, ret);
-    TraceDirInfo dirInfo = { TRACER_STACKCORE_NAME, getpid(), timeStr };
+    TraceDirInfo dirInfo = {TRACER_STACKCORE_NAME, getpid(), timeStr};
 
     MOCKER(vsnprintf_s).stubs().will(returnValue(-1));
     ret = TraceRecorderSafeMkdirPath(&dirInfo);
     EXPECT_EQ(TRACE_FAILURE, ret);
     GlobalMockObject::verify();
 
-    MOCKER(vsnprintf_s).stubs()
-        .will(returnValue(0))
-        .then(returnValue(-1));
+    MOCKER(vsnprintf_s).stubs().will(returnValue(0)).then(returnValue(-1));
     MOCKER(TraceMkdir).stubs().will(returnValue(TRACE_SUCCESS));
     ret = TraceRecorderSafeMkdirPath(&dirInfo);
     EXPECT_EQ(TRACE_FAILURE, ret);
     GlobalMockObject::verify();
 
-    MOCKER(vsnprintf_s).stubs()
-        .will(returnValue(0))
-        .then(returnValue(0))
-        .then(returnValue(-1));
+    MOCKER(vsnprintf_s).stubs().will(returnValue(0)).then(returnValue(0)).then(returnValue(-1));
     MOCKER(TraceMkdir).stubs().will(returnValue(TRACE_SUCCESS));
     ret = TraceRecorderSafeMkdirPath(&dirInfo);
     EXPECT_EQ(TRACE_FAILURE, ret);
@@ -324,14 +305,13 @@ TEST_F(TraceRecorderUtest, TestTraceRecorderSafeMkdirPath_Failed)
     EXPECT_EQ(TRACE_FAILURE, ret);
     GlobalMockObject::verify();
 
-    MOCKER(TraceMkdir).stubs()
-        .will(returnValue(TRACE_SUCCESS))
-        .then(returnValue(TRACE_FAILURE));
+    MOCKER(TraceMkdir).stubs().will(returnValue(TRACE_SUCCESS)).then(returnValue(TRACE_FAILURE));
     ret = TraceRecorderSafeMkdirPath(&dirInfo);
     EXPECT_EQ(TRACE_FAILURE, ret);
     GlobalMockObject::verify();
 
-    MOCKER(TraceMkdir).stubs()
+    MOCKER(TraceMkdir)
+        .stubs()
         .will(returnValue(TRACE_SUCCESS))
         .then(returnValue(TRACE_SUCCESS))
         .then(returnValue(TRACE_FAILURE));
@@ -339,7 +319,8 @@ TEST_F(TraceRecorderUtest, TestTraceRecorderSafeMkdirPath_Failed)
     EXPECT_EQ(TRACE_FAILURE, ret);
     GlobalMockObject::verify();
 
-    MOCKER(TraceMkdir).stubs()
+    MOCKER(TraceMkdir)
+        .stubs()
         .will(returnValue(TRACE_SUCCESS))
         .then(returnValue(TRACE_SUCCESS))
         .then(returnValue(TRACE_SUCCESS))
@@ -354,7 +335,7 @@ TEST_F(TraceRecorderUtest, TestTraceRecorderSafeGetDirPath_Failed)
     char timeStr[TIMESTAMP_MAX_LENGTH] = {0};
     auto ret = TimestampToFileStr(std::time(0), timeStr, TIMESTAMP_MAX_LENGTH);
     EXPECT_EQ(TRACE_SUCCESS, ret);
-    TraceDirInfo dirInfo = { TRACER_STACKCORE_NAME, getpid(), timeStr };
+    TraceDirInfo dirInfo = {TRACER_STACKCORE_NAME, getpid(), timeStr};
     char path[1024] = {0};
 
     EXPECT_EQ(TRACE_INVALID_PARAM, TraceRecorderSafeGetDirPath(NULL, path, 1024));

@@ -130,8 +130,9 @@ REGISTER_CHIP_FEATURE_SET(CHIP_910_B_93, CHIP_CLOUD_V2_FEATURE);
 static constexpr uint32_t ASYNC_TASK_D2D_QOS = 6U;
 constexpr uint32_t TS_FEATURE_MC2_RTS_SUPPORT_HCCL_PROP = 23;
 static constexpr uint32_t RT_STARS_MAX_KERNEL_CREDIT_UINT32 = 254U; // STARS MAX KERNEL_CREDIT = 255.
-static constexpr uint32_t RT_STARS_DEFAULT_KERNEL_CREDIT_UINT32 = 254U; // The STARS reference time is 1090921693.184 us.
-static constexpr float64_t RT_STARS_TASK_KERNEL_CREDIT_SCALE_MIN = 0.001F;  // 0.001(us) = 1ns
+static constexpr uint32_t RT_STARS_DEFAULT_KERNEL_CREDIT_UINT32 =
+    254U;                                                           // The STARS reference time is 1090921693.184 us.
+static constexpr float64_t RT_STARS_TASK_KERNEL_CREDIT_SCALE_MIN = 0.001F; // 0.001(us) = 1ns
 
 static constexpr uint32_t RT_STARS_ATOMIC_DMA_CAPS = RT_ATOMIC_CAPABILITY_SIGNED | RT_ATOMIC_CAPABILITY_SCALAR8 |
                                                      RT_ATOMIC_CAPABILITY_SCALAR16 | RT_ATOMIC_CAPABILITY_SCALAR32;
@@ -190,10 +191,9 @@ static const DevProperties CHIP_CLOUD_V2_PROPERTIES = {
     .starsDefaultKernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT,
     .KernelCreditScale = RT_STARS_TASK_KERNEL_CREDIT_SCALE_MIN,
     .isSupportInitFuncCallPara = true,
-    .rtsqVirtualAddr = {RT_STARS_BASE_ADDR + STARS_SIMPLE_RTSQ_FSM_SEL_REG,
-        STARS_SIMPLE_SQ_ENABLE_OFFSET,
-        STARS_SIMPLE_SQ_TAIL_OFFSET,
-        STARS_SIMPLE_SQ_HEAD_OFFSET},
+    .rtsqVirtualAddr =
+        {RT_STARS_BASE_ADDR + STARS_SIMPLE_RTSQ_FSM_SEL_REG, STARS_SIMPLE_SQ_ENABLE_OFFSET, STARS_SIMPLE_SQ_TAIL_OFFSET,
+         STARS_SIMPLE_SQ_HEAD_OFFSET},
     .rtsqFsmStateAddrCalMethod = RtsqFsmStateAddrCalMethod::FSM_ADDR_CALCULATE_BY_DEVICE_INFO,
     .starsBaseAddrMethod = StarsBaseAddrMethod::STARS_BASE_CALCULATE_STATIC,
     .rtSqEnableAddrCalMethod = RtSqEnableAddrCalMethod::RT_SQ_ENABLE_ADDR_CAL_STATIC,
@@ -281,5 +281,5 @@ static const DevProperties CHIP_CLOUD_V2_PROPERTIES = {
 };
 
 REGISTER_DEV_PROPERTIES(CHIP_910_B_93, CHIP_CLOUD_V2_PROPERTIES);
-}
-}
+} // namespace runtime
+} // namespace cce

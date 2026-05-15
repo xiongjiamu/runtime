@@ -16,17 +16,18 @@
 namespace Adx {
 class File {
 public:
-    explicit File(const std::string &path, int32_t flag, mmMode_t mode = M_IRUSR | M_IWUSR);
+    explicit File(const std::string& path, int32_t flag, mmMode_t mode = M_IRUSR | M_IWUSR);
     ~File();
     int32_t IsFileOpen() const;
-    int64_t Write(const char * const buffer, int64_t length) const;
-    int64_t Read(char *buffer, int64_t length) const;
-    static int32_t Copy(const std::string &srcPath, const std::string &dstPath);
+    int64_t Write(const char* const buffer, int64_t length) const;
+    int64_t Read(char* buffer, int64_t length) const;
+    static int32_t Copy(const std::string& srcPath, const std::string& dstPath);
     int32_t GetFileDiscriptor() const;
+
 private:
     int32_t Open(int32_t flag, mmMode_t mode = M_IRUSR | M_IWUSR);
     int32_t Close();
-    int32_t AddMapping(const std::string &filePath, const std::string &fileName, const std::string &hashName);
+    int32_t AddMapping(const std::string& filePath, const std::string& fileName, const std::string& hashName);
     std::string filePath_;
     int32_t fd_;
 };

@@ -11,7 +11,7 @@
 /*!
  * \file adx_datadump_server_soc.h
  * \brief
-*/
+ */
 
 #ifndef ADX_DATADUMP_SERVER_SOC_H
 #define ADX_DATADUMP_SERVER_SOC_H
@@ -25,7 +25,7 @@ namespace Adx {
  *      IDE_DAEMON_OK:    datadump server init success
  *      IDE_DAEMON_ERROR: datadump server init failed
  */
-int32_t AdxSocDataDumpInit(const std::string &hostPid);
+int32_t AdxSocDataDumpInit(const std::string& hostPid);
 
 /**
  * @brief uninitialize server for soc datadump function.
@@ -34,5 +34,5 @@ int32_t AdxSocDataDumpInit(const std::string &hostPid);
  *      IDE_DAEMON_ERROR: datadump server uninit failed
  */
 int32_t AdxSocDataDumpUnInit();
-}
+} // namespace Adx
 #endif

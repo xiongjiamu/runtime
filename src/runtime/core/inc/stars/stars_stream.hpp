@@ -18,7 +18,7 @@ namespace cce {
 namespace runtime {
 
 #pragma pack(push)
-#pragma pack (1)
+#pragma pack(1)
 
 struct RtStreamOverflowSwitch {
     uint16_t streamId;
@@ -37,7 +37,7 @@ struct RtStreamSetTag {
 struct RtStarsStreamSwitchSqe {
     rtStarsSqeHeader_t sqeHeader;
 
-    uint8_t conds_sub_type;  // CONDS_SUB_TYPE_STREAM_SWITCH, 1910b tiny only
+    uint8_t conds_sub_type; // CONDS_SUB_TYPE_STREAM_SWITCH, 1910b tiny only
     uint8_t reserved0[3];
     uint16_t reserved1;
     uint8_t kernelCredit;
@@ -57,7 +57,7 @@ struct RtStarsStreamSwitchSqe {
 struct RtStarsStreamSwitchExSqe {
     rtStarsSqeHeader_t sqeHeader;
 
-    uint8_t conds_sub_type;  // CONDS_SUB_TYPE_STREAM_SWITCH_EX, 1910b tiny only
+    uint8_t conds_sub_type; // CONDS_SUB_TYPE_STREAM_SWITCH_EX, 1910b tiny only
     uint8_t reserved0[3];
     uint16_t reserved1;
     uint8_t kernel_credit;
@@ -94,6 +94,6 @@ struct RtStarsStreamResetHeadSqe {
 
 #pragma pack(pop)
 
-}  // namespace runtime
-}  // namespace cce
-#endif  // __CCE_RUNTIME_STARS_STREAM_HPP__
+} // namespace runtime
+} // namespace cce
+#endif // __CCE_RUNTIME_STARS_STREAM_HPP__

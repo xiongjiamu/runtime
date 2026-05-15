@@ -20,7 +20,7 @@ extern "C" {
 
 void ScdProcessLoadSingleThread(pid_t crashPid, pid_t crashTid);
 TraStatus ScdProcessLoadAllThreads(pid_t crashPid, pid_t crashTid);
-TraStatus ScdProcessUnwindStack(const ThreadArgument *arg);
+TraStatus ScdProcessUnwindStack(const ThreadArgument* arg);
 void ScdProcessSuspendThreads(pid_t crashTid);
 void ScdProcessResumeThreads(void);
 
@@ -28,4 +28,3 @@ void ScdProcessResumeThreads(void);
 }
 #endif // __cplusplus
 #endif
-

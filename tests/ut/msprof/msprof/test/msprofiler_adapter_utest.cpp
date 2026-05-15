@@ -33,39 +33,31 @@ extern void ProfRegisterTransport(Msprofiler::AclApi::ProfCreateTransportFunc ca
 using namespace analysis::dvvp::common::error;
 class MSPROFILER_ADAPTER_UTEST : public testing::Test {
 protected:
-    virtual void SetUp() {
-    }
-    virtual void TearDown() {
-      GlobalMockObject::verify();
-    }
+    virtual void SetUp() {}
+    virtual void TearDown() { GlobalMockObject::verify(); }
 };
 
 TEST_F(MSPROFILER_ADAPTER_UTEST, PROF_OP_SUBSCRIBE)
 {
-  MOCKER(&Msprofiler::Api::ProfAclMgr::ProfStartAclSubscribe)
-    .stubs()
-    .will(returnValue(ACL_SUCCESS));
+    MOCKER(&Msprofiler::Api::ProfAclMgr::ProfStartAclSubscribe).stubs().will(returnValue(ACL_SUCCESS));
 
-  EXPECT_EQ(ACL_ERROR_INVALID_PARAM, ProfOpSubscribe(0, nullptr));
-  aclprofSubscribeConfig config;
-  config.config.timeInfo = true;
-  config.config.aicoreMetrics = PROF_AICORE_ARITHMETIC_UTILIZATION;
-  EXPECT_EQ(ACL_ERROR_NONE, ProfOpSubscribe(0, &config));
+    EXPECT_EQ(ACL_ERROR_INVALID_PARAM, ProfOpSubscribe(0, nullptr));
+    aclprofSubscribeConfig config;
+    config.config.timeInfo = true;
+    config.config.aicoreMetrics = PROF_AICORE_ARITHMETIC_UTILIZATION;
+    EXPECT_EQ(ACL_ERROR_NONE, ProfOpSubscribe(0, &config));
 }
 
 TEST_F(MSPROFILER_ADAPTER_UTEST, PROF_OP_UNSUBSCRIBE)
 {
-  MOCKER(&Msprofiler::Api::ProfAclMgr::IsModelSubscribed)
-    .stubs()
-    .will(returnValue(false))
-    .then(returnValue(true));
+    MOCKER(&Msprofiler::Api::ProfAclMgr::IsModelSubscribed).stubs().will(returnValue(false)).then(returnValue(true));
 
-  EXPECT_EQ(ACL_ERROR_PROFILING_FAILURE, ProfOpUnSubscribe(0));
-  EXPECT_EQ(ACL_ERROR_NONE, ProfOpUnSubscribe(0));
+    EXPECT_EQ(ACL_ERROR_PROFILING_FAILURE, ProfOpUnSubscribe(0));
+    EXPECT_EQ(ACL_ERROR_NONE, ProfOpUnSubscribe(0));
 }
 
 TEST_F(MSPROFILER_ADAPTER_UTEST, PROF_ACL_SUBSCRIBE)
 {
-  ProfRegisterTransport(ProfCreateParsertransport());
-  EXPECT_EQ(ACL_ERROR_INVALID_MODEL_ID, ProfAclSubscribe(0, 0, nullptr));
+    ProfRegisterTransport(ProfCreateParsertransport());
+    EXPECT_EQ(ACL_ERROR_INVALID_MODEL_ID, ProfAclSubscribe(0, 0, nullptr));
 }

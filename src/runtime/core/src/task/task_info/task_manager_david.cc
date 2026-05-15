@@ -50,34 +50,34 @@ namespace cce {
 namespace runtime {
 
 #if F_DESC("钩子注册框架")
-static void DavidRegDoCompleteSuccFunc(const std::vector<rtChipType_t> &chipTypes)
+static void DavidRegDoCompleteSuccFunc(const std::vector<rtChipType_t>& chipTypes)
 {
     for (auto chipType : chipTypes) {
-        auto &doCompleteSuccFunc = g_taskFuncArrays[chipType].doCompleteSuccFunc;
-        for (auto &item : doCompleteSuccFunc) {
+        auto& doCompleteSuccFunc = g_taskFuncArrays[chipType].doCompleteSuccFunc;
+        for (auto& item : doCompleteSuccFunc) {
             item = &DoCompleteSuccess;
         }
 
         doCompleteSuccFunc[TS_TASK_TYPE_KERNEL_AIVEC] = &StarsV2DoCompleteSuccessForDavinciTask;
         doCompleteSuccFunc[TS_TASK_TYPE_KERNEL_AICORE] = &StarsV2DoCompleteSuccessForDavinciTask;
         doCompleteSuccFunc[TS_TASK_TYPE_KERNEL_AICPU] = &StarsV2DoCompleteSuccessForDavinciTask;
-        
+
         doCompleteSuccFunc[TS_TASK_TYPE_MEMCPY] = &StarsV2DoCompleteSuccessForMemcpyAsyncTask;
-        
+
         doCompleteSuccFunc[TS_TASK_TYPE_EVENT_RECORD] = &DoCompleteSuccessForEventRecordTask;
         doCompleteSuccFunc[TS_TASK_TYPE_STREAM_WAIT_EVENT] = &DoCompleteSuccessForEventWaitTask;
         doCompleteSuccFunc[TS_TASK_TYPE_EVENT_RESET] = &DoCompleteSuccessForEventResetTask;
         doCompleteSuccFunc[TS_TASK_TYPE_DAVID_EVENT_RECORD] = &DoCompleteSuccessForDavidEventRecordTask;
         doCompleteSuccFunc[TS_TASK_TYPE_DAVID_EVENT_WAIT] = &DoCompleteSuccessForDavidEventWaitTask;
         doCompleteSuccFunc[TS_TASK_TYPE_DAVID_EVENT_RESET] = &DoCompleteSuccessForDavidEventResetTask;
-        
+
         doCompleteSuccFunc[TS_TASK_TYPE_NOTIFY_WAIT] = &DoCompleteSuccessForNotifyWaitTask;
         doCompleteSuccFunc[TS_TASK_TYPE_NOTIFY_RECORD] = &DoCompleteSuccessForNotifyRecordTask;
-        
+
         doCompleteSuccFunc[TS_TASK_TYPE_MODEL_MAINTAINCE] = &DoCompleteSuccessForModelMaintainceTask;
         doCompleteSuccFunc[TS_TASK_TYPE_MODEL_EXECUTE] = &DoCompleteSuccessForModelExecuteTask;
         doCompleteSuccFunc[TS_TASK_TYPE_MODEL_TO_AICPU] = &DoCompleteSuccForModelToAicpuTask;
-        
+
         doCompleteSuccFunc[TS_TASK_TYPE_CCU_LAUNCH] = &DoCompleteSuccessForCcuLaunchTask;
         doCompleteSuccFunc[TS_TASK_TYPE_UB_DB_SEND] = &DoCompleteSuccessForUbDmaDbModeTask;
         doCompleteSuccFunc[TS_TASK_TYPE_DIRECT_SEND] = &DoCompleteSuccessForUbDmaDirectWqeModeTask;
@@ -85,9 +85,9 @@ static void DavidRegDoCompleteSuccFunc(const std::vector<rtChipType_t> &chipType
     }
 }
 
-static void DavidRegTaskUnInitFunc(const std::vector<rtChipType_t> &chipTypes)
+static void DavidRegTaskUnInitFunc(const std::vector<rtChipType_t>& chipTypes)
 {
-    PfnTaskUnInit *taskUnInitFunc = nullptr;
+    PfnTaskUnInit* taskUnInitFunc = nullptr;
     for (auto chipType : chipTypes) {
         taskUnInitFunc = g_taskFuncArrays[chipType].taskUnInitFunc;
         for (uint32_t i = 0U; i < TS_TASK_TYPE_RESERVED; i++) {
@@ -116,11 +116,11 @@ static void DavidRegTaskUnInitFunc(const std::vector<rtChipType_t> &chipTypes)
     }
 }
 
-static void DavidRegPrintErrorInfoFunc(const std::vector<rtChipType_t> &chipTypes)
+static void DavidRegPrintErrorInfoFunc(const std::vector<rtChipType_t>& chipTypes)
 {
     for (auto chipType : chipTypes) {
-        auto &printErrorInfoFunc = g_taskFuncArrays[chipType].printErrorInfoFunc;
-        for (auto &item : printErrorInfoFunc) {
+        auto& printErrorInfoFunc = g_taskFuncArrays[chipType].printErrorInfoFunc;
+        for (auto& item : printErrorInfoFunc) {
             item = &PrintErrorInfoCommon;
         }
 
@@ -146,11 +146,11 @@ static void DavidRegPrintErrorInfoFunc(const std::vector<rtChipType_t> &chipType
     }
 }
 
-static void DavidRegSetStarsResultFunc(const std::vector<rtChipType_t> &chipTypes)
+static void DavidRegSetStarsResultFunc(const std::vector<rtChipType_t>& chipTypes)
 {
     for (auto chipType : chipTypes) {
-        auto &setStarsResultFunc = g_taskFuncArrays[chipType].setStarsResultFunc;
-        for (auto &item : setStarsResultFunc) {
+        auto& setStarsResultFunc = g_taskFuncArrays[chipType].setStarsResultFunc;
+        for (auto& item : setStarsResultFunc) {
             item = &SetStarsResultCommonForDavid;
         }
 
@@ -176,8 +176,7 @@ static void DavidRegSetStarsResultFunc(const std::vector<rtChipType_t> &chipType
 void RegDavidTaskFunc(void)
 {
     static const std::vector<rtChipType_t> chipTypes = {
-        CHIP_DAVID, CHIP_CLOUD_V5, CHIP_MC62CM12A, CHIP_XPU, CHIP_ASCEND_350
-    };
+        CHIP_DAVID, CHIP_CLOUD_V5, CHIP_MC62CM12A, CHIP_XPU, CHIP_ASCEND_350};
     RegTaskToCommandFunc(chipTypes);
     RegTaskToDavidSqefunc();
     DavidRegTaskUnInitFunc(chipTypes);
@@ -187,5 +186,5 @@ void RegDavidTaskFunc(void)
     return;
 }
 #endif
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

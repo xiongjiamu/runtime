@@ -8,7 +8,7 @@
  * See LICENSE in the root of the software repository for the full text of the License.
  */
 #include "dump_task.h"
- 
+
 #include <algorithm>
 #include <regex>
 #include <sstream>
@@ -26,14 +26,14 @@ namespace AicpuSchedule {
 const size_t INTERNAL_STEP_SIZE = 2U;
 const uint32_t VERSION_0 = 0U;
 
-OpDumpTaskManager &OpDumpTaskManager::GetInstance()
+OpDumpTaskManager& OpDumpTaskManager::GetInstance()
 {
     static OpDumpTaskManager instance;
     return instance;
 }
 
-void OpDumpTaskManager::GetOptionalParam(const aicpu::dump::OpMappingInfo &opMappingInfo,
-                                         MappingInfoOptionalParam &optionalParam) const
+void OpDumpTaskManager::GetOptionalParam(
+    const aicpu::dump::OpMappingInfo& opMappingInfo, MappingInfoOptionalParam& optionalParam) const
 {
     if (opMappingInfo.model_name_param_case() == aicpu::dump::OpMappingInfo::kModelName) {
         optionalParam.modelName = opMappingInfo.model_name();
@@ -45,8 +45,7 @@ void OpDumpTaskManager::GetOptionalParam(const aicpu::dump::OpMappingInfo &opMap
         optionalParam.hasModelId = true;
     }
     if (opMappingInfo.step_id_case() == aicpu::dump::OpMappingInfo::kStepIdAddr) {
-        optionalParam.stepIdAddr =
-            PtrToPtr<void, uint64_t>(ValueToPtr(opMappingInfo.step_id_addr()));
+        optionalParam.stepIdAddr = PtrToPtr<void, uint64_t>(ValueToPtr(opMappingInfo.step_id_addr()));
         optionalParam.hasStepId = true;
     }
     if (opMappingInfo.iterations_per_loop_case() == aicpu::dump::OpMappingInfo::kIterationsPerLoopAddr) {
@@ -55,30 +54,29 @@ void OpDumpTaskManager::GetOptionalParam(const aicpu::dump::OpMappingInfo &opMap
         optionalParam.hasIterationsPerLoop = true;
     }
     if (opMappingInfo.loop_cond_case() == aicpu::dump::OpMappingInfo::kLoopCondAddr) {
-        optionalParam.loopCondAddr =
-            PtrToPtr<void, uint64_t>(ValueToPtr(opMappingInfo.loop_cond_addr()));
+        optionalParam.loopCondAddr = PtrToPtr<void, uint64_t>(ValueToPtr(opMappingInfo.loop_cond_addr()));
         optionalParam.hasLoopCond = true;
     }
 }
-int32_t OpDumpTaskManager::CreateOpDumpTask(std::shared_ptr<OpDumpTask> &opDumpTaskPtr,
-    const int32_t hostPid, const uint32_t deviceId) const
+int32_t OpDumpTaskManager::CreateOpDumpTask(
+    std::shared_ptr<OpDumpTask>& opDumpTaskPtr, const int32_t hostPid, const uint32_t deviceId) const
 {
-    DATADUMP_MAKE_SHARED(opDumpTaskPtr = std::make_shared<OpDumpTask>(hostPid, deviceId),
-        return AICPU_SCHEDULE_ERROR_DUMP_FAILED);
+    DATADUMP_MAKE_SHARED(
+        opDumpTaskPtr = std::make_shared<OpDumpTask>(hostPid, deviceId), return AICPU_SCHEDULE_ERROR_DUMP_FAILED);
     return AICPU_SCHEDULE_OK;
 }
 
-int32_t OpDumpTaskManager::Load(const aicpu::dump::OpMappingInfo &opMappingInfo, AicpuSqeAdapter &aicpuSqeAdapter)
+int32_t OpDumpTaskManager::Load(const aicpu::dump::OpMappingInfo& opMappingInfo, AicpuSqeAdapter& aicpuSqeAdapter)
 {
     const std::string dumpPath = opMappingInfo.dump_path();
     MappingInfoOptionalParam optionalParam;
     GetOptionalParam(opMappingInfo, optionalParam);
     const std::string dumpStepStr = opMappingInfo.dump_step();
 
-    uint32_t streamId  = INVALID_VAL;
+    uint32_t streamId = INVALID_VAL;
     uint32_t taskId = INVALID_VAL;
     if (!aicpuSqeAdapter.IsAdapterInvalidParameter()) {
-        AicpuSqeAdapter::AicpuDataDumpInfoLoad info {};
+        AicpuSqeAdapter::AicpuDataDumpInfoLoad info{};
         aicpuSqeAdapter.GetAicpuDataDumpInfoLoad(info);
         streamId = info.stream_id;
         taskId = info.task_id;
@@ -98,20 +96,22 @@ int32_t OpDumpTaskManager::Load(const aicpu::dump::OpMappingInfo &opMappingInfo,
         for (int32_t i = 0; i < opMappingInfo.task_size(); ++i) {
             aicpu::dump::Task task = opMappingInfo.task(i);
             aicpusd_info("Get load dump data from proto task id[%u], stream id[%u]", task.task_id(), task.stream_id());
-            AicpuSqeAdapter::AicpuOpMappingDumpTaskInfo opmappingInfo(task.task_id(), task.stream_id(), taskId, streamId);
-            const bool isOpMappingDumpTaskInfoVaild = 
-                                            aicpuSqeAdapter.IsOpMappingDumpTaskInfoVaild(opmappingInfo);
+            AicpuSqeAdapter::AicpuOpMappingDumpTaskInfo opmappingInfo(
+                task.task_id(), task.stream_id(), taskId, streamId);
+            const bool isOpMappingDumpTaskInfoVaild = aicpuSqeAdapter.IsOpMappingDumpTaskInfoVaild(opmappingInfo);
             if (!isOpMappingDumpTaskInfoVaild) {
-                aicpusd_err("streamId or taskId is INVALID_VAL, task.task_id()[%u], task.stream_id()[%u], "
-                            "streamId[%u], taskId[%u]", opmappingInfo.proto_info_task_id, 
-                            opmappingInfo.proto_info_stream_id, opmappingInfo.stream_id, opmappingInfo.task_id);
+                aicpusd_err(
+                    "streamId or taskId is INVALID_VAL, task.task_id()[%u], task.stream_id()[%u], "
+                    "streamId[%u], taskId[%u]",
+                    opmappingInfo.proto_info_task_id, opmappingInfo.proto_info_stream_id, opmappingInfo.stream_id,
+                    opmappingInfo.task_id);
             }
             AicpuSqeAdapter::AicpuDumpTaskInfo dumpTaskInfo{};
             aicpuSqeAdapter.GetAicpuDumpTaskInfo(opmappingInfo, dumpTaskInfo);
             uint32_t contextIdTmp = INVALID_VAL;
             uint32_t threadIdTmp = INVALID_VAL;
             if (task.tasktype() == aicpu::dump::Task::FFTSPLUS) {
-                const auto &contextFromMapInfo = task.context();
+                const auto& contextFromMapInfo = task.context();
                 uint32_t contextFromMapInfoSize = static_cast<uint32_t>(contextFromMapInfo.size());
                 for (uint32_t j = 0U; j < contextFromMapInfoSize; ++j) {
                     std::shared_ptr<OpDumpTask> opDumpTaskPtr = nullptr;
@@ -127,23 +127,20 @@ int32_t OpDumpTaskManager::Load(const aicpu::dump::OpMappingInfo &opMappingInfo,
                     }
                     DumpMode dumpMode = opMappingInfo.dump_data();
                     aicpusd_info("Load Dump data is %d", static_cast<int32_t>(dumpMode));
-                    ret = opDumpTaskPtr->PreProcessOpMappingInfo(task,
-                                                                 dumpPath,
-                                                                 optionalParam,
-                                                                 dumpStep,
-                                                                 dumpMode);
+                    ret = opDumpTaskPtr->PreProcessOpMappingInfo(task, dumpPath, optionalParam, dumpStep, dumpMode);
                     if (ret != AICPU_SCHEDULE_OK) {
                         // when error occur, ge call unload op mapping info
                         aicpusd_err("pre process op mapping info failed");
                         return ret;
                     }
-                    auto &item = contextFromMapInfo.at(j);
+                    auto& item = contextFromMapInfo.at(j);
                     opDumpTaskPtr->UpdatePreProcessFftsPlusInputAndOutput(item);
                     contextIdTmp = item.context_id();
                     threadIdTmp = item.thread_id();
                     TaskInfo taskInfo(dumpTaskInfo.stream_id, dumpTaskInfo.task_id, contextIdTmp, threadIdTmp);
-                    aicpusd_info("[stream id:%u, task id:%u, context id:%u, thread id:%u]",
-                        dumpTaskInfo.stream_id, dumpTaskInfo.task_id, contextIdTmp, threadIdTmp);
+                    aicpusd_info(
+                        "[stream id:%u, task id:%u, context id:%u, thread id:%u]", dumpTaskInfo.stream_id,
+                        dumpTaskInfo.task_id, contextIdTmp, threadIdTmp);
                     (void)dumpTaskMap_.insert(std::make_pair(taskInfo, std::move(opDumpTaskPtr)));
                     (void)tasksInfo.insert(taskInfo);
                 }
@@ -163,19 +160,16 @@ int32_t OpDumpTaskManager::Load(const aicpu::dump::OpMappingInfo &opMappingInfo,
                 }
                 DumpMode dumpMode = opMappingInfo.dump_data();
                 aicpusd_info("Load Dump data is %d", static_cast<int32_t>(dumpMode));
-                ret = opDumpTaskPtr->PreProcessOpMappingInfo(task,
-                                                             dumpPath,
-                                                             optionalParam,
-                                                             dumpStep,
-                                                             dumpMode);
+                ret = opDumpTaskPtr->PreProcessOpMappingInfo(task, dumpPath, optionalParam, dumpStep, dumpMode);
                 if (ret != AICPU_SCHEDULE_OK) {
                     // when error occur, ge call unload op mapping info
                     aicpusd_err("pre process op mapping info failed");
                     return ret;
                 }
                 TaskInfo taskInfo(dumpTaskInfo.stream_id, dumpTaskInfo.task_id, contextIdTmp, threadIdTmp);
-                aicpusd_info("[stream id:%u, task id:%u, context id:%u, thread id:%u]",
-                    dumpTaskInfo.stream_id, dumpTaskInfo.task_id, contextIdTmp, threadIdTmp);
+                aicpusd_info(
+                    "[stream id:%u, task id:%u, context id:%u, thread id:%u]", dumpTaskInfo.stream_id,
+                    dumpTaskInfo.task_id, contextIdTmp, threadIdTmp);
                 (void)dumpTaskMap_.insert(std::make_pair(taskInfo, std::move(opDumpTaskPtr)));
                 (void)tasksInfo.insert(taskInfo);
             }
@@ -194,7 +188,7 @@ int32_t OpDumpTaskManager::Load(const aicpu::dump::OpMappingInfo &opMappingInfo,
     return AICPU_SCHEDULE_OK;
 }
 
-void OpDumpTaskManager::UnloadClearTaskInfo(const TaskInfo &dumpTaskInfo)
+void OpDumpTaskManager::UnloadClearTaskInfo(const TaskInfo& dumpTaskInfo)
 {
     const auto range = dumpTaskMap_.equal_range(dumpTaskInfo);
     if (range.first != range.second) {
@@ -206,14 +200,13 @@ void OpDumpTaskManager::UnloadClearTaskInfo(const TaskInfo &dumpTaskInfo)
     return;
 }
 
-int32_t OpDumpTaskManager::Unload(const aicpu::dump::OpMappingInfo &opMappingInfo,
-                                  AicpuSqeAdapter &aicpuSqeAdapter)
+int32_t OpDumpTaskManager::Unload(const aicpu::dump::OpMappingInfo& opMappingInfo, AicpuSqeAdapter& aicpuSqeAdapter)
 {
     const std::lock_guard<std::mutex> mapLock(dumpTaskMapMtx_);
-    uint32_t streamId  = INVALID_VAL;
+    uint32_t streamId = INVALID_VAL;
     uint32_t taskId = INVALID_VAL;
     if (!aicpuSqeAdapter.IsAdapterInvalidParameter()) {
-        AicpuSqeAdapter::AicpuDataDumpInfoLoad info {};
+        AicpuSqeAdapter::AicpuDataDumpInfoLoad info{};
         aicpuSqeAdapter.GetAicpuDataDumpInfoLoad(info);
         streamId = info.stream_id;
         taskId = info.task_id;
@@ -225,26 +218,28 @@ int32_t OpDumpTaskManager::Unload(const aicpu::dump::OpMappingInfo &opMappingInf
         aicpuSqeAdapter.GetAicpuDumpTaskInfo(opmappingInfo, taskInfo);
         uint32_t contextIdTmp = INVALID_VAL;
         uint32_t threadIdTmp = INVALID_VAL;
-        const auto &contextFromMapInfo = task.context();
+        const auto& contextFromMapInfo = task.context();
         uint32_t contextFromMapInfoSize = static_cast<uint32_t>(contextFromMapInfo.size());
         bool isFftsPlusUnload = false;
         for (uint32_t j = 0U; j < contextFromMapInfoSize; ++j) {
-            auto &item = contextFromMapInfo.at(j);
+            auto& item = contextFromMapInfo.at(j);
             contextIdTmp = item.context_id();
             threadIdTmp = item.thread_id();
             const TaskInfo dumpTaskInfo(taskInfo.stream_id, taskInfo.task_id, contextIdTmp, threadIdTmp);
             UnloadClearTaskInfo(dumpTaskInfo);
-            aicpusd_info("Unload stream id[%u], task id[%u], streamIdTmp[%u], taskIdTmp[%u],"
-                " context id[%u], threadIdTmp[%u].", streamId, taskId, taskInfo.stream_id, taskInfo.task_id,
-                contextIdTmp, threadIdTmp);
+            aicpusd_info(
+                "Unload stream id[%u], task id[%u], streamIdTmp[%u], taskIdTmp[%u],"
+                " context id[%u], threadIdTmp[%u].",
+                streamId, taskId, taskInfo.stream_id, taskInfo.task_id, contextIdTmp, threadIdTmp);
             isFftsPlusUnload = true;
         }
         if (isFftsPlusUnload == false) {
             const TaskInfo dumpTaskInfo(taskInfo.stream_id, taskInfo.task_id, contextIdTmp, threadIdTmp);
             UnloadClearTaskInfo(dumpTaskInfo);
-            aicpusd_info("Unload op mapping info, stream id[%u], task id[%u], streamIdTmp[%u], taskIdTmp[%u],"
-                " context id[%u], threadIdTmp[%u].", streamId, taskId, taskInfo.stream_id, taskInfo.task_id,
-                contextIdTmp, threadIdTmp);
+            aicpusd_info(
+                "Unload op mapping info, stream id[%u], task id[%u], streamIdTmp[%u], taskIdTmp[%u],"
+                " context id[%u], threadIdTmp[%u].",
+                streamId, taskId, taskInfo.stream_id, taskInfo.task_id, contextIdTmp, threadIdTmp);
         }
     }
     MappingInfoOptionalParam optionalParam;
@@ -257,7 +252,8 @@ int32_t OpDumpTaskManager::Unload(const aicpu::dump::OpMappingInfo &opMappingInf
         }
         for (const auto taskInfo : iter->second) {
             UnloadClearTaskInfo(taskInfo);
-            aicpusd_info("Check and clean data dump task resource, stream id[%u], task id[%u]"
+            aicpusd_info(
+                "Check and clean data dump task resource, stream id[%u], task id[%u]"
                 " context id[%u], thread id [%u].",
                 taskInfo.streamId_, taskInfo.taskId_, taskInfo.contextId_, taskInfo.threadId_);
         }
@@ -267,18 +263,19 @@ int32_t OpDumpTaskManager::Unload(const aicpu::dump::OpMappingInfo &opMappingInf
     return AICPU_SCHEDULE_OK;
 }
 
-int32_t OpDumpTaskManager::LoadOpMappingInfo(const char_t * const infoAddr, const uint32_t len)
+int32_t OpDumpTaskManager::LoadOpMappingInfo(const char_t* const infoAddr, const uint32_t len)
 {
     AicpuSqeAdapter aicpuSqeAdapter(0U);
     return LoadOpMappingInfo(infoAddr, len, aicpuSqeAdapter);
 }
 
-int32_t OpDumpTaskManager::LoadOpMappingInfo(const char_t * const infoAddr, const uint32_t len, AicpuSqeAdapter &aicpuSqeAdapter)
+int32_t OpDumpTaskManager::LoadOpMappingInfo(
+    const char_t* const infoAddr, const uint32_t len, AicpuSqeAdapter& aicpuSqeAdapter)
 {
-    uint32_t streamId  = INVALID_VAL;
+    uint32_t streamId = INVALID_VAL;
     uint64_t taskId = INVALID_VAL;
     if (!aicpuSqeAdapter.IsAdapterInvalidParameter()) {
-        AicpuSqeAdapter::AicpuDataDumpInfoLoad info {};
+        AicpuSqeAdapter::AicpuDataDumpInfoLoad info{};
         aicpuSqeAdapter.GetAicpuDataDumpInfoLoad(info);
         streamId = info.stream_id;
         taskId = info.task_id;
@@ -306,8 +303,8 @@ int32_t OpDumpTaskManager::LoadOpMappingInfo(const char_t * const infoAddr, cons
     return AICPU_SCHEDULE_OK;
 }
 
-int32_t OpDumpTaskManager::DumpOpInfo(const uint32_t streamId, const uint32_t taskId,
-                                      const uint32_t streamId1, const uint32_t taskId1)
+int32_t OpDumpTaskManager::DumpOpInfo(
+    const uint32_t streamId, const uint32_t taskId, const uint32_t streamId1, const uint32_t taskId1)
 {
     TaskInfoExt dumpTaskInfo;
     dumpTaskInfo.streamId_ = streamId;
@@ -321,26 +318,25 @@ int32_t OpDumpTaskManager::DumpOpInfo(const uint32_t streamId, const uint32_t ta
     return DumpOpInfo(dumpTaskInfo, dumpFileName);
 }
 
-int32_t OpDumpTaskManager::DumpOpInfo(TaskInfoExt &dumpTaskInfo,
-                                      const uint32_t streamId, const uint32_t taskId,
-                                      const uint32_t contextId, const uint32_t threadId) 
+int32_t OpDumpTaskManager::DumpOpInfo(
+    TaskInfoExt& dumpTaskInfo, const uint32_t streamId, const uint32_t taskId, const uint32_t contextId,
+    const uint32_t threadId)
 {
     DumpFileName dumpFileName(streamId, taskId, contextId, threadId);
     return DumpOpInfo(dumpTaskInfo, dumpFileName);
 }
 
-int32_t OpDumpTaskManager::DumpOpInfo(TaskInfoExt &dumpTaskInfo,
-                                      const DumpFileName &dumpFileName)
+int32_t OpDumpTaskManager::DumpOpInfo(TaskInfoExt& dumpTaskInfo, const DumpFileName& dumpFileName)
 {
-    TaskInfo curTaskInfo(dumpTaskInfo.streamId_, dumpTaskInfo.taskId_,
-                         dumpTaskInfo.contextId_, dumpTaskInfo.threadId_);
+    TaskInfo curTaskInfo(dumpTaskInfo.streamId_, dumpTaskInfo.taskId_, dumpTaskInfo.contextId_, dumpTaskInfo.threadId_);
     dumpTaskMapMtx_.lock();
     const auto range = dumpTaskMap_.equal_range(curTaskInfo);
     if (range.first == range.second) {
         dumpTaskMapMtx_.unlock();
-        aicpusd_warn("task required to dump does not exist, stream id[%u], task id[%u], " \
-            "context id[%u], thread id[%u].", dumpTaskInfo.streamId_,
-            dumpTaskInfo.taskId_, dumpTaskInfo.contextId_, dumpTaskInfo.threadId_);
+        aicpusd_warn(
+            "task required to dump does not exist, stream id[%u], task id[%u], "
+            "context id[%u], thread id[%u].",
+            dumpTaskInfo.streamId_, dumpTaskInfo.taskId_, dumpTaskInfo.contextId_, dumpTaskInfo.threadId_);
         return AICPU_SCHEDULE_OK;
     } else {
         std::vector<std::shared_ptr<OpDumpTask>> opDumptasks;
@@ -350,24 +346,29 @@ int32_t OpDumpTaskManager::DumpOpInfo(TaskInfoExt &dumpTaskInfo,
         }
         int32_t ret = AICPU_SCHEDULE_OK;
         dumpTaskMapMtx_.unlock();
-        aicpusd_run_info("require to dump op info, stream id=%u, task id=%u, context id=%u, " \
-            "thread id=%u, task number=%zu", dumpTaskInfo.streamId_, dumpTaskInfo.taskId_,
-            dumpTaskInfo.contextId_, dumpTaskInfo.threadId_, opDumptasks.size());
+        aicpusd_run_info(
+            "require to dump op info, stream id=%u, task id=%u, context id=%u, "
+            "thread id=%u, task number=%zu",
+            dumpTaskInfo.streamId_, dumpTaskInfo.taskId_, dumpTaskInfo.contextId_, dumpTaskInfo.threadId_,
+            opDumptasks.size());
         uint32_t indexId = 0;
         for (auto item : opDumptasks) {
             auto startTime = std::chrono::steady_clock::now();
             const KfcDumpTask kfcDumpTaskinfo(dumpTaskInfo.streamId_, dumpTaskInfo.taskId_, indexId);
             MakeDumpOpInfoforKfc(kfcDumpTaskinfo, item);
             dumpTaskInfo.indexId_ = indexId;
-            aicpusd_run_info("start to dump op info, stream id=%u, task id=%u, context id=%u, " \
-                "thread id=%u, op name=%s", dumpTaskInfo.streamId_, dumpTaskInfo.taskId_,
-                dumpTaskInfo.contextId_, dumpTaskInfo.threadId_, item->GetOpName().c_str());
+            aicpusd_run_info(
+                "start to dump op info, stream id=%u, task id=%u, context id=%u, "
+                "thread id=%u, op name=%s",
+                dumpTaskInfo.streamId_, dumpTaskInfo.taskId_, dumpTaskInfo.contextId_, dumpTaskInfo.threadId_,
+                item->GetOpName().c_str());
             ret = item->DumpOpInfo(dumpTaskInfo, dumpFileName);
             auto endTime = std::chrono::steady_clock::now();
             double drUs = std::chrono::duration<double, std::micro>(endTime - startTime).count();
-            aicpusd_run_info("end of dump op info, result=%d, stream id=%u, task id=%u, " \
-                "context id=%u, thread id=%u, op name=%s, cost time is [%.2lf]us", ret, dumpTaskInfo.streamId_,
-                dumpTaskInfo.taskId_, dumpTaskInfo.contextId_, dumpTaskInfo.threadId_,
+            aicpusd_run_info(
+                "end of dump op info, result=%d, stream id=%u, task id=%u, "
+                "context id=%u, thread id=%u, op name=%s, cost time is [%.2lf]us",
+                ret, dumpTaskInfo.streamId_, dumpTaskInfo.taskId_, dumpTaskInfo.contextId_, dumpTaskInfo.threadId_,
                 item->GetOpName().c_str(), drUs);
             UNUSED(drUs);
             if (ret != AICPU_SCHEDULE_OK) {
@@ -383,8 +384,8 @@ int32_t OpDumpTaskManager::DumpOpInfo(TaskInfoExt &dumpTaskInfo,
     return AICPU_SCHEDULE_OK;
 }
 
-int32_t OpDumpTaskManager::DumpOpInfoForUnknowShape(const uint64_t opMappingInfoAddr,
-                                                    const uint64_t opMappingInfoLen) const
+int32_t OpDumpTaskManager::DumpOpInfoForUnknowShape(
+    const uint64_t opMappingInfoAddr, const uint64_t opMappingInfoLen) const
 {
     aicpusd_info("load op mapping info for single op or unknown shape op, size[%llu]", opMappingInfoLen);
     if (opMappingInfoAddr == 0U) {
@@ -392,8 +393,7 @@ int32_t OpDumpTaskManager::DumpOpInfoForUnknowShape(const uint64_t opMappingInfo
         return AICPU_SCHEDULE_ERROR_DUMP_FAILED;
     }
     aicpu::dump::OpMappingInfo opMappingInfo;
-    const std::string protoInfo(PtrToPtr<const void, const char_t>(ValueToPtr(opMappingInfoAddr)),
-        opMappingInfoLen);
+    const std::string protoInfo(PtrToPtr<const void, const char_t>(ValueToPtr(opMappingInfoAddr)), opMappingInfoLen);
     const bool parseRet = opMappingInfo.ParseFromString(protoInfo);
     if (!parseRet) {
         aicpusd_err("parse op mapping info failed, size[%u]", opMappingInfoLen);
@@ -401,14 +401,15 @@ int32_t OpDumpTaskManager::DumpOpInfoForUnknowShape(const uint64_t opMappingInfo
     }
     const int32_t taskSize = opMappingInfo.task_size();
     if (taskSize != 1) {
-        aicpusd_err("task number[%d] should be only one, op mapping info: %s",
-            opMappingInfo.task_size(), opMappingInfo.DebugString().c_str());
+        aicpusd_err(
+            "task number[%d] should be only one, op mapping info: %s", opMappingInfo.task_size(),
+            opMappingInfo.DebugString().c_str());
         return AICPU_SCHEDULE_ERROR_DUMP_FAILED;
     }
     return DoDump(opMappingInfo);
 }
 
-int32_t OpDumpTaskManager::DoDump(const aicpu::dump::OpMappingInfo &opMappingInfo) const
+int32_t OpDumpTaskManager::DoDump(const aicpu::dump::OpMappingInfo& opMappingInfo) const
 {
     const std::string dumpPath = opMappingInfo.dump_path();
     MappingInfoOptionalParam optionalParam;
@@ -434,44 +435,41 @@ int32_t OpDumpTaskManager::DoDump(const aicpu::dump::OpMappingInfo &opMappingInf
     }
     const aicpu::dump::Task task = opMappingInfo.task(0);
     DumpMode dumpMode = opMappingInfo.dump_data();
-    aicpusd_info("isSingleOrUnknowShapeOp[true], hasStepId[%u], task_id[%u], stream_id[%u] dumpMode[%d]",
+    aicpusd_info(
+        "isSingleOrUnknowShapeOp[true], hasStepId[%u], task_id[%u], stream_id[%u] dumpMode[%d]",
         static_cast<uint32_t>(optionalParam.hasStepId), task.task_id(), task.stream_id(),
         static_cast<int32_t>(dumpMode));
-    ret = opDumpTaskPtr->PreProcessOpMappingInfo(task,
-                                                 dumpPath,
-                                                 optionalParam,
-                                                 dumpStep,
-                                                 dumpMode,
-                                                 true);
+    ret = opDumpTaskPtr->PreProcessOpMappingInfo(task, dumpPath, optionalParam, dumpStep, dumpMode, true);
     if (ret != AICPU_SCHEDULE_OK) {
-        aicpusd_err("pre process op mapping info failed, op mapping info: %s",
-            opMappingInfo.DebugString().c_str());
+        aicpusd_err("pre process op mapping info failed, op mapping info: %s", opMappingInfo.DebugString().c_str());
         return ret;
     }
     AicpuSqeAdapter adapter(FeatureCtrl::GetTsMsgVersion());
-    AicpuSqeAdapter::AicpuOpMappingDumpTaskInfo opmappingInfo(task.task_id(), task.stream_id(), INVALID_VAL, INVALID_VAL);
+    AicpuSqeAdapter::AicpuOpMappingDumpTaskInfo opmappingInfo(
+        task.task_id(), task.stream_id(), INVALID_VAL, INVALID_VAL);
     AicpuSqeAdapter::AicpuDumpTaskInfo taskInfo{};
     adapter.GetAicpuDumpTaskInfo(opmappingInfo, taskInfo);
     auto startTime = std::chrono::steady_clock::now();
     aicpusd_run_info("start to dump op info, op name=%s", opDumpTaskPtr->GetOpName().c_str());
     const KfcDumpTask kfcDumpTaskinfo(taskInfo.stream_id, taskInfo.task_id, 0);
-    const_cast<OpDumpTaskManager *>(this)->MakeDumpOpInfoforKfc(kfcDumpTaskinfo, opDumpTaskPtr);
+    const_cast<OpDumpTaskManager*>(this)->MakeDumpOpInfoforKfc(kfcDumpTaskinfo, opDumpTaskPtr);
     const TaskInfoExt dumpTaskInfo(taskInfo.stream_id, taskInfo.task_id, INVALID_VAL, INVALID_VAL, 0);
     DumpFileName dumpFileName(taskInfo.stream_id, taskInfo.task_id);
     ret = opDumpTaskPtr->DumpOpInfo(dumpTaskInfo, dumpFileName);
     auto endTime = std::chrono::steady_clock::now();
     double drUs = std::chrono::duration<double, std::micro>(endTime - startTime).count();
-    aicpusd_run_info("end of dump op info, result=%d, op name=%s, cost time is [%.2lf]us",
-        ret, opDumpTaskPtr->GetOpName().c_str(), drUs);
+    aicpusd_run_info(
+        "end of dump op info, result=%d, op name=%s, cost time is [%.2lf]us", ret, opDumpTaskPtr->GetOpName().c_str(),
+        drUs);
     UNUSED(drUs);
     opDumpTaskPtr->ClearBaseDumpData();
-    const_cast<OpDumpTaskManager *>(this)->ClearKfcDumpTaskInfo(kfcDumpTaskinfo);
+    const_cast<OpDumpTaskManager*>(this)->ClearKfcDumpTaskInfo(kfcDumpTaskinfo);
     return ret;
 }
 
-void OpDumpTaskManager::ProcessEndGraph(const std::vector<std::shared_ptr<OpDumpTask>> &opDumptasks)
+void OpDumpTaskManager::ProcessEndGraph(const std::vector<std::shared_ptr<OpDumpTask>>& opDumptasks)
 {
-    for (const auto &item : opDumptasks) {
+    for (const auto& item : opDumptasks) {
         if (item->IsEndGraph()) {
             uint32_t modelId;
             if (item->GetModelId(modelId)) {
@@ -490,7 +488,7 @@ void OpDumpTaskManager::UpdateDumpNumByModelId(const uint32_t modelId)
         const std::lock_guard<std::mutex> mapLock(dumpTaskMapMtx_);
         const auto iter = modelIdToTask_.find(modelId);
         if (iter != modelIdToTask_.end()) {
-            for (auto &taskInfo : iter->second) {
+            for (auto& taskInfo : iter->second) {
                 const auto range = dumpTaskMap_.equal_range(taskInfo);
                 for (auto item = range.first; item != range.second; ++item) {
                     std::shared_ptr<OpDumpTask> opDumpTask = item->second;
@@ -500,13 +498,12 @@ void OpDumpTaskManager::UpdateDumpNumByModelId(const uint32_t modelId)
         }
     }
 
-    for (auto &dumpTask : opDumptasks) {
+    for (auto& dumpTask : opDumptasks) {
         dumpTask->UpdateDumpNum();
     }
 }
 
-
-static void DoSplit(const std::string &externStr, std::vector<std::string> &ret, const std::string &delim)
+static void DoSplit(const std::string& externStr, std::vector<std::string>& ret, const std::string& delim)
 {
     size_t i = 0UL;
     while (i < externStr.size()) {
@@ -522,7 +519,7 @@ static void DoSplit(const std::string &externStr, std::vector<std::string> &ret,
     }
 }
 
-static std::vector<std::string> Split(const std::string &str, const std::string &delim)
+static std::vector<std::string> Split(const std::string& str, const std::string& delim)
 {
     std::vector<std::string> ret;
     if (!str.empty()) {
@@ -532,7 +529,7 @@ static std::vector<std::string> Split(const std::string &str, const std::string 
     return ret;
 }
 
-bool OpDumpTaskManager::MatchAndInsert(const std::string &step, DumpStep &tmpDumpStep) const
+bool OpDumpTaskManager::MatchAndInsert(const std::string& step, DumpStep& tmpDumpStep) const
 {
     // smatch result
     const std::regex singleStepPatten("(\\s*)(\\d+)(\\s*)");
@@ -557,20 +554,21 @@ bool OpDumpTaskManager::MatchAndInsert(const std::string &step, DumpStep &tmpDum
     return true;
 }
 
-bool OpDumpTaskManager::GetDumpStepFromString(const std::string &str, DumpStep &dumpStep) const
+bool OpDumpTaskManager::GetDumpStepFromString(const std::string& str, DumpStep& dumpStep) const
 {
     // split by |, such as "0|5-10"
     aicpusd_info("Step need to dump[%s].", str.c_str());
     const std::vector<std::string> steps = Split(str, "|");
     DumpStep tmpDumpStep;
-    for (const auto &step : steps) {
+    for (const auto& step : steps) {
         try {
             if (!MatchAndInsert(step, tmpDumpStep)) {
                 return false;
             }
-        } catch (std::out_of_range &e) {
-            aicpusd_err("out of range of uint64_max[%llu], invalid step[%s], msg[%s], please check.",
-                        UINT64_MAX, step.c_str(), e.what());
+        } catch (std::out_of_range& e) {
+            aicpusd_err(
+                "out of range of uint64_max[%llu], invalid step[%s], msg[%s], please check.", UINT64_MAX, step.c_str(),
+                e.what());
             return false;
         } catch (...) {
             aicpusd_err("invalid step[%s], please check.", step.c_str());
@@ -595,25 +593,30 @@ void OpDumpTaskManager::ClearResource()
 /*
  * 清除资源
  */
-void OpDumpTaskManager::ClearKfcDumpTaskInfo(const KfcDumpTask &kfcTaskinfo)
+void OpDumpTaskManager::ClearKfcDumpTaskInfo(const KfcDumpTask& kfcTaskinfo)
 {
     const std::lock_guard<std::mutex> mapLock(kfcDumpTaskMapMtx_);
     if (kfcDumpTaskMap_.find(kfcTaskinfo) != kfcDumpTaskMap_.end()) {
         (void)kfcDumpTaskMap_.erase(kfcTaskinfo);
-        aicpusd_info("erase key of dump task map : streamId[%u], taskId[%u], index[%u]", kfcTaskinfo.streamId_, kfcTaskinfo.taskId_, kfcTaskinfo.index_);
+        aicpusd_info(
+            "erase key of dump task map : streamId[%u], taskId[%u], index[%u]", kfcTaskinfo.streamId_,
+            kfcTaskinfo.taskId_, kfcTaskinfo.index_);
     }
     if (kfcDumpInfoMap_.find(kfcTaskinfo) != kfcDumpInfoMap_.end()) {
         (void)kfcDumpInfoMap_.erase(kfcTaskinfo);
-        aicpusd_info("erase key of dump info map : streamId[%u], taskId[%u], index[%u]", kfcTaskinfo.streamId_, kfcTaskinfo.taskId_, kfcTaskinfo.index_);
+        aicpusd_info(
+            "erase key of dump info map : streamId[%u], taskId[%u], index[%u]", kfcTaskinfo.streamId_,
+            kfcTaskinfo.taskId_, kfcTaskinfo.index_);
     }
-    TaskInfo taskInfo(kfcTaskinfo.streamId_ , kfcTaskinfo.taskId_);
+    TaskInfo taskInfo(kfcTaskinfo.streamId_, kfcTaskinfo.taskId_);
     if (custDumpTaskMap_.find(taskInfo) != custDumpTaskMap_.end()) {
         (void)custDumpTaskMap_.erase(taskInfo);
-        aicpusd_info("erase key of cust dump task map : streamId[%u], taskId[%u], index[%u]", kfcTaskinfo.streamId_, kfcTaskinfo.taskId_, kfcTaskinfo.index_);
+        aicpusd_info(
+            "erase key of cust dump task map : streamId[%u], taskId[%u], index[%u]", kfcTaskinfo.streamId_,
+            kfcTaskinfo.taskId_, kfcTaskinfo.index_);
     }
     return;
 }
-
 
 /*
  * 查询是否是aicpu cust dump 任务
@@ -644,49 +647,55 @@ int32_t OpDumpTaskManager::SetCustDumpTaskFlag(const uint32_t streamId, const ui
 /*
  * 构造kfc需要的dump信息映射关系{steamid taskid index, task}
  */
-void OpDumpTaskManager::MakeDumpOpInfoforKfc(const KfcDumpTask &taskinfo, std::shared_ptr<OpDumpTask> dumpTask)
+void OpDumpTaskManager::MakeDumpOpInfoforKfc(const KfcDumpTask& taskinfo, std::shared_ptr<OpDumpTask> dumpTask)
 {
     const std::lock_guard<std::mutex> mapLock(kfcDumpTaskMapMtx_);
     if (!(dumpTask->IsSupportKfcDump())) {
-        aicpusd_info("task not support kfc statistical dump, streamId[%u], taskId[%u].", taskinfo.streamId_, taskinfo.taskId_);
+        aicpusd_info(
+            "task not support kfc statistical dump, streamId[%u], taskId[%u].", taskinfo.streamId_, taskinfo.taskId_);
         return;
     }
     kfcDumpTaskMap_.insert(std::make_pair(taskinfo, dumpTask));
-    aicpusd_info("Make kfc dump task map, streamId[%u], taskId[%u], index[%u]", taskinfo.streamId_, taskinfo.taskId_, taskinfo.index_);
+    aicpusd_info(
+        "Make kfc dump task map, streamId[%u], taskId[%u], index[%u]", taskinfo.streamId_, taskinfo.taskId_,
+        taskinfo.index_);
     return;
 }
-int32_t OpDumpTaskManager::CreateKfcDumpInfo(std::shared_ptr<KfcDumpInfo> &kfcDumpInfoPtr) const
+int32_t OpDumpTaskManager::CreateKfcDumpInfo(std::shared_ptr<KfcDumpInfo>& kfcDumpInfoPtr) const
 {
-    DATADUMP_MAKE_SHARED(kfcDumpInfoPtr = std::make_shared<KfcDumpInfo>(),
-        return AICPU_SCHEDULE_ERROR_DUMP_FAILED);
+    DATADUMP_MAKE_SHARED(kfcDumpInfoPtr = std::make_shared<KfcDumpInfo>(), return AICPU_SCHEDULE_ERROR_DUMP_FAILED);
     return AICPU_SCHEDULE_OK;
 }
 /*
  * 向kfc提供dump查询信息接口
  */
-int32_t OpDumpTaskManager::GetDumpOpTaskDataforKfc(const KfcDumpTask &taskKey, KfcDumpInfo **dumpInfo)
+int32_t OpDumpTaskManager::GetDumpOpTaskDataforKfc(const KfcDumpTask& taskKey, KfcDumpInfo** dumpInfo)
 {
     const std::lock_guard<std::mutex> mapLock(kfcDumpTaskMapMtx_);
-    aicpusd_info("Get dump info for kfc, streamId[%u], taskId[%u], index[%u].", 
-                  taskKey.streamId_, taskKey.taskId_, taskKey.index_);
+    aicpusd_info(
+        "Get dump info for kfc, streamId[%u], taskId[%u], index[%u].", taskKey.streamId_, taskKey.taskId_,
+        taskKey.index_);
     // dumpInfo 是否为空在上层调用处保证
     const auto iter = kfcDumpTaskMap_.find(taskKey);
     if (iter == kfcDumpTaskMap_.end()) {
-        aicpusd_err("Can not find dump task info key for kfc. streamId[%u], taskId[%u], index[%u].",
-                     taskKey.streamId_, taskKey.taskId_, taskKey.index_);
+        aicpusd_err(
+            "Can not find dump task info key for kfc. streamId[%u], taskId[%u], index[%u].", taskKey.streamId_,
+            taskKey.taskId_, taskKey.index_);
         return AICPU_SCHEDULE_ERROR_DUMP_FAILED;
     }
     if (iter->second == nullptr) {
-        aicpusd_err("Get dump task info failed. streamId[%u], taskId[%u], index[%u]",
-                     taskKey.streamId_, taskKey.taskId_, taskKey.index_);
+        aicpusd_err(
+            "Get dump task info failed. streamId[%u], taskId[%u], index[%u]", taskKey.streamId_, taskKey.taskId_,
+            taskKey.index_);
         return AICPU_SCHEDULE_ERROR_DUMP_FAILED;
     }
 
     std::shared_ptr<KfcDumpInfo> kfcDumpInfoPtr = nullptr;
     int32_t ret = CreateKfcDumpInfo(kfcDumpInfoPtr);
     if (ret != AICPU_SCHEDULE_OK) {
-        aicpusd_err("Create opDumpTask failed streamId[%u], taskId[%u], index[%u]",
-                     taskKey.streamId_, taskKey.taskId_, taskKey.index_);
+        aicpusd_err(
+            "Create opDumpTask failed streamId[%u], taskId[%u], index[%u]", taskKey.streamId_, taskKey.taskId_,
+            taskKey.index_);
         return ret;
     }
     if (kfcDumpInfoPtr == nullptr) {
@@ -702,20 +711,23 @@ int32_t OpDumpTaskManager::GetDumpOpTaskDataforKfc(const KfcDumpTask &taskKey, K
 /*
  * 向kfc提供dump数据接口
  */
-int32_t OpDumpTaskManager::DumpOpTaskDataforKfc(const KfcDumpTask &taskKey, void *dumpData, uint32_t length) const
+int32_t OpDumpTaskManager::DumpOpTaskDataforKfc(const KfcDumpTask& taskKey, void* dumpData, uint32_t length) const
 {
-    aicpusd_info("dump op task data for kfc, length [%u], streamId[%u], taskId[%u], index[%u]",
-                  length, taskKey.streamId_, taskKey.taskId_, taskKey.index_);
+    aicpusd_info(
+        "dump op task data for kfc, length [%u], streamId[%u], taskId[%u], index[%u]", length, taskKey.streamId_,
+        taskKey.taskId_, taskKey.index_);
     // dumpData 是否为空在上层调用处保证
     const auto iter = kfcDumpTaskMap_.find(taskKey);
     if (iter == kfcDumpTaskMap_.end()) {
-        aicpusd_err("Not get dump info for kfc. length [%u], streamId[%u], taskId[%u], index[%u].",
-                     length, taskKey.streamId_, taskKey.taskId_, taskKey.index_);
+        aicpusd_err(
+            "Not get dump info for kfc. length [%u], streamId[%u], taskId[%u], index[%u].", length, taskKey.streamId_,
+            taskKey.taskId_, taskKey.index_);
         return AICPU_SCHEDULE_ERROR_DUMP_FAILED;
     }
     if (iter->second == nullptr) {
-        aicpusd_err("Get dump task failed. length [%u], streamId[%u], taskId[%u], index[%u]",
-                     length, taskKey.streamId_, taskKey.taskId_, taskKey.index_);
+        aicpusd_err(
+            "Get dump task failed. length [%u], streamId[%u], taskId[%u], index[%u]", length, taskKey.streamId_,
+            taskKey.taskId_, taskKey.index_);
         return AICPU_SCHEDULE_ERROR_DUMP_FAILED;
     }
     const std::string filePath = iter->second->GetDumpPath();
@@ -727,14 +739,15 @@ int32_t OpDumpTaskManager::DumpOpTaskDataforKfc(const KfcDumpTask &taskKey, void
     aicpusd_info("op name[%s], ide dump start private info[%s]", opName.c_str(), privateInfo.c_str());
     const IDE_SESSION ideSession = IdeDumpStart(privateInfo.c_str());
     if (ideSession == nullptr) {
-        aicpusd_err("op name[%s], call IdeDumpStart failed, path[%s] private info[%s]. length [%u], streamId[%u], taskId[%u], index[%u]",
-                    opName.c_str(), dumpFilePath.c_str(), privateInfo.c_str(), length, taskKey.streamId_, taskKey.taskId_, taskKey.index_);
+        aicpusd_err(
+            "op name[%s], call IdeDumpStart failed, path[%s] private info[%s]. length [%u], streamId[%u], taskId[%u], "
+            "index[%u]",
+            opName.c_str(), dumpFilePath.c_str(), privateInfo.c_str(), length, taskKey.streamId_, taskKey.taskId_,
+            taskKey.index_);
         return AICPU_SCHEDULE_ERROR_DUMP_FAILED;
     }
-    const ScopeGuard ideSessGuard([&ideSession]() {
-            IdeDumpEnd(ideSession);
-    });
+    const ScopeGuard ideSessGuard([&ideSession]() { IdeDumpEnd(ideSession); });
 
     return iter->second->Dump(dumpFilePath, PtrToPtr<void, char>(dumpData), length, ideSession, true);
 }
-}  // namespace aicpu
+} // namespace AicpuSchedule

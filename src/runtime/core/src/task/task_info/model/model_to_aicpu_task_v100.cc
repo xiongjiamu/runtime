@@ -18,10 +18,10 @@ namespace runtime {
 
 #if F_DESC("ModelToAicpuTask")
 
-void ConstructSqeForModelToAicpuTask(TaskInfo* taskInfo, rtStarsSqe_t *const command)
+void ConstructSqeForModelToAicpuTask(TaskInfo* taskInfo, rtStarsSqe_t* const command)
 {
-    RtStarsAicpuControlSqe *const sqe = &(command->aicpuControlSqe);
-    Stream *stm = taskInfo->stream;
+    RtStarsAicpuControlSqe* const sqe = &(command->aicpuControlSqe);
+    Stream* stm = taskInfo->stream;
 
     sqe->header.type = RT_STARS_SQE_TYPE_AICPU;
     sqe->header.l1_lock = 0U;
@@ -65,11 +65,12 @@ void ConstructSqeForModelToAicpuTask(TaskInfo* taskInfo, rtStarsSqe_t *const com
 
     sqe->dest_pid = 0U;
     PrintSqe(command, "ModelToAicpuTask");
-    RT_LOG(RT_LOG_INFO, "ModelToAicpuTask::ConstructSqe finish,topic_type=%u sqe addr=%p cmdType_=%u",
-           static_cast<uint32_t>(sqe->topic_type), command, taskInfo->u.modelToAicpuTask.cmdType);
+    RT_LOG(
+        RT_LOG_INFO, "ModelToAicpuTask::ConstructSqe finish,topic_type=%u sqe addr=%p cmdType_=%u",
+        static_cast<uint32_t>(sqe->topic_type), command, taskInfo->u.modelToAicpuTask.cmdType);
 }
 
 #endif
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

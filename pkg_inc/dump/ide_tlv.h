@@ -11,7 +11,7 @@
 /*!
  * \file ide_tlv.h
  * \brief ascend debug 头文件
-*/
+ */
 
 /** @defgroup adx ADX */
 #ifndef IDE_TLV_H

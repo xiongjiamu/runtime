@@ -17,14 +17,9 @@
 #include "string_utils.h"
 #include "adx_datadump_server_soc.h"
 namespace Adx {
-AdxDumpSocHelper::AdxDumpSocHelper()
-{
-}
+AdxDumpSocHelper::AdxDumpSocHelper() {}
 
-AdxDumpSocHelper::~AdxDumpSocHelper()
-{
-    UnInit();
-}
+AdxDumpSocHelper::~AdxDumpSocHelper() { UnInit(); }
 
 /**
  * @brief      parse connect info
@@ -34,7 +29,7 @@ AdxDumpSocHelper::~AdxDumpSocHelper()
  *      IDE_DAEMON_NONE_ERROR: parse connect info success
  *      IDE_DAEMON_INVALID_PARAM_ERROR: parse connect info failed
  */
-IdeErrorT AdxDumpSocHelper::ParseConnectInfo(const std::string &connectInfo) const
+IdeErrorT AdxDumpSocHelper::ParseConnectInfo(const std::string& connectInfo) const
 {
     std::string hostId;
     std::string hostPid;
@@ -43,7 +38,7 @@ IdeErrorT AdxDumpSocHelper::ParseConnectInfo(const std::string &connectInfo) con
     return IDE_DAEMON_NONE_ERROR;
 }
 
-bool  AdxDumpSocHelper::Init(const std::string &hostPid)
+bool AdxDumpSocHelper::Init(const std::string& hostPid)
 {
     if (!init_.test_and_set()) {
         if (AdxSocDataDumpInit(hostPid) == IDE_DAEMON_ERROR) {
@@ -62,7 +57,7 @@ void AdxDumpSocHelper::UnInit()
     }
 }
 
-IdeErrorT AdxDumpSocHelper::HandShake(const std::string &info, IDE_SESSION &session) const
+IdeErrorT AdxDumpSocHelper::HandShake(const std::string& info, IDE_SESSION& session) const
 {
     IdeErrorT err = ParseConnectInfo(info);
     if (err == IDE_DAEMON_NONE_ERROR) {
@@ -72,15 +67,15 @@ IdeErrorT AdxDumpSocHelper::HandShake(const std::string &info, IDE_SESSION &sess
     return err;
 }
 
-IdeErrorT AdxDumpSocHelper::DataProcess(const IDE_SESSION &session, const IdeDumpChunk &dumpChunk) const
+IdeErrorT AdxDumpSocHelper::DataProcess(const IDE_SESSION& session, const IdeDumpChunk& dumpChunk) const
 {
     UNUSED(session);
     int err;
     uint32_t dataLen = 0;
     // malloc memory for save user data
-    IDE_RETURN_IF_CHECK_ASSIGN_32U_ADD(sizeof(DumpChunk),
-        dumpChunk.bufLen, dataLen, return IDE_DAEMON_INTERGER_REVERSED_ERROR);
-    MsgProto *msg = AdxMsgProto::CreateMsgPacket(IDE_DUMP_REQ, 0, nullptr, dataLen);
+    IDE_RETURN_IF_CHECK_ASSIGN_32U_ADD(
+        sizeof(DumpChunk), dumpChunk.bufLen, dataLen, return IDE_DAEMON_INTERGER_REVERSED_ERROR);
+    MsgProto* msg = AdxMsgProto::CreateMsgPacket(IDE_DUMP_REQ, 0, nullptr, dataLen);
     IDE_CTRL_VALUE_FAILED(msg != nullptr, return IDE_DAEMON_MALLOC_ERROR, "create message failed");
     SharedPtr<MsgProto> sendDataMsgPtr(msg, IdeXfree);
     msg = nullptr;
@@ -91,8 +86,9 @@ IdeErrorT AdxDumpSocHelper::DataProcess(const IDE_SESSION &session, const IdeDum
     data->flag = dumpChunk.flag;
     data->isLastChunk = dumpChunk.isLastChunk;
     data->offset = dumpChunk.offset;
-    IDE_LOGI("dataLen: %u, bufLen: %u, flag: %d, isLastChunk: %u, offset: %ld, fileName: %s",
-        dataLen, data->bufLen, data->flag, data->isLastChunk, data->offset, data->fileName);
+    IDE_LOGI(
+        "dataLen: %u, bufLen: %u, flag: %d, isLastChunk: %u, offset: %ld, fileName: %s", dataLen, data->bufLen,
+        data->flag, data->isLastChunk, data->offset, data->fileName);
     err = memcpy_s(data->dataBuf, data->bufLen, dumpChunk.dataBuf, dumpChunk.bufLen);
     IDE_CTRL_VALUE_FAILED(err == EOK, return IDE_DAEMON_UNKNOW_ERROR, "memcpy_s data buffer failed");
     HostDumpDataInfo dataInfo = {sendDataMsgPtr, dataLen};
@@ -108,7 +104,7 @@ IdeErrorT AdxDumpSocHelper::DataProcess(const IDE_SESSION &session, const IdeDum
     return IDE_DAEMON_NONE_ERROR;
 }
 
-IdeErrorT AdxDumpSocHelper::Finish(IDE_SESSION &session) const
+IdeErrorT AdxDumpSocHelper::Finish(IDE_SESSION& session) const
 {
     session = nullptr;
     return IDE_DAEMON_NONE_ERROR;
@@ -122,7 +118,7 @@ IdeErrorT AdxDumpSocHelper::Finish(IDE_SESSION &session) const
  *      not NULL: Handle used by hdc
  *      NULL:     dump start failed
  */
-IDE_SESSION SocDumpStart(const char *connectInfo)
+IDE_SESSION SocDumpStart(const char* connectInfo)
 {
     IDE_LOGI("Soc dump start, connectInfo: %s", connectInfo);
     std::string connectInfoStr = connectInfo;
@@ -149,7 +145,7 @@ IDE_SESSION SocDumpStart(const char *connectInfo)
  *      IDE_DAEMON_UNKNOW_ERROR: write data failed
  *      IDE_DAEMON_NONE_ERROR:   write data succ
  */
-IdeErrorT SocDumpData(const IDE_SESSION session, const IdeDumpChunk *dumpChunk)
+IdeErrorT SocDumpData(const IDE_SESSION session, const IdeDumpChunk* dumpChunk)
 {
     IdeErrorT ret;
     IDE_CTRL_VALUE_FAILED(session != nullptr, return IDE_DAEMON_INVALID_PARAM_ERROR, "session is nullptr");
@@ -181,4 +177,4 @@ IdeErrorT SocDumpEnd(IDE_SESSION session)
     IDE_LOGI("dump data finish");
     return Adx::AdxDumpSocHelper::Instance().Finish(session);
 }
-}
+} // namespace Adx

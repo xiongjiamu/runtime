@@ -12,7 +12,6 @@
 #include "slogd_recv_msg.h"
 #include "log_print.h"
 
-
 LogStatus SlogdCommunicationInit(void)
 {
     LogStatus ret = SlogdInitGlobals();

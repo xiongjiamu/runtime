@@ -15,18 +15,20 @@
 #include "adx_component_api_c.h"
 using namespace Adx;
 
-int32_t LogHdcServerInit(const struct LogServerInitInfo *info)
+int32_t LogHdcServerInit(const struct LogServerInitInfo* info)
 {
     int32_t err = SYS_ERROR;
-    std::unique_ptr<AdxComponent> cpn(new(std::nothrow)LogHdc());
+    std::unique_ptr<AdxComponent> cpn(new (std::nothrow) LogHdc());
     ONE_ACT_ERR_LOG(cpn == nullptr, return err, "init component error");
     err = AdxRegisterComponentFunc(HDC_SERVICE_TYPE_LOG, cpn);
     ONE_ACT_ERR_LOG(err != SYS_OK, return err, "register component func error");
-    err = AdxRegisterService(static_cast<int32_t>(HDC_SERVICE_TYPE_LOG),
-        ComponentType::COMPONENT_SYS_GET, SysGetInit, SysGetProcess, SysGetDestroy);
+    err = AdxRegisterService(
+        static_cast<int32_t>(HDC_SERVICE_TYPE_LOG), ComponentType::COMPONENT_SYS_GET, SysGetInit, SysGetProcess,
+        SysGetDestroy);
     ONE_ACT_ERR_LOG(err != SYS_OK, return err, "register sys get component func C error");
-    err = AdxRegisterService(static_cast<int32_t>(HDC_SERVICE_TYPE_LOG),
-        ComponentType::COMPONENT_SYS_REPORT, SysReportInit, SysReportProcess, SysReportDestroy);
+    err = AdxRegisterService(
+        static_cast<int32_t>(HDC_SERVICE_TYPE_LOG), ComponentType::COMPONENT_SYS_REPORT, SysReportInit,
+        SysReportProcess, SysReportDestroy);
     ONE_ACT_ERR_LOG(err != SYS_OK, return err, "register sys report component func C error");
     ServerInitInfo serverInfo{static_cast<int32_t>(HDC_SERVICE_TYPE_LOG), info->mode, info->deviceId};
     err = AdxComponentServerStartup(serverInfo);

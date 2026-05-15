@@ -43,7 +43,7 @@ protected:
     }
     virtual void TearDown()
     {
-        DevprofDrvAicpu::instance()->isRegister_ = false;   // 重置aicpu注册状态，使单进程内能多次注册
+        DevprofDrvAicpu::instance()->isRegister_ = false; // 重置aicpu注册状态，使单进程内能多次注册
         EXPECT_EQ(2, SimulatorMgr().DelDeviceSimulator(2, StPlatformType::CHIP_CLOUD_V3));
         aclProfPath.insert(0, "rm -rf ");
         system(aclProfPath.c_str());
@@ -63,17 +63,18 @@ TEST_F(AclApiDavidStest, AclApiDefault)
 {
     uint32_t deviceIdList[1] = {devId};
     aclprofAicoreMetrics aicoreMetrics = ACL_AICORE_ARITHMETIC_UTILIZATION;
-    aclprofAicoreEvents *aicoreEvents = nullptr;
+    aclprofAicoreEvents* aicoreEvents = nullptr;
     uint64_t dataTypeConfig = ACL_PROF_ACL_API | ACL_PROF_TASK_TIME | ACL_PROF_AICORE_METRICS | ACL_PROF_AICPU |
                               ACL_PROF_L2CACHE | ACL_PROF_HCCL_TRACE | ACL_PROF_TRAINING_TRACE | ACL_PROF_MSPROFTX |
-                              ACL_PROF_RUNTIME_API | ACL_PROF_GE_API_L0 | ACL_PROF_TASK_TIME_L0 |
-                              ACL_PROF_TASK_MEMORY | ACL_PROF_GE_API_L1 | ACL_PROF_TASK_TIME_L2;
+                              ACL_PROF_RUNTIME_API | ACL_PROF_GE_API_L0 | ACL_PROF_TASK_TIME_L0 | ACL_PROF_TASK_MEMORY |
+                              ACL_PROF_GE_API_L1 | ACL_PROF_TASK_TIME_L2;
     auto config = aclprofCreateConfig(deviceIdList, 1, aicoreMetrics, aicoreEvents, dataTypeConfig);
     EXPECT_NE(nullptr, config);
 
     EXPECT_EQ(PROFILING_SUCCESS, AclApiStart(config, dataTypeConfig));
 
-    std::vector<std::string> deviceDataList = {"stars_soc.data", "ffts_profile.data", "ccu0.instr", "ccu1.instr", "socpmu.data"};
+    std::vector<std::string> deviceDataList = {
+        "stars_soc.data", "ffts_profile.data", "ccu0.instr", "ccu1.instr", "socpmu.data"};
     std::vector<std::string> hostDataList = {"aging.additional.msproftx"};
     EXPECT_EQ(0, CheckFiles(aclProfPath, deviceDataList, hostDataList));
 }
@@ -82,7 +83,7 @@ TEST_F(AclApiDavidStest, AclApiCcuStatUb0)
 {
     uint32_t deviceIdList[1] = {devId};
     aclprofAicoreMetrics aicoreMetrics = ACL_AICORE_ARITHMETIC_UTILIZATION;
-    aclprofAicoreEvents *aicoreEvents = nullptr;
+    aclprofAicoreEvents* aicoreEvents = nullptr;
     uint64_t dataTypeConfig = ACL_PROF_ACL_API | ACL_PROF_TASK_TIME | ACL_PROF_AICORE_METRICS;
     auto config = aclprofCreateConfig(deviceIdList, 1, aicoreMetrics, aicoreEvents, dataTypeConfig);
     EXPECT_NE(nullptr, config);
@@ -111,7 +112,7 @@ TEST_F(AclApiDavidStest, AclApiCcuStatUb1)
 {
     uint32_t deviceIdList[1] = {devId};
     aclprofAicoreMetrics aicoreMetrics = ACL_AICORE_ARITHMETIC_UTILIZATION;
-    aclprofAicoreEvents *aicoreEvents = nullptr;
+    aclprofAicoreEvents* aicoreEvents = nullptr;
     uint64_t dataTypeConfig = ACL_PROF_ACL_API | ACL_PROF_TASK_TIME | ACL_PROF_AICORE_METRICS;
     auto config = aclprofCreateConfig(deviceIdList, 1, aicoreMetrics, aicoreEvents, dataTypeConfig);
     EXPECT_NE(nullptr, config);
@@ -165,26 +166,26 @@ TEST_F(AclApiDavidStest, AclApiSetConfig)
 {
     uint32_t deviceIdList[1] = {devId};
     aclprofAicoreMetrics aicoreMetrics = ACL_AICORE_ARITHMETIC_UTILIZATION;
-    aclprofAicoreEvents *aicoreEvents = nullptr;
+    aclprofAicoreEvents* aicoreEvents = nullptr;
     uint64_t dataTypeConfig = 0;
     auto config = aclprofCreateConfig(deviceIdList, 1, aicoreMetrics, aicoreEvents, dataTypeConfig);
     EXPECT_NE(nullptr, config);
- 
+
     aclprofConfigType configType = ACL_PROF_STORAGE_LIMIT;
     std::string setConfig("250MB");
     auto ret = aclprofSetConfig(configType, setConfig.c_str(), setConfig.size());
     EXPECT_EQ(ACL_SUCCESS, ret);
- 
+
     configType = ACL_PROF_SYS_HARDWARE_MEM_FREQ;
     setConfig = "10000";
     ret = aclprofSetConfig(configType, setConfig.c_str(), setConfig.size());
     EXPECT_EQ(ACL_SUCCESS, ret);
- 
+
     configType = ACL_PROF_SYS_MEM_SERVICEFLOW;
     setConfig = "aaa,bbb";
     ret = aclprofSetConfig(configType, setConfig.c_str(), setConfig.size());
     EXPECT_EQ(ACL_SUCCESS, ret);
- 
+
     configType = ACL_PROF_LLC_MODE;
     setConfig = "read";
     ret = aclprofSetConfig(configType, setConfig.c_str(), setConfig.size());
@@ -192,17 +193,17 @@ TEST_F(AclApiDavidStest, AclApiSetConfig)
     setConfig = "write";
     ret = aclprofSetConfig(configType, setConfig.c_str(), setConfig.size());
     EXPECT_EQ(ACL_SUCCESS, ret);
- 
+
     configType = ACL_PROF_SYS_IO_FREQ;
     setConfig = "50";
     ret = aclprofSetConfig(configType, setConfig.c_str(), setConfig.size());
     EXPECT_EQ(ACL_SUCCESS, ret);
- 
+
     configType = ACL_PROF_SYS_INTERCONNECTION_FREQ;
     setConfig = "50";
     ret = aclprofSetConfig(configType, setConfig.c_str(), setConfig.size());
     EXPECT_EQ(ACL_SUCCESS, ret);
- 
+
     configType = ACL_PROF_DVPP_FREQ;
     setConfig = "50";
     ret = aclprofSetConfig(configType, setConfig.c_str(), setConfig.size());
@@ -212,11 +213,24 @@ TEST_F(AclApiDavidStest, AclApiSetConfig)
     setConfig = "cpu,mem,network";
     ret = aclprofSetConfig(configType, setConfig.c_str(), setConfig.size());
     EXPECT_EQ(ACL_SUCCESS, ret);
- 
+
     EXPECT_EQ(PROFILING_SUCCESS, AclApiStart(config, 0));
- 
-    std::vector<std::string> deviceDataList = {"npu_mem.data", "npu_module_mem.data", "hbm.data", "llc.data", "nic.data", "roce.data", "pcie.data", "hccs.data", "ub.data", "dvpp.data", "stars_soc_profile.data"};
-    std::vector<std::string> hostDataList = {"host_cpu.data", "host_mem.data", "host_network.data",/*, "host_disk.data", "host_pthreadcall.data", "host_syscall.data"*/};
+
+    std::vector<std::string> deviceDataList = {
+        "npu_mem.data",
+        "npu_module_mem.data",
+        "hbm.data",
+        "llc.data",
+        "nic.data",
+        "roce.data",
+        "pcie.data",
+        "hccs.data",
+        "ub.data",
+        "dvpp.data",
+        "stars_soc_profile.data"};
+    std::vector<std::string> hostDataList = {
+        "host_cpu.data", "host_mem.data", "host_network.data",
+        /*, "host_disk.data", "host_pthreadcall.data", "host_syscall.data"*/};
     EXPECT_EQ(0, CheckFiles(aclProfPath, deviceDataList, hostDataList));
 }
 
@@ -225,11 +239,11 @@ TEST_F(AclApiDavidStest, AclApiWithSetDeviceBehind)
     aclrtResetDevice(0);
     uint32_t deviceIdList[1] = {devId};
     aclprofAicoreMetrics aicoreMetrics = ACL_AICORE_ARITHMETIC_UTILIZATION;
-    aclprofAicoreEvents *aicoreEvents = nullptr;
+    aclprofAicoreEvents* aicoreEvents = nullptr;
     uint64_t dataTypeConfig = ACL_PROF_ACL_API | ACL_PROF_TASK_TIME | ACL_PROF_AICORE_METRICS | ACL_PROF_AICPU |
-                              ACL_PROF_HCCL_TRACE | ACL_PROF_TRAINING_TRACE | ACL_PROF_MSPROFTX |
-                              ACL_PROF_RUNTIME_API | ACL_PROF_GE_API_L0 | ACL_PROF_TASK_TIME_L0 |
-                              ACL_PROF_TASK_MEMORY | ACL_PROF_GE_API_L1 | ACL_PROF_TASK_TIME_L2;
+                              ACL_PROF_HCCL_TRACE | ACL_PROF_TRAINING_TRACE | ACL_PROF_MSPROFTX | ACL_PROF_RUNTIME_API |
+                              ACL_PROF_GE_API_L0 | ACL_PROF_TASK_TIME_L0 | ACL_PROF_TASK_MEMORY | ACL_PROF_GE_API_L1 |
+                              ACL_PROF_TASK_TIME_L2;
     auto config = aclprofCreateConfig(deviceIdList, 1, aicoreMetrics, aicoreEvents, dataTypeConfig);
     EXPECT_NE(nullptr, config);
 
@@ -244,11 +258,11 @@ TEST_F(AclApiDavidStest, AclApiL3)
 {
     uint32_t deviceIdList[1] = {devId};
     aclprofAicoreMetrics aicoreMetrics = ACL_AICORE_ARITHMETIC_UTILIZATION;
-    aclprofAicoreEvents *aicoreEvents = nullptr;
+    aclprofAicoreEvents* aicoreEvents = nullptr;
     uint64_t dataTypeConfig = ACL_PROF_ACL_API | ACL_PROF_TASK_TIME | ACL_PROF_AICORE_METRICS | ACL_PROF_AICPU |
                               ACL_PROF_L2CACHE | ACL_PROF_HCCL_TRACE | ACL_PROF_TRAINING_TRACE | ACL_PROF_MSPROFTX |
-                              ACL_PROF_RUNTIME_API | ACL_PROF_GE_API_L0 | ACL_PROF_TASK_TIME_L0 |
-                              ACL_PROF_TASK_MEMORY | ACL_PROF_GE_API_L1 | ACL_PROF_TASK_TIME_L2 | ACL_PROF_TASK_TIME_L3;
+                              ACL_PROF_RUNTIME_API | ACL_PROF_GE_API_L0 | ACL_PROF_TASK_TIME_L0 | ACL_PROF_TASK_MEMORY |
+                              ACL_PROF_GE_API_L1 | ACL_PROF_TASK_TIME_L2 | ACL_PROF_TASK_TIME_L3;
     auto config = aclprofCreateConfig(deviceIdList, 1, aicoreMetrics, aicoreEvents, dataTypeConfig);
     EXPECT_NE(nullptr, config);
 

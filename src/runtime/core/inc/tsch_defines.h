@@ -121,24 +121,24 @@ typedef char char_t;
  * @ingroup tsch
  * @brief aicore 10 group 16 cycle for bs9sx1a, 8 group 8cycle for pg1
  */
-#define CUBE_ACTIVE_CFG_EN_VAL  1U
+#define CUBE_ACTIVE_CFG_EN_VAL 1U
 #define CUBE_DUMMY_START_EN_VAL 1U
-#define CUBE_DUMMY_NOP_EN_VAL   1U
+#define CUBE_DUMMY_NOP_EN_VAL 1U
 #define CUBE_DUMMY_NOP_CYCLE_VAL 1U
 #define CUBE_DUMMY_CFG_CYCLE_VAL 1U
 #define CUBE_DUMMY_NOP_CYCLE_BS9SX1A_VAL 2U
 #define CUBE_DUMMY_CFG_CYCLE_BS9SX1A_VAL 2U
-#define AIC_SYS_CNT_16_CYCLE    0x10U
-#define AIC_SYS_CNT_1_CYCLE     0x1U
-#define AIC_SYS_CNT_OFFSET      16U
+#define AIC_SYS_CNT_16_CYCLE 0x10U
+#define AIC_SYS_CNT_1_CYCLE 0x1U
+#define AIC_SYS_CNT_OFFSET 16U
 
 #ifdef DAVINCI_MDC_LITE
-#define AIC_SYS_CNT_GROUP       0x20U   // 4 group * 8 cycle
-#define AIC_SYS_CNT_CYCLE       0x8U    // 8 cycle
+#define AIC_SYS_CNT_GROUP 0x20U // 4 group * 8 cycle
+#define AIC_SYS_CNT_CYCLE 0x8U  // 8 cycle
 #else
-#define AIC_SYS_CNT_GROUP       0xA0U   // 10 group * 16 cycle
-#define AIC_SYS_CNT_CYCLE       0x10U   // 16 cycle
-#endif // DAVINCI_MDC_LITE
+#define AIC_SYS_CNT_GROUP 0xA0U // 10 group * 16 cycle
+#define AIC_SYS_CNT_CYCLE 0x10U // 16 cycle
+#endif                          // DAVINCI_MDC_LITE
 
 typedef struct tag_stream_proc_info {
     uint16_t last_rcv_type;
@@ -178,16 +178,16 @@ Code category 2 bits (29~28) ------------- 0x01:error code
 Error level 3 bits (27~25) --------------- 0b100:CRITICAL 0b011:MAJOR 0b010:MINOR 0b001:SUGGESTION 0b000:UNKNOW
 Module ID 8 bits (24~17) ----------------- 0x03:TS
 */
-#define TS_STD_ERROR_CODE_BASIC                          (0x90060000U)
-#define TS_STD_ERROR_LVL_CRITICAL                        (0X08000000U)
-#define TS_STD_ERROR_LVL_MAJOR                           (0X06000000U)
-#define TS_STD_ERROR_LVL_MINOR                           (0X04000000U)
-#define TS_STD_ERROR_LVL_SUGGESTION                      (0X02000000U)
-#define TS_STD_ERROR_CODE_CRITICAL(errcode)     (TS_STD_ERROR_CODE_BASIC | TS_STD_ERROR_LVL_CRITICAL | (errcode))
-#define TS_STD_ERROR_CODE_MAJOR(errcode)        (TS_STD_ERROR_CODE_BASIC | TS_STD_ERROR_LVL_MAJOR | (errcode))
-#define TS_STD_ERROR_CODE_MINOR(errcode)        (TS_STD_ERROR_CODE_BASIC | TS_STD_ERROR_LVL_MINOR | (errcode))
-#define TS_STD_ERROR_CODE_SUGGESTION(errcode)   (TS_STD_ERROR_CODE_BASIC | TS_STD_ERROR_LVL_SUGGESTION | (errcode))
-#define TS_STD_ERROR_CODE_DEFAULT(errcode)      (TS_STD_ERROR_CODE_BASIC | (errcode))
+#define TS_STD_ERROR_CODE_BASIC (0x90060000U)
+#define TS_STD_ERROR_LVL_CRITICAL (0X08000000U)
+#define TS_STD_ERROR_LVL_MAJOR (0X06000000U)
+#define TS_STD_ERROR_LVL_MINOR (0X04000000U)
+#define TS_STD_ERROR_LVL_SUGGESTION (0X02000000U)
+#define TS_STD_ERROR_CODE_CRITICAL(errcode) (TS_STD_ERROR_CODE_BASIC | TS_STD_ERROR_LVL_CRITICAL | (errcode))
+#define TS_STD_ERROR_CODE_MAJOR(errcode) (TS_STD_ERROR_CODE_BASIC | TS_STD_ERROR_LVL_MAJOR | (errcode))
+#define TS_STD_ERROR_CODE_MINOR(errcode) (TS_STD_ERROR_CODE_BASIC | TS_STD_ERROR_LVL_MINOR | (errcode))
+#define TS_STD_ERROR_CODE_SUGGESTION(errcode) (TS_STD_ERROR_CODE_BASIC | TS_STD_ERROR_LVL_SUGGESTION | (errcode))
+#define TS_STD_ERROR_CODE_DEFAULT(errcode) (TS_STD_ERROR_CODE_BASIC | (errcode))
 
 // stars model exe result: 4bits, valid value is 0~15
 typedef enum tag_ts_stars_model_exe_result {
@@ -306,25 +306,15 @@ typedef enum tag_debug_exception {
 #define TS_TRUE ((ts_bool_t)1U)
 
 #define TS_DISABLE ((ts_bool_t)0U)
-#define TS_ENABLE  ((ts_bool_t)1U)
+#define TS_ENABLE ((ts_bool_t)1U)
 
 #define TS_EFFECTIVE_LATER ((ts_bool_t)0U)
 #define TS_EFFECTIVE_IMMEDIATELY ((ts_bool_t)1U)
 
 #define TS_HUGE_STREAM_FLAG (0x4U)
-enum tag_switch_condition {
-    TS_EQUAL = 0,
-    TS_NOT_EQUAL,
-    TS_GREATER,
-    TS_GREATER_OR_EQUAL,
-    TS_LESS,
-    TS_LESS_OR_EQUAL
-};
+enum tag_switch_condition { TS_EQUAL = 0, TS_NOT_EQUAL, TS_GREATER, TS_GREATER_OR_EQUAL, TS_LESS, TS_LESS_OR_EQUAL };
 
-enum tag_switch_datatype {
-    TS_SWITCH_INT32 = 0,
-    TS_SWITCH_INT64 = 1
-};
+enum tag_switch_datatype { TS_SWITCH_INT32 = 0, TS_SWITCH_INT64 = 1 };
 
 // defined for error message
 // stream status
@@ -336,10 +326,10 @@ enum tag_ts_stream_state {
     STREAM_STATE_ACTIVE = 4,
     STREAM_STATE_AICPU_ACTIVE = 5,
     STREAM_STATE_SCHEDULE = 6,
-    STREAM_STATE_DEACTIVE = 7,  // ignore 1910, reset hwts sq
+    STREAM_STATE_DEACTIVE = 7, // ignore 1910, reset hwts sq
     STREAM_STATE_UNBIND_MODEL = 8,
-    STREAM_STATE_DESTROY = 9,   // get maintaince task, and clean data
-    STREAM_STATE_RECYCLE = 10,    // send driver for recycling
+    STREAM_STATE_DESTROY = 9,  // get maintaince task, and clean data
+    STREAM_STATE_RECYCLE = 10, // send driver for recycling
     STREAM_STATE_RESERVED = 0XFF,
 };
 
@@ -348,8 +338,8 @@ typedef enum tag_ts_task_phase {
     TASK_PHASE_WAIT_EXEC = 1, // task is wait to exec
     TASK_PHASE_RUN = 2,
     TASK_PHASE_COMPLETE = 3,
-    TASK_PHASE_PENDING = 4,   // task process stream wait event
-    TASK_PHASE_AICPU_TASK_WAIT = 5,  // aicpu second phase
+    TASK_PHASE_PENDING = 4,         // task process stream wait event
+    TASK_PHASE_AICPU_TASK_WAIT = 5, // aicpu second phase
     TASK_PHASE_TASK_PROCESS_MEMCPY = 6,
     TASK_PHASE_AICORE_DONE = 7,
     TASK_PHASE_AIV_DONE = 8,
@@ -443,15 +433,15 @@ enum RECOVER_ABORT_STAUTS {
 };
 
 enum ts_app_abort_status {
-    APP_ABORT_TERMINATE_FAIL  = 0x0U,
+    APP_ABORT_TERMINATE_FAIL = 0x0U,
     APP_ABORT_INIT,
     APP_ABORT_KILL_FINISH,
     APP_ABORT_TERMINATE_FINISH,
     APP_ABORT_STATUS_INVALID,
 };
 
-enum ts_app_abort_sts_query_choice  {
-    APP_ABORT_STS_QUERY_BY_SQ   = 0x0U,
+enum ts_app_abort_sts_query_choice {
+    APP_ABORT_STS_QUERY_BY_SQ = 0x0U,
     APP_ABORT_STS_QUERY_BY_PID,
     APP_ABORT_STS_QUERY_BY_MODELID,
     APP_ABORT_STS_QUERY_INVALID,
@@ -483,7 +473,7 @@ enum OPERATION_TYPE {
     OP_QUERY_ABORT_STATUS,
     OP_ABORT_STREAM,
     OP_QUERY_STREAM_ABORT_STATUS,
-	OP_QUERY_DCACHE_LOCK_STATUS,
+    OP_QUERY_DCACHE_LOCK_STATUS,
     OP_QUERY_STARS_REG_BASE_ADDR,
     OP_QUERY_TSFW_VERSION,
     OP_ABORT_MODEL,
@@ -498,7 +488,7 @@ enum OPERATION_TYPE {
     OP_INVALID
 };
 #pragma pack(push)
-#pragma pack (1)
+#pragma pack(1)
 typedef struct {
     volatile uint32_t sq_id;
     volatile uint8_t resv[36];
@@ -627,7 +617,7 @@ typedef struct {
         ts_kill_stream_info_t kill_stream_info;
         ts_query_task_info_t query_task_info;
         ts_query_task_ack_info_t query_task_ack_info;
-        ts_kill_app_info_t kill_app_info; // device abort
+        ts_kill_app_info_t kill_app_info;     // device abort
         ts_kill_model_info_t kill_model_info; // model abort
         ts_recover_app_info_t recover_app_info;
         ts_recover_stream_info_t recover_stream_info;
@@ -637,12 +627,12 @@ typedef struct {
         ts_query_tsfw_ack_info_t query_tsfw_info;
         ts_update_stack_info_t update_stack_info;
         ts_query_stack_info_t query_stack_info;
-		ts_query_dcache_lock_info_t query_dcache_lock_info;
+        ts_query_dcache_lock_info_t query_dcache_lock_info;
         ts_query_dcache_lock_ack_info_t query_dcache_lock_ack_info;
         ts_query_op_exec_timeout_ack_info_t query_op_exec_timeout_ack_info;
         ts_query_stream_overflow_status query_stream_overflow_status;
         ts_update_and_query_stream_priority_t update_and_query_stream_priority;
-    } u; // 40 bytes
+    } u;              // 40 bytes
 } ts_ctrl_msg_body_t; // 44 bytes
 #pragma pack(pop)
 #ifdef __cplusplus

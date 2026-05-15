@@ -13,7 +13,7 @@
 #include "prof_dev_api.h"
 #include "error_code.h"
 #include "devprof_drv_adprof.h"
-//#include "aicpu_report_hdc.h"
+// #include "aicpu_report_hdc.h"
 #include "devprof_common.h"
 #include "config.h"
 #include "utils.h"
@@ -23,62 +23,40 @@ using namespace analysis::dvvp::common::error;
 using namespace analysis::dvvp::common::config;
 using namespace Devprof;
 
-extern int32_t ProfStartAicpu(struct prof_sample_start_para *para);
-extern int32_t ProfStopAicpu(struct prof_sample_stop_para *para);
+extern int32_t ProfStartAicpu(struct prof_sample_start_para* para);
+extern int32_t ProfStopAicpu(struct prof_sample_stop_para* para);
 
-extern int32_t ProfStartAdprof(struct prof_sample_start_para *para);
-extern int32_t ProfSampleAdprof(struct prof_sample_para *para);
-extern int32_t ProfStopAdprof(struct prof_sample_stop_para *para);
+extern int32_t ProfStartAdprof(struct prof_sample_start_para* para);
+extern int32_t ProfSampleAdprof(struct prof_sample_para* para);
+extern int32_t ProfStopAdprof(struct prof_sample_stop_para* para);
 
 class DEVPROF_DRV_UTEST : public testing::Test {
 protected:
-    virtual void SetUp()
-    {
-        GlobalMockObject::verify();
-    }
-    virtual void TearDown()
-    {}
+    virtual void SetUp() { GlobalMockObject::verify(); }
+    virtual void TearDown() {}
 };
 
-static int32_t ProfStartFailed()
-{
-    return PROFILING_FAILED;
-}
+static int32_t ProfStartFailed() { return PROFILING_FAILED; }
 
-static int32_t ProfStartSuccess()
-{
-    return PROFILING_SUCCESS;
-}
+static int32_t ProfStartSuccess() { return PROFILING_SUCCESS; }
 
-static void AdprofExit()
-{
-    return;
-}
+static void AdprofExit() { return; }
 
 TEST_F(DEVPROF_DRV_UTEST, AdprofAicpuStartRegister)
 {
     AicpuStartPara aicpuStartPara = {0, 111, 1, 0};
     EXPECT_EQ(PROFILING_SUCCESS, AdprofAicpuStartRegister(ProfStartSuccess, &aicpuStartPara));
-    aicpuStartPara.profConfig = 2;  // aicpu = on
+    aicpuStartPara.profConfig = 2; // aicpu = on
 
-    MOCKER_CPP(&AicpuReportHdc::Init)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS))
-        .then(returnValue(PROFILING_FAILED));
+    MOCKER_CPP(&AicpuReportHdc::Init).stubs().will(returnValue(PROFILING_SUCCESS)).then(returnValue(PROFILING_FAILED));
     EXPECT_EQ(PROFILING_SUCCESS, AdprofAicpuStartRegister(ProfStartSuccess, &aicpuStartPara));
     EXPECT_EQ(PROFILING_FAILED, AdprofAicpuStartRegister(ProfStartSuccess, &aicpuStartPara));
     aicpuStartPara.channelId = 143;
 
-    MOCKER(halProfSampleRegister)
-        .stubs()
-        .will(returnValue(1))
-        .then(returnValue((int)DRV_ERROR_NONE));
+    MOCKER(halProfSampleRegister).stubs().will(returnValue(1)).then(returnValue((int)DRV_ERROR_NONE));
     EXPECT_EQ(PROFILING_FAILED, AdprofAicpuStartRegister(ProfStartSuccess, &aicpuStartPara));
 
-    MOCKER(ProfSendEvent)
-        .stubs()
-        .will(returnValue(PROFILING_FAILED))
-        .then(returnValue(PROFILING_SUCCESS));
+    MOCKER(ProfSendEvent).stubs().will(returnValue(PROFILING_FAILED)).then(returnValue(PROFILING_SUCCESS));
     EXPECT_EQ(PROFILING_FAILED, AdprofAicpuStartRegister(ProfStartSuccess, &aicpuStartPara));
     EXPECT_EQ(PROFILING_SUCCESS, AdprofAicpuStartRegister(ProfStartSuccess, &aicpuStartPara));
 
@@ -95,20 +73,13 @@ TEST_F(DEVPROF_DRV_UTEST, AdprofAicpuStartRegister)
     EXPECT_EQ(1, AdprofCheckFeatureIsOn(ADPROF_TASK_TIME_L2));
 }
 
-TEST_F(DEVPROF_DRV_UTEST, AdprofAicpuStartRegister_Multi) {
-    MOCKER_CPP(&AicpuReportHdc::Init)
-        .stubs()
-        .will(returnValue(PROFILING_FAILED));
+TEST_F(DEVPROF_DRV_UTEST, AdprofAicpuStartRegister_Multi)
+{
+    MOCKER_CPP(&AicpuReportHdc::Init).stubs().will(returnValue(PROFILING_FAILED));
 
-    MOCKER(halProfSampleRegister)
-        .stubs()
-        .will(returnValue((int)DRV_ERROR_NONE))
-        .then(returnValue(-1));
+    MOCKER(halProfSampleRegister).stubs().will(returnValue((int)DRV_ERROR_NONE)).then(returnValue(-1));
 
-    MOCKER(ProfSendEvent)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS))
-        .then(returnValue(PROFILING_FAILED));
+    MOCKER(ProfSendEvent).stubs().will(returnValue(PROFILING_SUCCESS)).then(returnValue(PROFILING_FAILED));
 
     AicpuStartPara aicpuStartPara = {0, 111, 143, 2};
     std::vector<std::thread> th;
@@ -120,32 +91,26 @@ TEST_F(DEVPROF_DRV_UTEST, AdprofAicpuStartRegister_Multi) {
     for_each(th.begin(), th.end(), std::mem_fn(&std::thread::join));
 }
 
-TEST_F(DEVPROF_DRV_UTEST, ProfSendEvent) {
+TEST_F(DEVPROF_DRV_UTEST, ProfSendEvent)
+{
     uint32_t devId = 0;
     int32_t hostPid = 123;
-    char *grpName = "aicpu_grp";
+    char* grpName = "aicpu_grp";
 
-    MOCKER(halEschedQueryInfo)
-        .stubs()
-        .will(repeat(1, 10))
-        .then(returnValue(DRV_ERROR_NONE));
+    MOCKER(halEschedQueryInfo).stubs().will(repeat(1, 10)).then(returnValue(DRV_ERROR_NONE));
     EXPECT_EQ(PROFILING_FAILED, ProfSendEvent(devId, hostPid, grpName));
-    
-    MOCKER(halEschedSubmitEvent)
-        .stubs()
-        .will(returnValue(1))
-        .then(returnValue(DRV_ERROR_NONE));
+
+    MOCKER(halEschedSubmitEvent).stubs().will(returnValue(1)).then(returnValue(DRV_ERROR_NONE));
     EXPECT_EQ(PROFILING_FAILED, ProfSendEvent(devId, hostPid, grpName));
     EXPECT_EQ(PROFILING_SUCCESS, ProfSendEvent(devId, hostPid, grpName));
 }
 
-TEST_F(DEVPROF_DRV_UTEST, ReportData) {
+TEST_F(DEVPROF_DRV_UTEST, ReportData)
+{
     AicpuStartPara aicpuStartPara = {0, 111, 143, 0};
     EXPECT_EQ(PROFILING_SUCCESS, AdprofAicpuStartRegister(ProfStartSuccess, &aicpuStartPara));
-    aicpuStartPara.profConfig = 2U | 1U | ADPROF_TASK_TIME_L0;  // aicpu = on
-    MOCKER(ProfSendEvent)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    aicpuStartPara.profConfig = 2U | 1U | ADPROF_TASK_TIME_L0; // aicpu = on
+    MOCKER(ProfSendEvent).stubs().will(returnValue(PROFILING_SUCCESS));
     EXPECT_EQ(PROFILING_SUCCESS, AdprofAicpuStartRegister(ProfStartSuccess, &aicpuStartPara));
     EXPECT_EQ(1, AdprofCheckFeatureIsOn(ADPROF_TASK_TIME_L0));
 
@@ -162,15 +127,15 @@ TEST_F(DEVPROF_DRV_UTEST, ReportData) {
     memset(additionalInfo.data, 0, MSPROF_ADDTIONAL_INFO_DATA_LENGTH);
     memcpy(additionalInfo.data, "test", additionalInfo.dataLen);
 
-    int32_t ret = AdprofReportAdditionalInfo(0, static_cast<void *>(&additionalInfo), sizeof(MsprofAdditionalInfo) - 1);
+    int32_t ret = AdprofReportAdditionalInfo(0, static_cast<void*>(&additionalInfo), sizeof(MsprofAdditionalInfo) - 1);
     EXPECT_EQ(PROFILING_FAILED, ret);
 
-    ret = AdprofReportAdditionalInfo(0, static_cast<void *>(&additionalInfo), sizeof(MsprofAdditionalInfo));
+    ret = AdprofReportAdditionalInfo(0, static_cast<void*>(&additionalInfo), sizeof(MsprofAdditionalInfo));
     EXPECT_EQ(PROFILING_SUCCESS, ret);
 
     uint32_t maxCount = REPORT_BUFF_SIZE / sizeof(MsprofAdditionalInfo);
     for (uint32_t i = 0; i < maxCount + 2; i++) {
-        AdprofReportAdditionalInfo(0, static_cast<void *>(&additionalInfo), sizeof(MsprofAdditionalInfo));
+        AdprofReportAdditionalInfo(0, static_cast<void*>(&additionalInfo), sizeof(MsprofAdditionalInfo));
     }
 
     prof_sample_stop_para stopPara = {0};
@@ -193,30 +158,27 @@ TEST_F(DEVPROF_DRV_UTEST, ProfStartAicpuError)
         .then(returnValue(-1));
 
     MsprofAdditionalInfo additionalInfo;
-    AdprofReportAdditionalInfo(1, static_cast<void *>(&additionalInfo), sizeof(MsprofAdditionalInfo));
+    AdprofReportAdditionalInfo(1, static_cast<void*>(&additionalInfo), sizeof(MsprofAdditionalInfo));
     prof_sample_start_para startPara = {0};
-    EXPECT_EQ(PROFILING_SUCCESS, ProfStartAicpu(&startPara));   // halProfSampleDataReport error
+    EXPECT_EQ(PROFILING_SUCCESS, ProfStartAicpu(&startPara)); // halProfSampleDataReport error
     prof_sample_stop_para stopPara = {0};
     EXPECT_EQ(PROFILING_SUCCESS, ProfStopAicpu(&stopPara));
 
-    AdprofReportAdditionalInfo(1, static_cast<void *>(&additionalInfo), sizeof(MsprofAdditionalInfo));
-    EXPECT_EQ(PROFILING_SUCCESS, ProfStartAicpu(&startPara));   // halProfQueryAvailBufLen 2 error
+    AdprofReportAdditionalInfo(1, static_cast<void*>(&additionalInfo), sizeof(MsprofAdditionalInfo));
+    EXPECT_EQ(PROFILING_SUCCESS, ProfStartAicpu(&startPara)); // halProfQueryAvailBufLen 2 error
     EXPECT_EQ(PROFILING_SUCCESS, ProfStopAicpu(&stopPara));
 
-    EXPECT_EQ(PROFILING_SUCCESS, ProfStartAicpu(&startPara));   // halProfQueryAvailBufLen 1 error
+    EXPECT_EQ(PROFILING_SUCCESS, ProfStartAicpu(&startPara)); // halProfQueryAvailBufLen 1 error
     EXPECT_EQ(PROFILING_SUCCESS, ProfStopAicpu(&stopPara));
 
     MOCKER(OsalCreateTaskWithThreadAttr).stubs().will(returnValue(-1));
-    EXPECT_EQ(PROFILING_FAILED, ProfStartAicpu(&startPara));    // create thread error
+    EXPECT_EQ(PROFILING_FAILED, ProfStartAicpu(&startPara)); // create thread error
 }
 
 TEST_F(DEVPROF_DRV_UTEST, DevprofDrvAdprof)
 {
     AdprofCallBack adprofCallBack = {ProfStartFailed, ProfStartFailed, AdprofExit};
-    MOCKER(halProfSampleRegister)
-        .stubs()
-        .will(returnValue(1))
-        .then(returnValue((int)DRV_ERROR_NONE));
+    MOCKER(halProfSampleRegister).stubs().will(returnValue(1)).then(returnValue((int)DRV_ERROR_NONE));
     EXPECT_EQ(PROFILING_FAILED, AdprofStartRegister(adprofCallBack, 0, 123));
     EXPECT_EQ(PROFILING_SUCCESS, AdprofStartRegister(adprofCallBack, 0, 123));
 
@@ -236,7 +198,7 @@ TEST_F(DEVPROF_DRV_UTEST, DevprofDrvAdprof)
     fileChunk.fileName = "test_file";
     fileChunk.extraInfo = "test_info";
     fileChunk.id = "test_id";
-    EXPECT_EQ(PROFILING_SUCCESS, ReportAdprofFileChunk(static_cast<void *>(&fileChunk)));
+    EXPECT_EQ(PROFILING_SUCCESS, ReportAdprofFileChunk(static_cast<void*>(&fileChunk)));
 
     prof_sample_para samplePara = {0};
     samplePara.dev_id = 0;
@@ -250,12 +212,12 @@ TEST_F(DEVPROF_DRV_UTEST, DevprofDrvAdprof)
 
     uint32_t maxCount = REPORT_BUFF_SIZE / sizeof(ProfTlv);
     for (uint32_t i = 0; i < maxCount + 2; i++) {
-        ReportAdprofFileChunk(static_cast<void *>(&fileChunk));
+        ReportAdprofFileChunk(static_cast<void*>(&fileChunk));
     }
 
     prof_sample_stop_para stopPara = {0};
     EXPECT_EQ(PROFILING_SUCCESS, ProfStopAdprof(&stopPara));
-    EXPECT_EQ(PROFILING_FAILED, ReportAdprofFileChunk(static_cast<void *>(&fileChunk)));
+    EXPECT_EQ(PROFILING_FAILED, ReportAdprofFileChunk(static_cast<void*>(&fileChunk)));
 }
 
 TEST_F(DEVPROF_DRV_UTEST, AdprofGetHashId)
@@ -263,25 +225,25 @@ TEST_F(DEVPROF_DRV_UTEST, AdprofGetHashId)
     MOCKER_CPP(&AicpuReportHdc::Init).stubs().will(returnValue(PROFILING_FAILED));
     MOCKER(Devprof::ProfSendEvent).stubs().will(returnValue(PROFILING_SUCCESS));
 
-    AicpuStartPara aicpuStartPara = {0, 111, 143, 2};  // aicpu = on
+    AicpuStartPara aicpuStartPara = {0, 111, 143, 2}; // aicpu = on
     EXPECT_EQ(PROFILING_SUCCESS, AdprofAicpuStartRegister(ProfStartSuccess, &aicpuStartPara));
     EXPECT_EQ(PROFILING_FAILED, AdprofGetHashId(nullptr, 0));
     std::string test("test");
     EXPECT_NE(PROFILING_FAILED, AdprofGetHashId(test.c_str(), test.length()));
 }
 
-static int halProfQueryAvailBufLenStub(unsigned int dev_id, unsigned int chan_id, unsigned int *buff_avail_len)
+static int halProfQueryAvailBufLenStub(unsigned int dev_id, unsigned int chan_id, unsigned int* buff_avail_len)
 {
     static int count = 0;
     if (count == 0) {
         *buff_avail_len = 1024 * 1024;
     } else if (count == 1) {
         *buff_avail_len = 1024 * 1024;
-    } else if (count == 2) {    // aicpu
+    } else if (count == 2) { // aicpu
         *buff_avail_len = 0;
     } else if (count == 3) {
         *buff_avail_len = 1024 * 1024;
-    } else if (count == 4) {    // adprof
+    } else if (count == 4) { // adprof
         *buff_avail_len = 0;
     } else {
         *buff_avail_len = 1024 * 1024;
@@ -301,15 +263,13 @@ TEST_F(DEVPROF_DRV_UTEST, BufLenZero)
     EXPECT_EQ(PROFILING_SUCCESS, ProfStartAicpu(&startPara));
     OsalSleep(15);
     MsprofAdditionalInfo additionalInfo;
-    AdprofReportAdditionalInfo(1, static_cast<void *>(&additionalInfo), sizeof(MsprofAdditionalInfo));
+    AdprofReportAdditionalInfo(1, static_cast<void*>(&additionalInfo), sizeof(MsprofAdditionalInfo));
     OsalSleep(5);
     prof_sample_stop_para stopPara = {0};
     EXPECT_EQ(PROFILING_SUCCESS, ProfStopAicpu(&stopPara));
 
     AdprofCallBack adprofCallBack = {ProfStartSuccess, ProfStartSuccess, AdprofExit};
-    MOCKER(halProfSampleRegister)
-        .stubs()
-        .will(returnValue((int)DRV_ERROR_NONE));
+    MOCKER(halProfSampleRegister).stubs().will(returnValue((int)DRV_ERROR_NONE));
     EXPECT_EQ(PROFILING_SUCCESS, AdprofStartRegister(adprofCallBack, 0, 123));
     EXPECT_EQ(PROFILING_SUCCESS, ProfStartAdprof(&startPara));
     analysis::dvvp::ProfileFileChunk fileChunk;
@@ -321,7 +281,7 @@ TEST_F(DEVPROF_DRV_UTEST, BufLenZero)
     fileChunk.fileName = "test_file";
     fileChunk.extraInfo = "test_info";
     fileChunk.id = "test_id";
-    EXPECT_EQ(PROFILING_SUCCESS, ReportAdprofFileChunk(static_cast<void *>(&fileChunk)));
+    EXPECT_EQ(PROFILING_SUCCESS, ReportAdprofFileChunk(static_cast<void*>(&fileChunk)));
     OsalSleep(1);
     EXPECT_EQ(PROFILING_SUCCESS, ProfStopAdprof(&stopPara));
 }
@@ -333,7 +293,6 @@ TEST_F(DEVPROF_DRV_UTEST, AdprofGetBatchReportMaxSizeBase)
     EXPECT_EQ(131072, AdprofGetBatchReportMaxSize(ADPROF_ADDITIONAL_INFO));
 }
 
-
 TEST_F(DEVPROF_DRV_UTEST, AdprofBatchReportAdditionalInfoBase)
 {
     MsprofAdditionalInfo data;
@@ -341,7 +300,7 @@ TEST_F(DEVPROF_DRV_UTEST, AdprofBatchReportAdditionalInfoBase)
     data.level = 6000; // aicpu
     data.type = 2;
     data.timeStamp = 151515151;
-    void *addPtr = malloc(1024); // 1024byte
+    void* addPtr = malloc(1024); // 1024byte
     (void)memset_s(addPtr, 1024, 0, 1024);
     (void)memcpy_s(addPtr, 256, &data, 256);
     (void)memcpy_s(addPtr + 256, 256, &data, 256);
@@ -353,12 +312,8 @@ TEST_F(DEVPROF_DRV_UTEST, AdprofBatchReportAdditionalInfoBase)
         .stubs()
         .with(any(), any(), outBoundP(&bufLen, sizeof(bufLen)))
         .then(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
-    MOCKER_CPP(&AicpuReportHdc::Init)
-        .stubs()
-        .will(returnValue(PROFILING_FAILED));
-    MOCKER(halProfSampleDataReport)
-        .stubs()
-        .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
+    MOCKER_CPP(&AicpuReportHdc::Init).stubs().will(returnValue(PROFILING_FAILED));
+    MOCKER(halProfSampleDataReport).stubs().will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
     AicpuStartPara aicpuStartPara = {0, 1111, 143, 2};
     EXPECT_EQ(PROFILING_SUCCESS, AdprofAicpuStartRegister(ProfStartSuccess, &aicpuStartPara));
@@ -385,28 +340,20 @@ TEST_F(DEVPROF_DRV_UTEST, AdprofInit) // AdprofAicpuStartRegister
     AicpuStartPara aicpuStartPara = {0, 111, 1, 0};
     // aicpu not start, return ok
     EXPECT_EQ(PROFILING_SUCCESS, AdprofInit(&aicpuStartPara));
-    aicpuStartPara.profConfig = 2;  // aicpu = on
+    aicpuStartPara.profConfig = 2; // aicpu = on
 
-    MOCKER_CPP(&AicpuReportHdc::Init)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS))
-        .then(returnValue(PROFILING_FAILED));
+    MOCKER_CPP(&AicpuReportHdc::Init).stubs().will(returnValue(PROFILING_SUCCESS)).then(returnValue(PROFILING_FAILED));
     // AicpuReportHdc::Init and return SUCCESS
     EXPECT_EQ(PROFILING_SUCCESS, AdprofInit(&aicpuStartPara));
     // channelId not supported
     EXPECT_EQ(PROFILING_FAILED, AdprofInit(&aicpuStartPara));
     aicpuStartPara.channelId = 143;
 
-    MOCKER(halProfSampleRegister)
-        .stubs()
-        .will(returnValue(1))
-        .then(returnValue((int)DRV_ERROR_NONE));
+    MOCKER(halProfSampleRegister).stubs().will(returnValue(1)).then(returnValue((int)DRV_ERROR_NONE));
     // halProfSampleRegister failed
     EXPECT_EQ(PROFILING_FAILED, AdprofInit(&aicpuStartPara));
 
-    MOCKER(ProfSendEvent)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
+    MOCKER(ProfSendEvent).stubs().will(returnValue(PROFILING_SUCCESS));
     // Init success
     EXPECT_EQ(PROFILING_SUCCESS, AdprofInit(&aicpuStartPara));
     EXPECT_TRUE(g_commandHandleCount == 1);

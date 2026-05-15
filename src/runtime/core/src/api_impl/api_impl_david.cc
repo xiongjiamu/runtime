@@ -53,45 +53,47 @@
 namespace cce {
 namespace runtime {
 
-rtError_t ApiImplDavid::KernelLaunch(const void * const stubFunc, const uint32_t coreDim,
-    const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
-    const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
+rtError_t ApiImplDavid::KernelLaunch(
+    const void* const stubFunc, const uint32_t coreDim, const rtArgsEx_t* const argsInfo, Stream* const stm,
+    const uint32_t flag, const rtTaskCfgInfo_t* const cfgInfo, const bool isLaunchVec)
 {
-    COND_RETURN_WARN(isLaunchVec, RT_ERROR_FEATURE_NOT_SUPPORT, "chip type(%d) does not support.",
+    COND_RETURN_WARN(
+        isLaunchVec, RT_ERROR_FEATURE_NOT_SUPPORT, "chip type(%d) does not support.",
         static_cast<int32_t>(Runtime::Instance()->GetChipType()));
     RT_LOG(RT_LOG_DEBUG, "Launch kernel, stubFunc=%p, blockDim=%u.", stubFunc, coreDim);
 
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return StreamLaunchKernelV1(stubFunc, coreDim, argsInfo, curStm, flag, cfgInfo, nullptr, isLaunchVec);
 }
 
-rtError_t ApiImplDavid::KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey, const uint32_t coreDim,
-    const rtArgsEx_t * const argsInfo, Stream * const stm,
-    const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
+rtError_t ApiImplDavid::KernelLaunchWithHandle(
+    void* const hdl, const uint64_t tilingKey, const uint32_t coreDim, const rtArgsEx_t* const argsInfo,
+    Stream* const stm, const rtTaskCfgInfo_t* const cfgInfo, const bool isLaunchVec)
 {
-    COND_RETURN_WARN(isLaunchVec, RT_ERROR_FEATURE_NOT_SUPPORT, "chip type(%d) does not support.",
+    COND_RETURN_WARN(
+        isLaunchVec, RT_ERROR_FEATURE_NOT_SUPPORT, "chip type(%d) does not support.",
         static_cast<int32_t>(Runtime::Instance()->GetChipType()));
     RT_LOG(RT_LOG_DEBUG, "Launch kernel with hdl, blockDim=%u, tilingKey=%" PRIu64, coreDim, tilingKey);
 
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
 
     uint32_t flag = RT_KERNEL_DEFAULT;
     if ((cfgInfo != nullptr) &&
@@ -103,20 +105,21 @@ rtError_t ApiImplDavid::KernelLaunchWithHandle(void * const hdl, const uint64_t 
     return StreamLaunchKernelWithHandle(hdl, tilingKey, coreDim, argsInfo, curStm, flag, cfgInfo, isLaunchVec);
 }
 
-rtError_t ApiImplDavid::LaunchKernel(Kernel * const kernel, uint32_t blockDim, const rtArgsEx_t * const argsInfo,
-    Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo)
+rtError_t ApiImplDavid::LaunchKernel(
+    Kernel* const kernel, uint32_t blockDim, const rtArgsEx_t* const argsInfo, Stream* const stm,
+    const rtTaskCfgInfo_t* const cfgInfo)
 {
     RT_LOG(RT_LOG_DEBUG, "Launch kernel, blockDim=%u", blockDim);
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     if (!kernel->Program_()->IsDeviceSoAndNameValid(curCtx->Device_()->Id_())) {
         RT_LOG(RT_LOG_WARNING, "kernel is invalid, device_id=%d", curCtx->Device_()->Id_());
         return RT_ERROR_KERNEL_INVALID;
@@ -126,35 +129,37 @@ rtError_t ApiImplDavid::LaunchKernel(Kernel * const kernel, uint32_t blockDim, c
     return StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs);
 }
 
-rtError_t ApiImplDavid::CpuKernelLaunchExAll(const Kernel * const kernel, const uint32_t coreDim,
-    rtCpuKernelArgs_t *argsInfo, Stream * const stm, const TaskCfg * const taskCfg)
+rtError_t ApiImplDavid::CpuKernelLaunchExAll(
+    const Kernel* const kernel, const uint32_t coreDim, rtCpuKernelArgs_t* argsInfo, Stream* const stm,
+    const TaskCfg* const taskCfg)
 {
     // 由于tv是可选配置，可以通过有没有timeout可选配置来弱化RT_KERNEL_USE_SPECIAL_TIMEOUT的kernel flag
-    // 对外不提供kernel flag, 如果taskCfg.extend.timeout为0时，代表永不超时, 在等于0时，flag直接退化默认为RT_KERNEL_DEFAULT
+    // 对外不提供kernel flag, 如果taskCfg.extend.timeout为0时，代表永不超时,
+    // 在等于0时，flag直接退化默认为RT_KERNEL_DEFAULT
     uint32_t flag = RT_KERNEL_DEFAULT;
     if (taskCfg->isBaseValid == 1U) {
         flag |= taskCfg->base.dumpflag;
     }
 
     const uint32_t kernelType = kernel->GetAicpuKernelType_();
-    if ((kernelType != KERNEL_TYPE_FWK) &&
-        (kernelType != KERNEL_TYPE_AICPU) &&
-        (kernelType != KERNEL_TYPE_AICPU_CUSTOM) &&
-        (kernelType != KERNEL_TYPE_AICPU_KFC)) {
+    if ((kernelType != KERNEL_TYPE_FWK) && (kernelType != KERNEL_TYPE_AICPU) &&
+        (kernelType != KERNEL_TYPE_AICPU_CUSTOM) && (kernelType != KERNEL_TYPE_AICPU_KFC)) {
         RT_LOG(RT_LOG_ERROR, "kernel type mismatch kernelType=%u.", kernelType);
         return RT_ERROR_KERNEL_TYPE;
     }
 
-    const rtError_t error = StreamLaunchCpuKernelExWithArgs(coreDim,
-        static_cast<const rtAicpuArgsEx_t *>(&argsInfo->baseArgs), taskCfg, stm,
-        flag, kernelType, kernel, argsInfo->cpuParamHeadOffset);
+    const rtError_t error = StreamLaunchCpuKernelExWithArgs(
+        coreDim, static_cast<const rtAicpuArgsEx_t*>(&argsInfo->baseArgs), taskCfg, stm, flag, kernelType, kernel,
+        argsInfo->cpuParamHeadOffset);
 
-    ERROR_RETURN_MSG_INNER(error, "Cpu kernel launch ex with args failed, check and start tsd open aicpu sd error=%#x.", error);
+    ERROR_RETURN_MSG_INNER(
+        error, "Cpu kernel launch ex with args failed, check and start tsd open aicpu sd error=%#x.", error);
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::LaunchKernelByHandle(Kernel * const kernel, uint32_t blockDim, const RtArgsHandle * const argHandle,
-    Stream * const curStm, const TaskCfg &taskCfg)
+rtError_t ApiImplDavid::LaunchKernelByHandle(
+    Kernel* const kernel, uint32_t blockDim, const RtArgsHandle* const argHandle, Stream* const curStm,
+    const TaskCfg& taskCfg)
 {
     COND_RETURN_ERROR(argHandle == nullptr, RT_ERROR_INVALID_VALUE, "args handle is nullptr");
 
@@ -171,9 +176,10 @@ rtError_t ApiImplDavid::LaunchKernelByHandle(Kernel * const kernel, uint32_t blo
             ERROR_RETURN_MSG_INNER(error, "convert args failed, error=%#x", static_cast<uint32_t>(error));
             return CpuKernelLaunchExAll(kernel, blockDim, &cpuKernelArgs, curStm, &taskCfg);
         }
-        rtHostInputInfo_t *hostArgsInfos = new (std::nothrow) rtHostInputInfo_t[phNum];
-        COND_RETURN_AND_MSG_OUTER(hostArgsInfos == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-            ErrorCode::EE1013, std::to_string(sizeof(rtHostInputInfo_t) * phNum));
+        rtHostInputInfo_t* hostArgsInfos = new (std::nothrow) rtHostInputInfo_t[phNum];
+        COND_RETURN_AND_MSG_OUTER(
+            hostArgsInfos == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013,
+            std::to_string(sizeof(rtHostInputInfo_t) * phNum));
         error = ConvertCpuArgsByArgsHandle(cpuKernelArgs, argHandle, hostArgsInfos, phNum);
         COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_A(hostArgsInfos), "convert args failed.");
         error = CpuKernelLaunchExAll(kernel, blockDim, &cpuKernelArgs, curStm, &taskCfg);
@@ -194,9 +200,10 @@ rtError_t ApiImplDavid::LaunchKernelByHandle(Kernel * const kernel, uint32_t blo
         return StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs);
     }
 
-    rtHostInputInfo_t *hostArgsInfos = new (std::nothrow) rtHostInputInfo_t[phNum];
-    COND_RETURN_AND_MSG_OUTER(hostArgsInfos == nullptr, RT_ERROR_MEMORY_ALLOCATION,
-        ErrorCode::EE1013, std::to_string(sizeof(rtHostInputInfo_t) * phNum));
+    rtHostInputInfo_t* hostArgsInfos = new (std::nothrow) rtHostInputInfo_t[phNum];
+    COND_RETURN_AND_MSG_OUTER(
+        hostArgsInfos == nullptr, RT_ERROR_MEMORY_ALLOCATION, ErrorCode::EE1013,
+        std::to_string(sizeof(rtHostInputInfo_t) * phNum));
     error = ConvertArgsByArgsHandle(argsInfo, argHandle, hostArgsInfos, phNum);
     COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_A(hostArgsInfos), "convert args failed.");
     rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
@@ -208,20 +215,21 @@ rtError_t ApiImplDavid::LaunchKernelByHandle(Kernel * const kernel, uint32_t blo
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::LaunchKernelV3(Kernel * const kernel, const rtArgsEx_t * const argsInfo,
-    Stream * const stm, const rtLaunchConfig_t * const launchConfig)
+rtError_t ApiImplDavid::LaunchKernelV3(
+    Kernel* const kernel, const rtArgsEx_t* const argsInfo, Stream* const stm,
+    const rtLaunchConfig_t* const launchConfig)
 {
     rtError_t error = RT_ERROR_NONE;
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     if (!kernel->Program_()->IsDeviceSoAndNameValid(curCtx->Device_()->Id_())) {
         RT_LOG(RT_LOG_WARNING, "kernel is invalid, device_id=%d", curCtx->Device_()->Id_());
         return RT_ERROR_KERNEL_INVALID;
@@ -229,127 +237,136 @@ rtError_t ApiImplDavid::LaunchKernelV3(Kernel * const kernel, const rtArgsEx_t *
     LaunchTaskCfgInfo_t launchTaskCfg;
     (void)memset_s(&launchTaskCfg, sizeof(LaunchTaskCfgInfo_t), 0, sizeof(LaunchTaskCfgInfo_t));
     error = GetLaunchConfigInfo(launchConfig, &launchTaskCfg);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "Kernel launch GetLaunchConfigInfo failed, stream_id=%d.", curStm->Id_());
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "Kernel launch GetLaunchConfigInfo failed, stream_id=%d.", curStm->Id_());
     rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
     ConstructStreamLaunchKernelV2ExtendArgs(argsInfo, nullptr, &launchTaskCfg, nullptr, &launchKernelExtendArgs);
     return StreamLaunchKernelV2(kernel, launchTaskCfg.blockDim, curStm, &launchKernelExtendArgs);
 }
 
-rtError_t ApiImplDavid::KernelLaunchEx(const char_t * const opName, const void * const args, const uint32_t argsSize,
-    const uint32_t flags, Stream * const stm)
+rtError_t ApiImplDavid::KernelLaunchEx(
+    const char_t* const opName, const void* const args, const uint32_t argsSize, const uint32_t flags,
+    Stream* const stm)
 {
     RT_LOG(RT_LOG_DEBUG, "Launch kernel ex, opName=%s, argsSize=%u, flags=%u.", opName, argsSize, flags);
 
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return StreamLaunchKernelEx(args, argsSize, flags, curStm);
 }
 
-rtError_t ApiImplDavid::CpuKernelLaunch(const rtKernelLaunchNames_t * const launchNames, const uint32_t coreDim,
-    const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag)
+rtError_t ApiImplDavid::CpuKernelLaunch(
+    const rtKernelLaunchNames_t* const launchNames, const uint32_t coreDim, const rtArgsEx_t* const argsInfo,
+    Stream* const stm, const uint32_t flag)
 {
-    RT_LOG(RT_LOG_DEBUG, "Launch cpu kernel, soName=%s, kernelName=%s, opName=%s, blockDim=%u, argsSize=%u, "
-        "hostInputInfoNum=%hu, flag=%u.", launchNames->soName, launchNames->kernelName, launchNames->opName, coreDim,
-        argsInfo->argsSize, argsInfo->hostInputInfoNum, flag);
+    RT_LOG(
+        RT_LOG_DEBUG,
+        "Launch cpu kernel, soName=%s, kernelName=%s, opName=%s, blockDim=%u, argsSize=%u, "
+        "hostInputInfoNum=%hu, flag=%u.",
+        launchNames->soName, launchNames->kernelName, launchNames->opName, coreDim, argsInfo->argsSize,
+        argsInfo->hostInputInfoNum, flag);
 
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
 
-    Runtime * const rtInstance = Runtime::Instance();
+    Runtime* const rtInstance = Runtime::Instance();
     COND_RETURN_ERROR_MSG_INNER(rtInstance == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null.");
-    ERROR_RETURN_MSG_INNER(rtInstance->StartAicpuSd(curCtx->Device_()),
+    ERROR_RETURN_MSG_INNER(
+        rtInstance->StartAicpuSd(curCtx->Device_()),
         "Cpu kernel launch failed, check and start tsd open aicpu sd error.");
     return StreamLaunchCpuKernel(launchNames, coreDim, argsInfo, curStm, flag);
 }
 
-rtError_t ApiImplDavid::CpuKernelLaunchExWithArgs(const char_t * const opName, const uint32_t coreDim,
-    const rtAicpuArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
-    const uint32_t kernelType)
+rtError_t ApiImplDavid::CpuKernelLaunchExWithArgs(
+    const char_t* const opName, const uint32_t coreDim, const rtAicpuArgsEx_t* const argsInfo, Stream* const stm,
+    const uint32_t flag, const uint32_t kernelType)
 {
-    RT_LOG(RT_LOG_DEBUG, "Launch cpu kernel ex, opName=%s, blockDim=%u, argsSize=%u, hostInputInfoNum=%hu, "
-        "flag=%u, kernelType=%u, isNoNeedH2DCopy=%u.", opName, coreDim, argsInfo->argsSize, argsInfo->hostInputInfoNum,
-        flag, kernelType, argsInfo->isNoNeedH2DCopy);
+    RT_LOG(
+        RT_LOG_DEBUG,
+        "Launch cpu kernel ex, opName=%s, blockDim=%u, argsSize=%u, hostInputInfoNum=%hu, "
+        "flag=%u, kernelType=%u, isNoNeedH2DCopy=%u.",
+        opName, coreDim, argsInfo->argsSize, argsInfo->hostInputInfoNum, flag, kernelType, argsInfo->isNoNeedH2DCopy);
 
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
 
-    Runtime * const rtInstance = Runtime::Instance();
+    Runtime* const rtInstance = Runtime::Instance();
     COND_RETURN_ERROR_MSG_INNER(rtInstance == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null.");
-    ERROR_RETURN_MSG_INNER(rtInstance->StartAicpuSd(curCtx->Device_()),
+    ERROR_RETURN_MSG_INNER(
+        rtInstance->StartAicpuSd(curCtx->Device_()),
         "Cpu kernel launch failed, check and start tsd open aicpu sd error.");
     return StreamLaunchCpuKernelExWithArgs(coreDim, argsInfo, nullptr, curStm, flag, kernelType, nullptr);
 }
 
-rtError_t ApiImplDavid::FusionLaunch(void * const fusionInfo, Stream * const stm, rtFusionArgsEx_t *argsInfo)
+rtError_t ApiImplDavid::FusionLaunch(void* const fusionInfo, Stream* const stm, rtFusionArgsEx_t* argsInfo)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return LaunchFusionKernel(curStm, fusionInfo, argsInfo);
 }
 
-rtError_t ApiImplDavid::CCULaunch(rtCcuTaskInfo_t *taskInfo,  Stream * const stm)
+rtError_t ApiImplDavid::CCULaunch(rtCcuTaskInfo_t* taskInfo, Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return StreamCCULaunch(curStm, taskInfo);
 }
 
-rtError_t ApiImplDavid::UbDevQueryInfo(rtUbDevQueryCmd cmd, void * devInfo)
+rtError_t ApiImplDavid::UbDevQueryInfo(rtUbDevQueryCmd cmd, void* devInfo)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = curCtx->Device_();
+    Device* const dev = curCtx->Device_();
     NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
 
     return NpuDriver::QueryUbInfo(dev->Id_(), cmd, devInfo);
 }
 
-rtError_t ApiImplDavid::GetDevResAddress(const rtDevResInfo * const resInfo, rtDevResAddrInfo * const addrInfo)
+rtError_t ApiImplDavid::GetDevResAddress(const rtDevResInfo* const resInfo, rtDevResAddrInfo* const addrInfo)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = curCtx->Device_();
+    Device* const dev = curCtx->Device_();
     NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
     uint64_t resAddr = 0U;
     uint32_t len = 0U;
@@ -363,91 +380,90 @@ rtError_t ApiImplDavid::GetDevResAddress(const rtDevResInfo * const resInfo, rtD
     return error;
 }
 
-rtError_t ApiImplDavid::ReleaseDevResAddress(rtDevResInfo * const resInfo)
+rtError_t ApiImplDavid::ReleaseDevResAddress(rtDevResInfo* const resInfo)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = curCtx->Device_();
+    Device* const dev = curCtx->Device_();
     NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
 
     return NpuDriver::ReleaseDevResAddress(dev->Id_(), resInfo);
 }
 
-rtError_t ApiImplDavid::CmoTaskLaunch(const rtCmoTaskInfo_t * const taskInfo, Stream * const stm, const uint32_t flag)
+rtError_t ApiImplDavid::CmoTaskLaunch(const rtCmoTaskInfo_t* const taskInfo, Stream* const stm, const uint32_t flag)
 {
     RT_LOG(RT_LOG_DEBUG, "Cmo task launch, opCode=%hu, lengthInner=%u", taskInfo->opCode, taskInfo->lengthInner);
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return cce::runtime::CmoTaskLaunch(taskInfo, curStm, flag);
 }
 
-rtError_t ApiImplDavid::CmoAddrTaskLaunch(void *cmoAddrInfo, const uint64_t destMax,
-    const rtCmoOpCode_t cmoOpCode, Stream * const stm, const uint32_t flag)
+rtError_t ApiImplDavid::CmoAddrTaskLaunch(
+    void* cmoAddrInfo, const uint64_t destMax, const rtCmoOpCode_t cmoOpCode, Stream* const stm, const uint32_t flag)
 {
     UNUSED(destMax);
     UNUSED(flag);
     RT_LOG(RT_LOG_DEBUG, "Cmo addr task launch, opCode=%d.", cmoOpCode);
 
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
 
-    return CmoAddrTaskLaunchForDavid(static_cast<rtDavidCmoAddrInfo *>(cmoAddrInfo), cmoOpCode, curStm);
- }
+    return CmoAddrTaskLaunchForDavid(static_cast<rtDavidCmoAddrInfo*>(cmoAddrInfo), cmoOpCode, curStm);
+}
 
-rtError_t ApiImplDavid::EventCreate(Event ** const evt, const uint64_t flag)
+rtError_t ApiImplDavid::EventCreate(Event** const evt, const uint64_t flag)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = curCtx->Device_();
+    Device* const dev = curCtx->Device_();
     COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
 
     *evt = new (std::nothrow) DavidEvent(dev, flag, curCtx);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, *evt == nullptr, RT_ERROR_EVENT_NEW, "new event failed.");
     if (flag != RT_EVENT_DEFAULT) {
         const rtError_t error = (*evt)->GenEventId();
-        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);,
-            "Gen event id failed, device_id=%u, tsId=%u, retCode=%#x",
-            dev->Id_(), dev->DevGetTsId(), static_cast<uint32_t>(error));
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);
+                               , "Gen event id failed, device_id=%u, tsId=%u, retCode=%#x", dev->Id_(),
+                               dev->DevGetTsId(), static_cast<uint32_t>(error));
     }
     InitEmbeddedInnerHandle<Event>(*evt);
     dev->PushEvent(*evt);
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::EventCreateEx(Event ** const evt, const uint64_t flag)
+rtError_t ApiImplDavid::EventCreateEx(Event** const evt, const uint64_t flag)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = curCtx->Device_();
+    Device* const dev = curCtx->Device_();
     COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
 
     if (flag == RT_EVENT_IPC) {
         *evt = new (std::nothrow) IpcEvent(dev, flag, curCtx);
-        COND_RETURN_AND_MSG_OUTER(*evt == nullptr, RT_ERROR_EVENT_NEW,
-            ErrorCode::EE1013, std::to_string(sizeof(IpcEvent)));
+        COND_RETURN_AND_MSG_OUTER(
+            *evt == nullptr, RT_ERROR_EVENT_NEW, ErrorCode::EE1013, std::to_string(sizeof(IpcEvent)));
         const rtError_t error = (*evt)->Setup();
-        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);,
-                            "setup failed, retCode=%#x", error);
+        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error, DELETE_O(*evt);, "setup failed, retCode=%#x", error);
     } else {
         *evt = new (std::nothrow) DavidEvent(dev, flag, curCtx, true);
-        COND_RETURN_AND_MSG_OUTER(*evt == nullptr, RT_ERROR_EVENT_NEW,
-            ErrorCode::EE1013, std::to_string(sizeof(DavidEvent)));
+        COND_RETURN_AND_MSG_OUTER(
+            *evt == nullptr, RT_ERROR_EVENT_NEW, ErrorCode::EE1013, std::to_string(sizeof(DavidEvent)));
     }
 
     InitEmbeddedInnerHandle<Event>(*evt);
@@ -455,42 +471,45 @@ rtError_t ApiImplDavid::EventCreateEx(Event ** const evt, const uint64_t flag)
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::EventDestroy(Event *evt)
+rtError_t ApiImplDavid::EventDestroy(Event* evt)
 {
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
-        IpcEvent *eventIpc = dynamic_cast<IpcEvent *>(evt);
+        IpcEvent* eventIpc = dynamic_cast<IpcEvent*>(evt);
         IpcEventDestroy(&eventIpc, MAX_INT32_NUM, true);
     } else {
         RT_LOG(RT_LOG_INFO, "event destroy event_id=%d.", evt->EventId_());
         TryToFreeEventIdAndDestroyEvent(&evt, evt->EventId_(), true);
     }
-    
+
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::EventRecord(Event * const evt, Stream * const stm)
+rtError_t ApiImplDavid::EventRecord(Event* const evt, Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Stream * const curStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
+    Stream* const curStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
     NULL_STREAM_PTR_RETURN_MSG(curStm);
-    const bool supportFlag = (evt->IsNewMode() || (evt->GetEventFlag() == RT_EVENT_DEFAULT)) &&
-        (curStm->GetModelNum() != 0);
-    COND_RETURN_WARN(supportFlag, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "Not support current mode bind stm, mode=%d, flag=%" PRIu64 ", isModel=%d.",
-        evt->IsNewMode(), evt->GetEventFlag(), (curStm->GetModelNum() != 0));
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    const bool supportFlag =
+        (evt->IsNewMode() || (evt->GetEventFlag() == RT_EVENT_DEFAULT)) && (curStm->GetModelNum() != 0);
+    COND_RETURN_WARN(
+        supportFlag, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Not support current mode bind stm, mode=%d, flag=%" PRIu64 ", isModel=%d.", evt->IsNewMode(),
+        evt->GetEventFlag(), (curStm->GetModelNum() != 0));
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     if (evt->ToBeCaptured(curStm)) {
-        COND_RETURN_WARN(!evt->IsNewMode(), RT_ERROR_FEATURE_NOT_SUPPORT,
-            "Not support call rtEventCreate or rtEventCreateWithFlag without external flag, mode=%d",
-            evt->IsNewMode());
-        COND_RETURN_ERROR_MSG_INNER(!StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID,
-        "stream flag does not support capture to model, flag=%u.", curStm->Flags());
-        COND_RETURN_ERROR_MSG_INNER(curStm == curCtx->DefaultStream_(),
-            RT_ERROR_STREAM_CAPTURE_IMPLICIT,
+        COND_RETURN_WARN(
+            !evt->IsNewMode(), RT_ERROR_FEATURE_NOT_SUPPORT,
+            "Not support call rtEventCreate or rtEventCreateWithFlag without external flag, mode=%d", evt->IsNewMode());
+        COND_RETURN_ERROR_MSG_INNER(
+            !StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID,
+            "stream flag does not support capture to model, flag=%u.", curStm->Flags());
+        COND_RETURN_ERROR_MSG_INNER(
+            curStm == curCtx->DefaultStream_(), RT_ERROR_STREAM_CAPTURE_IMPLICIT,
             "A disallowed implicit dependency from default stream.");
-        COND_RETURN_WARN(evt->IsEventWithoutWaitTask(), RT_ERROR_NONE,
+        COND_RETURN_WARN(
+            evt->IsEventWithoutWaitTask(), RT_ERROR_NONE,
             "The event flag %" PRIu64 " is not supported in capture mode.", evt->GetEventFlag());
         const std::lock_guard<std::mutex> lk(curCtx->GetCaptureLock());
         if (evt->ToBeCaptured(curStm)) {
@@ -500,36 +519,38 @@ rtError_t ApiImplDavid::EventRecord(Event * const evt, Stream * const stm)
         }
     }
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
-        return (dynamic_cast<IpcEvent *>(evt))->IpcEventRecordStarsV2(curStm);
+        return (dynamic_cast<IpcEvent*>(evt))->IpcEventRecordStarsV2(curStm);
     } else {
         return EvtRecord(evt, curStm);
     }
 }
 
-rtError_t ApiImplDavid::EventReset(Event * const evt, Stream * const stm)
+rtError_t ApiImplDavid::EventReset(Event* const evt, Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Stream * const curStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
+    Stream* const curStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
     NULL_STREAM_PTR_RETURN_MSG(curStm);
-    const bool supportFlag = (evt->IsNewMode()) ||
-        ((evt->GetEventFlag() == RT_EVENT_DEFAULT) && (curStm->GetModelNum() != 0));
-    COND_RETURN_WARN(supportFlag, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "Not support current mode bind stm, mode=%d, flag=%" PRIu64 ", isModel=%d.",
-        evt->IsNewMode(), evt->GetEventFlag(), (curStm->GetModelNum() != 0));
+    const bool supportFlag =
+        (evt->IsNewMode()) || ((evt->GetEventFlag() == RT_EVENT_DEFAULT) && (curStm->GetModelNum() != 0));
+    COND_RETURN_WARN(
+        supportFlag, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Not support current mode bind stm, mode=%d, flag=%" PRIu64 ", isModel=%d.", evt->IsNewMode(),
+        evt->GetEventFlag(), (curStm->GetModelNum() != 0));
     if ((evt->GetEventFlag() == RT_EVENT_DEFAULT) && (curStm->GetModelNum() == 0U)) {
         return RT_ERROR_NONE;
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     if (evt->IsCapturing()) {
-        COND_RETURN_ERROR_MSG_INNER(!StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID,
-        "stream flag does not support capture to model, flag=%u.", curStm->Flags());
-        COND_RETURN_ERROR_MSG_INNER(curStm == curCtx->DefaultStream_(),
-            RT_ERROR_STREAM_CAPTURE_IMPLICIT,
+        COND_RETURN_ERROR_MSG_INNER(
+            !StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID,
+            "stream flag does not support capture to model, flag=%u.", curStm->Flags());
+        COND_RETURN_ERROR_MSG_INNER(
+            curStm == curCtx->DefaultStream_(), RT_ERROR_STREAM_CAPTURE_IMPLICIT,
             "A disallowed implicit dependency from default stream.");
-        COND_RETURN_ERROR_MSG_INNER(evt->IsEventWithoutWaitTask(),
-            RT_ERROR_INVALID_VALUE,
+        COND_RETURN_ERROR_MSG_INNER(
+            evt->IsEventWithoutWaitTask(), RT_ERROR_INVALID_VALUE,
             "The event flag %" PRIu64 " is not supported in capture mode.", evt->GetEventFlag());
         const std::lock_guard<std::mutex> lk(curCtx->GetCaptureLock());
         if (evt->IsCapturing()) {
@@ -546,17 +567,19 @@ rtError_t ApiImplDavid::EventReset(Event * const evt, Stream * const stm)
     return EvtReset(evt, curStm);
 }
 
-rtError_t ApiImplDavid::LaunchKernelByArgsWithType(Kernel * const kernel, const uint32_t coreDim, Stream *stm,
-    const RtArgsWithType * const argsWithType, const TaskCfg &taskCfg)
+rtError_t ApiImplDavid::LaunchKernelByArgsWithType(
+    Kernel* const kernel, const uint32_t coreDim, Stream* stm, const RtArgsWithType* const argsWithType,
+    const TaskCfg& taskCfg)
 {
     rtError_t error = RT_ERROR_NONE;
-    RT_LOG(RT_LOG_DEBUG, "LaunchKernelByArgsWithType, device_id=%u, add stream_id=%d, blockDim=%u, argsType=%u.",
+    RT_LOG(
+        RT_LOG_DEBUG, "LaunchKernelByArgsWithType, device_id=%u, add stream_id=%d, blockDim=%u, argsType=%u.",
         stm->Device_()->Id_(), stm->Id_(), coreDim, static_cast<uint32_t>(argsWithType->type));
     switch (argsWithType->type) {
         case RT_ARGS_NON_CPU_EX: {
             rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
-            ConstructStreamLaunchKernelV2ExtendArgs(argsWithType->args.nonCpuArgsInfo, nullptr, nullptr, &taskCfg,
-                &launchKernelExtendArgs);
+            ConstructStreamLaunchKernelV2ExtendArgs(
+                argsWithType->args.nonCpuArgsInfo, nullptr, nullptr, &taskCfg, &launchKernelExtendArgs);
             error = StreamLaunchKernelV2(kernel, coreDim, stm, &launchKernelExtendArgs);
             break;
         }
@@ -571,14 +594,16 @@ rtError_t ApiImplDavid::LaunchKernelByArgsWithType(Kernel * const kernel, const 
         case RT_ARGS_ARRAY: {
             rtArgsEx_t nonCpuArgsInfo = {};
             rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
-            ConstructStreamLaunchKernelV2ExtendArgs(&nonCpuArgsInfo, nullptr, nullptr, &taskCfg, &launchKernelExtendArgs);
+            ConstructStreamLaunchKernelV2ExtendArgs(
+                &nonCpuArgsInfo, nullptr, nullptr, &taskCfg, &launchKernelExtendArgs);
             launchKernelExtendArgs.argsArray = argsWithType->args.argsArrayInfo;
             error = StreamLaunchKernelV2(kernel, coreDim, stm, &launchKernelExtendArgs);
             break;
         }
         default:
             error = RT_ERROR_INVALID_VALUE;
-            RT_LOG_OUTER_MSG_INVALID_PARAM(argsWithType->type,
+            RT_LOG_OUTER_MSG_INVALID_PARAM(
+                argsWithType->type,
                 "[" + std::to_string(RT_ARGS_NON_CPU_EX) + ", " + std::to_string(RT_ARGS_MAX) + ")");
             break;
     }
@@ -586,58 +611,63 @@ rtError_t ApiImplDavid::LaunchKernelByArgsWithType(Kernel * const kernel, const 
     return error;
 }
 
-rtError_t ApiImplDavid::StreamWaitEvent(Stream * const stm, Event * const evt, const uint32_t timeout)
+rtError_t ApiImplDavid::StreamWaitEvent(Stream* const stm, Event* const evt, const uint32_t timeout)
 {
     RT_LOG(RT_LOG_DEBUG, "Stream wait event, timeout=%us.", timeout);
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Stream * const curStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
+    Stream* const curStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
     NULL_STREAM_PTR_RETURN_MSG(curStm);
-    const bool supFlag = ((evt->IsNewMode()) || (evt->GetEventFlag() == RT_EVENT_DEFAULT)) &&
-            (curStm->GetModelNum() != 0);
-    COND_RETURN_WARN(supFlag, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "Not support current mode bind stream, mode=%d, flag=%" PRIu64 ", isModel=%d.",
-        evt->IsNewMode(), evt->GetEventFlag(), (curStm->GetModelNum() != 0));
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    const bool supFlag =
+        ((evt->IsNewMode()) || (evt->GetEventFlag() == RT_EVENT_DEFAULT)) && (curStm->GetModelNum() != 0);
+    COND_RETURN_WARN(
+        supFlag, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "Not support current mode bind stream, mode=%d, flag=%" PRIu64 ", isModel=%d.", evt->IsNewMode(),
+        evt->GetEventFlag(), (curStm->GetModelNum() != 0));
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     if (evt->IsCapturing()) {
-        COND_RETURN_ERROR_MSG_INNER(!StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID,
-        "stream flag does not support capture to model, flag=%u, stream_id=%d.", curStm->Flags(), curStm->Id_());
-        COND_RETURN_ERROR_MSG_INNER(curStm == curCtx->DefaultStream_(),
-            RT_ERROR_STREAM_CAPTURE_IMPLICIT,
+        COND_RETURN_ERROR_MSG_INNER(
+            !StreamFlagIsSupportCapture(curStm->Flags()), RT_ERROR_STREAM_INVALID,
+            "stream flag does not support capture to model, flag=%u, stream_id=%d.", curStm->Flags(), curStm->Id_());
+        COND_RETURN_ERROR_MSG_INNER(
+            curStm == curCtx->DefaultStream_(), RT_ERROR_STREAM_CAPTURE_IMPLICIT,
             "A disallowed implicit dependency from default stream.");
-        COND_RETURN_ERROR_MSG_INNER(evt->IsEventWithoutWaitTask(),
-            RT_ERROR_INVALID_VALUE,
+        COND_RETURN_ERROR_MSG_INNER(
+            evt->IsEventWithoutWaitTask(), RT_ERROR_INVALID_VALUE,
             "The event flag %" PRIu64 " is not supported in capture mode.", evt->GetEventFlag());
         const std::lock_guard<std::mutex> lk(curCtx->GetCaptureLock());
         if (evt->IsCapturing()) {
             const rtError_t retCode = CaptureWaitEvent(curCtx, curStm, evt, timeout);
-            ERROR_PROC_RETURN_MSG_INNER(retCode, TerminateCapture(evt, curStm), "Capture wait event failed, stream_id=%d.", curStm->Id_());
+            ERROR_PROC_RETURN_MSG_INNER(
+                retCode, TerminateCapture(evt, curStm), "Capture wait event failed, stream_id=%d.", curStm->Id_());
             return RT_ERROR_NONE;
         }
     } else {
-        if (curStm->IsCapturing()) { 
+        if (curStm->IsCapturing()) {
             if ((!(evt->IsNewMode())) && (evt->GetEventFlag() != RT_EVENT_EXTERNAL)) {
-                RT_LOG(RT_LOG_WARNING, "Event created via the API rtEventCreate and rtEventCreateWithFlag are not"
-                    " supported, except for the RT_EVENT_EXTERNAL type, mode=%d, flag=%" PRIu64 "", evt->IsNewMode(),
-                    evt->GetEventFlag());
+                RT_LOG(
+                    RT_LOG_WARNING,
+                    "Event created via the API rtEventCreate and rtEventCreateWithFlag are not"
+                    " supported, except for the RT_EVENT_EXTERNAL type, mode=%d, flag=%" PRIu64 "",
+                    evt->IsNewMode(), evt->GetEventFlag());
                 return RT_ERROR_FEATURE_NOT_SUPPORT;
             }
-            if ((evt->IsNewMode()) && (evt->HasRecord())) { 
+            if ((evt->IsNewMode()) && (evt->HasRecord())) {
                 // 1.Not capture event
                 // 2.Be a capture stream
                 // 3.Event was created using the rtCreateEventExWithFlag interface
                 // 4. A record was added the single-operator stream
-                RT_LOG(RT_LOG_ERROR, "The record corresponding to the event not be captured, mode=%d",
-                    evt->IsNewMode());
+                RT_LOG(
+                    RT_LOG_ERROR, "The record corresponding to the event not be captured, mode=%d", evt->IsNewMode());
                 return RT_ERROR_STREAM_CAPTURE_ISOLATION;
             }
         }
     }
-    
+
     rtError_t error = RT_ERROR_NONE;
     if (evt->GetEventFlag() == RT_EVENT_IPC) {
-        error = (dynamic_cast<IpcEvent *>(evt))->IpcEventWaitStarsV2(curStm);
+        error = (dynamic_cast<IpcEvent*>(evt))->IpcEventWaitStarsV2(curStm);
     } else {
         error = EvtWait(evt, curStm, timeout);
     }
@@ -645,69 +675,75 @@ rtError_t ApiImplDavid::StreamWaitEvent(Stream * const stm, Event * const evt, c
     return error;
 }
 
-rtError_t ApiImplDavid::MemcpyAsyncPtr(void * const memcpyAddrInfo, const uint64_t destMax,
-    const uint64_t count, Stream *stm, const rtTaskCfgInfo_t * const cfgInfo, const bool isMemcpyDesc)
+rtError_t ApiImplDavid::MemcpyAsyncPtr(
+    void* const memcpyAddrInfo, const uint64_t destMax, const uint64_t count, Stream* stm,
+    const rtTaskCfgInfo_t* const cfgInfo, const bool isMemcpyDesc)
 {
     UNUSED(destMax);
     UNUSED(isMemcpyDesc);
     RT_LOG(RT_LOG_DEBUG, "async memcpy, using ptr_mode=1, stream=%p, count=%" PRIu64 ".", stm, count);
 
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
     if (stm == nullptr) {
         stm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
-    return MemcpyAsyncPtrForDavid(static_cast<rtDavidMemcpyAddrInfo *>(memcpyAddrInfo), count, stm, cfgInfo);
+    COND_RETURN_AND_MSG_OUTER(
+        stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
+    return MemcpyAsyncPtrForDavid(static_cast<rtDavidMemcpyAddrInfo*>(memcpyAddrInfo), count, stm, cfgInfo);
 }
 
-rtError_t ApiImplDavid::SetMemcpyDesc(rtMemcpyDesc_t desc, const void * const srcAddr, const void * const dstAddr,
-    const size_t count, const rtMemcpyKind kind, rtMemcpyConfig_t * const config)
+rtError_t ApiImplDavid::SetMemcpyDesc(
+    rtMemcpyDesc_t desc, const void* const srcAddr, const void* const dstAddr, const size_t count,
+    const rtMemcpyKind kind, rtMemcpyConfig_t* const config)
 {
-    RT_LOG(RT_LOG_INFO, "SetMemcpyDesc called, desc=%p, srcAddr=%p, dstAddr=%p, count=%zu, kind=%d, config=%p",
-        desc, srcAddr, dstAddr, count, kind, config);
+    RT_LOG(
+        RT_LOG_INFO, "SetMemcpyDesc called, desc=%p, srcAddr=%p, dstAddr=%p, count=%zu, kind=%d, config=%p", desc,
+        srcAddr, dstAddr, count, kind, config);
     UNUSED(kind);
     UNUSED(config);
 
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    const Device * const dev = curCtx->Device_();
+    const Device* const dev = curCtx->Device_();
 
     rtDavidMemcpyAddrInfo memcpyData;
     (void)memset_s(&memcpyData, sizeof(rtDavidMemcpyAddrInfo), 0, sizeof(rtDavidMemcpyAddrInfo));
-    
+
     memcpyData.len = static_cast<uint32_t>(count);
-    memcpyData.src = RtPtrToValue<const void *>(srcAddr);
-    memcpyData.dst = RtPtrToValue<const void *>(dstAddr);
-    
-    constexpr uint64_t dstMax = MEMCPY_DESC_SIZE_V2; //64U 
+    memcpyData.src = RtPtrToValue<const void*>(srcAddr);
+    memcpyData.dst = RtPtrToValue<const void*>(dstAddr);
+
+    constexpr uint64_t dstMax = MEMCPY_DESC_SIZE_V2; // 64U
     rtError_t error = RT_ERROR_NONE;
 
-    error = dev->Driver_()->MemCopySync(static_cast<rtDavidMemcpyAddrInfo *>(desc), dstMax, &memcpyData,
-            dstMax, RT_MEMCPY_HOST_TO_DEVICE);
-        ERROR_RETURN(error, "Failed to memory copy stream info, device_id=%u, dstMax=%u, retCode=%#x.", 
-            dev->Id_(), dstMax, static_cast<uint32_t>(error));
+    error = dev->Driver_()->MemCopySync(
+        static_cast<rtDavidMemcpyAddrInfo*>(desc), dstMax, &memcpyData, dstMax, RT_MEMCPY_HOST_TO_DEVICE);
+    ERROR_RETURN(
+        error, "Failed to memory copy stream info, device_id=%u, dstMax=%u, retCode=%#x.", dev->Id_(), dstMax,
+        static_cast<uint32_t>(error));
 
     if (dev->Driver_()->GetRunMode() == RT_RUN_MODE_ONLINE) {
         error = dev->Driver_()->DevMemFlushCache(RtPtrToPtr<uintptr_t>(desc), static_cast<size_t>(dstMax));
-        ERROR_RETURN(error, "Failed to flush stream info, device_id=%u, retCode=%#x", 
-            dev->Id_(), static_cast<uint32_t>(error));
+        ERROR_RETURN(
+            error, "Failed to flush stream info, device_id=%u, retCode=%#x", dev->Id_(), static_cast<uint32_t>(error));
     }
-    
+
     RT_LOG(RT_LOG_INFO, "Set memcpyDesc info success, srcAddr=%p, dstAddr=%p, count=%llu", srcAddr, dstAddr, count);
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::MemCopy2DAsync(void * const dst, const uint64_t dstPitch, const void * const src,
-    const uint64_t srcPitch, const uint64_t width, const uint64_t height, Stream * const stm,
-    const rtMemcpyKind_t kind, const rtMemcpyKind newKind)
+rtError_t ApiImplDavid::MemCopy2DAsync(
+    void* const dst, const uint64_t dstPitch, const void* const src, const uint64_t srcPitch, const uint64_t width,
+    const uint64_t height, Stream* const stm, const rtMemcpyKind_t kind, const rtMemcpyKind newKind)
 {
     UNUSED(newKind);
-    RT_LOG(RT_LOG_DEBUG, "Sync memcpy2d, dstPitch=%" PRIu64 ", srcPitch=%" PRIu64 ", width=%" PRIu64
-           ", height=%" PRIu64 ", kind=%d.", dstPitch, srcPitch, width, height, kind);
+    RT_LOG(
+        RT_LOG_DEBUG,
+        "Sync memcpy2d, dstPitch=%" PRIu64 ", srcPitch=%" PRIu64 ", width=%" PRIu64 ", height=%" PRIu64 ", kind=%d.",
+        dstPitch, srcPitch, width, height, kind);
 
     rtError_t error = RT_ERROR_NONE;
     uint64_t remainSize = width * height;
@@ -716,22 +752,22 @@ rtError_t ApiImplDavid::MemCopy2DAsync(void * const dst, const uint64_t dstPitch
     uint64_t fixedSize = 0UL;
     uint64_t srcoffset = 0UL;
     uint64_t dstoffset = 0UL;
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
 
     while (remainSize > 0UL) {
         if (kind == RT_MEMCPY_DEVICE_TO_DEVICE) {
-            error = Memcpy2DAsync((static_cast<char_t *>(dst)) + dstoffset, dstPitch,
-                (static_cast<const char_t *>(src)) + srcoffset, srcPitch, width, height, kind,
-                &realSize, curStm, fixedSize);
+            error = Memcpy2DAsync(
+                (static_cast<char_t*>(dst)) + dstoffset, dstPitch, (static_cast<const char_t*>(src)) + srcoffset,
+                srcPitch, width, height, kind, &realSize, curStm, fixedSize);
             dstoffset += dstPitch;
             srcoffset += srcPitch;
         } else {
@@ -740,32 +776,35 @@ rtError_t ApiImplDavid::MemCopy2DAsync(void * const dst, const uint64_t dstPitch
         COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
         // ub 单算子，h2d/d2h都走这里, d2d目前不支持，不会走到下面
         if (Runtime::Instance()->GetConnectUbFlag() && !curStm->GetBindFlag() && (kind != RT_MEMCPY_DEVICE_TO_DEVICE)) {
-            fixedSize = realSize;   // 这里的realSize返回的就是累计的
+            fixedSize = realSize; // 这里的realSize返回的就是累计的
             remainSize = totalSize - fixedSize;
             if (remainSize > 0) {
                 error = curStm->Synchronize();
-                ERROR_RETURN_MSG_INNER(error, "Failed to synchronize stream, retCode=%#x.", static_cast<uint32_t>(error));
+                ERROR_RETURN_MSG_INNER(
+                    error, "Failed to synchronize stream, retCode=%#x.", static_cast<uint32_t>(error));
             }
         } else {
             fixedSize += realSize;
-            remainSize -= realSize; 
+            remainSize -= realSize;
         }
     }
     return error;
 }
 
-rtError_t ApiImplDavid::BatchMemcpyAsync(void** const dsts, const size_t* const destMaxs, void** const srcs, const size_t* const sizes,
-    const size_t count, const rtMemcpyBatchAttr* const attrs, const size_t* const attrsIdxs, const size_t numAttrs,
-    size_t* const failIdx, Stream* const stm)
+rtError_t ApiImplDavid::BatchMemcpyAsync(
+    void** const dsts, const size_t* const destMaxs, void** const srcs, const size_t* const sizes, const size_t count,
+    const rtMemcpyBatchAttr* const attrs, const size_t* const attrsIdxs, const size_t numAttrs, size_t* const failIdx,
+    Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_ERROR_MSG_INNER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+    COND_RETURN_ERROR_MSG_INNER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
         "MemcopyBatch async failed, stream is not in current ctx, stream_id=%d.", curStm->Id_());
 
     rtError_t error = RT_ERROR_NONE;
@@ -784,9 +823,11 @@ rtError_t ApiImplDavid::BatchMemcpyAsync(void** const dsts, const size_t* const 
             memAttr = attrs[attrIdx];
         }
         error = ValidateMemCpyParamsAndAttributes(dsts[i], destMaxs[i], srcs[i], sizes[i], memAttr, dstAttr, srcAttr);
-        COND_PROC_RETURN_ERROR(error != RT_ERROR_NONE, error,  SetFailIndex(failIdx, i), "ValidateMemCpyParamsAndAttributes %u failed.", i);
+        COND_PROC_RETURN_ERROR(
+            error != RT_ERROR_NONE, error, SetFailIndex(failIdx, i), "ValidateMemCpyParamsAndAttributes %u failed.", i);
 
-        if (dstAttr.location.type == RT_MEMORY_LOC_UNREGISTERED || srcAttr.location.type == RT_MEMORY_LOC_UNREGISTERED) {
+        if (dstAttr.location.type == RT_MEMORY_LOC_UNREGISTERED ||
+            srcAttr.location.type == RT_MEMORY_LOC_UNREGISTERED) {
             isD2HorH2DInvolvePageableMemory = true;
         }
     }
@@ -795,7 +836,8 @@ rtError_t ApiImplDavid::BatchMemcpyAsync(void** const dsts, const size_t* const 
         error = StreamSynchronize(curStm, -1);
         ERROR_RETURN(error, "StreamSynchronize failed, stream_id=%d.", curStm->Id_());
         RT_LOG(RT_LOG_DEBUG, "Stream Synchronize success, stream_id=%d.", curStm->Id_());
-        return MemcpyBatch(dsts, srcs, const_cast<size_t*>(sizes), count, const_cast<rtMemcpyBatchAttr*>(attrs), 
+        return MemcpyBatch(
+            dsts, srcs, const_cast<size_t*>(sizes), count, const_cast<rtMemcpyBatchAttr*>(attrs),
             const_cast<size_t*>(attrsIdxs), numAttrs, failIdx);
     }
 
@@ -810,19 +852,20 @@ rtError_t ApiImplDavid::BatchMemcpyAsync(void** const dsts, const size_t* const 
             ERROR_RETURN_MSG_INNER(error, "Failed to synchronize stream, retCode=%#x.", static_cast<uint32_t>(error));
         }
     }
- 
+
     return error;
 }
 
-rtError_t ApiImplDavid::MemcpyBatchAsync(void** const dsts, const size_t* const destMaxs, void** const srcs, const size_t* const sizes,
-    const size_t count, const rtMemcpyBatchAttr* const attrs, const size_t* const attrsIdxs, const size_t numAttrs, size_t* const failIdx,
+rtError_t ApiImplDavid::MemcpyBatchAsync(
+    void** const dsts, const size_t* const destMaxs, void** const srcs, const size_t* const sizes, const size_t count,
+    const rtMemcpyBatchAttr* const attrs, const size_t* const attrsIdxs, const size_t numAttrs, size_t* const failIdx,
     Stream* const stm)
 {
-    Context *curCtx = Runtime::Instance()->CurrentContext();
+    Context* curCtx = Runtime::Instance()->CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     NULL_PTR_RETURN_MSG(curCtx->Device_(), RT_ERROR_DEVICE_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
@@ -831,7 +874,7 @@ rtError_t ApiImplDavid::MemcpyBatchAsync(void** const dsts, const size_t* const 
     if (!NpuDriver::CheckIsSupportFeature(curCtx->Device_()->Id_(), FEATURE_MEMCPY_BATCH_ASYNC)) {
         // ub 单算子
         if (Runtime::Instance()->GetConnectUbFlag() && !curStm->GetBindFlag()) {
-            return BatchMemcpyAsync(dsts, destMaxs, srcs, sizes, count, attrs, attrsIdxs, numAttrs, failIdx, curStm);  
+            return BatchMemcpyAsync(dsts, destMaxs, srcs, sizes, count, attrs, attrsIdxs, numAttrs, failIdx, curStm);
         } else {
             return LoopMemcpyAsync(dsts, destMaxs, srcs, sizes, count, attrs, attrsIdxs, numAttrs, failIdx, stm);
         }
@@ -839,24 +882,25 @@ rtError_t ApiImplDavid::MemcpyBatchAsync(void** const dsts, const size_t* const 
     return RT_ERROR_DRV_NOT_SUPPORT;
 }
 
-rtError_t ApiImplDavid::MemcpyAsync(void * const dst, const uint64_t destMax, const void * const src, const uint64_t cnt,
-    const rtMemcpyKind_t kind, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo,
-    const rtD2DAddrCfgInfo_t * const addrCfg, bool checkKind, const rtMemcpyConfig_t * const memcpyConfig)
+rtError_t ApiImplDavid::MemcpyAsync(
+    void* const dst, const uint64_t destMax, const void* const src, const uint64_t cnt, const rtMemcpyKind_t kind,
+    Stream* const stm, const rtTaskCfgInfo_t* const cfgInfo, const rtD2DAddrCfgInfo_t* const addrCfg, bool checkKind,
+    const rtMemcpyConfig_t* const memcpyConfig)
 {
     UNUSED(checkKind);
     UNUSED(memcpyConfig);
     RT_LOG(RT_LOG_DEBUG, "Async memcpy, count=%" PRIu64 ", kind=%d", cnt, kind);
 
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
 
     uint32_t transType = UINT32_MAX;
     rtError_t error = RT_ERROR_NONE;
@@ -875,9 +919,9 @@ rtError_t ApiImplDavid::MemcpyAsync(void * const dst, const uint64_t destMax, co
     while (remainSize > 0U) {
         const uint64_t doingSize = (remainSize >= sqSize) ? sqSize : remainSize;
         realSize = doingSize;
-        error = MemcopyAsync((static_cast<char_t *>(dst)) + doneSize,
-            destMax - doneSize, (static_cast<const char_t *>(src)) + doneSize, doingSize,
-            kind, curStm, &realSize, nullptr, cfgInfo, addrCfg);
+        error = MemcopyAsync(
+            (static_cast<char_t*>(dst)) + doneSize, destMax - doneSize, (static_cast<const char_t*>(src)) + doneSize,
+            doingSize, kind, curStm, &realSize, nullptr, cfgInfo, addrCfg);
         if (error != RT_ERROR_NONE) {
             RT_LOG(RT_LOG_ERROR, "cnt=%lld, doingSize=%lld, realSize=%lld.", cnt, doingSize, realSize);
             return error;
@@ -888,373 +932,388 @@ rtError_t ApiImplDavid::MemcpyAsync(void * const dst, const uint64_t destMax, co
     return error;
 }
 
-rtError_t ApiImplDavid::ReduceAsync(void * const dst, const void * const src, const uint64_t cnt,
-    const rtRecudeKind_t kind, const rtDataType_t type, Stream * const stm,
-    const rtTaskCfgInfo_t * const cfgInfo)
+rtError_t ApiImplDavid::ReduceAsync(
+    void* const dst, const void* const src, const uint64_t cnt, const rtRecudeKind_t kind, const rtDataType_t type,
+    Stream* const stm, const rtTaskCfgInfo_t* const cfgInfo)
 {
     RT_LOG(RT_LOG_INFO, "ReduceAsync, count=%" PRIu64 ", kind=%d.", cnt, kind);
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return cce::runtime::ReduceAsync(dst, src, cnt, kind, type, curStm, cfgInfo);
 }
 
-rtError_t ApiImplDavid::ModelExit(Model * const mdl, Stream * const stm)
+rtError_t ApiImplDavid::ModelExit(Model* const mdl, Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    COND_RETURN_AND_MSG_OUTER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
-    COND_RETURN_AND_MSG_OUTER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
-        ErrorCode::EE1010, __func__, "model");
+    COND_RETURN_AND_MSG_OUTER(
+        stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT, ErrorCode::EE1010, __func__, "model");
     const uint32_t modelExitNum = mdl->ModelExitNum_();
-    COND_RETURN_AND_MSG_OUTER(modelExitNum >= 1U, RT_ERROR_MODEL_EXIT,
-        ErrorCode::EE1011, __func__, modelExitNum, "modelExitNum", "model must exit only once");
+    COND_RETURN_AND_MSG_OUTER(
+        modelExitNum >= 1U, RT_ERROR_MODEL_EXIT, ErrorCode::EE1011, __func__, modelExitNum, "modelExitNum",
+        "model must exit only once");
     stm->SetLatestModlId(static_cast<int32_t>(mdl->Id_()));
-    COND_RETURN_AND_MSG_OUTER(stm->Model_() == nullptr, RT_ERROR_MODEL_EXIT_STREAM_UNBIND,
-        ErrorCode::EE1017, __func__, "stm", "stream is not bound to any model");
-    COND_RETURN_AND_MSG_OUTER(stm->Model_()->Id_() != mdl->Id_(), RT_ERROR_MODEL_EXIT_ID,
-        ErrorCode::EE1017, __func__, "stm", "stream is bound to a different model");
+    COND_RETURN_AND_MSG_OUTER(
+        stm->Model_() == nullptr, RT_ERROR_MODEL_EXIT_STREAM_UNBIND, ErrorCode::EE1017, __func__, "stm",
+        "stream is not bound to any model");
+    COND_RETURN_AND_MSG_OUTER(
+        stm->Model_()->Id_() != mdl->Id_(), RT_ERROR_MODEL_EXIT_ID, ErrorCode::EE1017, __func__, "stm",
+        "stream is bound to a different model");
     mdl->IncModelExitNum();
-    return RT_ERROR_NONE;  
+    return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::MemsetAsync(void * const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt,
-    Stream * const stm)
+rtError_t ApiImplDavid::MemsetAsync(
+    void* const ptr, const uint64_t destMax, const uint32_t val, const uint64_t cnt, Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
 
-    RT_LOG(RT_LOG_DEBUG, "fillVal=%u, fillCount=%" PRIu64 ", destMax=%" PRIu64 ", stream_id=%d.",
-           val, cnt, destMax, curStm->Id_());
+    RT_LOG(
+        RT_LOG_DEBUG, "fillVal=%u, fillCount=%" PRIu64 ", destMax=%" PRIu64 ", stream_id=%d.", val, cnt, destMax,
+        curStm->Id_());
     return MemSetAsync(curStm, ptr, destMax, val, cnt);
 }
 
-rtError_t ApiImplDavid::CntNotifyCreate(const int32_t deviceId, CountNotify ** const retCntNotify, const uint32_t flag)
+rtError_t ApiImplDavid::CntNotifyCreate(const int32_t deviceId, CountNotify** const retCntNotify, const uint32_t flag)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    const Device * const dev = curCtx->Device_();
+    const Device* const dev = curCtx->Device_();
     COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
 
     *retCntNotify = new (std::nothrow) CountNotify(static_cast<uint32_t>(deviceId), dev->DevGetTsId());
-    COND_RETURN_AND_MSG_OUTER(*retCntNotify == nullptr, RT_ERROR_NOTIFY_NEW,
-        ErrorCode::EE1013, std::to_string(sizeof(CountNotify)));
+    COND_RETURN_AND_MSG_OUTER(
+        *retCntNotify == nullptr, RT_ERROR_NOTIFY_NEW, ErrorCode::EE1013, std::to_string(sizeof(CountNotify)));
 
     (*retCntNotify)->SetNotifyFlag(flag);
     rtError_t error = (*retCntNotify)->Setup();
-    ERROR_PROC_RETURN_MSG_INNER(error, DELETE_O(*retCntNotify);,
-                                "Count Notify create failed, setup failed, user device_id=%d, retCode=%#x",
-                                deviceId, static_cast<uint32_t>(error));
+    ERROR_PROC_RETURN_MSG_INNER(error, DELETE_O(*retCntNotify);
+                                , "Count Notify create failed, setup failed, user device_id=%d, retCode=%#x", deviceId,
+                                static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::CntNotifyDestroy(CountNotify * const inCntNotify)
+rtError_t ApiImplDavid::CntNotifyDestroy(CountNotify* const inCntNotify)
 {
     delete inCntNotify;
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::CntNotifyRecord(CountNotify * const inCntNotify, Stream * const stm,
-                                   const rtCntNtyRecordInfo_t * const info)
+rtError_t ApiImplDavid::CntNotifyRecord(
+    CountNotify* const inCntNotify, Stream* const stm, const rtCntNtyRecordInfo_t* const info)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = curCtx->Device_();
+    Device* const dev = curCtx->Device_();
     COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
 
-    Stream *targetStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
+    Stream* targetStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
     NULL_STREAM_PTR_RETURN_MSG(targetStm);
-    COND_RETURN_AND_MSG_OUTER(targetStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        targetStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
 
     const uint32_t countNotifyId = inCntNotify->GetCntNotifyId();
     const rtError_t error = inCntNotify->Record(targetStm, info);
-    ERROR_RETURN_MSG_INNER(error, "Count Notify record failed, device_id=%u, stream_id=%d, count notify_id=%u,"
-        " retCode=%#x", dev->Id_(), targetStm->Id_(), countNotifyId, static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(
+        error,
+        "Count Notify record failed, device_id=%u, stream_id=%d, count notify_id=%u,"
+        " retCode=%#x",
+        dev->Id_(), targetStm->Id_(), countNotifyId, static_cast<uint32_t>(error));
 
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::CntNotifyReset(CountNotify * const inCntNotify, Stream * const stm)
+rtError_t ApiImplDavid::CntNotifyReset(CountNotify* const inCntNotify, Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = curCtx->Device_();
+    Device* const dev = curCtx->Device_();
     COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
 
-    Stream *targetStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
+    Stream* targetStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
     NULL_STREAM_PTR_RETURN_MSG(targetStm);
-    COND_RETURN_AND_MSG_OUTER(targetStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        targetStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
 
     rtCntNtyRecordInfo_t info = {RECORD_STORE_MODE, 0U};
     const uint32_t countNotifyId = inCntNotify->GetCntNotifyId();
     const rtError_t error = inCntNotify->Record(targetStm, &info);
-    ERROR_RETURN_MSG_INNER(error, "Count Notify record failed, device_id=%u, stream_id=%d, count notify_id=%u,"
-        " retCode=%#x", dev->Id_(), targetStm->Id_(), countNotifyId, static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(
+        error,
+        "Count Notify record failed, device_id=%u, stream_id=%d, count notify_id=%u,"
+        " retCode=%#x",
+        dev->Id_(), targetStm->Id_(), countNotifyId, static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::CntNotifyWaitWithTimeout(CountNotify * const inCntNotify, Stream * const stm,
-                                            const rtCntNtyWaitInfo_t * const info)
+rtError_t ApiImplDavid::CntNotifyWaitWithTimeout(
+    CountNotify* const inCntNotify, Stream* const stm, const rtCntNtyWaitInfo_t* const info)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = curCtx->Device_();
+    Device* const dev = curCtx->Device_();
     COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
 
-    Stream *targetStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
+    Stream* targetStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
     NULL_STREAM_PTR_RETURN_MSG(targetStm);
-    COND_RETURN_AND_MSG_OUTER(targetStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        targetStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
 
     const rtError_t error = inCntNotify->Wait(targetStm, info);
     const uint32_t notifyId = inCntNotify->GetCntNotifyId();
-    ERROR_RETURN_MSG_INNER(error, "count notify wait failed, device_id=%u, stream_id=%d, count notify_id=%u,"
-        " time_out = %u, retCode=%#x", dev->Id_(), targetStm->Id_(), notifyId, info->timeout,
-        static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(
+        error,
+        "count notify wait failed, device_id=%u, stream_id=%d, count notify_id=%u,"
+        " time_out = %u, retCode=%#x",
+        dev->Id_(), targetStm->Id_(), notifyId, info->timeout, static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::GetCntNotifyId(CountNotify * const inCntNotify, uint32_t * const notifyId)
+rtError_t ApiImplDavid::GetCntNotifyId(CountNotify* const inCntNotify, uint32_t* const notifyId)
 {
     *notifyId = inCntNotify->GetCntNotifyId();
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::GetCntNotifyAddress(CountNotify *const inCntNotify, uint64_t * const cntNotifyAddress,
-                                            rtNotifyType_t const regType)
+rtError_t ApiImplDavid::GetCntNotifyAddress(
+    CountNotify* const inCntNotify, uint64_t* const cntNotifyAddress, rtNotifyType_t const regType)
 {
     uint64_t addr;
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Device * const dev = curCtx->Device_();
+    Device* const dev = curCtx->Device_();
     COND_RETURN_ERROR(dev == nullptr, RT_ERROR_INVALID_VALUE, "device is NULL.");
     const rtError_t error = inCntNotify->GetCntNotifyAddress(addr, regType);
-    ERROR_RETURN_MSG_INNER(error, "GetCntNotifyAddress failed, device_id=%d, retCode=%#x", dev->Id_(),
-        static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(
+        error, "GetCntNotifyAddress failed, device_id=%d, retCode=%#x", dev->Id_(), static_cast<uint32_t>(error));
     RT_LOG(RT_LOG_INFO, "GetCntNotifyAddress ok, device_id=%d, addr=%#" PRIx64, dev->Id_(), addr);
     *cntNotifyAddress = addr;
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::NotifyWait(Notify * const inNotify, Stream * const stm, const uint32_t timeOut)
+rtError_t ApiImplDavid::NotifyWait(Notify* const inNotify, Stream* const stm, const uint32_t timeOut)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
 
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
-    COND_RETURN_AND_MSG_OUTER(inNotify->CheckIpcNotifyDevId() != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE,
-        ErrorCode::EE1012, __func__, curCtx->Device_()->Id_(), "current deviceId",
-            "The current device cannot deliver Notify Wait, the corresponding Notify Wait must be delivered on "
-            "the device that creates the IPC Notify");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        inNotify->CheckIpcNotifyDevId() != RT_ERROR_NONE, RT_ERROR_INVALID_VALUE, ErrorCode::EE1012, __func__,
+        curCtx->Device_()->Id_(), "current deviceId",
+        "The current device cannot deliver Notify Wait, the corresponding Notify Wait must be delivered on "
+        "the device that creates the IPC Notify");
     const uint32_t timeOutTmp = timeOut;
     const rtError_t error = NtyWait(inNotify, curStm, timeOutTmp);
     const uint32_t notifyId = inNotify->GetNotifyId();
-    ERROR_RETURN_MSG_INNER(error, "notify wait failed, notify_id=%u, time_out = %u, retCode=%#x",
-        notifyId, timeOutTmp, static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(
+        error, "notify wait failed, notify_id=%u, time_out = %u, retCode=%#x", notifyId, timeOutTmp,
+        static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::NotifyRecord(Notify * const inNotify, Stream * const stm)
+rtError_t ApiImplDavid::NotifyRecord(Notify* const inNotify, Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
 
     const uint32_t notifyId = inNotify->GetNotifyId();
     const rtError_t error = NtyRecord(inNotify, curStm);
-    ERROR_RETURN_MSG_INNER(error, "Notify record failed, notify_id=%u, retCode=%#x",
-        notifyId, static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(
+        error, "Notify record failed, notify_id=%u, retCode=%#x", notifyId, static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::NotifyReset(Notify * const inNotify)
+rtError_t ApiImplDavid::NotifyReset(Notify* const inNotify)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Stream *curStm = curCtx->GetCtrlSQStream();
+    Stream* curStm = curCtx->GetCtrlSQStream();
     NULL_STREAM_PTR_RETURN_MSG(curStm);
 
     const uint32_t notifyId = inNotify->GetNotifyId();
     const rtError_t error = NtyReset(inNotify, curStm);
-    ERROR_RETURN_MSG_INNER(error, "Notify reset failed, device_id=%u, notify_id=%u, is_ipc_notify=%d, retCode=%#x",
+    ERROR_RETURN_MSG_INNER(
+        error, "Notify reset failed, device_id=%u, notify_id=%u, is_ipc_notify=%d, retCode=%#x",
         curStm->Device_()->Id_(), notifyId, inNotify->IsIpcNotify(), static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::DatadumpInfoLoad(const void * const dumpInfo, const uint32_t length, const uint32_t flag)
+rtError_t ApiImplDavid::DatadumpInfoLoad(const void* const dumpInfo, const uint32_t length, const uint32_t flag)
 {
     UNUSED(flag);
     RT_LOG(RT_LOG_DEBUG, "length=%u, flag=%u.", length, flag);
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Runtime * const rtInstance = Runtime::Instance();
+    Runtime* const rtInstance = Runtime::Instance();
     COND_RETURN_ERROR_MSG_INNER(rtInstance == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null.");
-    ERROR_RETURN_MSG_INNER(rtInstance->StartAicpuSd(curCtx->Device_()),
+    ERROR_RETURN_MSG_INNER(
+        rtInstance->StartAicpuSd(curCtx->Device_()),
         "Data dump info load failed, check and start tsd open aicpu sd error.");
     return StreamDatadumpInfoLoad(dumpInfo, length, curCtx->DefaultStream_());
 }
 
-rtError_t ApiImplDavid::DebugRegister(Model * const mdl, const uint32_t flag, const void * const addr,
-    uint32_t * const streamId, uint32_t * const taskId)
+rtError_t ApiImplDavid::DebugRegister(
+    Model* const mdl, const uint32_t flag, const void* const addr, uint32_t* const streamId, uint32_t* const taskId)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    COND_RETURN_AND_MSG_OUTER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
-        ErrorCode::EE1010, __func__, "model");
+    COND_RETURN_AND_MSG_OUTER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT, ErrorCode::EE1010, __func__, "model");
     return ModelDebugRegister(mdl, flag, addr, streamId, taskId, curCtx->DefaultStream_());
 }
 
-rtError_t ApiImplDavid::DebugUnRegister(Model * const mdl)
+rtError_t ApiImplDavid::DebugUnRegister(Model* const mdl)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    COND_RETURN_AND_MSG_OUTER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
-        ErrorCode::EE1010, __func__, "model");
+    COND_RETURN_AND_MSG_OUTER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT, ErrorCode::EE1010, __func__, "model");
     return ModelDebugUnRegister(mdl, curCtx->DefaultStream_());
 }
 
-rtError_t ApiImplDavid::DebugRegisterForStream(Stream * const stm, const uint32_t flag, const void * const addr,
-    uint32_t * const streamId, uint32_t * const taskId)
+rtError_t ApiImplDavid::DebugRegisterForStream(
+    Stream* const stm, const uint32_t flag, const void* const addr, uint32_t* const streamId, uint32_t* const taskId)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    COND_RETURN_AND_MSG_OUTER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return StreamDebugRegister(stm, flag, addr, streamId, taskId);
 }
 
-rtError_t ApiImplDavid::DebugUnRegisterForStream(Stream * const stm)
+rtError_t ApiImplDavid::DebugUnRegisterForStream(Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    COND_RETURN_AND_MSG_OUTER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return StreamDebugUnRegister(stm);
 }
 
 rtError_t ApiImplDavid::GetDevRunningStreamSnapshotMsg(const rtGetMsgCallback callback)
 {
-    const std::function<rtError_t(Device * const dev)> getDevHangMsgForDev =
-        [callback](Device * const dev) -> rtError_t {    
+    const std::function<rtError_t(Device* const dev)> getDevHangMsgForDev = [callback](Device* const dev) -> rtError_t {
         DeviceStreamSnapshotHandler devStreamSnapshotHandler(dev, callback);
         rtError_t error = devStreamSnapshotHandler.Init();
-        ERROR_RETURN(error, "Init device stream snapshot msg handler failed, retCode=%#x.", static_cast<uint32_t>(error));
+        ERROR_RETURN(
+            error, "Init device stream snapshot msg handler failed, retCode=%#x.", static_cast<uint32_t>(error));
 
-        error = SyncGetDeviceMsg(dev, devStreamSnapshotHandler.GetDevMemAddr(),
-            devStreamSnapshotHandler.GetDevMemSize(), RT_GET_DEV_RUNNING_STREAM_SNAPSHOT_MSG);
+        error = SyncGetDeviceMsg(
+            dev, devStreamSnapshotHandler.GetDevMemAddr(), devStreamSnapshotHandler.GetDevMemSize(),
+            RT_GET_DEV_RUNNING_STREAM_SNAPSHOT_MSG);
 
         ERROR_RETURN(error, "Sync get device msg failed, retCode=%#x.", static_cast<uint32_t>(error));
 
         error = devStreamSnapshotHandler.HandleMsg();
-        ERROR_RETURN_MSG_INNER(error, "Failed to handle get stream snapshot msg, retCode=%#x.",
-            static_cast<uint32_t>(error));
+        ERROR_RETURN_MSG_INNER(
+            error, "Failed to handle get stream snapshot msg, retCode=%#x.", static_cast<uint32_t>(error));
         return RT_ERROR_NONE;
     };
     return Runtime::Instance()->ProcessForAllOpenDevice(getDevHangMsgForDev, false);
 }
 
-rtError_t ApiImplDavid::NpuClearFloatStatus(const uint32_t checkMode, Stream * const stm)
+rtError_t ApiImplDavid::NpuClearFloatStatus(const uint32_t checkMode, Stream* const stm)
 {
     NULL_STREAM_PTR_RETURN_MSG(stm);
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_AND_MSG_OUTER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return StreamNpuClearFloatStatus(checkMode, stm, false);
 }
 
-rtError_t ApiImplDavid::NpuGetFloatStatus(void * const outputAddrPtr, const uint64_t outputSize, const uint32_t checkMode,
-    Stream * const stm)
+rtError_t ApiImplDavid::NpuGetFloatStatus(
+    void* const outputAddrPtr, const uint64_t outputSize, const uint32_t checkMode, Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Stream * const targetStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
+    Stream* const targetStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
     NULL_STREAM_PTR_RETURN_MSG(targetStm);
-    COND_RETURN_AND_MSG_OUTER(targetStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        targetStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return StreamNpuGetFloatStatus(outputAddrPtr, outputSize, checkMode, targetStm, false);
 }
 
-rtError_t ApiImplDavid::NpuClearFloatDebugStatus(const uint32_t checkMode, Stream * const stm)
+rtError_t ApiImplDavid::NpuClearFloatDebugStatus(const uint32_t checkMode, Stream* const stm)
 {
     NULL_STREAM_PTR_RETURN_MSG(stm);
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_AND_MSG_OUTER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return StreamNpuClearFloatStatus(checkMode, stm, true);
 }
 
-rtError_t ApiImplDavid::NpuGetFloatDebugStatus(void * const outputAddrPtr, const uint64_t outputSize,
-    const uint32_t checkMode, Stream * const stm)
+rtError_t ApiImplDavid::NpuGetFloatDebugStatus(
+    void* const outputAddrPtr, const uint64_t outputSize, const uint32_t checkMode, Stream* const stm)
 {
     NULL_STREAM_PTR_RETURN_MSG(stm);
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_AND_MSG_OUTER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return StreamNpuGetFloatStatus(outputAddrPtr, outputSize, checkMode, stm, true);
 }
 
-rtError_t ApiImplDavid::GetDeviceSatStatus(void * const outputAddrPtr, const uint64_t outputSize, Stream * const stm)
+rtError_t ApiImplDavid::GetDeviceSatStatus(void* const outputAddrPtr, const uint64_t outputSize, Stream* const stm)
 {
     RT_LOG(RT_LOG_DEBUG, "Start to get sat status.");
     uint64_t realSize = 0U;
     rtError_t error = RT_ERROR_NONE;
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
 
     error = StreamGetSatStatus(outputSize, curStm);
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
-    error = MemcopyAsync(outputAddrPtr, outputSize, curCtx->CtxGetOverflowAddr(),
-        outputSize, RT_MEMCPY_DEVICE_TO_DEVICE, curStm, &realSize, nullptr, nullptr);
+    error = MemcopyAsync(
+        outputAddrPtr, outputSize, curCtx->CtxGetOverflowAddr(), outputSize, RT_MEMCPY_DEVICE_TO_DEVICE, curStm,
+        &realSize, nullptr, nullptr);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "MemcpyAsync failed destMax=%llu.", outputSize);
     }
@@ -1262,71 +1321,72 @@ rtError_t ApiImplDavid::GetDeviceSatStatus(void * const outputAddrPtr, const uin
     return error;
 }
 
-rtError_t ApiImplDavid::SetStreamOverflowSwitch(Stream * const stm, const uint32_t flags)
+rtError_t ApiImplDavid::SetStreamOverflowSwitch(Stream* const stm, const uint32_t flags)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
     rtFloatOverflowMode_t overflowModel = RT_OVERFLOW_MODE_UNDEF;
     (void)GetDeviceSatMode(&overflowModel);
-    COND_RETURN_AND_MSG_OUTER(overflowModel != RT_OVERFLOW_MODE_SATURATION,
-        RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1006, __func__,
+    COND_RETURN_AND_MSG_OUTER(
+        overflowModel != RT_OVERFLOW_MODE_SATURATION, RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1006, __func__,
         "overflow switch in non-saturation mode");
-    Stream * const targetStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
+    Stream* const targetStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
     NULL_STREAM_PTR_RETURN_MSG(targetStm);
-    COND_RETURN_AND_MSG_OUTER(targetStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        targetStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return SetOverflowSwitchOnStream(targetStm, flags);
 }
 
-rtError_t ApiImplDavid::SetStreamTag(Stream * const stm, const uint32_t geOpTag)
+rtError_t ApiImplDavid::SetStreamTag(Stream* const stm, const uint32_t geOpTag)
 {
     RT_LOG(RT_LOG_DEBUG, "geOpTag=%#x.", geOpTag);
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Stream * const targetStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
+    Stream* const targetStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
     NULL_STREAM_PTR_RETURN_MSG(targetStm);
-    COND_RETURN_AND_MSG_OUTER(targetStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        targetStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return SetTagOnStream(targetStm, geOpTag);
 }
 
-rtError_t ApiImplDavid::UbDbSend(rtUbDbInfo_t * const dbInfo, Stream * const stm)
+rtError_t ApiImplDavid::UbDbSend(rtUbDbInfo_t* const dbInfo, Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_STREAM_PTR_RETURN_MSG(curStm);
     }
 
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return StreamUbDbSend(dbInfo, curStm, RT_UBDMA_SOURCE_API);
 }
 
-rtError_t ApiImplDavid::UbDirectSend(rtUbWqeInfo_t * const wqeInfo, Stream * const stm)
+rtError_t ApiImplDavid::UbDirectSend(rtUbWqeInfo_t* const wqeInfo, Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_STREAM_PTR_RETURN_MSG(curStm);
     }
 
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
-    COND_RETURN_ERROR_MSG_INNER(curStm->GetBindFlag(), RT_ERROR_STREAM_INVALID,
-        "UbDirectSend not support model stream, stream_id=%d.", curStm->Id_());
-    COND_RETURN_WARN(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
-  	    "Ub direct tasks cannot be delivered in capture mode.");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_ERROR_MSG_INNER(
+        curStm->GetBindFlag(), RT_ERROR_STREAM_INVALID, "UbDirectSend not support model stream, stream_id=%d.",
+        curStm->Id_());
+    COND_RETURN_WARN(
+        curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT, "Ub direct tasks cannot be delivered in capture mode.");
 
     return StreamUbDirectSend(wqeInfo, curStm);
 }
 
-rtError_t ApiImplDavid::StreamClear(Stream * const stm, rtClearStep_t step)
+rtError_t ApiImplDavid::StreamClear(Stream* const stm, rtClearStep_t step)
 {
     UNUSED(stm);
     UNUSED(step);
@@ -1334,59 +1394,60 @@ rtError_t ApiImplDavid::StreamClear(Stream * const stm, rtClearStep_t step)
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
-rtError_t ApiImplDavid::NopTask(Stream * const stm)
+rtError_t ApiImplDavid::NopTask(Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     NULL_STREAM_PTR_RETURN_MSG(stm);
-    COND_RETURN_AND_MSG_OUTER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
 
     return StreamNopTask(stm);
 }
 
-rtError_t ApiImplDavid::AicpuInfoLoad(const void * const aicpuInfo, const uint32_t length)
+rtError_t ApiImplDavid::AicpuInfoLoad(const void* const aicpuInfo, const uint32_t length)
 {
     RT_LOG(RT_LOG_DEBUG, "length=%u.", length);
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Runtime * const rtInstance = Runtime::Instance();
+    Runtime* const rtInstance = Runtime::Instance();
     COND_RETURN_ERROR_MSG_INNER(rtInstance == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null.");
-    ERROR_RETURN_MSG_INNER(rtInstance->StartAicpuSd(curCtx->Device_()),
+    ERROR_RETURN_MSG_INNER(
+        rtInstance->StartAicpuSd(curCtx->Device_()),
         "aicpu info load failed, check and start tsd open aicpu sd error.");
-    return StreamAicpuInfoLoad(curCtx->DefaultStream_(), aicpuInfo, length);    
+    return StreamAicpuInfoLoad(curCtx->DefaultStream_(), aicpuInfo, length);
 }
 
-rtError_t ApiImplDavid::SubscribeReport(const uint64_t threadId, Stream * const stm)
+rtError_t ApiImplDavid::SubscribeReport(const uint64_t threadId, Stream* const stm)
 {
     rtError_t ret = RT_ERROR_NONE;
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
-        Context * const curCtx = CurrentContext();
+        Context* const curCtx = CurrentContext();
         CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
         curStm = curCtx->DefaultStream_();
         NULL_STREAM_PTR_RETURN_MSG(curStm);
     }
-    Notify *curNotify = nullptr;
+    Notify* curNotify = nullptr;
     ret = NotifyCreate(static_cast<int32_t>(curStm->Device_()->Id_()), &curNotify, RT_NOTIFY_DEFAULT);
     ERROR_RETURN(ret, "Call NotifyCreate failed, ret=%#x.", ret);
-    ret = Runtime::Instance()->SubscribeReport(threadId, curStm, static_cast<void *>(curNotify));
+    ret = Runtime::Instance()->SubscribeReport(threadId, curStm, static_cast<void*>(curNotify));
     if (ret != RT_ERROR_NONE) {
         (void)NotifyDestroy(curNotify);
     }
     return ret;
 }
 
-static rtError_t ProcessReportForBlockCqe(Device * const dev, rtHostFuncCqReport_t * const report,
-    const uint32_t deviceId, uint32_t tsId)
+static rtError_t ProcessReportForBlockCqe(
+    Device* const dev, rtHostFuncCqReport_t* const report, const uint32_t deviceId, uint32_t tsId)
 {
     if (report->isBlock != 0) {
-        Runtime * const rt = Runtime::Instance();
-        Driver * const curDrv = dev->Driver_();
-        Notify *curNotify = nullptr;
+        Runtime* const rt = Runtime::Instance();
+        Driver* const curDrv = dev->Driver_();
+        Notify* curNotify = nullptr;
         rtError_t ret = rt->GetNotifyByStreamId(deviceId, static_cast<int32_t>(report->streamId), &curNotify);
-        ERROR_RETURN_MSG_INNER(ret, "Call GetNotifyByStreamId failed for block callback, ret=%#x.",ret);
+        ERROR_RETURN_MSG_INNER(ret, "Call GetNotifyByStreamId failed for block callback, ret=%#x.", ret);
         ret = curDrv->WriteNotifyRecord(deviceId, tsId, curNotify->GetNotifyId());
         ERROR_RETURN_MSG_INNER(ret, "Call WriteNotifyRecord failed for block callback, ret=%#x.", ret);
     }
@@ -1401,38 +1462,37 @@ rtError_t ApiImplDavid::ProcessReport(const int32_t timeout, const bool noLog)
     uint32_t groupId = 0U;
     uint64_t bit = 0U;
 
-    Runtime * const rt = Runtime::Instance();
+    Runtime* const rt = Runtime::Instance();
 
     const uint64_t threadId = PidTidFetcher::GetCurrentUserTid();
     rtError_t ret = rt->GetGroupIdByThreadId(threadId, &deviceId, &tsId, &groupId, noLog);
-    COND_RETURN_WARN_WITH_NOLOG_SWITCH(ret != RT_ERROR_NONE, noLog, ret, 
-        "get groupId fail, threadIdentifier=%" PRIu64 ", retCode=%#x", threadId, ret);
+    COND_RETURN_WARN_WITH_NOLOG_SWITCH(
+        ret != RT_ERROR_NONE, noLog, ret, "get groupId fail, threadIdentifier=%" PRIu64 ", retCode=%#x", threadId, ret);
     rt->LockGroupId(groupId);
     std::function<void()> const func = [=]() { rt->UnlockGroupId(groupId); };
     const ScopeGuard groupIdGuarder(func);
 
-    Context *priCtx = rt->GetPriCtxByDeviceId(deviceId, tsId);
+    Context* priCtx = rt->GetPriCtxByDeviceId(deviceId, tsId);
     if (priCtx == nullptr) {
         priCtx = CurrentContext();
     }
 
     if (noLog) {
-        CHECK_CONTEXT_VALID_WITH_PROC_RETURN(priCtx, RT_ERROR_CONTEXT_NULL,);
+        CHECK_CONTEXT_VALID_WITH_PROC_RETURN(priCtx, RT_ERROR_CONTEXT_NULL, );
     } else {
         CHECK_CONTEXT_VALID_WITH_RETURN(priCtx, RT_ERROR_CONTEXT_NULL);
     }
 
-    Device * const dev = priCtx->Device_();
-    Driver * const curDrv = dev->Driver_();
+    Device* const dev = priCtx->Device_();
+    Driver* const curDrv = dev->Driver_();
 
     ret = curDrv->CqReportIrqWait(deviceId, tsId, groupId, timeout, &cqidBit[0], HOST_CALLBACK_SQCQ_BIT / 64U);
-    COND_RETURN_WARN_WITH_NOLOG_SWITCH(ret != RT_ERROR_NONE, noLog, ret, 
-        "CqReportIrqWait, retCode=%#x", ret);
+    COND_RETURN_WARN_WITH_NOLOG_SWITCH(ret != RT_ERROR_NONE, noLog, ret, "CqReportIrqWait, retCode=%#x", ret);
     RT_LOG(RT_LOG_DEBUG, "IrqWait groupId=%u, threadIdentifier=%" PRIu64, groupId, threadId);
 
     // per uint64_t num has 64 bit
     for (uint32_t index = 0U; index < (HOST_CALLBACK_SQCQ_BIT / 64U); index++) {
-        for (; ; RT_BITMAP_CLR(cqidBit[index], bit)) {
+        for (;; RT_BITMAP_CLR(cqidBit[index], bit)) {
             bit = BitScan(cqidBit[index]);
             if (bit >= 64U) { // 64 bit for uint64_t
                 break;
@@ -1440,24 +1500,24 @@ rtError_t ApiImplDavid::ProcessReport(const int32_t timeout, const bool noLog)
             // left move 6 is multiply 64
             const uint32_t cqidValue = (index << 6U) + static_cast<uint32_t>(bit);
             uint32_t cnt = 0U;
-            rtHostFuncCqReport_t *report = nullptr;
+            rtHostFuncCqReport_t* report = nullptr;
             ret = curDrv->CqReportGet(deviceId, tsId, cqidValue, &report, &cnt);
             if (unlikely((report == nullptr) || (cnt == 0U))) {
                 continue;
             }
             RT_LOG(RT_LOG_DEBUG, "get report info num=%u from cqid = %u.", cnt, cqidValue);
 
-            COND_RETURN_WARN_WITH_NOLOG_SWITCH(ret != RT_ERROR_NONE, noLog, ret, 
-                "CqReportGet failed, retCode=%#x", ret);
+            COND_RETURN_WARN_WITH_NOLOG_SWITCH(
+                ret != RT_ERROR_NONE, noLog, ret, "CqReportGet failed, retCode=%#x", ret);
             for (uint32_t idx = 0U; idx < cnt; idx++) {
-                const rtCallback_t hostFunc =
-                    RtValueToPtr<rtCallback_t>(report[idx].hostFuncCbPtr);
+                const rtCallback_t hostFunc = RtValueToPtr<rtCallback_t>(report[idx].hostFuncCbPtr);
                 NULL_PTR_RETURN_MSG(hostFunc, RT_ERROR_DRV_REPORT);
 
-                RT_LOG(RT_LOG_INFO, "report[%u], streamId=%hu, taskId=%hu, eventNotifyId=%hu, isBlock=%hhu",
-                    idx, report[idx].streamId, report[idx].taskId, report[idx].eventId, report[idx].isBlock);
+                RT_LOG(
+                    RT_LOG_INFO, "report[%u], streamId=%hu, taskId=%hu, eventNotifyId=%hu, isBlock=%hhu", idx,
+                    report[idx].streamId, report[idx].taskId, report[idx].eventId, report[idx].isBlock);
 
-                (hostFunc)(RtValueToPtr<void *>(report[idx].fnDataPtr));
+                (hostFunc)(RtValueToPtr<void*>(report[idx].fnDataPtr));
                 ret = ProcessReportForBlockCqe(dev, &report[idx], deviceId, tsId);
                 ERROR_RETURN(ret, "process block cqe fail, ret=%#x.", ret);
                 ret = curDrv->CqReportRelease(&report[idx], deviceId, cqidValue, tsId, noLog);
@@ -1468,30 +1528,32 @@ rtError_t ApiImplDavid::ProcessReport(const int32_t timeout, const bool noLog)
     return ret;
 }
 
-rtError_t ApiImplDavid::ModelTaskUpdate(Stream *desStm, uint32_t desTaskId, Stream *sinkStm,
-    rtMdlTaskUpdateInfo_t *para)
+rtError_t ApiImplDavid::ModelTaskUpdate(
+    Stream* desStm, uint32_t desTaskId, Stream* sinkStm, rtMdlTaskUpdateInfo_t* para)
 {
-    RT_LOG(RT_LOG_INFO, "ModelTaskUpdate, desStm=%d, desTaskId=%u, sinkStm=%d", desStm->Id_(), desTaskId, sinkStm->Id_());
-    Context * const curCtx = CurrentContext();
+    RT_LOG(
+        RT_LOG_INFO, "ModelTaskUpdate, desStm=%d, desTaskId=%u, sinkStm=%d", desStm->Id_(), desTaskId, sinkStm->Id_());
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
     return MdlTaskUpdate(desStm, desTaskId, sinkStm, para);
 }
 
-rtError_t ApiImplDavid::CallbackLaunch(const rtCallback_t callBackFunc, void * const fnData, Stream * const stm,
-    const bool isBlock)
+rtError_t ApiImplDavid::CallbackLaunch(
+    const rtCallback_t callBackFunc, void* const fnData, Stream* const stm, const bool isBlock)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_STREAM_PTR_RETURN_MSG(curStm);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
-    COND_RETURN_ERROR_MSG_INNER(!curStm->IsHostFuncCbReg(), RT_ERROR_STREAM_NO_CB_REG,
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_ERROR_MSG_INNER(
+        !curStm->IsHostFuncCbReg(), RT_ERROR_STREAM_NO_CB_REG,
         "The stream used by this user's callback function is not registered to any thread, retCode=%#x",
         static_cast<uint32_t>(RT_ERROR_STREAM_NO_CB_REG));
     if (isBlock) {
@@ -1502,184 +1564,184 @@ rtError_t ApiImplDavid::CallbackLaunch(const rtCallback_t callBackFunc, void * c
     return CallbackLaunchForDavidNoBlock(callBackFunc, fnData, curStm, MAX_UINT64_NUM);
 }
 
-rtError_t ApiImplDavid::ModelAbort(Model * const mdl)
+rtError_t ApiImplDavid::ModelAbort(Model* const mdl)
 {
     NULL_PTR_RETURN_MSG_OUTER(mdl, RT_ERROR_MODEL_NULL);
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_AND_MSG_OUTER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
-        ErrorCode::EE1010, __func__, "model");
+    COND_RETURN_AND_MSG_OUTER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT, ErrorCode::EE1010, __func__, "model");
     return MdlAbort(mdl);
 }
 
-rtError_t ApiImplDavid::ModelEndGraph(Model * const mdl, Stream * const stm, const uint32_t flags)
+rtError_t ApiImplDavid::ModelEndGraph(Model* const mdl, Stream* const stm, const uint32_t flags)
 {
-    RT_LOG(RT_LOG_DEBUG, "model add end graph task model_id=%u, stream_id=%d, flags=%u",
-        mdl->Id_(), stm->Id_(), flags);
-    Context * const curCtx = CurrentContext();
+    RT_LOG(RT_LOG_DEBUG, "model add end graph task model_id=%u, stream_id=%d, flags=%u", mdl->Id_(), stm->Id_(), flags);
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    COND_RETURN_AND_MSG_OUTER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
-    COND_RETURN_AND_MSG_OUTER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT,
-        ErrorCode::EE1010, __func__, "model");
+    COND_RETURN_AND_MSG_OUTER(
+        stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(mdl->Context_() != curCtx, RT_ERROR_MODEL_CONTEXT, ErrorCode::EE1010, __func__, "model");
 
     if ((flags & RT_KERNEL_DUMPFLAG) != 0U) {
-        ERROR_RETURN_MSG_INNER(Runtime::Instance()->StartAicpuSd(curCtx->Device_()),
+        ERROR_RETURN_MSG_INNER(
+            Runtime::Instance()->StartAicpuSd(curCtx->Device_()),
             "Model end graph with kernel dump flag failed, check and start tsd open aicpu sd error.");
     }
     return MdlAddEndGraph(mdl, stm, flags);
 }
 
-rtError_t ApiImplDavid::StreamSwitchEx(void * const ptr, const rtCondition_t condition, void * const valuePtr,
-    Stream * const trueStream, Stream * const stm, const rtSwitchDataType_t dataType)
+rtError_t ApiImplDavid::StreamSwitchEx(
+    void* const ptr, const rtCondition_t condition, void* const valuePtr, Stream* const trueStream, Stream* const stm,
+    const rtSwitchDataType_t dataType)
 {
     RT_LOG(RT_LOG_DEBUG, "Stream switch, condition=%d, dataType=%d.", condition, dataType);
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_AND_MSG_OUTER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
-    COND_RETURN_AND_MSG_OUTER(stm->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__,
-        0, "stm->modelNum", "The stream is not bound to a model");
-    COND_RETURN_AND_MSG_OUTER(trueStream->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__,
-        0, "trueStream->modelNum", "The stream is not bound to a model");
+    COND_RETURN_AND_MSG_OUTER(
+        stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        stm->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__, 0, "stm->modelNum",
+        "The stream is not bound to a model");
+    COND_RETURN_AND_MSG_OUTER(
+        trueStream->GetModelNum() == 0, RT_ERROR_STREAM_MODEL, ErrorCode::EE1011, __func__, 0, "trueStream->modelNum",
+        "The stream is not bound to a model");
     return CondStreamSwitchEx(ptr, condition, valuePtr, trueStream, stm, dataType, curCtx);
 }
 
-rtError_t ApiImplDavid::LabelSet(Label * const lbl, Stream * const stm)
+rtError_t ApiImplDavid::LabelSet(Label* const lbl, Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_AND_MSG_OUTER(lbl->Context_() != curCtx, RT_ERROR_LABEL_CONTEXT,
-        ErrorCode::EE1010, __func__, "label");
-    COND_RETURN_AND_MSG_OUTER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(lbl->Context_() != curCtx, RT_ERROR_LABEL_CONTEXT, ErrorCode::EE1010, __func__, "label");
+    COND_RETURN_AND_MSG_OUTER(
+        stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return CondLabelSet(lbl, stm);
 }
 
-rtError_t ApiImplDavid::ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags, Stream * const stm)
+rtError_t ApiImplDavid::ProfilerTrace(const uint64_t id, const bool notifyFlag, const uint32_t flags, Stream* const stm)
 {
     UNUSED(id);
     UNUSED(notifyFlag);
     UNUSED(flags);
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_STREAM_PTR_RETURN_MSG(curStm);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::ProfilerTraceEx(const uint64_t id, const uint64_t modelId, const uint16_t tagId, Stream *stm)
+rtError_t ApiImplDavid::ProfilerTraceEx(const uint64_t id, const uint64_t modelId, const uint16_t tagId, Stream* stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
     if (stm == nullptr) {
         stm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return ProfTraceEx(id, modelId, tagId, stm, curCtx);
 }
 
-rtError_t ApiImplDavid::WriteValue(rtWriteValueInfo_t * const info, Stream * const stm)
+rtError_t ApiImplDavid::WriteValue(rtWriteValueInfo_t* const info, Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
 
     return StreamWriteValue(info, curStm);
 }
 
-rtError_t ApiImplDavid::WriteValuePtr(void * const writeValueInfo, Stream * const stm,
-    void * const pointedAddr)
+rtError_t ApiImplDavid::WriteValuePtr(void* const writeValueInfo, Stream* const stm, void* const pointedAddr)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
-    return StreamWriteValuePtr(static_cast<rtWriteValueInfo_t *>(writeValueInfo), curStm, pointedAddr);
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
+    return StreamWriteValuePtr(static_cast<rtWriteValueInfo_t*>(writeValueInfo), curStm, pointedAddr);
 }
 
-rtError_t ApiImplDavid::StarsTaskLaunch(const void * const sqe, const uint32_t sqeLen, Stream * const stm,
-    const uint32_t flag)
+rtError_t ApiImplDavid::StarsTaskLaunch(
+    const void* const sqe, const uint32_t sqeLen, Stream* const stm, const uint32_t flag)
 {
     RT_LOG(RT_LOG_DEBUG, "Stars launch, sqeLen=%u, flag=%u.", sqeLen, flag);
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
-    COND_RETURN_WARN(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
-  	    "stars task cannot be delivered in capture mode.");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_WARN(
+        curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT, "stars task cannot be delivered in capture mode.");
     return StarsLaunch(sqe, sqeLen, curStm, flag);
 }
 
-rtError_t ApiImplDavid::LaunchDvppTask(const void *sqe, uint32_t sqeLen, Stream *stm, rtDvppCfg_t *cfg)
+rtError_t ApiImplDavid::LaunchDvppTask(const void* sqe, uint32_t sqeLen, Stream* stm, rtDvppCfg_t* cfg)
 {
     RT_LOG(RT_LOG_INFO, "Start to launch dvpp task.");
 
     // Retrieve the current context and validate its validity
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    //Determine the stream to use; if the provided stream is null, use the default stream
-    Stream *curStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
+    // Determine the stream to use; if the provided stream is null, use the default stream
+    Stream* curStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
     NULL_STREAM_PTR_RETURN_MSG(curStm);
 
     // Verify that the stream belongs to the current context
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
- 
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
+
     bool isCmdListNotFree = false;
     rtError_t error = GetIsCmdListNotFreeValByDvppCfg(cfg, isCmdListNotFree);
-    ERROR_RETURN_MSG_INNER(error, "Failed to get dvpp cmdlist not free flag, streamId=%u, retCode=%#x",
-                curStm->Id_(), error);
+    ERROR_RETURN_MSG_INNER(
+        error, "Failed to get dvpp cmdlist not free flag, streamId=%u, retCode=%#x", curStm->Id_(), error);
 
     const uint32_t flag = isCmdListNotFree ? RT_KERNEL_CMDLIST_NOT_FREE : RT_KERNEL_DEFAULT;
-    COND_RETURN_WARN(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
-  	    "DVPP tasks cannot be delivered in capture mode.");
+    COND_RETURN_WARN(
+        curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT, "DVPP tasks cannot be delivered in capture mode.");
     error = StarsTaskLaunch(sqe, sqeLen, curStm, flag);
     ERROR_RETURN(error, "Failed to launch Dvpp task");
     return error;
 }
 
-rtError_t ApiImplDavid::MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t * const taskInfo, Stream * const stm,
-    const uint32_t flag)
+rtError_t ApiImplDavid::MultipleTaskInfoLaunch(
+    const rtMultipleTaskInfo_t* const taskInfo, Stream* const stm, const uint32_t flag)
 {
     for (size_t idx = 0U; idx < taskInfo->taskNum; idx++) {
         if (taskInfo->taskDesc[idx].type == RT_MULTIPLE_TASK_TYPE_DVPP) {
-            RT_LOG(RT_LOG_DEBUG,
-                "Launch dvpp task, dvppSqeType=%hhu, pos=%hu",
+            RT_LOG(
+                RT_LOG_DEBUG, "Launch dvpp task, dvppSqeType=%hhu, pos=%hu",
                 taskInfo->taskDesc[idx].u.dvppTaskDesc.sqe.sqeHeader.type,
                 taskInfo->taskDesc[idx].u.dvppTaskDesc.aicpuTaskPos);
         } else if (taskInfo->taskDesc[idx].type == RT_MULTIPLE_TASK_TYPE_AICPU) {
-            RT_LOG(RT_LOG_DEBUG,
+            RT_LOG(
+                RT_LOG_DEBUG,
                 "Launch aicpu task, soName=%s, kernelName=%s, opName=%s, blockDim=%hu, isUnderstudyOp=%hu,"
                 " argsSize=%u, hostInputInfoNum=%hu",
                 taskInfo->taskDesc[idx].u.aicpuTaskDesc.kernelLaunchNames.soName,
@@ -1690,8 +1752,9 @@ rtError_t ApiImplDavid::MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t * cons
                 taskInfo->taskDesc[idx].u.aicpuTaskDesc.argsInfo.argsSize,
                 taskInfo->taskDesc[idx].u.aicpuTaskDesc.argsInfo.hostInputInfoNum);
         } else {
-            Kernel *hdl = RtPtrToPtr<Kernel *>(taskInfo->taskDesc[idx].u.aicpuTaskDescByHandle.funcHdl);
-            RT_LOG(RT_LOG_DEBUG,
+            Kernel* hdl = RtPtrToPtr<Kernel*>(taskInfo->taskDesc[idx].u.aicpuTaskDescByHandle.funcHdl);
+            RT_LOG(
+                RT_LOG_DEBUG,
                 "launch aicpu task by handle, soName=%s, funcName=%s, opName=%s, blockDim=%hu, isUnderstudyOp=%hu,"
                 " argsSize=%u, hostInputInfoNum=%hu,",
                 hdl->GetCpuKernelSo().c_str(), hdl->GetCpuFuncName().c_str(), hdl->GetCpuOpType().c_str(),
@@ -1702,32 +1765,32 @@ rtError_t ApiImplDavid::MultipleTaskInfoLaunch(const rtMultipleTaskInfo_t * cons
         }
     }
 
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
-    COND_RETURN_WARN(curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT,
-  	    "DVPP tasks cannot be delivered in capture mode.");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_WARN(
+        curStm->IsCapturing(), RT_ERROR_FEATURE_NOT_SUPPORT, "DVPP tasks cannot be delivered in capture mode.");
     return LaunchMultipleTaskInfo(taskInfo, curStm, flag);
 }
 
-rtError_t ApiImplDavid::DvppWaitGroupReport(DvppGrp * const grp, rtDvppGrpCallback const callBackFunc,
-    const int32_t timeout)
+rtError_t ApiImplDavid::DvppWaitGroupReport(
+    DvppGrp* const grp, rtDvppGrpCallback const callBackFunc, const int32_t timeout)
 {
-    Context * const curCtx = grp->getContext();
+    Context* const curCtx = grp->getContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
     return DvppWaitGroup(curCtx->Device_(), grp, callBackFunc, timeout);
 }
 
 static rtError_t SetLimitSizeByType(const rtLimitType_t type, const uint32_t val)
 {
-    Runtime *rt = Runtime::Instance();
+    Runtime* rt = Runtime::Instance();
     uint32_t alignVal = (val + STACK_PHY_BASE_ALIGN_LEN - 1U) / STACK_PHY_BASE_ALIGN_LEN * STACK_PHY_BASE_ALIGN_LEN;
     switch (type) {
         case RT_LIMIT_TYPE_SIMT_STACK_SIZE:
@@ -1737,27 +1800,30 @@ static rtError_t SetLimitSizeByType(const rtLimitType_t type, const uint32_t val
             rt->SetSimtDvgWarpStkSize(alignVal);
             break;
         default:
-            RT_LOG_OUTER_MSG_INVALID_PARAM(type,
-               std::to_string(RT_LIMIT_TYPE_SIMT_STACK_SIZE) + " or " + std::to_string(RT_LIMIT_TYPE_SIMT_DVG_WARP_STACK_SIZE));
+            RT_LOG_OUTER_MSG_INVALID_PARAM(
+                type, std::to_string(RT_LIMIT_TYPE_SIMT_STACK_SIZE) + " or " +
+                          std::to_string(RT_LIMIT_TYPE_SIMT_DVG_WARP_STACK_SIZE));
             return RT_ERROR_DEVICE_LIMIT;
     }
     COND_RETURN_AND_MSG_OUTER_WITH_PARAM(
-      (rt->GetSimtWarpStkSize() == 0) && (rt->GetSimtDvgWarpStkSize() == 0),
-      RT_ERROR_INVALID_VALUE, 0, "non-zero stack size");
+        (rt->GetSimtWarpStkSize() == 0) && (rt->GetSimtDvgWarpStkSize() == 0), RT_ERROR_INVALID_VALUE, 0,
+        "non-zero stack size");
     return RT_ERROR_NONE;
 }
 
 rtError_t ApiImplDavid::DeviceSetLimit(const int32_t devId, const rtLimitType_t type, const uint32_t val)
 {
-    RT_LOG(RT_LOG_DEBUG, "drv devId=%u, type=%u, value=%u.", static_cast<uint32_t>(devId),
-        static_cast<uint32_t>(type), val);
+    RT_LOG(
+        RT_LOG_DEBUG, "drv devId=%u, type=%u, value=%u.", static_cast<uint32_t>(devId), static_cast<uint32_t>(type),
+        val);
     rtError_t error = RT_ERROR_NONE;
-    Runtime *rt = Runtime::Instance();
+    Runtime* rt = Runtime::Instance();
     COND_RETURN_ERROR_MSG_INNER(rt == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null.");
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     if (type == RT_LIMIT_TYPE_LOW_POWER_TIMEOUT) {
         CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-        RT_LOG(RT_LOG_WARNING, "DeviceSetLimit, drv devId=%u, type=%u, value=%u.", static_cast<uint32_t>(devId),
+        RT_LOG(
+            RT_LOG_WARNING, "DeviceSetLimit, drv devId=%u, type=%u, value=%u.", static_cast<uint32_t>(devId),
             static_cast<uint32_t>(type), val);
         return error;
     } else if (type == RT_LIMIT_TYPE_STACK_SIZE) {
@@ -1775,113 +1841,113 @@ rtError_t ApiImplDavid::DeviceSetLimit(const int32_t devId, const rtLimitType_t 
     }
 
     error = SetLimitSizeByType(type, val);
-    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error, "Set simt stack size failed, drv devId=%u, retCode=%#x.",
+    COND_RETURN_ERROR_MSG_INNER(
+        error != RT_ERROR_NONE, error, "Set simt stack size failed, drv devId=%u, retCode=%#x.",
         static_cast<uint32_t>(devId), static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
-rtError_t ApiImplDavid::StreamTaskAbort(Stream * const stm)
+rtError_t ApiImplDavid::StreamTaskAbort(Stream* const stm)
 {
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
-        Context * const curCtx = CurrentContext();
+        Context* const curCtx = CurrentContext();
         CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
         curStm = curCtx->DefaultStream_();
         NULL_STREAM_PTR_RETURN_MSG(curStm);
     } else {
         const bool isValid = ContextManage::CheckStreamPtrIsValid(curStm);
-        COND_RETURN_AND_MSG_OUTER(!isValid, RT_ERROR_INVALID_VALUE,
-            ErrorCode::EE1017, __func__, "stm", "stream does not belong to any context");
+        COND_RETURN_AND_MSG_OUTER(
+            !isValid, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017, __func__, "stm",
+            "stream does not belong to any context");
     }
 
     return curStm->StreamAbort();
 }
 
-rtError_t ApiImplDavid::StreamAbort(Stream * const stm)
+rtError_t ApiImplDavid::StreamAbort(Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Stream *curStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
+    Stream* curStm = (stm == nullptr) ? curCtx->DefaultStream_() : stm;
     NULL_STREAM_PTR_RETURN_MSG(curStm);
 
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
-    COND_RETURN_ERROR_MSG_INNER(curStm->GetBindFlag(), RT_ERROR_STREAM_INVALID,
-        "StreamAbort not support model stream, stream_id=%d.", curStm->Id_());
-    COND_RETURN_ERROR_MSG_INNER((curStm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U, RT_ERROR_STREAM_INVALID,
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_ERROR_MSG_INNER(
+        curStm->GetBindFlag(), RT_ERROR_STREAM_INVALID, "StreamAbort not support model stream, stream_id=%d.",
+        curStm->Id_());
+    COND_RETURN_ERROR_MSG_INNER(
+        (curStm->Flags() & RT_STREAM_CP_PROCESS_USE) != 0U, RT_ERROR_STREAM_INVALID,
         "StreamAbort not support mc2 stream, stream flag=%u.", curStm->Flags());
     return curStm->StreamAbort();
 }
 
-rtError_t ApiImplDavid::StreamStop(Stream * const stm)
+rtError_t ApiImplDavid::StreamStop(Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_AND_MSG_OUTER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
-    COND_RETURN_ERROR_MSG_INNER(stm->GetBindFlag(), RT_ERROR_STREAM_INVALID,
-        "StreamStop not support model stream, stream_id=%d.", stm->Id_());
+    COND_RETURN_AND_MSG_OUTER(
+        stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_ERROR_MSG_INNER(
+        stm->GetBindFlag(), RT_ERROR_STREAM_INVALID, "StreamStop not support model stream, stream_id=%d.", stm->Id_());
     return stm->StreamStop();
 }
-rtError_t ApiImplDavid::StreamRecover(Stream * const stm)
+rtError_t ApiImplDavid::StreamRecover(Stream* const stm)
 {
     const bool isValid = ContextManage::CheckStreamPtrIsValid(stm);
-    COND_RETURN_AND_MSG_OUTER(!isValid, RT_ERROR_INVALID_VALUE,
-        ErrorCode::EE1017, __func__, "stm", "stream does not belong to any context");
+    COND_RETURN_AND_MSG_OUTER(
+        !isValid, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017, __func__, "stm", "stream does not belong to any context");
     return stm->StreamRecoverAbort();
 }
 
-rtError_t ApiImplDavid::StreamTaskClean(Stream * const stm)
+rtError_t ApiImplDavid::StreamTaskClean(Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_AND_MSG_OUTER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
     return stm->StreamTaskClean();
 }
 
-rtError_t ApiImplDavid::DeviceResourceClean(int32_t devId)
-{
-    return ContextManage::DeviceResourceClean(devId);
-}
+rtError_t ApiImplDavid::DeviceResourceClean(int32_t devId) { return ContextManage::DeviceResourceClean(devId); }
 
-rtError_t ApiImplDavid::LabelGotoEx(Label * const lbl, Stream * const stm)
+rtError_t ApiImplDavid::LabelGotoEx(Label* const lbl, Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    COND_RETURN_AND_MSG_OUTER(stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
-    COND_RETURN_AND_MSG_OUTER(lbl->Context_() != curCtx, RT_ERROR_LABEL_CONTEXT,
-        ErrorCode::EE1010, __func__, "label");
-    COND_RETURN_AND_MSG_OUTER(true, RT_ERROR_FEATURE_NOT_SUPPORT,
-        ErrorCode::EE1006, __func__, "LabelGotoEx on current device");
+    COND_RETURN_AND_MSG_OUTER(
+        stm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(lbl->Context_() != curCtx, RT_ERROR_LABEL_CONTEXT, ErrorCode::EE1010, __func__, "label");
+    COND_RETURN_AND_MSG_OUTER(
+        true, RT_ERROR_FEATURE_NOT_SUPPORT, ErrorCode::EE1006, __func__, "LabelGotoEx on current device");
 }
 
-rtError_t ApiImplDavid::GetMemUceInfo(const uint32_t deviceId, rtMemUceInfo *memUceInfo)
+rtError_t ApiImplDavid::GetMemUceInfo(const uint32_t deviceId, rtMemUceInfo* memUceInfo)
 {
     rtError_t error;
     rtErrorInfo errorInfo = {};
     error = GetMemUceInfoProc(deviceId, &errorInfo);
-    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "Not support get mem uce info.");
+    COND_RETURN_WARN(
+        error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "Not support get mem uce info.");
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Get mem uce info failed, drv devId=%u, error=%d.", deviceId, error);
         return error;
     }
 
-    rtMemUceArray *memUceArray = &(errorInfo.detail.uceInfo);
+    rtMemUceArray* memUceArray = &(errorInfo.detail.uceInfo);
     memUceInfo->devid = deviceId;
     memUceInfo->count = memUceArray->arraySize;
-    errno_t ret = memcpy_s(memUceInfo->repairAddr, sizeof(memUceInfo->repairAddr),
-                            memUceArray->repairAddrArray, sizeof(memUceArray->repairAddrArray));
+    errno_t ret = memcpy_s(
+        memUceInfo->repairAddr, sizeof(memUceInfo->repairAddr), memUceArray->repairAddrArray,
+        sizeof(memUceArray->repairAddrArray));
     if (ret != EOK) {
         const std::string retStr = std::to_string(ret);
         const std::string extInfo = "src=" + std::to_string(RtPtrToValue(memUceArray->repairAddrArray)) +
-            ", dest=" + std::to_string(RtPtrToValue(memUceInfo->repairAddr)) +
-            ", dest_max=" + std::to_string(sizeof(memUceInfo->repairAddr)) +
-            ", count=" + std::to_string(sizeof(memUceArray->repairAddrArray));
-        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1020, __func__, "memcpy_s",
-            retStr.c_str(), strerror(ret), extInfo.c_str());
+                                    ", dest=" + std::to_string(RtPtrToValue(memUceInfo->repairAddr)) +
+                                    ", dest_max=" + std::to_string(sizeof(memUceInfo->repairAddr)) +
+                                    ", count=" + std::to_string(sizeof(memUceArray->repairAddrArray));
+        RT_LOG_OUTER_MSG_IMPL(ErrorCode::EE1020, __func__, "memcpy_s", retStr.c_str(), strerror(ret), extInfo.c_str());
         return RT_ERROR_INVALID_VALUE;
     }
 
@@ -1893,18 +1959,19 @@ rtError_t ApiImplDavid::DeviceTaskAbort(const int32_t devId, const uint32_t time
     return DavidDeviceTaskAbort(devId, timeout);
 }
 
-static rtError_t L2BufferErrProc(const uint32_t deviceId, rtErrorInfo * const errorInfo)
+static rtError_t L2BufferErrProc(const uint32_t deviceId, rtErrorInfo* const errorInfo)
 {
     errorInfo->errorType = RT_ERROR_L2;
 
     uint32_t resume_cnt = MAX_UINT32_NUM;
     int32_t buf_size = sizeof(resume_cnt);
-    const rtError_t error = NpuDriver::GetDeviceInfoByBuff(deviceId, MODULE_TYPE_L2BUFF, INFO_TYPE_L2BUFF_RESUME_CNT,
-        static_cast<void *>(&resume_cnt), &buf_size);
-    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "Not support get fault event info.");
+    const rtError_t error = NpuDriver::GetDeviceInfoByBuff(
+        deviceId, MODULE_TYPE_L2BUFF, INFO_TYPE_L2BUFF_RESUME_CNT, static_cast<void*>(&resume_cnt), &buf_size);
+    COND_RETURN_WARN(
+        error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "Not support get fault event info.");
     if ((error != RT_ERROR_NONE) || (resume_cnt == MAX_UINT32_NUM) || (buf_size != sizeof(resume_cnt))) {
-        RT_LOG(RT_LOG_ERROR, "Calling drv api halGetDeviceInfoByBuff failed, resume_cnt=%u, buf_size=%d, error=%#x.",
+        RT_LOG(
+            RT_LOG_ERROR, "Calling drv api halGetDeviceInfoByBuff failed, resume_cnt=%u, buf_size=%d, error=%#x.",
             resume_cnt, buf_size, static_cast<uint32_t>(error));
         return RT_ERROR_DRV_ERR;
     }
@@ -1918,7 +1985,7 @@ static rtError_t L2BufferErrProc(const uint32_t deviceId, rtErrorInfo * const er
     return error;
 }
 
-static void AicoreErrorProc(const Device * const dev, rtErrorInfo * const errorInfo)
+static void AicoreErrorProc(const Device* const dev, rtErrorInfo* const errorInfo)
 {
     errorInfo->hasDetail = 1U;
     errorInfo->errorType = RT_ERROR_AICORE;
@@ -1934,14 +2001,14 @@ static void AicoreErrorProc(const Device * const dev, rtErrorInfo * const errorI
     return;
 }
 
-static void AicoreUnknownErrorProc(rtErrorInfo * const errorInfo)
+static void AicoreUnknownErrorProc(rtErrorInfo* const errorInfo)
 {
     errorInfo->errorType = RT_ERROR_AICORE;
     errorInfo->hasDetail = 1U;
     errorInfo->detail.aicoreErrType = RT_AICORE_ERROR_UNKNOWN;
 }
 
-static void UnknowErrorProc(const Context * const curCtx, rtErrorInfo * const errorInfo)
+static void UnknowErrorProc(const Context* const curCtx, rtErrorInfo* const errorInfo)
 {
     if (curCtx->GetFailureError() == RT_ERROR_NONE) {
         errorInfo->errorType = RT_NO_ERROR;
@@ -1950,15 +2017,15 @@ static void UnknowErrorProc(const Context * const curCtx, rtErrorInfo * const er
     }
 }
 
-rtError_t ApiImplDavid::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * const errorInfo)
+rtError_t ApiImplDavid::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo* const errorInfo)
 {
     errorInfo->hasDetail = 0U;
     errorInfo->tryRepair = 0U;
     errorInfo->errorType = RT_NO_ERROR;
     const uint32_t tsId = InnerThreadLocalContainer::GetTsId();
-    Context * const ctx = Runtime::Instance()->GetPriCtxByDeviceId(deviceId, tsId);
+    Context* const ctx = Runtime::Instance()->GetPriCtxByDeviceId(deviceId, tsId);
     COND_RETURN_WARN(ctx == nullptr, RT_ERROR_NONE, "Device[%u] has no fault.", deviceId);
-    Device * const dev = ctx->Device_();
+    Device* const dev = ctx->Device_();
     COND_RETURN_WARN(dev == nullptr, RT_ERROR_NONE, "Device[%u] has no fault.", deviceId);
 
     rtError_t error = RT_ERROR_NONE;
@@ -1998,68 +2065,70 @@ rtError_t ApiImplDavid::GetErrorVerbose(const uint32_t deviceId, rtErrorInfo * c
     return error;
 }
 
-static rtError_t L2BufferErrorResume(Device * const dev, const uint32_t deviceId)
+static rtError_t L2BufferErrorResume(Device* const dev, const uint32_t deviceId)
 {
     uint32_t buf_context = DRV_L2BUFF_CLEAN;
-    const rtError_t error = NpuDriver::SetDeviceInfoByBuff(deviceId, MODULE_TYPE_L2BUFF, INFO_TYPE_L2BUFF_RESUME,
-        static_cast<void *>(&buf_context), sizeof(buf_context));
-    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, 
-        "Not support l2 buffer resume.");
-    COND_PROC((error != RT_ERROR_NONE),
-        RT_LOG(RT_LOG_ERROR, "L2 buffer err repair failed, deviceId=%u, retCode=%#x.",
-            deviceId, static_cast<uint32_t>(error)));
+    const rtError_t error = NpuDriver::SetDeviceInfoByBuff(
+        deviceId, MODULE_TYPE_L2BUFF, INFO_TYPE_L2BUFF_RESUME, static_cast<void*>(&buf_context), sizeof(buf_context));
+    COND_RETURN_WARN(
+        error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "Not support l2 buffer resume.");
+    COND_PROC(
+        (error != RT_ERROR_NONE), RT_LOG(
+                                      RT_LOG_ERROR, "L2 buffer err repair failed, deviceId=%u, retCode=%#x.", deviceId,
+                                      static_cast<uint32_t>(error)));
     dev->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
     return error;
 }
 
-static rtError_t UBMemErrorResume(Device * const dev)
+static rtError_t UBMemErrorResume(Device* const dev)
 {
     hal_fault_event_resume buf_context = {};
     const DeviceFaultInfo faultInfo = dev->GetDeviceFaultInfo();
     buf_context.event_id = faultInfo.eventId;
     buf_context.node_type = faultInfo.nodeType;
     buf_context.node_id = UBMEM_RESUME_ALL_NODE_ID;
-    const rtError_t error = NpuDriver::SetDeviceInfoByBuff(dev->Id_(), MODULE_TYPE_SYSTEM, INFO_TYPE_EVENT_RESUME,
-        static_cast<void *>(&buf_context), sizeof(buf_context));
-    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, 
-        "Not support UBMem resume.");
-    COND_PROC((error != RT_ERROR_NONE),
-        RT_LOG(RT_LOG_ERROR, "UBMem err repair failed, deviceId=%u, retCode=%#x.",
-            dev->Id_(), static_cast<uint32_t>(error)));
+    const rtError_t error = NpuDriver::SetDeviceInfoByBuff(
+        dev->Id_(), MODULE_TYPE_SYSTEM, INFO_TYPE_EVENT_RESUME, static_cast<void*>(&buf_context), sizeof(buf_context));
+    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "Not support UBMem resume.");
+    COND_PROC(
+        (error != RT_ERROR_NONE), RT_LOG(
+                                      RT_LOG_ERROR, "UBMem err repair failed, deviceId=%u, retCode=%#x.", dev->Id_(),
+                                      static_cast<uint32_t>(error)));
     dev->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
     return error;
 }
 
-static rtError_t L3PortRepairResume(Device * const dev)
+static rtError_t L3PortRepairResume(Device* const dev)
 {
     halRepairFaultInfo repairInfo = {};
     repairInfo.fault_type = HAL_REPAIR_FAULT_TYPE_UBMEM;
     const rtError_t error = NpuDriver::L3PortRepair(dev->Id_(), &repairInfo);
-    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, 
-        "Not support l3 prot resume.");
-    COND_PROC((error != RT_ERROR_NONE),
-        RT_LOG(RT_LOG_ERROR, "l3 port err repair failed, deviceId=%u, retCode=%#x.",
-            dev->Id_(), static_cast<uint32_t>(error)));
+    COND_RETURN_WARN(
+        error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "Not support l3 prot resume.");
+    COND_PROC(
+        (error != RT_ERROR_NONE), RT_LOG(
+                                      RT_LOG_ERROR, "l3 port err repair failed, deviceId=%u, retCode=%#x.", dev->Id_(),
+                                      static_cast<uint32_t>(error)));
     dev->SetDeviceFaultType(DeviceFaultType::NO_ERROR);
     return error;
 }
 
-static void L3PortErrorStatusReset(Device * const dev)
+static void L3PortErrorStatusReset(Device* const dev)
 {
     dev->SetDeviceStatus(RT_ERROR_NONE);
     const WriteProtect wp(&ContextDataManage::Instance().GetSetRwLock());
-    for (Context *const ctx : ContextDataManage::Instance().GetSetObj()) {
+    for (Context* const ctx : ContextDataManage::Instance().GetSetObj()) {
         COND_PROC((ctx->Device_()->Id_() != dev->Id_()), continue);
         ctx->SetStreamsStatus(RT_ERROR_NONE);
         ctx->SetFailureError(RT_ERROR_NONE);
     }
 }
 
-rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, const rtErrorInfo * const errorInfo)
+rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, const rtErrorInfo* const errorInfo)
 {
     rtError_t error = RT_ERROR_NONE;
     const uint32_t tsId = InnerThreadLocalContainer::GetTsId();
-    Device * const dev = Runtime::Instance()->GetDevice(deviceId, tsId);
+    Device* const dev = Runtime::Instance()->GetDevice(deviceId, tsId);
     NULL_PTR_RETURN_MSG(dev, RT_ERROR_DEVICE_NULL);
     switch (errorInfo->errorType) {
         case RT_ERROR_L2:
@@ -2087,28 +2156,29 @@ rtError_t ApiImplDavid::RepairError(const uint32_t deviceId, const rtErrorInfo *
     return error;
 }
 
-rtError_t ApiImplDavid::GetStackBuffer(const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType, const uint32_t coreId,
-        const void **stack, uint32_t *stackSize)
+rtError_t ApiImplDavid::GetStackBuffer(
+    const rtBinHandle binHandle, uint32_t deviceId, const uint32_t stackType, const uint32_t coreType,
+    const uint32_t coreId, const void** stack, uint32_t* stackSize)
 {
-    RT_LOG(RT_LOG_DEBUG, "Get stack buffer, bin handle %p, stackType %u, coreType %u, coreId %u", binHandle, stackType, coreType, coreId);
+    RT_LOG(
+        RT_LOG_DEBUG, "Get stack buffer, bin handle %p, stackType %u, coreType %u, coreId %u", binHandle, stackType,
+        coreType, coreId);
     return GetStackBufferInfo(binHandle, deviceId, stackType, coreType, coreId, stack, stackSize);
 }
 
-rtError_t ApiImplDavid::DebugReadAICore(rtDebugMemoryParam_t *const param)
-{
-    return ReadAICoreDebugInfo(param);
-}
+rtError_t ApiImplDavid::DebugReadAICore(rtDebugMemoryParam_t* const param) { return ReadAICoreDebugInfo(param); }
 
-rtError_t ApiImplDavid::StarsLaunchSubscribeProc(Stream * const stm, const rtCallback_t callBackFunc,
-    void * const fnData, const bool needSubscribe, const uint64_t threadId)
+rtError_t ApiImplDavid::StarsLaunchSubscribeProc(
+    Stream* const stm, const rtCallback_t callBackFunc, void* const fnData, const bool needSubscribe,
+    const uint64_t threadId)
 {
     rtError_t ret = RT_ERROR_NONE;
-    Runtime * const rtInstance = Runtime::Instance();
+    Runtime* const rtInstance = Runtime::Instance();
     if (needSubscribe && !(stm->IsCapturing())) {
-        Notify *curNotify = nullptr;
+        Notify* curNotify = nullptr;
         ret = NotifyCreate(static_cast<int32_t>(stm->Device_()->Id_()), &curNotify, RT_NOTIFY_DEFAULT);
         ERROR_RETURN(ret, "Call NotifyCreate failed for callback, ret=%#x.", ret);
-        ret = rtInstance->SubscribeCallback(threadId, stm, static_cast<void *>(curNotify));
+        ret = rtInstance->SubscribeCallback(threadId, stm, static_cast<void*>(curNotify));
         if (ret != RT_ERROR_NONE) {
             (void)NotifyDestroy(curNotify);
         }
@@ -2117,19 +2187,19 @@ rtError_t ApiImplDavid::StarsLaunchSubscribeProc(Stream * const stm, const rtCal
     return CallbackLaunchForDavidWithBlock(callBackFunc, fnData, stm, threadId);
 }
 
-rtError_t ApiImplDavid::LaunchHostFunc(Stream * const stm, const rtCallback_t callBackFunc, void * const fnData)
+rtError_t ApiImplDavid::LaunchHostFunc(Stream* const stm, const rtCallback_t callBackFunc, void* const fnData)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_STREAM_PTR_RETURN_MSG(curStm);
     }
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
-    Runtime * const rtInstance = Runtime::Instance();
-    Device * const dev = curCtx->Device_();
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
+    Runtime* const rtInstance = Runtime::Instance();
+    Device* const dev = curCtx->Device_();
     NULL_PTR_RETURN_MSG(dev, RT_ERROR_INVALID_VALUE);
     // lock first Check whether the thread exists. If the thread does not exist, create a thread in context level.
     curCtx->callbackTheadMutex_.lock();
@@ -2144,43 +2214,45 @@ rtError_t ApiImplDavid::LaunchHostFunc(Stream * const stm, const rtCallback_t ca
     curCtx->callbackTheadMutex_.unlock();
     // if new stream should subscribe in map first; else launchcallback Directly
     const bool isNeedSubscribe = rtInstance->JudgeNeedSubscribe(curCtx->GetCallBackThreadId(), curStm, dev->Id_());
-    
+
     return StarsLaunchSubscribeProc(curStm, callBackFunc, fnData, isNeedSubscribe, curCtx->GetCallBackThreadId());
 }
 
-rtError_t ApiImplDavid::MemWriteValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm)
+rtError_t ApiImplDavid::MemWriteValue(
+    const void* const devAddr, const uint64_t value, const uint32_t flag, Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_STREAM_PTR_RETURN_MSG(curStm);
     }
 
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
 
     return cce::runtime::MemWriteValue(devAddr, value, flag, curStm);
 }
 
-rtError_t ApiImplDavid::MemWaitValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm)
+rtError_t ApiImplDavid::MemWaitValue(
+    const void* const devAddr, const uint64_t value, const uint32_t flag, Stream* const stm)
 {
-    Context * const curCtx = CurrentContext();
+    Context* const curCtx = CurrentContext();
     CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
 
-    Stream *curStm = stm;
+    Stream* curStm = stm;
     if (curStm == nullptr) {
         curStm = curCtx->DefaultStream_();
         NULL_STREAM_PTR_RETURN_MSG(curStm);
     }
 
-    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
-        ErrorCode::EE1010, __func__, "stream");
+    COND_RETURN_AND_MSG_OUTER(
+        curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, ErrorCode::EE1010, __func__, "stream");
 
     return cce::runtime::MemWaitValue(devAddr, value, flag, curStm);
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

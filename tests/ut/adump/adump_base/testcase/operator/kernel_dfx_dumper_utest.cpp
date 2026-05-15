@@ -25,9 +25,10 @@
 using namespace Adx;
 INT32 mmSleep_stub(UINT32 millseconds);
 
-class KernelDfxDumperUtest: public testing::Test {
+class KernelDfxDumperUtest : public testing::Test {
 protected:
-    virtual void SetUp() {
+    virtual void SetUp()
+    {
         MOCKER(mmSleep).stubs().will(invoke(mmSleep_stub));
         KernelDfxDumper::Instance().UnInit();
     }
@@ -156,7 +157,6 @@ TEST_F(KernelDfxDumperUtest, Test_DfxDumper_Fork_EnableWithEnv)
     (void)system("rm -rf ./Test_DfxDumper_Fork_EnableWithEnv");
 }
 
-
 TEST_F(KernelDfxDumperUtest, Test_DfxDumper_Fork_EnableWithConfig)
 {
     (void)system("rm -rf ./Test_DfxDumper_Fork_EnableWithConfig");
@@ -248,8 +248,8 @@ TEST_F(KernelDfxDumperUtest, Test_DfxDumper_DumpDfxCallback_Failed)
     ret = KernelDfxDumper::Instance().DumpKernelDfxInfo(
         rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_DEFAULT, 0, 0, nullptr, length);
     EXPECT_EQ(ret, ADUMP_FAILED);
-    ret = KernelDfxDumper::Instance().DumpKernelDfxInfo(
-        rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_DEFAULT, 0, 0, buffer, 0);
+    ret =
+        KernelDfxDumper::Instance().DumpKernelDfxInfo(rtKernelDfxInfoType::RT_KERNEL_DFX_INFO_DEFAULT, 0, 0, buffer, 0);
     EXPECT_EQ(ret, ADUMP_FAILED);
 
     // 无法加入落盘任务
@@ -274,7 +274,7 @@ TEST_F(KernelDfxDumperUtest, Test_DfxDumper_DumpDfxCallback_Failed)
 }
 
 int32_t g_mmGetDiskFreeSpaceStubCount = 0;
-INT32 mmGetDiskFreeSpaceStub(const char* path, mmDiskSize *diskSize)
+INT32 mmGetDiskFreeSpaceStub(const char* path, mmDiskSize* diskSize)
 {
     if (g_mmGetDiskFreeSpaceStubCount == 0) {
         diskSize->availSize = 10;

@@ -19,12 +19,12 @@
 extern "C" {
 #endif
 
-#define RT_IPC_MEM_FLAG_DEFAULT                       0x0UL
+#define RT_IPC_MEM_FLAG_DEFAULT 0x0UL
 #define RT_IPC_MEM_EXPORT_FLAG_DISABLE_PID_VALIDATION 0x1UL
-#define RT_IPC_MEM_IMPORT_FLAG_ENABLE_PEER_ACCESS     0x1UL
+#define RT_IPC_MEM_IMPORT_FLAG_ENABLE_PEER_ACCESS 0x1UL
 
-#define RT_VMM_FLAG_DEFAULT                           0x0UL
-#define RT_VMM_EXPORT_FLAG_DISABLE_PID_VALIDATION     0x1UL
+#define RT_VMM_FLAG_DEFAULT 0x0UL
+#define RT_VMM_EXPORT_FLAG_DISABLE_PID_VALIDATION 0x1UL
 
 /**
  * @ingroup rts_mem
@@ -34,7 +34,7 @@ extern "C" {
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsMemcpy2D(rtMemcpy2DParams_t *params, rtMemcpyConfig_t *config);
+RTS_API rtError_t rtsMemcpy2D(rtMemcpy2DParams_t* params, rtMemcpyConfig_t* config);
 
 /**
  * @ingroup rts_mem
@@ -45,7 +45,7 @@ RTS_API rtError_t rtsMemcpy2D(rtMemcpy2DParams_t *params, rtMemcpyConfig_t *conf
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsMemcpy2DAsync(rtMemcpy2DParams_t *params, rtMemcpyConfig_t *config, rtStream_t stm);
+RTS_API rtError_t rtsMemcpy2DAsync(rtMemcpy2DParams_t* params, rtMemcpyConfig_t* config, rtStream_t stm);
 
 /**
  * @ingroup rts_mem
@@ -55,7 +55,7 @@ RTS_API rtError_t rtsMemcpy2DAsync(rtMemcpy2DParams_t *params, rtMemcpyConfig_t 
  * @param [out] totalSize
  * @return RT_ERROR_NONE for ok, errno for failed
  */
-RTS_API rtError_t rtsMemGetInfo(rtMemInfoType memInfoType, size_t *freeSize, size_t *totalSize);
+RTS_API rtError_t rtsMemGetInfo(rtMemInfoType memInfoType, size_t* freeSize, size_t* totalSize);
 
 /**
  * @ingroup rts_mem
@@ -69,8 +69,8 @@ RTS_API rtError_t rtsMemGetInfo(rtMemInfoType memInfoType, size_t *freeSize, siz
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsMemcpy(void *dst, uint64_t destMax, const void *src, uint64_t cnt, rtMemcpyKind kind,
-    rtMemcpyConfig_t *config);
+RTS_API rtError_t
+rtsMemcpy(void* dst, uint64_t destMax, const void* src, uint64_t cnt, rtMemcpyKind kind, rtMemcpyConfig_t* config);
 
 /**
  * @ingroup rts_mem
@@ -80,13 +80,14 @@ RTS_API rtError_t rtsMemcpy(void *dst, uint64_t destMax, const void *src, uint64
  * @param [in] src      source address pointer
  * @param [in] cnt      the number of byte to copy
  * @param [in] kind     memcpy type
- * @param [in] config   memory copy config  
+ * @param [in] config   memory copy config
  * @param [in] stm      asynchronized task stream
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsMemcpyAsync(void *dst, uint64_t destMax, const void *src, uint64_t cnt, rtMemcpyKind kind,
-    rtMemcpyConfig_t *config, rtStream_t stm);
+RTS_API rtError_t rtsMemcpyAsync(
+    void* dst, uint64_t destMax, const void* src, uint64_t cnt, rtMemcpyKind kind, rtMemcpyConfig_t* config,
+    rtStream_t stm);
 
 /**
  * @ingroup rts_mem
@@ -96,7 +97,7 @@ RTS_API rtError_t rtsMemcpyAsync(void *dst, uint64_t destMax, const void *src, u
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsGetMemcpyDescSize(rtMemcpyKind kind, size_t *descSize);
+RTS_API rtError_t rtsGetMemcpyDescSize(rtMemcpyKind kind, size_t* descSize);
 
 /**
  * @ingroup rts_mem
@@ -110,8 +111,8 @@ RTS_API rtError_t rtsGetMemcpyDescSize(rtMemcpyKind kind, size_t *descSize);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsSetMemcpyDesc(rtMemcpyDesc_t desc, rtMemcpyKind kind, void *srcAddr, void *dstAddr,
-    size_t count, rtMemcpyConfig_t *config);
+RTS_API rtError_t rtsSetMemcpyDesc(
+    rtMemcpyDesc_t desc, rtMemcpyKind kind, void* srcAddr, void* dstAddr, size_t count, rtMemcpyConfig_t* config);
 
 /**
  * @ingroup rts_mem
@@ -123,30 +124,31 @@ RTS_API rtError_t rtsSetMemcpyDesc(rtMemcpyDesc_t desc, rtMemcpyKind kind, void 
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsMemcpyAsyncWithDesc(rtMemcpyDesc_t desc, rtMemcpyKind kind, rtMemcpyConfig_t *config,
-    rtStream_t stream);
+RTS_API rtError_t
+rtsMemcpyAsyncWithDesc(rtMemcpyDesc_t desc, rtMemcpyKind kind, rtMemcpyConfig_t* config, rtStream_t stream);
 /**
  * @ingroup rts_mem
  * @brief launch common cmo task on the stream.
  * @param [in] srcAddrPtr     prefetch addrs
  * @param [in] srcLen         prefetch addrs load
- * @param [in] cmoType        opcode   
+ * @param [in] cmoType        opcode
  * @param [in] stm            stream
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtsCmoAsync(void *srcAddrPtr, size_t srcLen, rtCmoOpCode cmoType, rtStream_t stm);
+RTS_API rtError_t rtsCmoAsync(void* srcAddrPtr, size_t srcLen, rtCmoOpCode cmoType, rtStream_t stm);
 
 /**
  * @ingroup rts_mem
  * @brief launch common cmo task  on the stream.
  * @param [in] srcAddrPtr     prefetch addrs
  * @param [in] srcLen         prefetch addrs load
- * @param [in] cmoType        opcode  
+ * @param [in] cmoType        opcode
  * @param [in] logicId        logic barrier Id. >0 valid Id, =0 invalid id
  * @param [in] stm            stream
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtsCmoAsyncWithBarrier(void *srcAddrPtr, size_t srcLen, rtCmoOpCode cmoType, uint32_t logicId, rtStream_t stm);
+RTS_API rtError_t
+rtsCmoAsyncWithBarrier(void* srcAddrPtr, size_t srcLen, rtCmoOpCode cmoType, uint32_t logicId, rtStream_t stm);
 
 /**
  * @ingroup rts_mem
@@ -156,7 +158,7 @@ RTS_API rtError_t rtsCmoAsyncWithBarrier(void *srcAddrPtr, size_t srcLen, rtCmoO
  * @param [in] reserve     reserve param
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtsLaunchCmoTask(rtCmoTaskCfg_t *taskCfg, rtStream_t stm, const void *reserve);
+RTS_API rtError_t rtsLaunchCmoTask(rtCmoTaskCfg_t* taskCfg, rtStream_t stm, const void* reserve);
 
 /**
  * @ingroup rts_mem
@@ -169,7 +171,8 @@ RTS_API rtError_t rtsLaunchCmoTask(rtCmoTaskCfg_t *taskCfg, rtStream_t stm, cons
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsMalloc(void **devPtr, uint64_t size, rtMallocPolicy policy, rtMallocAdvise advise, rtMallocConfig_t *cfg);
+RTS_API rtError_t
+rtsMalloc(void** devPtr, uint64_t size, rtMallocPolicy policy, rtMallocAdvise advise, rtMallocConfig_t* cfg);
 
 /**
  * @ingroup rts_mem
@@ -178,7 +181,7 @@ RTS_API rtError_t rtsMalloc(void **devPtr, uint64_t size, rtMallocPolicy policy,
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsFree(void *devPtr);
+RTS_API rtError_t rtsFree(void* devPtr);
 
 /**
  * @ingroup rts_mem
@@ -193,45 +196,46 @@ RTS_API rtError_t rtsFree(void *devPtr);
  * @return DRV_ERROR_NONE : success
  * @return DV_ERROR_XXX : fail
  */
-RTS_API rtError_t rtsMemExportToShareableHandle(rtDrvMemHandle handle, rtDrvMemHandleType handleType,
-    uint64_t flags, uint64_t *shareableHandle);
+RTS_API rtError_t rtsMemExportToShareableHandle(
+    rtDrvMemHandle handle, rtDrvMemHandleType handleType, uint64_t flags, uint64_t* shareableHandle);
 
 /**
-* @ingroup rts_mem
-* @brief This command is used to configure the process whitelist which can use shareable handle.
-* @attention Only support ONLINE scene. Not support compute group.
-* @param [in] shareableHandle A shareable handle.
-* @param [in] pid Host pid whitelist array.
-* @param [in] pid_num Number of pid arrays.
-* @return DRV_ERROR_NONE : success
-* @return DV_ERROR_XXX : fail
-*/
+ * @ingroup rts_mem
+ * @brief This command is used to configure the process whitelist which can use shareable handle.
+ * @attention Only support ONLINE scene. Not support compute group.
+ * @param [in] shareableHandle A shareable handle.
+ * @param [in] pid Host pid whitelist array.
+ * @param [in] pid_num Number of pid arrays.
+ * @return DRV_ERROR_NONE : success
+ * @return DV_ERROR_XXX : fail
+ */
 RTS_API rtError_t rtsMemSetPidToShareableHandle(uint64_t shareableHandle, int pid[], uint32_t pidNum);
 
 /**
-* @ingroup rts_mem
-* @brief This command is used to import an allocation from a shareable handle.
-* @attention Only support ONLINE scene. Not support compute group.
-* @param [in] shareableHandle Import a shareable handle.
-* @param [in] devId Device id.
-* @param [out] handle Value of handle returned, all operations on this allocation are to be performed using this handle.
-* @return DRV_ERROR_NONE : success
-* @return DV_ERROR_XXX : fail
-*/
+ * @ingroup rts_mem
+ * @brief This command is used to import an allocation from a shareable handle.
+ * @attention Only support ONLINE scene. Not support compute group.
+ * @param [in] shareableHandle Import a shareable handle.
+ * @param [in] devId Device id.
+ * @param [out] handle Value of handle returned, all operations on this allocation are to be performed using this
+ * handle.
+ * @return DRV_ERROR_NONE : success
+ * @return DV_ERROR_XXX : fail
+ */
 RTS_API rtError_t rtsMemImportFromShareableHandle(uint64_t shareableHandle, int32_t devId, rtDrvMemHandle* handle);
 
 /**
-* @ingroup rts_mem
-* @brief This command is used to calculate either the minimal or recommended granularity.
-* @attention Only support ONLINE scene.
-* @param [in] prop Properties of the allocation.
-* @param [in] option Determines which granularity to return.
-* @param [out] granularity Returned granularity.
-* @return DRV_ERROR_NONE : success
-* @return DV_ERROR_XXX : fail
-*/
-RTS_API rtError_t rtsMemGetAllocationGranularity(rtDrvMemProp_t *prop, rtDrvMemGranularityOptions option,
-    size_t *granularity);
+ * @ingroup rts_mem
+ * @brief This command is used to calculate either the minimal or recommended granularity.
+ * @attention Only support ONLINE scene.
+ * @param [in] prop Properties of the allocation.
+ * @param [in] option Determines which granularity to return.
+ * @param [out] granularity Returned granularity.
+ * @return DRV_ERROR_NONE : success
+ * @return DV_ERROR_XXX : fail
+ */
+RTS_API rtError_t
+rtsMemGetAllocationGranularity(rtDrvMemProp_t* prop, rtDrvMemGranularityOptions option, size_t* granularity);
 
 /**
  * @ingroup rts_mem
@@ -243,7 +247,7 @@ RTS_API rtError_t rtsMemGetAllocationGranularity(rtDrvMemProp_t *prop, rtDrvMemG
  * @return RT_ERROR_NONE for ok, errno for failed
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsMemset(void *devPtr, uint64_t destMax, uint32_t val, uint64_t cnt);
+RTS_API rtError_t rtsMemset(void* devPtr, uint64_t destMax, uint32_t val, uint64_t cnt);
 
 /**
  * @ingroup rts_mem
@@ -256,7 +260,7 @@ RTS_API rtError_t rtsMemset(void *devPtr, uint64_t destMax, uint32_t val, uint64
  * @return RT_ERROR_NONE for ok, errno for failed
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsMemsetAsync(void *ptr, uint64_t destMax, uint32_t val, uint64_t cnt, rtStream_t stm);
+RTS_API rtError_t rtsMemsetAsync(void* ptr, uint64_t destMax, uint32_t val, uint64_t cnt, rtStream_t stm);
 
 /**
  * @ingroup rts_mem
@@ -271,7 +275,8 @@ RTS_API rtError_t rtsMemsetAsync(void *ptr, uint64_t destMax, uint32_t val, uint
  * @return RT_ERROR_INVALID_VALUE for error input
  * @return RT_ERROR_DRV_ERR for driver error
  */
-RTS_API rtError_t rtsMemReserveAddress(void** virPtr, size_t size, rtMallocPolicy policy, void *expectAddr, rtMallocConfig_t *cfg);
+RTS_API rtError_t
+rtsMemReserveAddress(void** virPtr, size_t size, rtMallocPolicy policy, void* expectAddr, rtMallocConfig_t* cfg);
 
 /**
  * @ingroup rts_mem
@@ -296,7 +301,7 @@ RTS_API rtError_t rtsMemFreeAddress(void** virPtr);
  * @return RT_ERROR_INVALID_VALUE for error input
  * @return RT_ERROR_DRV_ERR for driver error
  */
-RTS_API rtError_t rtsMemMallocPhysical(rtMemHandle* handle, size_t size, rtMallocPolicy policy, rtMallocConfig_t *cfg);
+RTS_API rtError_t rtsMemMallocPhysical(rtMemHandle* handle, size_t size, rtMallocPolicy policy, rtMallocConfig_t* cfg);
 
 /**
  * @ingroup rts_mem
@@ -344,7 +349,7 @@ RTS_API rtError_t rtsMemUnmap(void* virPtr);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsMallocHost(void **hostPtr, uint64_t size, const rtMallocConfig_t *cfg);
+RTS_API rtError_t rtsMallocHost(void** hostPtr, uint64_t size, const rtMallocConfig_t* cfg);
 
 /**
  * @ingroup rts_mem
@@ -353,7 +358,7 @@ RTS_API rtError_t rtsMallocHost(void **hostPtr, uint64_t size, const rtMallocCon
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsFreeHost(void *hostPtr);
+RTS_API rtError_t rtsFreeHost(void* hostPtr);
 
 /**
  * @ingroup rts_mem
@@ -363,7 +368,7 @@ RTS_API rtError_t rtsFreeHost(void *hostPtr);
  * @return RT_ERROR_NONE for ok, errno for failed
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsPointerGetAttributes(const void *ptr, rtPtrAttributes_t *attributes);
+RTS_API rtError_t rtsPointerGetAttributes(const void* ptr, rtPtrAttributes_t* attributes);
 
 /**
  * @ingroup rts_mem
@@ -372,7 +377,7 @@ RTS_API rtError_t rtsPointerGetAttributes(const void *ptr, rtPtrAttributes_t *at
  * @param [in] len    memory size
  * @return RT_ERROR_NONE for ok, errno for failed
  */
-RTS_API rtError_t rtsMemFlushCache(void *base, size_t len);
+RTS_API rtError_t rtsMemFlushCache(void* base, size_t len);
 
 /**
  * @ingroup rts_mem
@@ -381,7 +386,7 @@ RTS_API rtError_t rtsMemFlushCache(void *base, size_t len);
  * @param [in] len    memory size
  * @return RT_ERROR_NONE for ok, errno for failed
  */
-RTS_API rtError_t rtsMemInvalidCache(void *base, size_t len);
+RTS_API rtError_t rtsMemInvalidCache(void* base, size_t len);
 
 /**
  * @ingroup rts_mem
@@ -393,7 +398,7 @@ RTS_API rtError_t rtsMemInvalidCache(void *base, size_t len);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsHostRegister(void *ptr, uint64_t size, rtHostRegisterType type, void **devPtr);
+RTS_API rtError_t rtsHostRegister(void* ptr, uint64_t size, rtHostRegisterType type, void** devPtr);
 
 /**
  * @ingroup rts_mem
@@ -404,7 +409,7 @@ RTS_API rtError_t rtsHostRegister(void *ptr, uint64_t size, rtHostRegisterType t
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtHostRegisterV2(void *ptr, uint64_t size, uint32_t flag);
+RTS_API rtError_t rtHostRegisterV2(void* ptr, uint64_t size, uint32_t flag);
 
 /**
  * @ingroup rts_mem
@@ -413,7 +418,7 @@ RTS_API rtError_t rtHostRegisterV2(void *ptr, uint64_t size, uint32_t flag);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsHostUnregister(void *ptr);
+RTS_API rtError_t rtsHostUnregister(void* ptr);
 
 /**
  * @ingroup rts_mem
@@ -424,7 +429,7 @@ RTS_API rtError_t rtsHostUnregister(void *ptr);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtHostGetDevicePointer(void *pHost, void **pDevice, uint32_t flag);
+RTS_API rtError_t rtHostGetDevicePointer(void* pHost, void** pDevice, uint32_t flag);
 
 /*
  * @brief get cmo desc size
@@ -432,7 +437,7 @@ RTS_API rtError_t rtHostGetDevicePointer(void *pHost, void **pDevice, uint32_t f
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsGetCmoDescSize(size_t *size);
+RTS_API rtError_t rtsGetCmoDescSize(size_t* size);
 
 /**
  * @ingroup rts_mem
@@ -443,7 +448,7 @@ RTS_API rtError_t rtsGetCmoDescSize(size_t *size);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsSetCmoDesc(rtCmoDesc_t cmoDesc, void *srcAddr, size_t srcLen);
+RTS_API rtError_t rtsSetCmoDesc(rtCmoDesc_t cmoDesc, void* srcAddr, size_t srcLen);
 
 /**
  * @ingroup rts_mem
@@ -455,7 +460,7 @@ RTS_API rtError_t rtsSetCmoDesc(rtCmoDesc_t cmoDesc, void *srcAddr, size_t srcLe
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsLaunchCmoAddrTask(rtCmoDesc_t cmoDesc, rtStream_t stm, rtCmoOpCode cmoOpCode, const void *reserve);
+RTS_API rtError_t rtsLaunchCmoAddrTask(rtCmoDesc_t cmoDesc, rtStream_t stm, rtCmoOpCode cmoOpCode, const void* reserve);
 
 /**
  * @ingroup rts_model
@@ -466,7 +471,7 @@ RTS_API rtError_t rtsLaunchCmoAddrTask(rtCmoDesc_t cmoDesc, rtStream_t stm, rtCm
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsLaunchReduceAsyncTask(const rtReduceInfo_t *reduceInfo, const rtStream_t stm, const void *reserve);
+RTS_API rtError_t rtsLaunchReduceAsyncTask(const rtReduceInfo_t* reduceInfo, const rtStream_t stm, const void* reserve);
 
 /**
  * @ingroup dvrt_dev
@@ -498,7 +503,7 @@ RTS_API rtError_t rtsDisableP2P(uint32_t devIdDes, uint32_t phyIdSrc);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsDeviceCanAccessPeer(uint32_t devId, uint32_t peerDevice, int32_t *canAccessPeer);
+RTS_API rtError_t rtsDeviceCanAccessPeer(uint32_t devId, uint32_t peerDevice, int32_t* canAccessPeer);
 
 /**
  * @ingroup dvrt_dev
@@ -509,9 +514,9 @@ RTS_API rtError_t rtsDeviceCanAccessPeer(uint32_t devId, uint32_t peerDevice, in
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsGetP2PStatus(uint32_t devIdDes, uint32_t phyIdSrc, uint32_t *status);
+RTS_API rtError_t rtsGetP2PStatus(uint32_t devIdDes, uint32_t phyIdSrc, uint32_t* status);
 
- /**
+/**
  * @ingroup rts_mem
  * @brief make memory shared interprocess and get key
  * @param [in] ptr    device memory address pointer
@@ -520,12 +525,12 @@ RTS_API rtError_t rtsGetP2PStatus(uint32_t devIdDes, uint32_t phyIdSrc, uint32_t
  * @param [in] len    key length
  * @param [in] flags   flags for this operation. The valid flags are:
  *         RT_IPC_MEM_FLAG_DEFAULT : Default behavior.
- *         RT_IPC_MEM_EXPORT_FLAG_DISABLE_PID_VALIDATION : Remove the whitelist verification for PID.     
+ *         RT_IPC_MEM_EXPORT_FLAG_DISABLE_PID_VALIDATION : Remove the whitelist verification for PID.
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  * @return RT_ERROR_DRV_ERR for driver error
  */
-RTS_API rtError_t rtsIpcMemGetExportKey(const void *ptr, size_t size, char_t *key, uint32_t len, uint64_t flags);
+RTS_API rtError_t rtsIpcMemGetExportKey(const void* ptr, size_t size, char_t* key, uint32_t len, uint64_t flags);
 
 /**
  * @ingroup rts_mem
@@ -535,7 +540,7 @@ RTS_API rtError_t rtsIpcMemGetExportKey(const void *ptr, size_t size, char_t *ke
  * @return RT_ERROR_INVALID_VALUE for error input
  * @return RT_ERROR_DRV_ERR for driver error
  */
-RTS_API rtError_t rtsIpcMemClose(const char_t *key);
+RTS_API rtError_t rtsIpcMemClose(const char_t* key);
 
 /**
  * @ingroup rts_mem
@@ -549,7 +554,7 @@ RTS_API rtError_t rtsIpcMemClose(const char_t *key);
  * @return RT_ERROR_INVALID_VALUE for error input
  * @return RT_ERROR_DRV_ERR for driver error
  */
-RTS_API rtError_t rtsIpcMemImportByKey(void **ptr, const char_t *key, uint64_t flags);
+RTS_API rtError_t rtsIpcMemImportByKey(void** ptr, const char_t* key, uint64_t flags);
 
 /**
  * @ingroup rts_mem
@@ -561,7 +566,7 @@ RTS_API rtError_t rtsIpcMemImportByKey(void **ptr, const char_t *key, uint64_t f
  * @return RT_ERROR_INVALID_VALUE for error input
  * @return RT_ERROR_DRV_ERR for driver error
  */
-RTS_API rtError_t rtsIpcMemSetImportPid(const char_t *key, int32_t pid[], int num);
+RTS_API rtError_t rtsIpcMemSetImportPid(const char_t* key, int32_t pid[], int num);
 
 /**
  * @ingroup rts_mem
@@ -575,7 +580,8 @@ RTS_API rtError_t rtsIpcMemSetImportPid(const char_t *key, int32_t pid[], int nu
  * @return RT_ERROR_INVALID_VALUE for error input
  * @return RT_ERROR_DRV_ERR for driver error
  */
-RTS_API rtError_t rtsCheckMemType(void **addrs, uint32_t size, uint32_t memType, uint32_t *checkResult, uint32_t reserve);
+RTS_API rtError_t
+rtsCheckMemType(void** addrs, uint32_t size, uint32_t memType, uint32_t* checkResult, uint32_t reserve);
 
 /**
  * @ingroup dvrt_mem
@@ -584,7 +590,7 @@ RTS_API rtError_t rtsCheckMemType(void **addrs, uint32_t size, uint32_t memType,
  * @return RT_ERROR_NONE for ok, errno for failed
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsDebugReadAICore(rtDebugMemoryParam *const param);
+RTS_API rtError_t rtsDebugReadAICore(rtDebugMemoryParam* const param);
 
 /**
  * @ingroup rts_mem
@@ -600,20 +606,21 @@ RTS_API rtError_t rtsDebugReadAICore(rtDebugMemoryParam *const param);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtMemcpyAsyncWithOffset(void **dst, uint64_t dstMax, uint64_t dstDataOffset, const void **src,
-    uint64_t cnt, uint64_t srcDataOffset, rtMemcpyKind kind, rtStream_t stm);
- 
+RTS_API rtError_t rtMemcpyAsyncWithOffset(
+    void** dst, uint64_t dstMax, uint64_t dstDataOffset, const void** src, uint64_t cnt, uint64_t srcDataOffset,
+    rtMemcpyKind kind, rtStream_t stm);
+
 /**
  * @ingroup rts_mem
  * @brief Setting SSIDs of Shared Memory in Batches.
- * @param [in] key  identification key 
+ * @param [in] key  identification key
  * @param [in] serverPids  whitelisted server pids
  * @param [in] num  number of serverPids array
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  * @return RT_ERROR_DRV_ERR for driver error
  */
-RTS_API rtError_t rtIpcMemImportPidInterServer(const char *key, const rtServerPid *serverPids, size_t num);
+RTS_API rtError_t rtIpcMemImportPidInterServer(const char* key, const rtServerPid* serverPids, size_t num);
 
 /**
  * @ingroup rts_mem
@@ -626,7 +633,8 @@ RTS_API rtError_t rtIpcMemImportPidInterServer(const char *key, const rtServerPi
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtMemAlloc(void **devPtr, uint64_t size, rtMallocPolicy policy, rtMallocAdvise advise, rtMallocConfig_t *cfg);
+RTS_API rtError_t
+rtMemAlloc(void** devPtr, uint64_t size, rtMallocPolicy policy, rtMallocAdvise advise, rtMallocConfig_t* cfg);
 
 /**
  * @ingroup rts_mem
@@ -639,10 +647,11 @@ RTS_API rtError_t rtMemAlloc(void **devPtr, uint64_t size, rtMallocPolicy policy
  * @return RT_ERROR_INVALID_VALUE for error input
  * @return RT_ERROR_DRV_ERR for driver error
  */
-RTS_API rtError_t rtGetMemUsageInfo(uint32_t deviceId, rtMemUsageInfo_t *memUsageInfo, size_t inputNum, size_t *outputNum);
+RTS_API rtError_t
+rtGetMemUsageInfo(uint32_t deviceId, rtMemUsageInfo_t* memUsageInfo, size_t inputNum, size_t* outputNum);
 
 #if defined(__cplusplus)
 }
 #endif
 
-#endif  // CCE_RUNTIME_RTS_MEM_H
+#endif // CCE_RUNTIME_RTS_MEM_H

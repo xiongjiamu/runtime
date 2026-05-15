@@ -14,18 +14,20 @@
 #include "operator_kernel.h"
 #include "aicpusd_hccl_api.h"
 
-
 namespace AicpuSchedule {
 class OperatorKernelRemoteComm : public OperatorKernel {
 public:
     OperatorKernelRemoteComm() = default;
     ~OperatorKernelRemoteComm() = default;
-    int32_t Compute(const AicpuTaskInfo &kernelTaskInfo, const RunContext &taskContext) override;
+    int32_t Compute(const AicpuTaskInfo& kernelTaskInfo, const RunContext& taskContext) override;
+
 private:
-int32_t ModelHcomBroadCast(const HcomOpDesc *const hcomOpDescPtr, const uint64_t psIdBuffAddr,
-                           const uint64_t stepBuffAddr, const RunContext &taskContext) const;
-int32_t ModelHcomGather(const HcomOpDesc *const hcomOpDescPtr, const uint64_t psIdBuffAddr,
-                        const uint64_t stepBuffAddr, const RunContext &taskContext) const;
+    int32_t ModelHcomBroadCast(
+        const HcomOpDesc* const hcomOpDescPtr, const uint64_t psIdBuffAddr, const uint64_t stepBuffAddr,
+        const RunContext& taskContext) const;
+    int32_t ModelHcomGather(
+        const HcomOpDesc* const hcomOpDescPtr, const uint64_t psIdBuffAddr, const uint64_t stepBuffAddr,
+        const RunContext& taskContext) const;
 };
-}  // namespace AicpuSchedule
-#endif  // OPERATOR_KERNEL_REMOTE_COMM_H
+} // namespace AicpuSchedule
+#endif // OPERATOR_KERNEL_REMOTE_COMM_H

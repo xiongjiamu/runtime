@@ -9,31 +9,18 @@
  */
 #include "rt_utest_api.hpp"
 
-class ApiExceptionTest : public testing::Test
-{
+class ApiExceptionTest : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-    }
+    static void SetUpTestCase() {}
 
-    static void TearDownTestCase()
-    {
-    }
+    static void TearDownTestCase() {}
 
-    virtual void SetUp()
-    {
-    }
+    virtual void SetUp() {}
 
-    virtual void TearDown()
-    {
-         GlobalMockObject::verify();
-    }
+    virtual void TearDown() { GlobalMockObject::verify(); }
 };
 
-void MyOpExceptionCallback(rtExceptionInfo_t *exceptionInfo, void *userData)
-{
-    EXPECT_EQ(exceptionInfo->retcode, 100);
-}
+void MyOpExceptionCallback(rtExceptionInfo_t* exceptionInfo, void* userData) { EXPECT_EQ(exceptionInfo->retcode, 100); }
 
 TEST_F(ApiExceptionTest, rtBinarySetExceptionCallback)
 {
@@ -54,7 +41,7 @@ TEST_F(ApiExceptionTest, rtGetFuncHandleFromExceptionInfo)
 {
     ElfProgram bin_handle;
     // bin_handle析构会释放内存
-    Kernel *kernel = new Kernel("kernel.so", "kernel_func", "op_type");
+    Kernel* kernel = new Kernel("kernel.so", "kernel_func", "op_type");
     kernel->SetCpuOpType("test");
     bin_handle.KernelNameMapAdd(kernel);
     rtError_t error;
@@ -74,7 +61,8 @@ TEST_F(ApiExceptionTest, rtGetFuncHandleFromExceptionInfo)
 
     exceptionInfo.expandInfo.type = RT_EXCEPTION_FUSION;
     exceptionInfo.expandInfo.u.fusionInfo.type == RT_FUSION_AICORE_CCU;
-    exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.exceptionKernelInfo.bin = RtPtrToPtr<rtBinHandle>(&bin_handle);
+    exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.exceptionKernelInfo.bin =
+        RtPtrToPtr<rtBinHandle>(&bin_handle);
     exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.exceptionKernelInfo.kernelName = "test_mix_aiv";
 
     rtFuncHandle func1;
@@ -107,7 +95,8 @@ TEST_F(ApiExceptionTest, OpTaskFailCallbackNotify)
     OpTaskFailCallbackNotify(&exceptionInfo);
 
     exceptionInfo.expandInfo.type = RT_EXCEPTION_FUSION;
-    exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.exceptionKernelInfo.bin = RtPtrToPtr<rtBinHandle>(&bin_handle);
+    exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.exceptionKernelInfo.bin =
+        RtPtrToPtr<rtBinHandle>(&bin_handle);
     exceptionInfo.expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.exceptionKernelInfo.kernelName = "test";
     OpTaskFailCallbackNotify(&exceptionInfo);
 

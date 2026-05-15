@@ -16,7 +16,7 @@
 #include "stars_david.hpp"
 namespace cce {
 namespace runtime {
-static std::vector<const char_t *> g_notifySubTypeStr = {
+static std::vector<const char_t*> g_notifySubTypeStr = {
     "single notify record",
     "single notify wait",
     "count notify record",
@@ -37,14 +37,14 @@ const char_t* GetNotifySubType(const uint16_t subType)
     return g_notifySubTypeStr[static_cast<size_t>(subType)];
 }
 
-void ConstructDavidSqeForNotifyWaitTask(TaskInfo *taskInfo, rtDavidSqe_t *const command, uint64_t sqBaseAddr)
+void ConstructDavidSqeForNotifyWaitTask(TaskInfo* taskInfo, rtDavidSqe_t* const command, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
     NotifyWaitTaskInfo* notifyWaitTask = &(taskInfo->u.notifywaitTask);
     Stream* const stream = taskInfo->stream;
 
     ConstructDavidSqeForHeadCommon(taskInfo, command);
-    RtDavidStarsNotifySqe *const sqe = &(command->notifySqe);
+    RtDavidStarsNotifySqe* const sqe = &(command->notifySqe);
     sqe->kernelCredit = RT_STARS_NEVER_TIMEOUT_KERNEL_CREDIT;
     sqe->header.type = RT_DAVID_SQE_TYPE_NOTIFY_WAIT;
     sqe->notifyId = notifyWaitTask->notifyId;
@@ -67,10 +67,12 @@ void ConstructDavidSqeForNotifyWaitTask(TaskInfo *taskInfo, rtDavidSqe_t *const 
         }
     }
     PrintDavidSqe(command, "NotifyWaitTask");
-    RT_LOG(RT_LOG_INFO, "notify_wait: device_id=%u, stream_id=%u, task_id=%u, task_sn=%u, sq_id=%u, notify_id=%u, "
+    RT_LOG(
+        RT_LOG_INFO,
+        "notify_wait: device_id=%u, stream_id=%u, task_id=%u, task_sn=%u, sq_id=%u, notify_id=%u, "
         "cntFlag=%u, clrFlag=%u, waitModeBit=%u, recordModeBit=%u, bitmap=%u, cntValue=%u, subType=%s, timeout=%us.",
-        stream->Device_()->Id_(), stream->Id_(), taskInfo->id, taskInfo->taskSn, stream->GetSqId(),
-        sqe->notifyId, sqe->cntFlag, sqe->clrFlag, sqe->waitModeBit, sqe->recordModeBit, sqe->bitmap, sqe->cntValue,
+        stream->Device_()->Id_(), stream->Id_(), taskInfo->id, taskInfo->taskSn, stream->GetSqId(), sqe->notifyId,
+        sqe->cntFlag, sqe->clrFlag, sqe->waitModeBit, sqe->recordModeBit, sqe->bitmap, sqe->cntValue,
         GetNotifySubType(sqe->subType), sqe->timeout);
 }
 
@@ -78,7 +80,7 @@ static void ConstructDavidSqeForNotifyResetTask(TaskInfo* const taskInfo, rtDavi
 {
     ConstructDavidSqeForHeadCommon(taskInfo, command);
     RtDavidStarsNotifySqe* const sqe = &(command->notifySqe);
-    NotifyRecordTaskInfo *notifyRecord = &taskInfo->u.notifyrecordTask;
+    NotifyRecordTaskInfo* notifyRecord = &taskInfo->u.notifyrecordTask;
     Stream* const stream = taskInfo->stream;
 
     sqe->header.type = RT_DAVID_SQE_TYPE_NOTIFY_RECORD;
@@ -87,12 +89,15 @@ static void ConstructDavidSqeForNotifyResetTask(TaskInfo* const taskInfo, rtDavi
     sqe->clrFlag = true;
     sqe->subType = NOTIFY_SUB_TYPE_SINGLE_NOTIFY_RECORD;
     PrintDavidSqe(command, "NotifyResetTask");
-    RT_LOG(RT_LOG_INFO, "notify_reset: device_id=%u, stream_id=%u, task_id=%u, task_sn=%u, sq_id=%u, notify_id=%u, "
-        "clrFlag=%u, subType=%s.", stream->Device_()->Id_(), stream->Id_(), taskInfo->id, taskInfo->taskSn,
-        stream->GetSqId(), sqe->notifyId, sqe->clrFlag, GetNotifySubType(sqe->subType));
+    RT_LOG(
+        RT_LOG_INFO,
+        "notify_reset: device_id=%u, stream_id=%u, task_id=%u, task_sn=%u, sq_id=%u, notify_id=%u, "
+        "clrFlag=%u, subType=%s.",
+        stream->Device_()->Id_(), stream->Id_(), taskInfo->id, taskInfo->taskSn, stream->GetSqId(), sqe->notifyId,
+        sqe->clrFlag, GetNotifySubType(sqe->subType));
 }
 
-void ConstructDavidSqeForNotifyRecordTask(TaskInfo *taskInfo, rtDavidSqe_t *const command, uint64_t sqBaseAddr)
+void ConstructDavidSqeForNotifyRecordTask(TaskInfo* taskInfo, rtDavidSqe_t* const command, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
     NotifyRecordTaskInfo* notifyRecord = &taskInfo->u.notifyrecordTask;
@@ -106,15 +111,15 @@ void ConstructDavidSqeForNotifyRecordTask(TaskInfo *taskInfo, rtDavidSqe_t *cons
     }
     Stream* const stream = taskInfo->stream;
     ConstructDavidSqeForHeadCommon(taskInfo, command);
-    RtDavidStarsNotifySqe *const sqe = &(command->notifySqe);
+    RtDavidStarsNotifySqe* const sqe = &(command->notifySqe);
 
     sqe->header.type = RT_DAVID_SQE_TYPE_NOTIFY_RECORD;
     sqe->kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
     sqe->notifyId = notifyRecord->notifyId;
     sqe->cntFlag = false;
     sqe->clrFlag = false;
-    sqe->waitModeBit  = 0U;
-    sqe->recordModeBit  = 0U;
+    sqe->waitModeBit = 0U;
+    sqe->recordModeBit = 0U;
     sqe->cntValue = 0U;
     sqe->subType = NOTIFY_SUB_TYPE_SINGLE_NOTIFY_RECORD;
     if (notifyRecord->isCountNotify) {
@@ -125,17 +130,19 @@ void ConstructDavidSqeForNotifyRecordTask(TaskInfo *taskInfo, rtDavidSqe_t *cons
     }
 
     PrintDavidSqe(command, "NotifyRecordTask");
-    RT_LOG(RT_LOG_INFO, "notify_record: device_id=%u, stream_id=%d, task_id=%u, task_sn=%u, sq_id=%u, notify_id=%u, "
+    RT_LOG(
+        RT_LOG_INFO,
+        "notify_record: device_id=%u, stream_id=%d, task_id=%u, task_sn=%u, sq_id=%u, notify_id=%u, "
         "cntFlag=%u, clrFlag=%u, waitModeBit=%u, recordModeBit=%u, bitmap=%u, cntValue=%u, subType=%s, timeout=%us.",
-        stream->Device_()->Id_(), stream->Id_(), taskInfo->id, taskInfo->taskSn, stream->GetSqId(),
-        sqe->notifyId, sqe->cntFlag, sqe->clrFlag, sqe->waitModeBit, sqe->recordModeBit, sqe->bitmap, sqe->cntValue,
+        stream->Device_()->Id_(), stream->Id_(), taskInfo->id, taskInfo->taskSn, stream->GetSqId(), sqe->notifyId,
+        sqe->cntFlag, sqe->clrFlag, sqe->waitModeBit, sqe->recordModeBit, sqe->bitmap, sqe->cntValue,
         GetNotifySubType(sqe->subType), sqe->timeout);
 }
 
-void ConstructStarsSqeForNotifyRecordTask(TaskInfo *taskInfo, uint8_t *const command)
+void ConstructStarsSqeForNotifyRecordTask(TaskInfo* taskInfo, uint8_t* const command)
 {
-    ConstructDavidSqeForNotifyRecordTask(taskInfo, RtPtrToPtr<rtDavidSqe_t *>(command), 0U);
+    ConstructDavidSqeForNotifyRecordTask(taskInfo, RtPtrToPtr<rtDavidSqe_t*>(command), 0U);
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

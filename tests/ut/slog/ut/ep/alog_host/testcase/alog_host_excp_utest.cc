@@ -30,14 +30,13 @@ using namespace testing;
 #include "log_file_util.h"
 
 extern "C" {
-    void DllMain(void);
-    void DlogFree(void);
-    void PlogDriverLog(int32_t moduleId, int32_t level, const char *fmt, ...);
-    void DlogInitServerType(void);
+void DllMain(void);
+void DlogFree(void);
+void PlogDriverLog(int32_t moduleId, int32_t level, const char* fmt, ...);
+void DlogInitServerType(void);
 }
 
-class EP_ALOG_HOST_EXCP_UTEST : public testing::Test
-{
+class EP_ALOG_HOST_EXCP_UTEST : public testing::Test {
 protected:
     virtual void SetUp()
     {
@@ -82,22 +81,16 @@ public:
         (void)ProcessLogFree();
         DlogFree();
     }
-    bool DlogCheckPrint()
-    {
-    }
-    bool DlogCheckPrintNum()
-    {
-    }
-    bool DlogCheckFileValue()
-    {
-    }
+    bool DlogCheckPrint() {}
+    bool DlogCheckPrintNum() {}
+    bool DlogCheckFileValue() {}
 };
 
 // init host file list failed(malloc failed)
 TEST_F(EP_ALOG_HOST_EXCP_UTEST, PlogFileMgrInitHostFailed)
 {
-    void *space = malloc(TOOL_MAX_PATH + 1);
-    MOCKER(LogMalloc).stubs().will(repeat(space, 4)).then(returnValue((void *)NULL));
+    void* space = malloc(TOOL_MAX_PATH + 1);
+    MOCKER(LogMalloc).stubs().will(repeat(space, 4)).then(returnValue((void*)NULL));
     MOCKER(LogFree).expects(exactly(4));
     setenv("ASCEND_PROCESS_LOG_PATH", PATH_ROOT, 1);
     EXPECT_EQ(LOG_FAILURE, PlogFileMgrInit());
@@ -122,7 +115,7 @@ TEST_F(EP_ALOG_HOST_EXCP_UTEST, PlogFileMgrInitHostFailedNoPemission)
     GlobalMockObject::verify();
     ResetErrLog();
 
-    char path[256] = { 0 };
+    char path[256] = {0};
     (void)sprintf_s(path, 256, "%s/log", PATH_ROOT);
     setenv("ASCEND_PROCESS_LOG_PATH", path, 1);
     EXPECT_EQ(LOG_SUCCESS, PlogFileMgrInit());
@@ -275,9 +268,9 @@ TEST_F(EP_ALOG_HOST_EXCP_UTEST, DlogInvalidModuleId)
     DlogDestructor();
     unsetenv("ASCEND_GLOBAL_LOG_LEVEL");
     unsetenv("ASCEND_PROCESS_LOG_PATH");
-    EXPECT_NE(0, access(PATH_ROOT "/debug",F_OK));
-    EXPECT_NE(0, access(PATH_ROOT "/run",F_OK));
-    EXPECT_NE(0, access(PATH_ROOT "/security",F_OK));
+    EXPECT_NE(0, access(PATH_ROOT "/debug", F_OK));
+    EXPECT_NE(0, access(PATH_ROOT "/run", F_OK));
+    EXPECT_NE(0, access(PATH_ROOT "/security", F_OK));
 }
 
 TEST_F(EP_ALOG_HOST_EXCP_UTEST, DlogInitServerType)
@@ -289,7 +282,6 @@ TEST_F(EP_ALOG_HOST_EXCP_UTEST, DlogInitServerType)
     SetServerType(0, 1);
     DlogInitServerType();
     EXPECT_EQ(false, DlogIsPoolingDevice());
-
 
     ReSetServerType();
     DlogInitServerType();
@@ -303,7 +295,9 @@ TEST_F(EP_ALOG_HOST_EXCP_UTEST, PlogOpenNoPemission)
     DlogConstructor();
 
     MOCKER(ToolOpenWithMode).stubs().will(returnValue(-1));
-    dlog_error(SLOG | DEBUG_LOG_MASK, "[EP_ALOG_HOST_EXCP_UTEST][DlogPrint_HostLogBuffFull] test for mask_debug, error_level.");
+    dlog_error(
+        SLOG | DEBUG_LOG_MASK,
+        "[EP_ALOG_HOST_EXCP_UTEST][DlogPrint_HostLogBuffFull] test for mask_debug, error_level.");
 
     // 释放
     DlogDestructor();
@@ -319,7 +313,9 @@ TEST_F(EP_ALOG_HOST_EXCP_UTEST, PlogWriteNoPemission)
     DlogConstructor();
 
     MOCKER(ToolWrite).stubs().will(returnValue(-1));
-    dlog_error(SLOG | DEBUG_LOG_MASK, "[EP_ALOG_HOST_EXCP_UTEST][DlogPrint_HostLogBuffFull] test for mask_debug, error_level.");
+    dlog_error(
+        SLOG | DEBUG_LOG_MASK,
+        "[EP_ALOG_HOST_EXCP_UTEST][DlogPrint_HostLogBuffFull] test for mask_debug, error_level.");
 
     // 释放
     DlogDestructor();
@@ -335,7 +331,9 @@ TEST_F(EP_ALOG_HOST_EXCP_UTEST, PlogMkdirNoPemission)
     DlogConstructor();
 
     MOCKER(LogMkdirRecur).stubs().will(returnValue(1));
-    dlog_error(SLOG | DEBUG_LOG_MASK, "[EP_ALOG_HOST_EXCP_UTEST][DlogPrint_HostLogBuffFull] test for mask_debug, error_level.");
+    dlog_error(
+        SLOG | DEBUG_LOG_MASK,
+        "[EP_ALOG_HOST_EXCP_UTEST][DlogPrint_HostLogBuffFull] test for mask_debug, error_level.");
 
     // 释放
     DlogDestructor();

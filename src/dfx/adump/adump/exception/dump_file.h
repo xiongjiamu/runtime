@@ -23,21 +23,22 @@
 namespace Adx {
 class DumpFile {
 public:
-    DumpFile(const uint32_t deviceId, const std::string &filePath) : deviceId_(deviceId),
-        file_(filePath, M_RDWR | M_CREAT | M_APPEND, M_IRUSR | M_IWUSR) {}
-    void SetHeader(const std::string &opName);
-    void SetInputTensors(const std::vector<DumpTensor> &inputTensors);
-    void SetOutputTensors(const std::vector<DumpTensor> &outputTensors);
-    void SetWorkspaces(const std::vector<DumpWorkspace> &workspaces);
+    DumpFile(const uint32_t deviceId, const std::string& filePath)
+        : deviceId_(deviceId), file_(filePath, M_RDWR | M_CREAT | M_APPEND, M_IRUSR | M_IWUSR)
+    {}
+    void SetHeader(const std::string& opName);
+    void SetInputTensors(const std::vector<DumpTensor>& inputTensors);
+    void SetOutputTensors(const std::vector<DumpTensor>& outputTensors);
+    void SetWorkspaces(const std::vector<DumpWorkspace>& workspaces);
     void SetInputBuffer(const std::vector<InputBuffer> input);
-    void SetTensorBuffer(const std::vector<TensorBuffer> &tensorBuffer);
-    int32_t Dump(std::vector<std::string> &record);
+    void SetTensorBuffer(const std::vector<TensorBuffer>& tensorBuffer);
+    int32_t Dump(std::vector<std::string>& record);
 #if !defined(ADUMP_SOC_HOST) || ADUMP_SOC_HOST == 1
-    void SetMc2spaces(const std::vector<DumpWorkspace> &mc2Spaces);
+    void SetMc2spaces(const std::vector<DumpWorkspace>& mc2Spaces);
 #endif
 
 private:
-    void SetAicInfo(std::vector<std::string> &record);
+    void SetAicInfo(std::vector<std::string>& record);
     int32_t WriteHeader() const;
     int32_t WriteInputTensors();
     int32_t WriteOutputTensors();
@@ -46,20 +47,20 @@ private:
     int32_t WriteInputBuffer();
 
     struct DeviceData {
-        DeviceData(const void *data, uint64_t size) : addr(data), bytes(size) {}
-        const void *addr;
+        DeviceData(const void* data, uint64_t size) : addr(data), bytes(size) {}
+        const void* addr;
         uint64_t bytes;
     };
-    int32_t WriteDeviceDataToFile(const DeviceData &devData) const;
-    void LogIsOtherDeviceAddress(const DeviceData &devData, rtMemInfo_t &memInfo) const;
-    int32_t AllocDefaultMemory(void **hostPtr, uint64_t size) const;
+    int32_t WriteDeviceDataToFile(const DeviceData& devData) const;
+    void LogIsOtherDeviceAddress(const DeviceData& devData, rtMemInfo_t& memInfo) const;
+    int32_t AllocDefaultMemory(void** hostPtr, uint64_t size) const;
 #if !defined(ADUMP_SOC_HOST) || ADUMP_SOC_HOST == 1
-    int32_t GetSocVersion(std::string &socVersion) const;
+    int32_t GetSocVersion(std::string& socVersion) const;
     bool SupportDumpMc2spaces() const;
     uint64_t ComputeStructSize() const;
-    uint64_t HandleMc2Ctx(const void *hostData, uint64_t opParamSize, size_t index);
-    void HandleMc2CtxV1(const void *hostData, uint64_t &totalSize, std::vector<DeviceData> &dataList) const;
-    uint64_t GetMc2DataSize(const void *addr, size_t index, uint64_t &opParamSize);
+    uint64_t HandleMc2Ctx(const void* hostData, uint64_t opParamSize, size_t index);
+    void HandleMc2CtxV1(const void* hostData, uint64_t& totalSize, std::vector<DeviceData>& dataList) const;
+    uint64_t GetMc2DataSize(const void* addr, size_t index, uint64_t& opParamSize);
 #endif
 
     uint32_t deviceId_;
@@ -77,5 +78,5 @@ private:
     std::map<size_t, std::vector<DeviceData>> mc2Ctx_;
 #endif
 };
-}  // namespace Adx
-#endif  // ADUMP_EXCEPTION_DUMP_FILE_H
+} // namespace Adx
+#endif // ADUMP_EXCEPTION_DUMP_FILE_H

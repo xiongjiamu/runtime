@@ -24,7 +24,7 @@ using namespace analysis::dvvp::common::utils;
 using namespace analysis::dvvp::common::config;
 
 const std::string ASCEND_HAL_LIB = "libascend_hal.so";
-constexpr uint32_t SUPPORT_ADPROF_VERSION = 0x72316;   // driver supported version 0x72316
+constexpr uint32_t SUPPORT_ADPROF_VERSION = 0x72316; // driver supported version 0x72316
 constexpr uint32_t SUPPORT_OSC_FREQ_API_VERSION = 0x071905;
 
 bool Platform::CheckIfSupportAdprof(uint32_t deviceId) const
@@ -44,15 +44,14 @@ bool Platform::CheckIfSupportAdprof(uint32_t deviceId) const
         MSPROF_LOGE("Call drvGetDeviceSplitMode failed, return:%d.", ret);
         return false;
     }
-    if ((GetPlatformType() == CHIP_DC || GetPlatformType() == CHIP_CLOUD) &&
-        mode != vmngNormalNoneSplitMode) {
+    if ((GetPlatformType() == CHIP_DC || GetPlatformType() == CHIP_CLOUD) && mode != vmngNormalNoneSplitMode) {
         MSPROF_LOGI("This chip not support driver channel in split mode.");
         return false;
     }
 
     return true;
 }
-}
-}
-}
-}
+} // namespace Platform
+} // namespace Common
+} // namespace Dvvp
+} // namespace Analysis

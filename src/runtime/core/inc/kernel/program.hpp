@@ -28,7 +28,7 @@ class Module;
 // or more kernel's code holded in continuous memory space.
 struct rtKernelArray_t final {
     uint64_t TilingKey;
-    Kernel *kernel;
+    Kernel* kernel;
 };
 
 struct TilingInfoExt {
@@ -67,10 +67,10 @@ struct CpuKernelInfo {
 
 class Program : public NoCopy {
 public:
-    static constexpr uint32_t PLAIN_PROGRAM    = 0U;
-    static constexpr uint32_t ELF_PROGRAM      = 1U;
+    static constexpr uint32_t PLAIN_PROGRAM = 0U;
+    static constexpr uint32_t ELF_PROGRAM = 1U;
 
-    static constexpr uint32_t PROGRAM_MEM_DDR  = 0U;
+    static constexpr uint32_t PROGRAM_MEM_DDR = 0U;
     static constexpr uint32_t PROGRAM_MEM_FAST = 1U;
 
     explicit Program(const rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE);
@@ -79,173 +79,78 @@ public:
     // derenference for force free
     void Dereference();
 
-    void Insert2CtxMap(Module ** const moduleItem, Context * const ctxItem);
+    void Insert2CtxMap(Module** const moduleItem, Context* const ctxItem);
 
-    void Remove2CtxMap(Module ** const moduleItem);
+    void Remove2CtxMap(Module** const moduleItem);
 
-    void SetId(uint32_t progId)
-    {
-        progId_ = progId;
-    }
+    void SetId(uint32_t progId) { progId_ = progId; }
 
-    uint32_t Id_() const
-    {
-        return progId_;
-    }
+    uint32_t Id_() const { return progId_; }
 
-    void SetType(uint32_t progType)
-    {
-        progType_ = progType;
-    }
+    void SetType(uint32_t progType) { progType_ = progType; }
 
-    uint32_t Type_() const
-    {
-        return progType_;
-    }
+    uint32_t Type_() const { return progType_; }
 
-    void SetProgMemType(uint32_t progMemType)
-    {
-        progMemType_ = progMemType;
-    }
+    void SetProgMemType(uint32_t progMemType) { progMemType_ = progMemType; }
 
-    uint32_t ProgMemType_() const
-    {
-        return progMemType_;
-    }
+    uint32_t ProgMemType_() const { return progMemType_; }
 
-    void *GetBinary() const
-    {
-        return binary_;
-    }
+    void* GetBinary() const { return binary_; }
 
-    uint32_t GetBinarySize() const
-    {
-        return static_cast<uint32_t>(binarySize_);
-    }
+    uint32_t GetBinarySize() const { return static_cast<uint32_t>(binarySize_); }
 
-    const std::string &GetSoName() const
-    {
-        return soName_;
-    }
+    const std::string& GetSoName() const { return soName_; }
 
-    void SetSoName(const std::string &soName)
-    {
-        soName_ = soName;
-    }
+    void SetSoName(const std::string& soName) { soName_ = soName; }
 
-    const std::string &GetMetadata() const
-    {
-        return metadata_;
-    }
+    const std::string& GetMetadata() const { return metadata_; }
 
-    void SetMetadata(const std::string &metadata)
-    {
-        metadata_ = metadata;
-    }
+    void SetMetadata(const std::string& metadata) { metadata_ = metadata; }
 
-    void SetMachine(const uint32_t machine)
-    {
-        machine_ = machine;
-    }
+    void SetMachine(const uint32_t machine) { machine_ = machine; }
 
-    void SetUnRegisteringFlag()
-    {
-        unRegisteringFlag_ = true;
-    }
+    void SetUnRegisteringFlag() { unRegisteringFlag_ = true; }
 
-    bool GetUnRegisteringFlag() const
-    {
-        return unRegisteringFlag_;
-    }
+    bool GetUnRegisteringFlag() const { return unRegisteringFlag_; }
 
-    void SetBinAlignBaseAddr(void *addr, const uint32_t deviceId)
-    {
-        baseAddrAlign_[deviceId] = addr;
-    }
+    void SetBinAlignBaseAddr(void* addr, const uint32_t deviceId) { baseAddrAlign_[deviceId] = addr; }
 
-    const void *GetBinAlignBaseAddr(const uint32_t deviceId) const
-    {
-        return baseAddrAlign_[deviceId];
-    }
+    const void* GetBinAlignBaseAddr(const uint32_t deviceId) const { return baseAddrAlign_[deviceId]; }
 
-    void SetBinBaseAddr(void *addr, const uint32_t deviceId)
-    {
-        baseAddr_[deviceId] = addr;
-    }
+    void SetBinBaseAddr(void* addr, const uint32_t deviceId) { baseAddr_[deviceId] = addr; }
 
-    void *GetBinBaseAddr(const uint32_t deviceId) const
-    {
-        return baseAddr_[deviceId];
-    }
+    void* GetBinBaseAddr(const uint32_t deviceId) const { return baseAddr_[deviceId]; }
 
-    void SetBinPath(const std::string &binPath)
-    {
-        binPath_ = binPath;
-    }
+    void SetBinPath(const std::string& binPath) { binPath_ = binPath; }
 
-    const std::string &GetBinPath() const
-    {
-        return binPath_;
-    }
+    const std::string& GetBinPath() const { return binPath_; }
 
-    void SetStackSize(uint64_t stackSize)
-    {
-        stackSize_ = stackSize;
-    }
+    void SetStackSize(uint64_t stackSize) { stackSize_ = stackSize; }
 
-    uint64_t GetStackSize() const
-    {
-        return stackSize_;
-    }
+    uint64_t GetStackSize() const { return stackSize_; }
 
-    void SetIsLazyLoad(const bool isLazyLoad)
-    {
-        isLazyLoad_ = isLazyLoad;
-    }
+    void SetIsLazyLoad(const bool isLazyLoad) { isLazyLoad_ = isLazyLoad; }
 
-    bool IsSupportInterCoreSync() const
-    {
-        return isSupportInterCoreSync_;
-    }
+    bool IsSupportInterCoreSync() const { return isSupportInterCoreSync_; }
 
     void SetIsSupportInterCoreSync(const bool isSupportInterCoreSync)
     {
         isSupportInterCoreSync_ = isSupportInterCoreSync;
     }
 
-    void SetIsDcacheLockOp(bool isDcacheLockOp)
-    {
-        isDcacheLockOp_ = isDcacheLockOp;
-    }
- 
-    bool IsDcacheLockOp() const
-    {
-        return isDcacheLockOp_;
-    }
+    void SetIsDcacheLockOp(bool isDcacheLockOp) { isDcacheLockOp_ = isDcacheLockOp; }
 
-    void SetIsNewBinaryLoadFlow(bool isNewBinaryLoadFlow)
-    {
-        isNewBinaryLoadFlow_ = isNewBinaryLoadFlow;
-    }
- 
-    bool IsNewBinaryLoadFlow() const
-    {
-        return isNewBinaryLoadFlow_;
-    }
+    bool IsDcacheLockOp() const { return isDcacheLockOp_; }
 
-    KernelRegisterType GetKernelRegType() const
-    {
-        return kernelRegType_;
-    }
+    void SetIsNewBinaryLoadFlow(bool isNewBinaryLoadFlow) { isNewBinaryLoadFlow_ = isNewBinaryLoadFlow; }
 
-    void SetKernelRegType(const KernelRegisterType type)
-    {
-        kernelRegType_ = type;
-    }
-    
-    std::map<Module **, Context *> &GetCtxMap() {
-        return mapUsedCtx_;
-    }
+    bool IsNewBinaryLoadFlow() const { return isNewBinaryLoadFlow_; }
+
+    KernelRegisterType GetKernelRegType() const { return kernelRegType_; }
+
+    void SetKernelRegType(const KernelRegisterType type) { kernelRegType_ = type; }
+
+    std::map<Module**, Context*>& GetCtxMap() { return mapUsedCtx_; }
 
     const std::map<std::string, void*>& GetSoNameDevAddrMap(const uint32_t deviceId) const
     {
@@ -257,99 +162,87 @@ public:
         return funcNameDevAddrMap_[deviceId];
     }
 
-    const std::map<std::string, Kernel *>& GetKernelNameMap(void) const
-    {
-        return kernelNameMap_;
-    }
+    const std::map<std::string, Kernel*>& GetKernelNameMap(void) const { return kernelNameMap_; }
 
-    void SetDefaultKernelAttrType(rtKernelAttrType type)
-    {
-        defaultBinaryType_ = type;
-    }
+    void SetDefaultKernelAttrType(rtKernelAttrType type) { defaultBinaryType_ = type; }
 
-    rtKernelAttrType GetDefaultKernelAttrType(void) const
-    {
-        return defaultBinaryType_;
-    }
+    rtKernelAttrType GetDefaultKernelAttrType(void) const { return defaultBinaryType_; }
 
-    rtError_t Register(const void *data, const uint64_t length, const bool isLoadFromFile = false);
+    rtError_t Register(const void* data, const uint64_t length, const bool isLoadFromFile = false);
     // register only cpu kernel by json
-    rtError_t RegisterCpuKernel(const std::vector<CpuKernelInfo> &kernelInfos);
-    rtError_t XpuSetKernelLiteralNameDevAddr(Kernel *kernel, const uint32_t devId);
+    rtError_t RegisterCpuKernel(const std::vector<CpuKernelInfo>& kernelInfos);
+    rtError_t XpuSetKernelLiteralNameDevAddr(Kernel* kernel, const uint32_t devId);
     // register only cpu kernel by single cpu info
-    rtError_t RegisterSingleCpuKernel(const char *const funcName, const char *const kernelName,
-        Kernel **kernelHandle);
-    void HalfSearch(const uint32_t searchLen, const uint64_t target,
-                    rtHalfSearchResult_t *halfSearchResult) const;
+    rtError_t RegisterSingleCpuKernel(const char* const funcName, const char* const kernelName, Kernel** kernelHandle);
+    void HalfSearch(const uint32_t searchLen, const uint64_t target, rtHalfSearchResult_t* halfSearchResult) const;
     Kernel* SearchKernelByPcAddr(const uint64_t pcAddr) const;
-    rtError_t ArrayInsert(const int32_t insertIndex, const uint64_t tilingKey,
-                          Kernel *&addKernel, const uint32_t curLen);
-    rtError_t AllKernelAdd(Kernel *&addKernel, bool &isRepeated);
-    Kernel *AllKernelLookup(const uint64_t tilingKey, const bool getProgFlag = true);
-    const Kernel *GetKernelByTillingKey(const uint64_t tilingKey);
-    rtError_t KernelNameMapAdd(Kernel *&addKernel);
-    const Kernel *GetKernelByName(const char_t *kernelName);
+    rtError_t ArrayInsert(
+        const int32_t insertIndex, const uint64_t tilingKey, Kernel*& addKernel, const uint32_t curLen);
+    rtError_t AllKernelAdd(Kernel*& addKernel, bool& isRepeated);
+    Kernel* AllKernelLookup(const uint64_t tilingKey, const bool getProgFlag = true);
+    const Kernel* GetKernelByTillingKey(const uint64_t tilingKey);
+    rtError_t KernelNameMapAdd(Kernel*& addKernel);
+    const Kernel* GetKernelByName(const char_t* kernelName);
 
-    void DependencyRegister(Program * const prog);
+    void DependencyRegister(Program* const prog);
 
-    void LoadDependencies(Context * const ctxItem);
+    void LoadDependencies(Context* const ctxItem);
 
-    uint32_t AppendKernelName(const char_t *kernelName);
+    uint32_t AppendKernelName(const char_t* kernelName);
 
-    const std::string &GetKernelNamesBuffer() const;
-    virtual uint32_t SymbolOffset(const void * const symbol, uint32_t &length) = 0;
+    const std::string& GetKernelNamesBuffer() const;
+    virtual uint32_t SymbolOffset(const void* const symbol, uint32_t& length) = 0;
     virtual uint32_t LoadSize() = 0;
     virtual bool IsReadOnly() = 0;
-    virtual rtError_t LoadExtract(void *output, uint32_t size) = 0;
-    virtual void *Data() = 0;
-    virtual rtError_t GetKernel(const void * const symbol, RtKernel &kernel) = 0;
+    virtual rtError_t LoadExtract(void* output, uint32_t size) = 0;
+    virtual void* Data() = 0;
+    virtual rtError_t GetKernel(const void* const symbol, RtKernel& kernel) = 0;
     virtual rtError_t RefreshSymbolAddr() = 0;
-    virtual rtError_t BinaryGetMetaNum(const rtBinaryMetaType type, size_t *numOfMeta) = 0;
-    virtual rtError_t BinaryGetMetaInfo(const rtBinaryMetaType type, const size_t numOfMeta, void **data,
-                                        const size_t *dataSize) = 0;
-    virtual rtError_t FunctionGetMetaInfo(const std::string &kernelName, const rtFunctionMetaType type,
-                                          void *data, const uint32_t length) = 0;
+    virtual rtError_t BinaryGetMetaNum(const rtBinaryMetaType type, size_t* numOfMeta) = 0;
+    virtual rtError_t BinaryGetMetaInfo(
+        const rtBinaryMetaType type, const size_t numOfMeta, void** data, const size_t* dataSize) = 0;
+    virtual rtError_t FunctionGetMetaInfo(
+        const std::string& kernelName, const rtFunctionMetaType type, void* data, const uint32_t length) = 0;
 
-    rtError_t BuildTilingTbl(TilingTabl **tilingTab, uint32_t *kernelLen);
-    rtError_t BuildTilingTblForDavid(const Module *mdl, TilingTablForDavid **tilingTab, uint32_t *kernelLen);
-    rtError_t DavidBuildTilingTblForNewFlow(TilingTablForDavid **tilingTab, uint32_t *kernelLen);
-    void DestroyTilingTbl(TilingTabl *tilingTab) const;
-    void DestroyTilingTblForDavid(TilingTablForDavid *tilingTab) const;
+    rtError_t BuildTilingTbl(TilingTabl** tilingTab, uint32_t* kernelLen);
+    rtError_t BuildTilingTblForDavid(const Module* mdl, TilingTablForDavid** tilingTab, uint32_t* kernelLen);
+    rtError_t DavidBuildTilingTblForNewFlow(TilingTablForDavid** tilingTab, uint32_t* kernelLen);
+    void DestroyTilingTbl(TilingTabl* tilingTab) const;
+    void DestroyTilingTblForDavid(TilingTablForDavid* tilingTab) const;
     rtError_t CheckLoaded2Device();
     rtError_t Load2Device();
-    virtual rtError_t ParserBinary()
-    {
-        return RT_ERROR_NONE;
-    }
+    virtual rtError_t ParserBinary() { return RT_ERROR_NONE; }
     uint32_t GetMaxMinStackSize() const;
-    rtError_t StoreKernelLiteralNameToDevice(Kernel *const kernel);
-    rtError_t FreeKernelLiteralNameDevMem(const Device *const device);
-    void RegCpuProgInfo(const void *data, const uint64_t length, const std::string &soName, const int32_t cpuRegMode,
+    rtError_t StoreKernelLiteralNameToDevice(Kernel* const kernel);
+    rtError_t FreeKernelLiteralNameDevMem(const Device* const device);
+    void RegCpuProgInfo(
+        const void* data, const uint64_t length, const std::string& soName, const int32_t cpuRegMode,
         const bool isLoadFromFile = false);
-    rtError_t ProcCpuKernelH2DMem(bool isLoadCpuSo, Device * const device);
+    rtError_t ProcCpuKernelH2DMem(bool isLoadCpuSo, Device* const device);
     rtError_t CopySoAndNameToCurrentDevice();
     rtError_t FreeSoAndNameByDeviceId(const uint32_t deviceId);
     void SetProgramInvalidToDevice(const uint32_t deviceId);
     void SetDeviceSoAndNameInvalid(const uint32_t deviceId);
     bool IsDeviceSoAndNameValid(const uint32_t deviceId);
-    static rtError_t BinaryMemCopySync(void * const devMem, const uint32_t adviseSize, const uint32_t size, void * const data,
-        const Device * const device, const bool readonly);
-    static rtError_t BinaryPoolMemCopySync(void * const devMem, const uint32_t size, void * const data,
-        const Device * const device, const bool readonly);
+    static rtError_t BinaryMemCopySync(
+        void* const devMem, const uint32_t adviseSize, const uint32_t size, void* const data,
+        const Device* const device, const bool readonly);
+    static rtError_t BinaryPoolMemCopySync(
+        void* const devMem, const uint32_t size, void* const data, const Device* const device, const bool readonly);
 
-    rtKernelArray_t *KernelTable_;
+    rtKernelArray_t* KernelTable_;
     uint32_t kernelCount_;
     uint32_t kernelPos_;
-    void *binary_;
+    void* binary_;
     uint64_t binarySize_;
     uint32_t machine_;
     std::string soName_;
     std::string metadata_;
     std::string kernelNames_;
     std::mutex devValidMutex_[RT_MAX_DEV_NUM];
-    Device *devicePtr_[RT_MAX_DEV_NUM] = {nullptr};
+    Device* devicePtr_[RT_MAX_DEV_NUM] = {nullptr};
     rtOpExceptionCallback opExceptionCallback_{nullptr};
-    void *opExceptionCallbackUserData_{nullptr};
+    void* opExceptionCallbackUserData_{nullptr};
 
 private:
     uint32_t progId_;
@@ -357,16 +250,16 @@ private:
     uint32_t progMemType_;
     bool unRegisteringFlag_ = false;
     rtKernelAttrType defaultBinaryType_;
-    std::vector<Program *> dependencies_;
-    std::map<Module **, Context *> mapUsedCtx_;
+    std::vector<Program*> dependencies_;
+    std::map<Module**, Context*> mapUsedCtx_;
     SpinLock mapLock_;
     SpinLock kernelMapLock_;
-    void *baseAddr_[RT_MAX_DEV_NUM] = {nullptr};
-    void *baseAddrAlign_[RT_MAX_DEV_NUM] = {nullptr};
-    void *binHandle_{nullptr};
-	std::string binPath_;
-    std::map<std::string, Kernel *> kernelNameMap_;
-    uint64_t stackSize_{0ULL};        // 算子的栈大小，32k/16k
+    void* baseAddr_[RT_MAX_DEV_NUM] = {nullptr};
+    void* baseAddrAlign_[RT_MAX_DEV_NUM] = {nullptr};
+    void* binHandle_{nullptr};
+    std::string binPath_;
+    std::map<std::string, Kernel*> kernelNameMap_;
+    uint64_t stackSize_{0ULL}; // 算子的栈大小，32k/16k
     SpinLock load2DeviceLock_;
     bool isLazyLoad_ = false;
     bool isUserData_ = true; // if the data not malloc by user, need free the memory when delete program
@@ -375,56 +268,57 @@ private:
     bool isNewBinaryLoadFlow_{false};
     KernelRegisterType kernelRegType_{RT_KERNEL_REG_TYPE_NON_CPU};
     int32_t cpuRegMode_ = -1;
-    std::map<std::string, void *> soNameDevAddrMap_[RT_MAX_DEV_NUM];
-    std::map<std::string, void *> funcNameDevAddrMap_[RT_MAX_DEV_NUM];
-    rtError_t CopyKernelLiteralNameToDevice(const std::string &literalName, void **devAddrHandle, const Device * const dev) const;
-    void SaveBinaryData(const void *data, uint64_t length, const bool isLoadFromFile);
-    rtError_t FreeCpuSoH2dMem(Device * const device, std::vector<void *> &allocatedMem) const;
+    std::map<std::string, void*> soNameDevAddrMap_[RT_MAX_DEV_NUM];
+    std::map<std::string, void*> funcNameDevAddrMap_[RT_MAX_DEV_NUM];
+    rtError_t CopyKernelLiteralNameToDevice(
+        const std::string& literalName, void** devAddrHandle, const Device* const dev) const;
+    void SaveBinaryData(const void* data, uint64_t length, const bool isLoadFromFile);
+    rtError_t FreeCpuSoH2dMem(Device* const device, std::vector<void*>& allocatedMem) const;
 };
 
 class PlainProgram : public Program {
 public:
     explicit PlainProgram(const rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE);
-    explicit PlainProgram(const KernelRegisterType kernelRegType, const rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICPU);
+    explicit PlainProgram(
+        const KernelRegisterType kernelRegType, const rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICPU);
     ~PlainProgram() override;
-    uint32_t SymbolOffset(const void * const symbol, uint32_t &length) override;
+    uint32_t SymbolOffset(const void* const symbol, uint32_t& length) override;
     uint32_t LoadSize() override;
     bool IsReadOnly() override;
-    rtError_t LoadExtract(void * const output, const uint32_t size) override;
-    void *Data() override;
-    rtError_t GetKernel(const void * const symbol, RtKernel &kernel) override;
+    rtError_t LoadExtract(void* const output, const uint32_t size) override;
+    void* Data() override;
+    rtError_t GetKernel(const void* const symbol, RtKernel& kernel) override;
     rtError_t RefreshSymbolAddr() override;
-    rtError_t BinaryGetMetaNum(const rtBinaryMetaType type, size_t *numOfMeta) override;
-    rtError_t BinaryGetMetaInfo(const rtBinaryMetaType type, const size_t numOfMeta, void **data,
-                                const size_t *dataSize) override;
-    rtError_t FunctionGetMetaInfo(const std::string &kernelName, const rtFunctionMetaType type,
-                                  void *data, const uint32_t length) override;
+    rtError_t BinaryGetMetaNum(const rtBinaryMetaType type, size_t* numOfMeta) override;
+    rtError_t BinaryGetMetaInfo(
+        const rtBinaryMetaType type, const size_t numOfMeta, void** data, const size_t* dataSize) override;
+    rtError_t FunctionGetMetaInfo(
+        const std::string& kernelName, const rtFunctionMetaType type, void* data, const uint32_t length) override;
 };
 
 class ElfProgram : public Program {
 public:
     explicit ElfProgram(const rtKernelAttrType kernelAttrType = RT_KERNEL_ATTR_TYPE_AICORE);
     ~ElfProgram() override;
-    uint32_t SymbolOffset(const void * const symbol, uint32_t &length) override;
+    uint32_t SymbolOffset(const void* const symbol, uint32_t& length) override;
     uint32_t LoadSize() override;
     bool IsReadOnly() override;
-    rtError_t LoadExtract(void * const output, const uint32_t size) override;
-    void *Data() override;
-    rtError_t GetKernel(const void * const symbol, RtKernel &kernel) override;
+    rtError_t LoadExtract(void* const output, const uint32_t size) override;
+    void* Data() override;
+    rtError_t GetKernel(const void* const symbol, RtKernel& kernel) override;
     rtError_t RefreshSymbolAddr() override;
-    rtError_t BinaryGetMetaInfo(const rtBinaryMetaType type, const size_t numOfMeta, void **data,
-                                const size_t *dataSize) override;
-    rtError_t BinaryGetMetaNum(const rtBinaryMetaType type, size_t *numOfMeta) override;
-    rtError_t FunctionGetMetaInfo(const std::string &kernelName, const rtFunctionMetaType type,
-                                  void *data, const uint32_t length) override;
-    rtError_t GetGlobalSymbol(const char *name, uint64_t *offset, uint64_t *size) const;
+    rtError_t BinaryGetMetaInfo(
+        const rtBinaryMetaType type, const size_t numOfMeta, void** data, const size_t* dataSize) override;
+    rtError_t BinaryGetMetaNum(const rtBinaryMetaType type, size_t* numOfMeta) override;
+    rtError_t FunctionGetMetaInfo(
+        const std::string& kernelName, const rtFunctionMetaType type, void* data, const uint32_t length) override;
+    rtError_t GetGlobalSymbol(const char* name, uint64_t* offset, uint64_t* size) const;
 
     rtError_t UnifiedKernelRegister();
     rtError_t RegisterAllKernelCommon(void);
     std::string AdjustKernelName(const std::string kernelName) const;
-    rtError_t BuildNewKernel(const std::string tripKernelName, const RtKernel * const elfkernelInfo,
-        Kernel * &kernel);
-    rtError_t MergeKernel(const RtKernel * const elfkernelInfo, Kernel *oldKernel);
+    rtError_t BuildNewKernel(const std::string tripKernelName, const RtKernel* const elfkernelInfo, Kernel*& kernel);
+    rtError_t MergeKernel(const RtKernel* const elfkernelInfo, Kernel* oldKernel);
 
     bool IsMetaFlagSupprotFfts() const
     {
@@ -435,44 +329,32 @@ public:
         return false;
     }
 
-    const RtKernel *GetKernels() const
-    {
-        return kernels_;
-    }
+    const RtKernel* GetKernels() const { return kernels_; }
 
-    uint32_t GetKernelsCount()
-    {
-        return elfData_->kernel_num;
-    }
+    uint32_t GetKernelsCount() { return elfData_->kernel_num; }
 
-    uint32_t GetElfMagic() const
-    {
-        return magic_;
-    }
+    uint32_t GetElfMagic() const { return magic_; }
 
-    void SetElfMagic(uint32_t magic)
-    {
-        magic_ = magic;
-    }
+    void SetElfMagic(uint32_t magic) { magic_ = magic; }
 
 protected:
     rtError_t ParserBinary() override;
 
 private:
-    void SetKernelAttribute(const RtKernel * const kernel, Kernel * const kernelObj);
-    rtError_t ParseTilingKey(const std::string &kernelName, uint64_t &tilingKey) const;
-    rtError_t GetKernelTypeAndMixTypeByMetaInfo(const RtKernel * const elfkernelInfo,
-        rtKernelAttrType &kernelAttrType, uint8_t &mixType);
-    void GetKernelTypeAndMixTypeByName(const std::string kernelName,
-        rtKernelAttrType &kernelAttrType, uint8_t &mixType);
-    rtError_t GetKernelTypeAndMixType(const RtKernel * const elfkernelInfo,
-        rtKernelAttrType &kernelAttrType, uint8_t &mixType);
+    void SetKernelAttribute(const RtKernel* const kernel, Kernel* const kernelObj);
+    rtError_t ParseTilingKey(const std::string& kernelName, uint64_t& tilingKey) const;
+    rtError_t GetKernelTypeAndMixTypeByMetaInfo(
+        const RtKernel* const elfkernelInfo, rtKernelAttrType& kernelAttrType, uint8_t& mixType);
+    void GetKernelTypeAndMixTypeByName(
+        const std::string kernelName, rtKernelAttrType& kernelAttrType, uint8_t& mixType);
+    rtError_t GetKernelTypeAndMixType(
+        const RtKernel* const elfkernelInfo, rtKernelAttrType& kernelAttrType, uint8_t& mixType);
 
-    rtElfData *elfData_;
-    RtKernel *kernels_;
+    rtElfData* elfData_;
+    RtKernel* kernels_;
     uint32_t magic_{0U};
 };
-}
-}
+} // namespace runtime
+} // namespace cce
 
-#endif  // __CCE_RUNTIME_PROGRAM_HPP__
+#endif // __CCE_RUNTIME_PROGRAM_HPP__

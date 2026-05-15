@@ -53,19 +53,19 @@ namespace runtime {
 
 TaskFuncArrays g_taskFuncArrays[CHIP_END] = {};
 
-static PfnTaskToCmd *g_toCommandFunc = g_taskFuncArrays[CHIP_BEGIN].toCommandFunc;
-static PfnTaskToSqe *g_toSqeFunc = g_taskFuncArrays[CHIP_BEGIN].toSqeFunc;
-static PfnDoCompleteSucc *g_doCompleteSuccFunc = g_taskFuncArrays[CHIP_BEGIN].doCompleteSuccFunc;
-static PfnWaitAsyncCpCompleteFunc *g_waitAsyncCpCompleteFunc = g_taskFuncArrays[CHIP_BEGIN].waitAsyncCpCompleteFunc;
-static PfnPrintErrorInfo *g_printErrorInfoFunc = g_taskFuncArrays[CHIP_BEGIN].printErrorInfoFunc;
-static PfnTaskSetResult *g_setResultFunc = g_taskFuncArrays[CHIP_BEGIN].setResultFunc;
-static PfnTaskSetStarsResult *g_setStarsResultFunc = g_taskFuncArrays[CHIP_BEGIN].setStarsResultFunc;
-PfnTaskUnInit *g_taskUnInitFunc = g_taskFuncArrays[CHIP_BEGIN].taskUnInitFunc;
+static PfnTaskToCmd* g_toCommandFunc = g_taskFuncArrays[CHIP_BEGIN].toCommandFunc;
+static PfnTaskToSqe* g_toSqeFunc = g_taskFuncArrays[CHIP_BEGIN].toSqeFunc;
+static PfnDoCompleteSucc* g_doCompleteSuccFunc = g_taskFuncArrays[CHIP_BEGIN].doCompleteSuccFunc;
+static PfnWaitAsyncCpCompleteFunc* g_waitAsyncCpCompleteFunc = g_taskFuncArrays[CHIP_BEGIN].waitAsyncCpCompleteFunc;
+static PfnPrintErrorInfo* g_printErrorInfoFunc = g_taskFuncArrays[CHIP_BEGIN].printErrorInfoFunc;
+static PfnTaskSetResult* g_setResultFunc = g_taskFuncArrays[CHIP_BEGIN].setResultFunc;
+static PfnTaskSetStarsResult* g_setStarsResultFunc = g_taskFuncArrays[CHIP_BEGIN].setStarsResultFunc;
+PfnTaskUnInit* g_taskUnInitFunc = g_taskFuncArrays[CHIP_BEGIN].taskUnInitFunc;
 
 static rtChipType_t g_lastInitializedChipType = CHIP_BEGIN;
 static std::mutex g_taskFuncMutex;
 
-static const char_t *g_davidSqeTypeStr[] = {
+static const char_t* g_davidSqeTypeStr[] = {
     "aic",
     "aiv",
     "fusion",
@@ -189,8 +189,7 @@ static TaskTypeRegisterInfo g_taskDesc[] = {
     {TS_TASK_TYPE_CAPTURE_RECORD, "CAPTURE_RECORD"},
     {TS_TASK_TYPE_CAPTURE_WAIT, "CAPTURE_WAIT"},
     {TS_TASK_TYPE_IPC_RECORD, "IPC_EVENT_RECORD"},
- 	{TS_TASK_TYPE_IPC_WAIT, "IPC_EVENT_WAIT"}
-};
+    {TS_TASK_TYPE_IPC_WAIT, "IPC_EVENT_WAIT"}};
 
 #if F_DESC("pkgStat")
 uint32_t GetReportCount(const rtPkgDesc pkgStat[], const uint8_t profEnabled)
@@ -202,41 +201,23 @@ uint32_t GetReportCount(const rtPkgDesc pkgStat[], const uint8_t profEnabled)
     uint32_t pkgNum = 0U;
     constexpr size_t pkgTypeNum = static_cast<size_t>(RT_PACKAGE_TYPE_BUTT);
     for (size_t loop = 0LU; loop < pkgTypeNum; loop++) {
-        pkgNum += static_cast<uint32_t>(static_cast<uint32_t>(pkgStat[loop].packageReportNum) *
-            pkgStat[loop].expectPackage);
+        pkgNum +=
+            static_cast<uint32_t>(static_cast<uint32_t>(pkgStat[loop].packageReportNum) * pkgStat[loop].expectPackage);
     }
     return pkgNum;
 }
 
-bool CheckPackageState(const TaskInfo *taskInfo)
+bool CheckPackageState(const TaskInfo* taskInfo)
 {
     return taskInfo->pkgStat[RT_PACKAGE_TYPE_TASK_REPORT].expectPackage ==
-        taskInfo->pkgStat[RT_PACKAGE_TYPE_TASK_REPORT].receivePackage;
+           taskInfo->pkgStat[RT_PACKAGE_TYPE_TASK_REPORT].receivePackage;
 }
 #endif
 
-static const char_t *g_sqeTypeStr[] = {
-    "ffts",
-    "aicpu",
-    "resv",
-    "place holder",
-    "event record",
-    "event wait",
-    "notify record",
-    "notify wait",
-    "write value",
-    "resv",
-    "resv",
-    "sdma",
-    "vpc",
-    "jpege",
-    "jpegd",
-    "dsa",
-    "rocce",
-    "pcie dma",
-    "resv",
-    "cdqm",
-    "condition",
+static const char_t* g_sqeTypeStr[] = {
+    "ffts",        "aicpu",       "resv",  "place holder", "event record", "event wait", "notify record",
+    "notify wait", "write value", "resv",  "resv",         "sdma",         "vpc",        "jpege",
+    "jpegd",       "dsa",         "rocce", "pcie dma",     "resv",         "cdqm",       "condition",
 };
 
 #if F_DESC("common func")
@@ -253,7 +234,7 @@ const char_t* GetDavidSqeDescByType(const uint8_t sqeType)
 
 const char_t* GetTaskDescByType(const uint8_t taskType)
 {
-    for (uint32_t i = 0U; i< sizeof(g_taskDesc) / sizeof(TaskTypeRegisterInfo); i++) {
+    for (uint32_t i = 0U; i < sizeof(g_taskDesc) / sizeof(TaskTypeRegisterInfo); i++) {
         if (g_taskDesc[i].type == taskType) {
             return g_taskDesc[i].name;
         }
@@ -261,21 +242,21 @@ const char_t* GetTaskDescByType(const uint8_t taskType)
     return "unknown";
 }
 
-void PrintSqe(const rtStarsSqe_t * const sqe, const char *desc)
+void PrintSqe(const rtStarsSqe_t* const sqe, const char* desc)
 {
     if (CheckLogLevel(static_cast<int32_t>(RUNTIME), DLOG_DEBUG) == 0) {
         return;
     }
 
-    const uint32_t * const cmd = reinterpret_cast<const uint32_t *>(sqe);
+    const uint32_t* const cmd = reinterpret_cast<const uint32_t*>(sqe);
     for (size_t i = 0UL; i < (sizeof(rtStarsSqe_t) / sizeof(uint32_t)); i += 8U) {
-        RT_LOG(RT_LOG_DEBUG, "%s: %08x %08x %08x %08x %08x %08x %08x %08x", desc,
-            cmd[i], cmd[i + 1U], cmd[i + 2U], cmd[i + 3U], cmd[i + 4U], cmd[i + 5U], cmd[i + 6U],
-            cmd[i + 7U]);
+        RT_LOG(
+            RT_LOG_DEBUG, "%s: %08x %08x %08x %08x %08x %08x %08x %08x", desc, cmd[i], cmd[i + 1U], cmd[i + 2U],
+            cmd[i + 3U], cmd[i + 4U], cmd[i + 5U], cmd[i + 6U], cmd[i + 7U]);
     }
 }
 
-void SetStarsResult(TaskInfo *taskInfo, const rtLogicCqReport_t &logicCq)
+void SetStarsResult(TaskInfo* taskInfo, const rtLogicCqReport_t& logicCq)
 {
     if (taskInfo->type >= TS_TASK_TYPE_RESERVED) {
         return;
@@ -286,28 +267,28 @@ void SetStarsResult(TaskInfo *taskInfo, const rtLogicCqReport_t &logicCq)
     }
 }
 
-void PrintErrorSqe(const rtStarsSqe_t * const sqe, const char_t *desc)
+void PrintErrorSqe(const rtStarsSqe_t* const sqe, const char_t* desc)
 {
-    const uint32_t * const cmd = reinterpret_cast<const uint32_t *>(sqe);
+    const uint32_t* const cmd = reinterpret_cast<const uint32_t*>(sqe);
     for (size_t i = 0UL; i < (sizeof(rtStarsSqe_t) / sizeof(uint32_t)); i += 8U) {
-        RT_LOG(RT_LOG_ERROR, "%s: %08x %08x %08x %08x %08x %08x %08x %08x", desc,
-            cmd[i], cmd[i + 1U], cmd[i + 2U], cmd[i + 3U], cmd[i + 4U], cmd[i + 5U], cmd[i + 6U],
-            cmd[i + 7U]);
+        RT_LOG(
+            RT_LOG_ERROR, "%s: %08x %08x %08x %08x %08x %08x %08x %08x", desc, cmd[i], cmd[i + 1U], cmd[i + 2U],
+            cmd[i + 3U], cmd[i + 4U], cmd[i + 5U], cmd[i + 6U], cmd[i + 7U]);
     }
 }
 
-Stream* GetReportStream(Stream *stream)
+Stream* GetReportStream(Stream* stream)
 {
-    Stream *reportStream = stream;
-    const Model *const modelObj = reportStream->Model_();
+    Stream* reportStream = stream;
+    const Model* const modelObj = reportStream->Model_();
     if (modelObj != nullptr) {
-        auto *const exeStream = modelObj->GetExeStream();
+        auto* const exeStream = modelObj->GetExeStream();
         reportStream = (exeStream != nullptr) ? exeStream : reportStream;
     }
     return reportStream;
 }
 
-void PrintErrorInfo(TaskInfo *taskInfo, const uint32_t devId)
+void PrintErrorInfo(TaskInfo* taskInfo, const uint32_t devId)
 {
     if (taskInfo->type >= TS_TASK_TYPE_RESERVED) {
         return;
@@ -317,21 +298,22 @@ void PrintErrorInfo(TaskInfo *taskInfo, const uint32_t devId)
         g_printErrorInfoFunc[taskInfo->type](taskInfo, devId);
     }
 
-    const Device * const dev = taskInfo->stream->Device_();
+    const Device* const dev = taskInfo->stream->Device_();
     if (dev->IsDevicePageFault() && (dev->Id_() == devId)) {
         // all context enter context fail mode
         ContextManage::SetGlobalFailureErr(devId, RT_ERROR_TSFW_AICORE_EXCEPTION);
     }
 }
 
-void PrintErrorInfoCommon(TaskInfo *taskInfo, const uint32_t devId)
+void PrintErrorInfoCommon(TaskInfo* taskInfo, const uint32_t devId)
 {
     const int32_t streamId = taskInfo->stream->Id_();
-    Stream *const reportStream = GetReportStream(taskInfo->stream);
-    STREAM_REPORT_ERR_MSG(reportStream, ERR_MODULE_RTS, "Task execution failed, device_id=%u,"
-                          " stream_id=%d, %s=%hu, flip_num=%hu, task_type=%d.",
-                          devId, streamId, TaskIdDesc(), taskInfo->id, taskInfo->flipNum,
-                          static_cast<int32_t>(taskInfo->type));
+    Stream* const reportStream = GetReportStream(taskInfo->stream);
+    STREAM_REPORT_ERR_MSG(
+        reportStream, ERR_MODULE_RTS,
+        "Task execution failed, device_id=%u,"
+        " stream_id=%d, %s=%hu, flip_num=%hu, task_type=%d.",
+        devId, streamId, TaskIdDesc(), taskInfo->id, taskInfo->flipNum, static_cast<int32_t>(taskInfo->type));
 }
 
 // If the task does not have the corresponding docomplete function, use this function.
@@ -339,8 +321,9 @@ void DoCompleteSuccess(TaskInfo* taskInfo, const uint32_t devId)
 {
     if (unlikely(taskInfo->errorCode != static_cast<uint32_t>(RT_ERROR_NONE))) {
         taskInfo->stream->SetErrCode(taskInfo->errorCode);
-        RT_LOG(RT_LOG_ERROR, "device_id=%u, retCode=%#x, [%s].",
-               devId, taskInfo->errorCode, GetTsErrCodeDesc(taskInfo->errorCode));
+        RT_LOG(
+            RT_LOG_ERROR, "device_id=%u, retCode=%#x, [%s].", devId, taskInfo->errorCode,
+            GetTsErrCodeDesc(taskInfo->errorCode));
         PrintErrorInfo(taskInfo, devId);
     }
 }
@@ -356,7 +339,7 @@ const char_t* GetSqeDescByType(const uint8_t sqeType)
     return g_sqeTypeStr[sqeType];
 }
 
-void SetTaskTag(TaskInfo *taskInfo)
+void SetTaskTag(TaskInfo* taskInfo)
 {
     if (!Runtime::Instance()->GetNpuCollectFlag()) {
         return;
@@ -372,7 +355,7 @@ void SetTaskTag(TaskInfo *taskInfo)
     }
 }
 
-rtError_t WaitExecFinish(const TaskInfo *taskInfo)
+rtError_t WaitExecFinish(const TaskInfo* taskInfo)
 {
     if (taskInfo->type == TS_TASK_TYPE_MODEL_EXECUTE) {
         return WaitExecFinishForModelExecuteTask(taskInfo);
@@ -381,7 +364,7 @@ rtError_t WaitExecFinish(const TaskInfo *taskInfo)
     return RT_ERROR_NONE;
 }
 
-void TaskCommonInfoInit(TaskInfo *taskInfo)
+void TaskCommonInfoInit(TaskInfo* taskInfo)
 {
     taskInfo->pkgStat[RT_PACKAGE_TYPE_TASK_REPORT].packageReportNum = 1U;
     taskInfo->pkgStat[RT_PACKAGE_TYPE_TASK_REPORT].expectPackage = 1U;
@@ -406,7 +389,7 @@ uint64_t CombineTo64Bit(uint32_t high, uint32_t low)
     return temp;
 }
 
-void UpdateFlipNum(TaskInfo *taskInfo, const bool isDisableThread)
+void UpdateFlipNum(TaskInfo* taskInfo, const bool isDisableThread)
 {
     if (Runtime::Instance()->GetDisableThread() != isDisableThread) {
         return;
@@ -421,14 +404,14 @@ void UpdateFlipNum(TaskInfo *taskInfo, const bool isDisableThread)
     }
 }
 
-void SetResultCommon(TaskInfo *taskInfo, const void *const data, const uint32_t dataSize)
+void SetResultCommon(TaskInfo* taskInfo, const void* const data, const uint32_t dataSize)
 {
     UNUSED(dataSize);
-    const uint32_t *const tsData = static_cast<const uint32_t *>(data);
+    const uint32_t* const tsData = static_cast<const uint32_t*>(data);
     taskInfo->errorCode = static_cast<uint32_t>(*tsData & 0xFFFU);
 }
 
-void InitByStream(TaskInfo *const taskInfo, Stream *stream)
+void InitByStream(TaskInfo* const taskInfo, Stream* stream)
 {
     taskInfo->stream = stream;
     taskInfo->tid = GetCurrentTid();
@@ -436,7 +419,7 @@ void InitByStream(TaskInfo *const taskInfo, Stream *stream)
     taskInfo->serial = false;
 }
 
-void SetStarsResultCommon(TaskInfo *taskInfo, const rtLogicCqReport_t &logicCq)
+void SetStarsResultCommon(TaskInfo* taskInfo, const rtLogicCqReport_t& logicCq)
 {
     if ((logicCq.errorType & RT_STARS_EXIST_ERROR) != 0U) {
         if (logicCq.errorCode != TS_SUCCESS) {
@@ -449,8 +432,8 @@ void SetStarsResultCommon(TaskInfo *taskInfo, const rtLogicCqReport_t &logicCq)
                 TS_ERROR_TASK_SQE_ERROR,
                 TS_ERROR_DEBUG_REGISTER_CONFLICT,
                 TS_ERROR_DEBUG_INVALID_TASK_STATUS};
-            const uint32_t errorIndex =
-                static_cast<uint32_t>(BitScan(static_cast<uint64_t>(logicCq.errorType) & static_cast<uint64_t>(RT_STARS_EXIST_ERROR)));
+            const uint32_t errorIndex = static_cast<uint32_t>(
+                BitScan(static_cast<uint64_t>(logicCq.errorType) & static_cast<uint64_t>(RT_STARS_EXIST_ERROR)));
             taskInfo->errorCode = errMap[errorIndex];
         }
     }
@@ -469,13 +452,13 @@ rtError_t WaitAsyncCopyComplete(TaskInfo* taskInfo)
     return RT_ERROR_NONE;
 }
 
-void TaskUnInitProc(TaskInfo *taskInfo)
+void TaskUnInitProc(TaskInfo* taskInfo)
 {
     if (taskInfo->type >= TS_TASK_TYPE_RESERVED) {
         return;
     }
 
-    Stream * const stream = taskInfo->stream;
+    Stream* const stream = taskInfo->stream;
     const uint16_t taskId = taskInfo->id;
 
     if (Runtime::Instance()->GetNpuCollectFlag()) {
@@ -493,7 +476,7 @@ void DoCompleteError(const uint32_t completeError)
     UNUSED(completeError);
 }
 
-void Complete(TaskInfo *const taskInfo, const uint32_t devId = RT_MAX_DEV_NUM)
+void Complete(TaskInfo* const taskInfo, const uint32_t devId = RT_MAX_DEV_NUM)
 {
     if (taskInfo->error != 0U) {
         DoCompleteError(taskInfo->error);
@@ -504,7 +487,7 @@ void Complete(TaskInfo *const taskInfo, const uint32_t devId = RT_MAX_DEV_NUM)
     }
 }
 
-void SetResult(TaskInfo* taskInfo, const void *const data, const uint32_t dataSize)
+void SetResult(TaskInfo* taskInfo, const void* const data, const uint32_t dataSize)
 {
     if (taskInfo->type >= TS_TASK_TYPE_RESERVED) {
         return;
@@ -517,7 +500,7 @@ void SetResult(TaskInfo* taskInfo, const void *const data, const uint32_t dataSi
 
 void DoTaskComplete(TaskInfo* taskInfo, const uint32_t devId)
 {
-    Stream *stm = taskInfo->stream;
+    Stream* stm = taskInfo->stream;
 
     /* task need support O(N)--O(1) */
     if (stm->GetIsSupportASyncRecycle() && stm->isHasPcieBar_) {
@@ -535,10 +518,9 @@ uint32_t GetFlipTaskId(uint32_t taskId, uint16_t flipNum)
     return flipTaskId;
 }
 
-uint32_t CovertToFlipTaskId(const int32_t streamId, const uint32_t taskId, const Device * const dev)
+uint32_t CovertToFlipTaskId(const int32_t streamId, const uint32_t taskId, const Device* const dev)
 {
-    TaskInfo *workTask = dev->GetTaskFactory()->GetTask(streamId,
-                                                        static_cast<uint16_t>(taskId));
+    TaskInfo* workTask = dev->GetTaskFactory()->GetTask(streamId, static_cast<uint16_t>(taskId));
     if (workTask != nullptr) {
         return GetFlipTaskId(workTask->id, workTask->flipNum);
     } else {
@@ -557,11 +539,11 @@ uint32_t CovertToFlipTaskId(const TaskInfo* const taskInfo, const uint32_t taskI
     }
 }
 
-void GetBinAndKernelNameExceptionArgs(const Kernel * const kernel, rtExceptionArgsInfo_t *argsInfo)
+void GetBinAndKernelNameExceptionArgs(const Kernel* const kernel, rtExceptionArgsInfo_t* argsInfo)
 {
-    Program *programPtr = kernel->Program_();
+    Program* programPtr = kernel->Program_();
     const uint32_t nameOffset = kernel->NameOffset();
-    const std::string &progkernelNames = programPtr->GetKernelNamesBuffer();
+    const std::string& progkernelNames = programPtr->GetKernelNamesBuffer();
     const size_t progkernelNamesSize = progkernelNames.size();
     if (nameOffset >= progkernelNamesSize) {
         RT_LOG(RT_LOG_WARNING, "ameOffset >= progkernelNamesSize");
@@ -575,46 +557,46 @@ void GetBinAndKernelNameExceptionArgs(const Kernel * const kernel, rtExceptionAr
 
     const std::string kernelNameStr = progkernelNames.substr(nameOffset, i - nameOffset);
     const uint32_t buffSize = kernelNameStr.length() + 1U;
-    argsInfo->exceptionKernelInfo.kernelName = new(std::nothrow) char[buffSize];
+    argsInfo->exceptionKernelInfo.kernelName = new (std::nothrow) char[buffSize];
     COND_RETURN_VOID(argsInfo->exceptionKernelInfo.kernelName == nullptr, "kernelName malloc failed");
 
-    const errno_t ret = strcpy_s(const_cast<char *>(argsInfo->exceptionKernelInfo.kernelName),
-        buffSize, kernelNameStr.c_str());
-    COND_PROC_RETURN_ERROR_MSG_INNER((ret != EOK), , DELETE_A(argsInfo->exceptionKernelInfo.kernelName),
-        "Failed to call strcpy_s to copy %s, size=%u, retCode=%#x.",
-        kernelNameStr.c_str(), buffSize, ret);
+    const errno_t ret =
+        strcpy_s(const_cast<char*>(argsInfo->exceptionKernelInfo.kernelName), buffSize, kernelNameStr.c_str());
+    COND_PROC_RETURN_ERROR_MSG_INNER(
+        (ret != EOK), , DELETE_A(argsInfo->exceptionKernelInfo.kernelName),
+        "Failed to call strcpy_s to copy %s, size=%u, retCode=%#x.", kernelNameStr.c_str(), buffSize, ret);
 
     argsInfo->exceptionKernelInfo.kernelNameSize = kernelNameStr.length();
     argsInfo->exceptionKernelInfo.bin = programPtr;
     argsInfo->exceptionKernelInfo.binSize = programPtr->GetBinarySize();
-    RT_LOG(RT_LOG_INFO, "kernel_name=%s, kernelNameSize=%u, binSize=%u.",
-            argsInfo->exceptionKernelInfo.kernelName,
-            argsInfo->exceptionKernelInfo.kernelNameSize,
-            argsInfo->exceptionKernelInfo.binSize);
+    RT_LOG(
+        RT_LOG_INFO, "kernel_name=%s, kernelNameSize=%u, binSize=%u.", argsInfo->exceptionKernelInfo.kernelName,
+        argsInfo->exceptionKernelInfo.kernelNameSize, argsInfo->exceptionKernelInfo.binSize);
 }
 
-void GetKernelExceptionDfxInfo(const Kernel * const kernel, const rtArgsSizeInfo_t * const sizeInfo,
-    void * const args, const uint32_t argsSize, rtExceptionArgsInfo_t * const argsInfo)
+void GetKernelExceptionDfxInfo(
+    const Kernel* const kernel, const rtArgsSizeInfo_t* const sizeInfo, void* const args, const uint32_t argsSize,
+    rtExceptionArgsInfo_t* const argsInfo)
 {
     if ((kernel != nullptr) && (kernel->Program_() != nullptr)) {
         GetBinAndKernelNameExceptionArgs(kernel, argsInfo);
     }
- 
+
     if ((kernel != nullptr) && (kernel->DfxAddr() != nullptr) && (kernel->DfxSize() != 0ULL)) {
         argsInfo->exceptionKernelInfo.dfxSize = kernel->DfxSize();
         argsInfo->exceptionKernelInfo.dfxAddr = kernel->DfxAddr();
         argsInfo->exceptionKernelInfo.elfDataFlag = kernel->ElfDataFlag();
-        RT_LOG(RT_LOG_INFO, "dfxSize=%u, dfxAddr=%p, elfDataFlag=%u.",
-            argsInfo->exceptionKernelInfo.dfxSize,
-            argsInfo->exceptionKernelInfo.dfxAddr,
-            argsInfo->exceptionKernelInfo.elfDataFlag);
+        RT_LOG(
+            RT_LOG_INFO, "dfxSize=%u, dfxAddr=%p, elfDataFlag=%u.", argsInfo->exceptionKernelInfo.dfxSize,
+            argsInfo->exceptionKernelInfo.dfxAddr, argsInfo->exceptionKernelInfo.elfDataFlag);
     }
 
     if (sizeInfo->infoAddr != nullptr) {
         argsInfo->sizeInfo.infoAddr = sizeInfo->infoAddr;
         argsInfo->sizeInfo.atomicIndex = sizeInfo->atomicIndex;
-        RT_LOG(RT_LOG_INFO, "GetExceptionArgs infoAddr=%p, atomicIndex=%u.",
-            argsInfo->sizeInfo.infoAddr, argsInfo->sizeInfo.atomicIndex);
+        RT_LOG(
+            RT_LOG_INFO, "GetExceptionArgs infoAddr=%p, atomicIndex=%u.", argsInfo->sizeInfo.infoAddr,
+            argsInfo->sizeInfo.atomicIndex);
     }
 
     if ((args != nullptr) && (argsSize > 0U)) {
@@ -625,7 +607,7 @@ void GetKernelExceptionDfxInfo(const Kernel * const kernel, const rtArgsSizeInfo
     return;
 }
 
-void GetExceptionArgs(TaskInfo* taskInfo, rtExceptionArgsInfo_t *argsInfo)
+void GetExceptionArgs(TaskInfo* taskInfo, rtExceptionArgsInfo_t* argsInfo)
 {
     (void)memset_s(argsInfo, sizeof(rtExceptionArgsInfo_t), 0, sizeof(rtExceptionArgsInfo_t));
     if (taskInfo == nullptr) {
@@ -634,25 +616,25 @@ void GetExceptionArgs(TaskInfo* taskInfo, rtExceptionArgsInfo_t *argsInfo)
     }
 
     RT_LOG(RT_LOG_INFO, "GetExceptionArgs taskInfo->type=%u", taskInfo->type);
-    if ((taskInfo->type != TS_TASK_TYPE_KERNEL_AICORE) &&
-        (taskInfo->type != TS_TASK_TYPE_KERNEL_AIVEC)) {
+    if ((taskInfo->type != TS_TASK_TYPE_KERNEL_AICORE) && (taskInfo->type != TS_TASK_TYPE_KERNEL_AIVEC)) {
         return;
     }
 
-    AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
-    Kernel *kernel = aicTaskInfo->kernel;
-    GetKernelExceptionDfxInfo(kernel, &(aicTaskInfo->inputArgsSize), aicTaskInfo->comm.args,
-        aicTaskInfo->comm.argsSize, argsInfo);
+    AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
+    Kernel* kernel = aicTaskInfo->kernel;
+    GetKernelExceptionDfxInfo(
+        kernel, &(aicTaskInfo->inputArgsSize), aicTaskInfo->comm.args, aicTaskInfo->comm.argsSize, argsInfo);
     return;
 }
 
-void TaskFailCallBack(const uint32_t streamId, const uint32_t taskId,
-                      const uint32_t threadId, const uint32_t retCode,
-                      const Device * const dev, bool isNeedTransTaskId)
+void TaskFailCallBack(
+    const uint32_t streamId, const uint32_t taskId, const uint32_t threadId, const uint32_t retCode,
+    const Device* const dev, bool isNeedTransTaskId)
 {
-    COND_RETURN_DEBUG(((retCode == static_cast<uint32_t>(RT_ERROR_NONE)) || (retCode == TS_ERROR_END_OF_SEQUENCE) ||
-                       (retCode == TS_MODEL_ABORT_NORMAL)), ,
-                      "task ok, stream_id=%u, task_id=%u, retCode=%#x.", streamId, taskId, retCode);
+    COND_RETURN_DEBUG(
+        ((retCode == static_cast<uint32_t>(RT_ERROR_NONE)) || (retCode == TS_ERROR_END_OF_SEQUENCE) ||
+         (retCode == TS_MODEL_ABORT_NORMAL)),
+        , "task ok, stream_id=%u, task_id=%u, retCode=%#x.", streamId, taskId, retCode);
     if (dev->GetDeviceStatus() == RT_ERROR_DEVICE_TASK_ABORT) {
         RT_LOG(RT_LOG_EVENT, "Do not call task fail callback in task abort status!");
         return;
@@ -661,9 +643,9 @@ void TaskFailCallBack(const uint32_t streamId, const uint32_t taskId,
     rtExceptionInfo_t exceptionInfo;
     (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));
     rtError_t rtErrCode = RT_ERROR_NONE;
-    const char_t *const retDes = GetTsErrCodeMap(retCode, &rtErrCode);
+    const char_t* const retDes = GetTsErrCodeMap(retCode, &rtErrCode);
 
-    TaskInfo *workTask = nullptr;
+    TaskInfo* workTask = nullptr;
     uint32_t exceptionTaskId = 0xFFFFFFFFU;
     if (dev->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
         workTask = GetTaskInfo(dev, streamId, taskId, isNeedTransTaskId);
@@ -676,7 +658,9 @@ void TaskFailCallBack(const uint32_t streamId, const uint32_t taskId,
     }
 
     const rtExceptionExpandType_t type = ((workTask != nullptr) && ((workTask->type == TS_TASK_TYPE_KERNEL_AICORE) ||
-        (workTask->type == TS_TASK_TYPE_KERNEL_AIVEC))) ? RT_EXCEPTION_AICORE : RT_EXCEPTION_INVALID;
+                                                                    (workTask->type == TS_TASK_TYPE_KERNEL_AIVEC))) ?
+                                             RT_EXCEPTION_AICORE :
+                                             RT_EXCEPTION_INVALID;
     GetExceptionArgs(workTask, &(exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs));
     exceptionInfo.retcode = static_cast<uint32_t>(RT_TRANS_EXT_ERRCODE(rtErrCode));
     exceptionInfo.taskid = exceptionTaskId;
@@ -686,8 +670,9 @@ void TaskFailCallBack(const uint32_t streamId, const uint32_t taskId,
     exceptionInfo.deviceid = dev->Id_();
     exceptionInfo.expandInfo.type = type;
 
-    RT_LOG(RT_LOG_WARNING, "stream_id=%u, exposed_stream_id=%u, exception_task_id=%u, retCode=%#x,[%s]",
-        streamId, exposedStreamId, exceptionTaskId, rtErrCode, retDes);
+    RT_LOG(
+        RT_LOG_WARNING, "stream_id=%u, exposed_stream_id=%u, exception_task_id=%u, retCode=%#x,[%s]", streamId,
+        exposedStreamId, exceptionTaskId, rtErrCode, retDes);
 
     TaskFailCallBackNotify(&exceptionInfo);
     if (exceptionInfo.expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.kernelName != nullptr) {
@@ -695,9 +680,9 @@ void TaskFailCallBack(const uint32_t streamId, const uint32_t taskId,
     }
 }
 
-void ToCommand(TaskInfo *taskInfo, rtCommand_t *const command)
+void ToCommand(TaskInfo* taskInfo, rtCommand_t* const command)
 {
-    Stream * const stream = taskInfo->stream;
+    Stream* const stream = taskInfo->stream;
     command->taskID = taskInfo->id;
     if (!stream->IsCtrlStream()) {
         command->streamID = static_cast<uint16_t>(stream->Id_());
@@ -731,7 +716,7 @@ void ToCommand(TaskInfo *taskInfo, rtCommand_t *const command)
     }
 }
 
-uint32_t GetSendSqeNum(TaskInfo * const taskInfo)
+uint32_t GetSendSqeNum(TaskInfo* const taskInfo)
 {
     const tsTaskType_t type = taskInfo->type;
     if (type == TS_TASK_TYPE_MULTIPLE_TASK) {
@@ -740,7 +725,8 @@ uint32_t GetSendSqeNum(TaskInfo * const taskInfo)
         return GetSendSqeNumForRdmaDbSendTask(taskInfo);
     } else if (type == TS_TASK_TYPE_FFTS_PLUS) {
         return GetSendSqeNumForFftsPlusTask(taskInfo);
-    } else if ((type == TS_TASK_TYPE_MEM_WAIT_VALUE) || (type == TS_TASK_TYPE_CAPTURE_WAIT) ||
+    } else if (
+        (type == TS_TASK_TYPE_MEM_WAIT_VALUE) || (type == TS_TASK_TYPE_CAPTURE_WAIT) ||
         (type == TS_TASK_TYPE_IPC_WAIT)) {
         return GetSendSqeNumForMemWaitTask(taskInfo);
     } else {
@@ -748,7 +734,7 @@ uint32_t GetSendSqeNum(TaskInfo * const taskInfo)
     }
 }
 
-void ConstructSqeBase(TaskInfo *const taskInfo, rtStarsSqe_t *const command)
+void ConstructSqeBase(TaskInfo* const taskInfo, rtStarsSqe_t* const command)
 {
     command->phSqe.type = RT_STARS_SQE_TYPE_PLACE_HOLDER;
     command->phSqe.l2_lock = 0;
@@ -762,11 +748,12 @@ void ConstructSqeBase(TaskInfo *const taskInfo, rtStarsSqe_t *const command)
     command->phSqe.rt_streamID = static_cast<uint16_t>(taskInfo->stream->Id_());
     command->phSqe.kernel_credit = RT_STARS_DEFAULT_KERNEL_CREDIT;
 
-    RT_LOG(RT_LOG_WARNING, "No need to construct sqe. type:%u, task_id:%u, stream_id:%u",
-        taskInfo->type, static_cast<uint32_t>(taskInfo->id), taskInfo->stream->Id_());
+    RT_LOG(
+        RT_LOG_WARNING, "No need to construct sqe. type:%u, task_id:%u, stream_id:%u", taskInfo->type,
+        static_cast<uint32_t>(taskInfo->id), taskInfo->stream->Id_());
 }
 
-void ToConstructSqe(TaskInfo *taskInfo, rtStarsSqe_t *const command)
+void ToConstructSqe(TaskInfo* taskInfo, rtStarsSqe_t* const command)
 {
     // same as ToCommand
     taskInfo->bindFlag = taskInfo->stream->GetBindFlag();
@@ -780,7 +767,7 @@ void ToConstructSqe(TaskInfo *taskInfo, rtStarsSqe_t *const command)
     taskInfo->pkgStat[RT_PACKAGE_TYPE_TASK_REPORT].expectPackage = static_cast<uint16_t>(sendSqeNum);
 }
 
-TaskInfo *GetRealReportFaultTask(TaskInfo *taskInfo, const void *info)
+TaskInfo* GetRealReportFaultTask(TaskInfo* taskInfo, const void* info)
 {
     const tsTaskType_t type = taskInfo->type;
     if (type == TS_TASK_TYPE_MODEL_EXECUTE) {
@@ -792,7 +779,7 @@ TaskInfo *GetRealReportFaultTask(TaskInfo *taskInfo, const void *info)
     }
 }
 
-void PushBackErrInfo(TaskInfo* taskInfo, const void *errInfo, uint32_t len)
+void PushBackErrInfo(TaskInfo* taskInfo, const void* errInfo, uint32_t len)
 {
     if (taskInfo == nullptr) {
         RT_LOG_INNER_MSG(RT_LOG_ERROR, "PushBackErrInfo failed because taskInfo cannot be a NULL pointer.");
@@ -813,7 +800,8 @@ void SetEndGraphNotifyWaitSqPos(TaskInfo* taskInfo, const uint32_t pos)
     }
 
     if ((taskInfo->type == TS_TASK_TYPE_NOTIFY_WAIT) && (taskInfo->u.notifywaitTask.isEndGraphNotify)) {
-        (void)taskInfo->stream->Device_()->StoreEndGraphNotifyInfo(taskInfo->stream->Id_(), taskInfo->u.notifywaitTask.captureModel, pos);
+        (void)taskInfo->stream->Device_()->StoreEndGraphNotifyInfo(
+            taskInfo->stream->Id_(), taskInfo->u.notifywaitTask.captureModel, pos);
     }
 
     return;
@@ -825,20 +813,21 @@ void SetSqPos(TaskInfo* taskInfo, const uint32_t pos)
     if (taskInfo->type == TS_TASK_TYPE_LABEL_SET) {
         SetLabelInfoForLabelSetTask(taskInfo, pos);
     }
-    
+
     if (taskInfo->bindFlag == 0U) {
         if (taskInfo->type == TS_TASK_TYPE_EVENT_RECORD) {
-            EventRecordTaskInfo *eventRecordInfo = &(taskInfo->u.eventRecordTaskInfo);
+            EventRecordTaskInfo* eventRecordInfo = &(taskInfo->u.eventRecordTaskInfo);
             if (eventRecordInfo->event != nullptr) {
                 eventRecordInfo->event->SetRecordPos(static_cast<uint16_t>(pos));
             }
         } else if (taskInfo->type == TS_TASK_TYPE_DAVID_EVENT_RECORD) {
-            DavidEventRecordTaskInfo *davidEventRecordInfo = &(taskInfo->u.davidEventRecordTaskInfo);
+            DavidEventRecordTaskInfo* davidEventRecordInfo = &(taskInfo->u.davidEventRecordTaskInfo);
             if (davidEventRecordInfo->event != nullptr) {
                 davidEventRecordInfo->event->SetRecordPos(static_cast<uint16_t>(pos));
             }
         } else if ((taskInfo->type == TS_TASK_TYPE_NOTIFY_WAIT) && (taskInfo->u.notifywaitTask.isEndGraphNotify)) {
-            (void)taskInfo->stream->Device_()->StoreEndGraphNotifyInfo(taskInfo->stream->Id_(), taskInfo->u.notifywaitTask.captureModel, pos);
+            (void)taskInfo->stream->Device_()->StoreEndGraphNotifyInfo(
+                taskInfo->stream->Id_(), taskInfo->u.notifywaitTask.captureModel, pos);
         } else {
             // no operation
         }
@@ -847,7 +836,7 @@ void SetSqPos(TaskInfo* taskInfo, const uint32_t pos)
     }
 }
 
-void SaveTaskInfo(TaskInfo *const taskInfo, TaskInfo *submitTask)
+void SaveTaskInfo(TaskInfo* const taskInfo, TaskInfo* submitTask)
 {
     taskInfo->type = submitTask->type;
     taskInfo->typeName = submitTask->typeName;
@@ -868,7 +857,7 @@ void SaveTaskInfo(TaskInfo *const taskInfo, TaskInfo *submitTask)
     SetTaskTag(taskInfo);
 }
 
-bool IsNeedFreeStreamRes(const TaskInfo *task)
+bool IsNeedFreeStreamRes(const TaskInfo* task)
 {
     if (task->type == TS_TASK_TYPE_MAINTENANCE) {
         if (task->u.maintenanceTaskInfo.mtType == MT_STREAM_DESTROY) {
@@ -881,9 +870,9 @@ bool IsNeedFreeStreamRes(const TaskInfo *task)
 #endif
 
 #if F_DESC("钩子注册框架")
-void RegTaskToCommandFunc(const std::vector<rtChipType_t> &chipTypes)
+void RegTaskToCommandFunc(const std::vector<rtChipType_t>& chipTypes)
 {
-    PfnTaskToCmd *toCommandFunc = nullptr;
+    PfnTaskToCmd* toCommandFunc = nullptr;
     for (auto chipType : chipTypes) {
         toCommandFunc = g_taskFuncArrays[chipType].toCommandFunc;
 
@@ -962,9 +951,9 @@ void RegTaskToCommandFunc(const std::vector<rtChipType_t> &chipTypes)
         toCommandFunc[TS_TASK_TYPE_TASK_SQE_UPDATE] = &ToCommandBodyForSqeUpdateTask;
     }
 }
-static void RegTaskToSqefunc(const std::vector<rtChipType_t> &chipTypes)
+static void RegTaskToSqefunc(const std::vector<rtChipType_t>& chipTypes)
 {
-    PfnTaskToSqe *toSqeFunc = nullptr;
+    PfnTaskToSqe* toSqeFunc = nullptr;
     for (auto chipType : chipTypes) {
         toSqeFunc = g_taskFuncArrays[chipType].toSqeFunc;
         toSqeFunc[TS_TASK_TYPE_KERNEL_AICPU] = &ConstructAICpuSqeForDavinciTask;
@@ -1046,11 +1035,11 @@ static void RegTaskToSqefunc(const std::vector<rtChipType_t> &chipTypes)
     }
 }
 
-static void RegTaskUnInitFunc(const std::vector<rtChipType_t> &chipTypes)
+static void RegTaskUnInitFunc(const std::vector<rtChipType_t>& chipTypes)
 {
     for (auto chipType : chipTypes) {
-        auto &taskUnInitFunc = g_taskFuncArrays[chipType].taskUnInitFunc;
-        for (auto &item: taskUnInitFunc) {
+        auto& taskUnInitFunc = g_taskFuncArrays[chipType].taskUnInitFunc;
+        for (auto& item : taskUnInitFunc) {
             item = nullptr;
         }
 
@@ -1076,9 +1065,9 @@ static void RegTaskUnInitFunc(const std::vector<rtChipType_t> &chipTypes)
     }
 }
 
-static void RegWaitAsyncCpCompleteFunc(const std::vector<rtChipType_t> &chipTypes)
-{    
-    PfnWaitAsyncCpCompleteFunc *waitAsyncCpCompleteFunc = nullptr;
+static void RegWaitAsyncCpCompleteFunc(const std::vector<rtChipType_t>& chipTypes)
+{
+    PfnWaitAsyncCpCompleteFunc* waitAsyncCpCompleteFunc = nullptr;
     for (auto chipType : chipTypes) {
         waitAsyncCpCompleteFunc = g_taskFuncArrays[chipType].waitAsyncCpCompleteFunc;
         for (uint32_t i = 0U; i < TS_TASK_TYPE_RESERVED; i++) {
@@ -1094,10 +1083,9 @@ static void RegWaitAsyncCpCompleteFunc(const std::vector<rtChipType_t> &chipType
     }
 }
 
-
-static void RegDoCompleteSuccFunc(const std::vector<rtChipType_t> &chipTypes)
+static void RegDoCompleteSuccFunc(const std::vector<rtChipType_t>& chipTypes)
 {
-    PfnDoCompleteSucc *doCompleteSuccFunc = nullptr;
+    PfnDoCompleteSucc* doCompleteSuccFunc = nullptr;
     for (auto chipType : chipTypes) {
         doCompleteSuccFunc = g_taskFuncArrays[chipType].doCompleteSuccFunc;
 
@@ -1184,12 +1172,11 @@ static void RegDoCompleteSuccFunc(const std::vector<rtChipType_t> &chipTypes)
     }
 }
 
-
-static void RegSetResultFunc(const std::vector<rtChipType_t> &chipTypes)
+static void RegSetResultFunc(const std::vector<rtChipType_t>& chipTypes)
 {
     for (auto chipType : chipTypes) {
-        auto &setResultFunc = g_taskFuncArrays[chipType].setResultFunc;
-        for (auto &item : setResultFunc) {
+        auto& setResultFunc = g_taskFuncArrays[chipType].setResultFunc;
+        for (auto& item : setResultFunc) {
             item = &SetResultCommon;
         }
 
@@ -1203,11 +1190,11 @@ static void RegSetResultFunc(const std::vector<rtChipType_t> &chipTypes)
     }
 }
 
-static void RegPrintErrorInfoFunc(const std::vector<rtChipType_t> &chipTypes)
+static void RegPrintErrorInfoFunc(const std::vector<rtChipType_t>& chipTypes)
 {
     for (auto chipType : chipTypes) {
-        auto &printErrorInfoFunc = g_taskFuncArrays[chipType].printErrorInfoFunc;
-        for (auto &item : printErrorInfoFunc) {
+        auto& printErrorInfoFunc = g_taskFuncArrays[chipType].printErrorInfoFunc;
+        for (auto& item : printErrorInfoFunc) {
             item = &PrintErrorInfoCommon;
         }
         printErrorInfoFunc[TS_TASK_TYPE_KERNEL_AICPU] = &PrintErrorInfoForDavinciTask;
@@ -1230,11 +1217,11 @@ static void RegPrintErrorInfoFunc(const std::vector<rtChipType_t> &chipTypes)
     }
 }
 
-static void RegSetStarsResultFunc(const std::vector<rtChipType_t> &chipTypes)
+static void RegSetStarsResultFunc(const std::vector<rtChipType_t>& chipTypes)
 {
     for (auto chipType : chipTypes) {
-        auto &setStarsResultFunc = g_taskFuncArrays[chipType].setStarsResultFunc;
-        for (auto &item : setStarsResultFunc) {
+        auto& setStarsResultFunc = g_taskFuncArrays[chipType].setStarsResultFunc;
+        for (auto& item : setStarsResultFunc) {
             item = &SetStarsResultCommon;
         }
 
@@ -1255,11 +1242,10 @@ static void RegSetStarsResultFunc(const std::vector<rtChipType_t> &chipTypes)
 
 void TaskFuncReg(void)
 {
-    static const std::vector<rtChipType_t> chipTypes = {
-        CHIP_MINI, CHIP_CLOUD, CHIP_ADC, CHIP_LHISI, CHIP_DC, CHIP_910_B_93,
-        CHIP_NO_DEVICE, CHIP_MINI_V3, CHIP_ASCEND_031, CHIP_NANO, CHIP_RESERVED,
-        CHIP_AS31XM1, CHIP_610LITE, CHIP_CLOUD_V3, CHIP_BS9SX1A, CHIP_XPU
-    };
+    static const std::vector<rtChipType_t> chipTypes = {CHIP_MINI,       CHIP_CLOUD,    CHIP_ADC,       CHIP_LHISI,
+                                                        CHIP_DC,         CHIP_910_B_93, CHIP_NO_DEVICE, CHIP_MINI_V3,
+                                                        CHIP_ASCEND_031, CHIP_NANO,     CHIP_RESERVED,  CHIP_AS31XM1,
+                                                        CHIP_610LITE,    CHIP_CLOUD_V3, CHIP_BS9SX1A,   CHIP_XPU};
 
     RegTaskToCommandFunc(chipTypes);
     RegTaskToSqefunc(chipTypes);
@@ -1279,16 +1265,16 @@ void RefreshTaskFuncPointer(rtChipType_t chipType)
         RT_LOG(RT_LOG_ERROR, "Invalid chipType: %d", chipType);
         return;
     }
-    
+
     std::lock_guard<std::mutex> lock(g_taskFuncMutex);
-    
+
     if (g_lastInitializedChipType == chipType) {
         return;
     }
-    
+
     g_lastInitializedChipType = chipType;
-    
-    TaskFuncArrays &arrays = g_taskFuncArrays[chipType];
+
+    TaskFuncArrays& arrays = g_taskFuncArrays[chipType];
     g_toCommandFunc = arrays.toCommandFunc;
     g_toSqeFunc = arrays.toSqeFunc;
     g_doCompleteSuccFunc = arrays.doCompleteSuccFunc;
@@ -1306,19 +1292,19 @@ rtError_t RegTaskFunc(rtChipType_t chipType, tsTaskType_t taskType, TaskFuncOpTy
         RT_LOG(RT_LOG_ERROR, "chip type is invalid: %d", chipType);
         return RT_ERROR_TASK_BASE;
     }
-    
+
     if (taskType >= TS_TASK_TYPE_RESERVED) {
         RT_LOG(RT_LOG_ERROR, "task type is invalid: %d", taskType);
         return RT_ERROR_TASK_BASE;
     }
-    
+
     if (opType >= TaskFuncOpType::MAX_OP_TYPE) {
         RT_LOG(RT_LOG_ERROR, "operation type is invalid: %d", static_cast<int>(opType));
         return RT_ERROR_TASK_BASE;
     }
-    
-    TaskFuncArrays &arrays = g_taskFuncArrays[chipType];
-    
+
+    TaskFuncArrays& arrays = g_taskFuncArrays[chipType];
+
     switch (opType) {
         case TaskFuncOpType::TO_COMMAND:
             arrays.toCommandFunc[taskType] = RtPtrToPtr<PfnTaskToCmd>(func);
@@ -1348,11 +1334,11 @@ rtError_t RegTaskFunc(rtChipType_t chipType, tsTaskType_t taskType, TaskFuncOpTy
             RT_LOG(RT_LOG_ERROR, "unknown operation type: %d", static_cast<int>(opType));
             return RT_ERROR_TASK_BASE;
     }
-    
+
     return RT_ERROR_NONE;
 }
 
 #endif
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

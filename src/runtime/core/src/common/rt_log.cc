@@ -17,7 +17,7 @@
 #include "mmpa/mmpa_api.h"
 namespace cce {
 namespace runtime {
-void RecordErrorLog(const char *file, const int32_t line, const char *fun, const char *fmt, ...)
+void RecordErrorLog(const char* file, const int32_t line, const char* fun, const char* fmt, ...)
 {
     if (file == nullptr || fun == nullptr || fmt == nullptr) {
         return;
@@ -33,13 +33,14 @@ void RecordErrorLog(const char *file, const int32_t line, const char *fun, const
     int ret = vsnprintf_truncated_s(buf, RT_MAX_LOG_BUF_SIZE, fmt, arg);
     va_end(arg);
     if (ret > 0) {
-        DlogRecord(static_cast<int32_t>(RUNTIME), DLOG_ERROR, "[%s:%d]%d %s:%s%s",
-            file, line, mmGetTid(), fun, err.c_str(), buf);
+        DlogRecord(
+            static_cast<int32_t>(RUNTIME), DLOG_ERROR, "[%s:%d]%d %s:%s%s", file, line, mmGetTid(), fun, err.c_str(),
+            buf);
     }
     return;
 }
 
-void RecordLog(int32_t level, const char *file, const int32_t line, const char *fun, const char *fmt, ...)
+void RecordLog(int32_t level, const char* file, const int32_t line, const char* fun, const char* fmt, ...)
 {
     if (file == nullptr || fun == nullptr || fmt == nullptr) {
         return;
@@ -56,23 +57,24 @@ void RecordLog(int32_t level, const char *file, const int32_t line, const char *
     return;
 }
 
-void ReportErrMsg(std::string errorCode, const std::vector<char> &valueString)
+void ReportErrMsg(std::string errorCode, const std::vector<char>& valueString)
 {
 #if (!defined(WIN32)) && (!defined(CFG_DEV_PLATFORM_PC))
     const std::string valueStr(valueString.data());
-    ErrorManager::GetInstance().ATCReportErrMessage((errorCode), std::vector<std::string>({"extend_info"}),
-        std::vector<std::string>({valueStr}));
+    ErrorManager::GetInstance().ATCReportErrMessage(
+        (errorCode), std::vector<std::string>({"extend_info"}), std::vector<std::string>({valueStr}));
 #else
     (void)errorCode;
     (void)valueString;
 #endif
 }
 
-std::vector<std::string> GetParamNames(ErrorCode code) {
+std::vector<std::string> GetParamNames(ErrorCode code)
+{
     switch (code) {
-        case ErrorCode::EE1001: 
+        case ErrorCode::EE1001:
             return {"extend_info"};
-        case ErrorCode::EE1002: 
+        case ErrorCode::EE1002:
             return {"extend_info"};
         case ErrorCode::EE1003:
             return {"func", "value", "param", "expect"};
@@ -90,15 +92,15 @@ std::vector<std::string> GetParamNames(ErrorCode code) {
             return {"id", "reason"};
         case ErrorCode::EE1010:
             return {"func", "object"};
-        case ErrorCode::EE1011: 
+        case ErrorCode::EE1011:
             return {"func", "value", "param", "reason"};
-        case ErrorCode::EE1012: 
+        case ErrorCode::EE1012:
             return {"func", "value", "param", "reason"};
         case ErrorCode::EE1013:
             return {"buf_size"};
         case ErrorCode::EE1014:
             return {"reason"};
-        case ErrorCode::EE1015: 
+        case ErrorCode::EE1015:
             return {"func", "reason"};
         case ErrorCode::EE1016:
             return {"func", "reason"};
@@ -119,156 +121,206 @@ std::vector<std::string> GetParamNames(ErrorCode code) {
     }
 }
 
-void PrintErrMsgToLog(ErrorCode errCode, const char *file, const int32_t line, const char *func,
-    const std::vector<std::string> &values)
+void PrintErrMsgToLog(
+    ErrorCode errCode, const char* file, const int32_t line, const char* func, const std::vector<std::string>& values)
 {
     const size_t expectedSize = GetParamNames(errCode).size();
     if (values.size() != expectedSize) {
-        RecordLog(DLOG_WARN, file, line, func,
-            "Parameter count mismatch for error code %d. Expected %zu, got %zu." "\n",
+        RecordLog(
+            DLOG_WARN, file, line, func,
+            "Parameter count mismatch for error code %d. Expected %zu, got %zu."
+            "\n",
             static_cast<int32_t>(errCode), expectedSize, values.size());
         return;
     }
 
-    switch (errCode)
-    {
-        case ErrorCode::EE1001: 
-            RecordErrorLog(file, line, func,
-                "The argument is invalid.Reason: %s. ErrorCode=EE1001." "\n", values[0].c_str());
+    switch (errCode) {
+        case ErrorCode::EE1001:
+            RecordErrorLog(
+                file, line, func,
+                "The argument is invalid.Reason: %s. ErrorCode=EE1001."
+                "\n",
+                values[0].c_str());
             break;
-        case ErrorCode::EE1002: 
-            RecordErrorLog(file, line, func,
-                "Stream synchronize timeout. %s. ErrorCode=EE1002." "\n", values[0].c_str());
+        case ErrorCode::EE1002:
+            RecordErrorLog(
+                file, line, func,
+                "Stream synchronize timeout. %s. ErrorCode=EE1002."
+                "\n",
+                values[0].c_str());
             break;
         // Invalid_Argument
-        case ErrorCode::EE1003: 
-            RecordErrorLog(file, line, func,
-                "%s failed because value %s for parameter %s is invalid. Expected value: %s. ErrorCode=EE1003." "\n",
+        case ErrorCode::EE1003:
+            RecordErrorLog(
+                file, line, func,
+                "%s failed because value %s for parameter %s is invalid. Expected value: %s. ErrorCode=EE1003."
+                "\n",
                 values[0].c_str(), values[1].c_str(), values[2].c_str(), values[3].c_str());
             break;
         // Invalid_Argument_Null_Pointer
         case ErrorCode::EE1004:
-            RecordErrorLog(file, line, func,
-                "%s failed because %s cannot be a NULL pointer. ErrorCode=EE1004." "\n",
-            values[0].c_str(), values[1].c_str());
+            RecordErrorLog(
+                file, line, func,
+                "%s failed because %s cannot be a NULL pointer. ErrorCode=EE1004."
+                "\n",
+                values[0].c_str(), values[1].c_str());
             break;
         // Not_Supported
         case ErrorCode::EE1005:
-            RecordErrorLog(file, line, func,
-                "The current system or device does not support %s. ErrorCode=EE1005." "\n",
-            values[0].c_str());
+            RecordErrorLog(
+                file, line, func,
+                "The current system or device does not support %s. ErrorCode=EE1005."
+                "\n",
+                values[0].c_str());
             break;
         // Not_Supported
         case ErrorCode::EE1006:
-            RecordErrorLog(file, line, func,
-                "%s execution failed because %s is not supported. ErrorCode=EE1006." "\n",
+            RecordErrorLog(
+                file, line, func,
+                "%s execution failed because %s is not supported. ErrorCode=EE1006."
+                "\n",
                 values[0].c_str(), values[1].c_str());
             break;
         // Resource_Error_Bind_Stream
         case ErrorCode::EE1007:
-            RecordErrorLog(file, line, func,
-                "Failed to bind stream with ID %s. Reason: %s. ErrorCode=EE1007." "\n",
+            RecordErrorLog(
+                file, line, func,
+                "Failed to bind stream with ID %s. Reason: %s. ErrorCode=EE1007."
+                "\n",
                 values[0].c_str(), values[1].c_str());
             break;
         // Execution_Error_Load_OP_Kernel
         case ErrorCode::EE1008:
-            RecordErrorLog(file, line, func,
-                "OP kernel loading failed. Reason: %s. ErrorCode=EE1008." "\n",
+            RecordErrorLog(
+                file, line, func,
+                "OP kernel loading failed. Reason: %s. ErrorCode=EE1008."
+                "\n",
                 values[0].c_str());
             break;
         // Execution_Error_Model
         case ErrorCode::EE1009:
-            RecordErrorLog(file, line, func,
-                "Failed to execute model with ID %s. Reason: %s. ErrorCode=EE1009." "\n",
+            RecordErrorLog(
+                file, line, func,
+                "Failed to execute model with ID %s. Reason: %s. ErrorCode=EE1009."
+                "\n",
                 values[0].c_str(), values[1].c_str());
             break;
         // Execution_Error_Invalid_Context
         case ErrorCode::EE1010:
-            RecordErrorLog(file, line, func,
-                "%s execution failed because %s does not belong to the current context. ErrorCode=EE1010." "\n",
+            RecordErrorLog(
+                file, line, func,
+                "%s execution failed because %s does not belong to the current context. ErrorCode=EE1010."
+                "\n",
                 values[0].c_str(), values[1].c_str());
             break;
         case ErrorCode::EE1011:
-            RecordErrorLog(file, line, func,
-                "%s failed. Value %s for parameter %s is invalid. Reason: %s. ErrorCode=EE1011." "\n",
+            RecordErrorLog(
+                file, line, func,
+                "%s failed. Value %s for parameter %s is invalid. Reason: %s. ErrorCode=EE1011."
+                "\n",
                 values[0].c_str(), values[1].c_str(), values[2].c_str(), values[3].c_str());
             break;
         case ErrorCode::EE1012:
-            RecordErrorLog(file, line, func,
-                "%s failed. Value %s for %s is invalid. Reason: %s. ErrorCode=EE1012." "\n",
+            RecordErrorLog(
+                file, line, func,
+                "%s failed. Value %s for %s is invalid. Reason: %s. ErrorCode=EE1012."
+                "\n",
                 values[0].c_str(), values[1].c_str(), values[2].c_str(), values[3].c_str());
             break;
         // Resource_Error_Insufficient_Host_Memory
         case ErrorCode::EE1013:
-            RecordErrorLog(file, line, func,
-                "Failed to allocate %s bytes host memory for Runtime. ErrorCode=EE1013." "\n",
+            RecordErrorLog(
+                file, line, func,
+                "Failed to allocate %s bytes host memory for Runtime. ErrorCode=EE1013."
+                "\n",
                 values[0].c_str());
             break;
         // File_Operation_Error_Parse
         case ErrorCode::EE1014:
-            RecordErrorLog(file, line, func,
-                "Failed to parse the binary file of the operator. Reason: %s. ErrorCode=EE1014." "\n",
+            RecordErrorLog(
+                file, line, func,
+                "Failed to parse the binary file of the operator. Reason: %s. ErrorCode=EE1014."
+                "\n",
                 values[0].c_str());
             break;
         // Package_Error_Incorrect_Driver_Version
         case ErrorCode::EE1015:
-            RecordErrorLog(file, line, func,
-                "%s failed. Reason: The driver version capacity is insufficient. %s ErrorCode=EE1015." "\n",
+            RecordErrorLog(
+                file, line, func,
+                "%s failed. Reason: The driver version capacity is insufficient. %s ErrorCode=EE1015."
+                "\n",
                 values[0].c_str(), values[1].c_str());
             break;
         // Not_Supported
         case ErrorCode::EE1016:
-            RecordErrorLog(file, line, func,
-                "%s failed. Reason: %s. ErrorCode=EE1016." "\n",
+            RecordErrorLog(
+                file, line, func,
+                "%s failed. Reason: %s. ErrorCode=EE1016."
+                "\n",
                 values[0].c_str(), values[1].c_str());
             break;
         // Invalid_Argument
         case ErrorCode::EE1017:
-            RecordErrorLog(file, line, func,
-                "%s failed. Parameter %s is invalid. Reason: %s. ErrorCode=EE1017." "\n",
+            RecordErrorLog(
+                file, line, func,
+                "%s failed. Parameter %s is invalid. Reason: %s. ErrorCode=EE1017."
+                "\n",
                 values[0].c_str(), values[1].c_str(), values[2].c_str());
             break;
         // Invalid_Argument_API_Call_Sequence
         case ErrorCode::EE1018:
-            RecordErrorLog(file, line, func,
-                "%s failed. Reason: %s. ErrorCode=EE1018." "\n",
+            RecordErrorLog(
+                file, line, func,
+                "%s failed. Reason: %s. ErrorCode=EE1018."
+                "\n",
                 values[0].c_str(), values[1].c_str());
             break;
         // Execution_Error
         case ErrorCode::EE1019:
-            RecordErrorLog(file, line, func,
-                "%s (for delivering tasks to the stream) failed. Reason: %s. ErrorCode=EE1019." "\n",
+            RecordErrorLog(
+                file, line, func,
+                "%s (for delivering tasks to the stream) failed. Reason: %s. ErrorCode=EE1019."
+                "\n",
                 values[0].c_str(), values[1].c_str());
             break;
         // Invalid_Argument
         case ErrorCode::EE1020:
-            RecordErrorLog(file, line, func,
-                "%s failed. Reason: Standard function %s failed. [Errno %s] %s. %s ErrorCode=EE1020." "\n",
+            RecordErrorLog(
+                file, line, func,
+                "%s failed. Reason: Standard function %s failed. [Errno %s] %s. %s ErrorCode=EE1020."
+                "\n",
                 values[0].c_str(), values[1].c_str(), values[2].c_str(), values[3].c_str(), values[4].c_str());
             break;
         // Config_Error_Invalid_Environment_Variable
         case ErrorCode::EE2002:
-            RecordErrorLog(file, line, func,
-                "Value %s for environment variable %s is invalid. Expected value: %s. ErrorCode=EE2002." "\n",
+            RecordErrorLog(
+                file, line, func,
+                "Value %s for environment variable %s is invalid. Expected value: %s. ErrorCode=EE2002."
+                "\n",
                 values[0].c_str(), values[1].c_str(), values[2].c_str());
             break;
         // Not_Supported for warning msg
         case ErrorCode::WE0001:
-            RecordLog(DLOG_WARN, file, line, func,
-                "Failed to %s because %s is not supported. ErrorCode=WE0001." "\n",
+            RecordLog(
+                DLOG_WARN, file, line, func,
+                "Failed to %s because %s is not supported. ErrorCode=WE0001."
+                "\n",
                 values[0].c_str(), values[1].c_str());
             break;
         default:
-            RecordErrorLog(file, line, func,
-                "Unknown error code: %d" "\n", static_cast<int32_t>(errCode));
+            RecordErrorLog(
+                file, line, func,
+                "Unknown error code: %d"
+                "\n",
+                static_cast<int32_t>(errCode));
             break;
     }
 }
 
-void ProcessErrorCodeImpl(ErrorCode errCode, const char *file, const int32_t line, const char *func,
-    const std::vector<std::string> &values)
+void ProcessErrorCodeImpl(
+    ErrorCode errCode, const char* file, const int32_t line, const char* func, const std::vector<std::string>& values)
 {
     PrintErrMsgToLog(errCode, file, line, func, values);
 }
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

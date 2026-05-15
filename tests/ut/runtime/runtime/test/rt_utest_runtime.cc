@@ -27,27 +27,20 @@
 
 using namespace testing;
 using namespace cce::runtime;
-#define PROF_AICPU_MODEL_MASK            0x4000000000000000ULL
-#define PROF_AICPU_TRACE_MASK            0x00000008ULL
-#define PROF_TASK_TIME_MASK              0x00000002ULL
-#define PROF_AICORE_METRICS              0x00000004ULL
+#define PROF_AICPU_MODEL_MASK 0x4000000000000000ULL
+#define PROF_AICPU_TRACE_MASK 0x00000008ULL
+#define PROF_TASK_TIME_MASK 0x00000002ULL
+#define PROF_AICORE_METRICS 0x00000004ULL
 
-class RuntimeTest : public testing::Test
-{
+class RuntimeTest : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
+    static void SetUpTestCase() {}
 
-    }
-
-    static void TearDownTestCase()
-    {
-
-    }
+    static void TearDownTestCase() {}
 
     virtual void SetUp()
     {
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);
         rtSetDevice(0);
     }
 
@@ -61,10 +54,10 @@ protected:
 TEST_F(RuntimeTest, binanry_reg_null_data)
 {
     rtError_t error;
-    Program *program;
+    Program* program;
     rtDevBinary_t bin;
 
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
 
     bin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
     bin.version = 1;
@@ -77,10 +70,10 @@ TEST_F(RuntimeTest, binanry_reg_null_data)
 TEST_F(RuntimeTest, binary_reg_max)
 {
     rtError_t error;
-    Program *program;
+    Program* program;
     rtDevBinary_t bin;
 
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
 
     bin.magic = RT_DEV_BINARY_MAGIC_PLAIN;
     bin.version = 1;
@@ -96,10 +89,10 @@ TEST_F(RuntimeTest, binary_reg_max)
 TEST_F(RuntimeTest, binanry_reg_cube_null_data)
 {
     rtError_t error;
-    Program *program;
+    Program* program;
     rtDevBinary_t bin;
 
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
 
     bin.magic = RT_DEV_BINARY_MAGIC_ELF_AICUBE;
     bin.version = 1;
@@ -113,18 +106,18 @@ TEST_F(RuntimeTest, binanry_reg_cube_null_data)
     EXPECT_NE(error, RT_ERROR_NONE);
 }
 
-using ConstructFunc = Runtime *(*)();
-using DesConstructFunc = void (*)(Runtime *);
+using ConstructFunc = Runtime* (*)();
+using DesConstructFunc = void (*)(Runtime*);
 
 TEST_F(RuntimeTest, BOOT_RUNTIME_TEST_ConstructRuntime)
 {
     constexpr const int32_t flags = static_cast<int32_t>(static_cast<uint32_t>(MMPA_RTLD_NOW));
-    void *const handlePtr = dlopen(NULL, flags);
+    void* const handlePtr = dlopen(NULL, flags);
 
     EXPECT_NE(handlePtr, nullptr);
     const ConstructFunc create = reinterpret_cast<ConstructFunc>(dlsym(handlePtr, "ConstructRuntimeImpl"));
     EXPECT_NE(create, nullptr);
-    Runtime *rt = create();
+    Runtime* rt = create();
     EXPECT_NE(rt, nullptr);
 
     const DesConstructFunc destruct = reinterpret_cast<DesConstructFunc>(dlsym(handlePtr, "DestructorRuntimeImpl"));
@@ -136,28 +129,25 @@ TEST_F(RuntimeTest, BOOT_RUNTIME_TEST_ConstructRuntime)
 
 TEST_F(RuntimeTest, AicpuCntInitTest)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     std::string socVersion = rtInstance->GetSocVersion();
     rtInstance->SetSocVersion("AS31XM1X");
-    rtError_t error  = rtInstance->InitAiCpuCnt();
+    rtError_t error = rtInstance->InitAiCpuCnt();
     EXPECT_EQ(error, RT_ERROR_NONE);
 
     rtInstance->SetSocVersion("");
-    error  = rtInstance->InitAiCpuCnt();
+    error = rtInstance->InitAiCpuCnt();
 
     rtInstance->SetSocVersion(socVersion);
 }
 
 TEST_F(RuntimeTest, CheckHaveDevice)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     bool ret = rtInstance->CheckHaveDevice();
     EXPECT_EQ(ret, true);
 
-    MOCKER(halGetDeviceInfo)
-        .stubs()
-        .will(returnValue(DRV_ERROR_INVALID_VALUE))
-        .then(returnValue(DRV_ERROR_NONE));
+    MOCKER(halGetDeviceInfo).stubs().will(returnValue(DRV_ERROR_INVALID_VALUE)).then(returnValue(DRV_ERROR_NONE));
     ret = rtInstance->CheckHaveDevice();
     EXPECT_EQ(ret, false);
     rtInstance->InitChipTypeAndSocVersion();
@@ -168,7 +158,7 @@ TEST_F(RuntimeTest, CheckHaveDevice)
 
 TEST_F(RuntimeTest, CheckHaveDeviceNotSupport)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     bool ret = rtInstance->CheckHaveDevice();
     EXPECT_EQ(ret, true);
 
@@ -183,7 +173,7 @@ TEST_F(RuntimeTest, CheckHaveDeviceNotSupport)
 TEST_F(RuntimeTest, ut_AllKernelRegister_GetKernelsCount_2)
 {
     ElfProgram prog;
-    char *name = new (std::nothrow) char[10];
+    char* name = new (std::nothrow) char[10];
     strcpy(name, "a_200");
     RtKernel kernel = {name, 10, 10, {}};
     prog.elfData_->kernel_num = 1;
@@ -198,7 +188,7 @@ TEST_F(RuntimeTest, ut_AllKernelRegister_GetKernelsCount_2)
 TEST_F(RuntimeTest, ut_AllKernelRegister_GetKernelsCount_invalid01)
 {
     ElfProgram prog;
-    char *name = new (std::nothrow) char[10];
+    char* name = new (std::nothrow) char[10];
     strcpy(name, "a200");
     RtKernel kernel = {name, 10, 10, {}};
     prog.elfData_->kernel_num = 1;
@@ -213,7 +203,7 @@ TEST_F(RuntimeTest, ut_AllKernelRegister_GetKernelsCount_invalid01)
 TEST_F(RuntimeTest, ut_AllKernelRegister_GetKernelsCount_invalid02)
 {
     ElfProgram prog;
-    char *name = new (std::nothrow) char[100];
+    char* name = new (std::nothrow) char[100];
     strcpy(name, "a_4444444444444444444444444444444444444444444444444444444444");
     RtKernel kernel = {name, 10, 10, {}};
     prog.elfData_->kernel_num = 1;
@@ -228,7 +218,7 @@ TEST_F(RuntimeTest, ut_AllKernelRegister_GetKernelsCount_invalid02)
 TEST_F(RuntimeTest, ut_AllKernelRegister_GetKernelsCount_invalid03)
 {
     ElfProgram prog;
-    char *name = new (std::nothrow) char[3];
+    char* name = new (std::nothrow) char[3];
     strcpy(name, "a_");
     RtKernel kernel = {name, 10, 10, {}};
     prog.elfData_->kernel_num = 1;
@@ -243,10 +233,10 @@ TEST_F(RuntimeTest, ut_AllKernelRegister_GetKernelsCount_invalid03)
 TEST_F(RuntimeTest, ut_AllKernelRegister)
 {
     rtError_t error;
-    Program *program;
+    Program* program;
     rtDevBinary_t bin;
-    void *code[] = {NULL, NULL, NULL, NULL};
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    void* code[] = {NULL, NULL, NULL, NULL};
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
 
     bin.version = 1;
     bin.data = code;
@@ -262,7 +252,7 @@ TEST_F(RuntimeTest, ut_AllKernelRegister)
 
 TEST_F(RuntimeTest, ut_GetTilingKeyFromKernel)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     std::string kernelName = "abc_mix_aic";
     uint8_t mixType = 0U;
     std::string ret;
@@ -278,7 +268,7 @@ TEST_F(RuntimeTest, ut_GetTilingKeyFromKernel)
 
 TEST_F(RuntimeTest, ut_GetTilingValue)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     std::string kernelName = "@111";
     uint64_t tilingValue = 0U;
     rtError_t error = rtInstance->GetTilingValue(kernelName, tilingValue);
@@ -293,7 +283,7 @@ TEST_F(RuntimeTest, ut_GetTilingValue)
 
 TEST_F(RuntimeTest, ut_GetProfDeviceNum)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
 
     int32_t ret = rtInstance->GetProfDeviceNum(0xFFFFFFFFFFFFFFFFULL);
     bool result = (ret >= 0);
@@ -302,7 +292,7 @@ TEST_F(RuntimeTest, ut_GetProfDeviceNum)
 
 TEST_F(RuntimeTest, ut_OtherProfilerApiStartStopTest)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
 
     uint64_t profConfig = 0xFFFFFFFFFFFFFFFFULL;
     uint32_t deviceList[2] = {0U, 1U};
@@ -312,10 +302,7 @@ TEST_F(RuntimeTest, ut_OtherProfilerApiStartStopTest)
 
     // open all device
     uint32_t devNum = 2;
-    MOCKER(drvGetDevNum)
-        .stubs()
-        .with(outBoundP(&devNum, sizeof(devNum)))
-        .will(returnValue(0));
+    MOCKER(drvGetDevNum).stubs().with(outBoundP(&devNum, sizeof(devNum))).will(returnValue(0));
     ret = rtInstance->RuntimeApiProfilerStart(profConfig, -1, deviceList);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtInstance->RuntimeApiProfilerStop(profConfig, -1, deviceList);
@@ -325,7 +312,7 @@ TEST_F(RuntimeTest, ut_OtherProfilerApiStartStopTest)
     ret = rtInstance->RuntimeProfileLogStop(profConfig, numsDev, deviceList);
 
     uint64_t type = 0ULL;
-    RawDevice *dev = new RawDevice(0);
+    RawDevice* dev = new RawDevice(0);
 
     rtInstance->TsTimelineStart(profConfig, type, dev);
     rtInstance->TsTimelineStop(profConfig, type, dev);
@@ -367,7 +354,7 @@ TEST_F(RuntimeTest, ut_OtherProfilerApiStartStopTest)
 
 TEST_F(RuntimeTest, ut_LoadFunction)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     rtInstance->GetSocVersionByHardwareVer(0x0500, 0, 0);
     rtChipType_t chipType = rtInstance->chipType_;
     rtInstance->chipType_ = CHIP_DC;
@@ -419,44 +406,20 @@ TEST_F(RuntimeTest, SocTypeByChipType)
 }
 
 extern "C" {
-int TsdOpenExStub(uint32_t a, uint32_t b, uint32_t c)
-{
-    return 0;
-}
-int TsdOpenStub(uint32_t a, uint32_t b)
-{
-    return 0;
-}
-int TsdCloseStub(uint32_t a)
-{
-    return 0;
-}
-int UpdateProfilingModeStub(uint32_t a, uint32_t b)
-{
-    return 0;
-}
-int TsdSetMsprofReporterCallbackStub(void *ptr)
-{
-    return 0;
-}
-int TsdInitQsStub(uint32_t a, char* s)
-{
-    return 0;
-}
-int TsdSetAttrStub(char* s1, char* s2)
-{
-    return 0;
-}
-int TsdInitFlowGwStub(uint32_t a, void *info)
-{
-    return 0;
-}
+int TsdOpenExStub(uint32_t a, uint32_t b, uint32_t c) { return 0; }
+int TsdOpenStub(uint32_t a, uint32_t b) { return 0; }
+int TsdCloseStub(uint32_t a) { return 0; }
+int UpdateProfilingModeStub(uint32_t a, uint32_t b) { return 0; }
+int TsdSetMsprofReporterCallbackStub(void* ptr) { return 0; }
+int TsdInitQsStub(uint32_t a, char* s) { return 0; }
+int TsdSetAttrStub(char* s1, char* s2) { return 0; }
+int TsdInitFlowGwStub(uint32_t a, void* info) { return 0; }
 }
 
 TEST_F(RuntimeTest, ut_GetHdcConctStatus01)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtInstance->tsdGetHdcConctStatus_ = [](const uint32_t logicDeviceId, int32_t *hdcSessStat) -> TDT_StatusType {
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    rtInstance->tsdGetHdcConctStatus_ = [](const uint32_t logicDeviceId, int32_t* hdcSessStat) -> TDT_StatusType {
         return 0;
     };
     int32_t hdcSessStat;
@@ -466,8 +429,8 @@ TEST_F(RuntimeTest, ut_GetHdcConctStatus01)
 
 TEST_F(RuntimeTest, ut_GetHdcConctStatus02)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    rtInstance->tsdGetHdcConctStatus_ = [](const uint32_t logicDeviceId, int32_t *hdcSessStat) -> TDT_StatusType {
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    rtInstance->tsdGetHdcConctStatus_ = [](const uint32_t logicDeviceId, int32_t* hdcSessStat) -> TDT_StatusType {
         return 10;
     };
     int32_t hdcSessStat;
@@ -477,27 +440,27 @@ TEST_F(RuntimeTest, ut_GetHdcConctStatus02)
 
 void InitVisibleDevices()
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     rtInstance->userDeviceCnt = 0U;
     rtInstance->isSetVisibleDev = false;
     if (rtInstance->deviceInfo == nullptr) {
         rtInstance->deviceInfo = new (std::nothrow) uint32_t[RT_SET_DEVICE_STR_MAX_LEN];
     }
-    (void)memset_s(rtInstance->deviceInfo, size_t(sizeof(uint32_t) * RT_SET_DEVICE_STR_MAX_LEN), MAX_UINT32_NUM,
+    (void)memset_s(
+        rtInstance->deviceInfo, size_t(sizeof(uint32_t) * RT_SET_DEVICE_STR_MAX_LEN), MAX_UINT32_NUM,
         size_t(sizeof(uint32_t) * RT_SET_DEVICE_STR_MAX_LEN));
-    (void)memset_s(rtInstance->inputDeviceStr, size_t(RT_SET_DEVICE_STR_MAX_LEN + 1U), 0U,
-        size_t(RT_SET_DEVICE_STR_MAX_LEN + 1U));
+    (void)memset_s(
+        rtInstance->inputDeviceStr, size_t(RT_SET_DEVICE_STR_MAX_LEN + 1U), 0U, size_t(RT_SET_DEVICE_STR_MAX_LEN + 1U));
     return;
 }
-
 
 TEST_F(RuntimeTest, ut_SetAndGetWatchDogDevStatus_01)
 {
     rtError_t ret = RT_ERROR_NONE;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     uint32_t devId = 65U;
     rtDeviceStatus deviceStatus = RT_DEVICE_STATUS_NORMAL;
-    RawDevice *dev = new RawDevice(devId);
+    RawDevice* dev = new RawDevice(devId);
     ret = rtInstance->SetWatchDogDevStatus(dev, deviceStatus);
     EXPECT_EQ(ret, RT_ERROR_DEVICE_ID);
     ret = rtInstance->GetWatchDogDevStatus(devId, &deviceStatus);
@@ -508,11 +471,11 @@ TEST_F(RuntimeTest, ut_SetAndGetWatchDogDevStatus_01)
 TEST_F(RuntimeTest, ut_SetAndGetWatchDogDevStatus_02)
 {
     rtError_t ret = RT_ERROR_NONE;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     uint32_t devId = 0U;
     uint32_t tsId = 3U;
     rtDeviceStatus deviceStatus = RT_DEVICE_STATUS_NORMAL;
-    RawDevice *dev = new RawDevice(devId);
+    RawDevice* dev = new RawDevice(devId);
     dev->DevSetTsId(tsId);
     ret = rtInstance->SetWatchDogDevStatus(dev, deviceStatus);
     EXPECT_EQ(ret, RT_ERROR_DEVICE_ID);
@@ -524,10 +487,10 @@ TEST_F(RuntimeTest, ut_SetAndGetWatchDogDevStatus_02)
 TEST_F(RuntimeTest, ut_SetAndGetWatchDogDevStatus_03)
 {
     rtError_t ret = RT_ERROR_NONE;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     uint32_t devId = 0U;
     rtDeviceStatus deviceStatus = RT_DEVICE_STATUS_ABNORMAL;
-    RawDevice *dev = new RawDevice(devId);
+    RawDevice* dev = new RawDevice(devId);
     ret = rtInstance->SetWatchDogDevStatus(dev, deviceStatus);
     EXPECT_EQ(ret, RT_ERROR_NONE);
     ret = rtInstance->GetWatchDogDevStatus(devId, &deviceStatus);
@@ -539,11 +502,11 @@ TEST_F(RuntimeTest, ut_SetAndGetWatchDogDevStatus_03)
 TEST_F(RuntimeTest, ut_SetAndGetWatchDogDevStatus_04)
 {
     rtError_t ret = RT_ERROR_NONE;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     uint32_t devId = 0U;
     uint32_t tsId = 1U;
     rtDeviceStatus deviceStatus = RT_DEVICE_STATUS_ABNORMAL;
-    RawDevice *dev = new RawDevice(devId);
+    RawDevice* dev = new RawDevice(devId);
     dev->DevSetTsId(tsId);
     for (uint32_t i = 0; i < 2; i++) {
         ret = rtInstance->SetWatchDogDevStatus(dev, deviceStatus);
@@ -555,7 +518,7 @@ TEST_F(RuntimeTest, ut_SetAndGetWatchDogDevStatus_04)
 
 TEST_F(RuntimeTest, SetTimeoutConfig_test)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     std::string oldSocVersion = rtInstance->GetSocVersion();
     rtInstance->SetSocVersion("AS31XM1X");
     bool oldflag1 = rtInstance->timeoutConfig_.isCfgOpExcTaskTimeout;
@@ -571,8 +534,8 @@ TEST_F(RuntimeTest, SetTimeoutConfig_test)
 TEST_F(RuntimeTest, RuntimeGetEnvPath_test1)
 {
     std::string binaryPath;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    char_t * const getPath = "/usr/local/Ascend/CANN-7.0/fwkacllib/lib64/";
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    char_t* const getPath = "/usr/local/Ascend/CANN-7.0/fwkacllib/lib64/";
     MOCKER(getenv).stubs().will(returnValue(getPath));
     rtError_t ret = rtInstance->GetEnvPath(binaryPath);
     EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
@@ -581,8 +544,8 @@ TEST_F(RuntimeTest, RuntimeGetEnvPath_test1)
 TEST_F(RuntimeTest, RuntimeGetEnvPath_test2)
 {
     std::string binaryPath;
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    char_t * const getPath1 = "/usr/local/HiAI/latest/runtime/lib64:/usr/local/Ascend/CANN-7.0/fwkacllib/lib64:";
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    char_t* const getPath1 = "/usr/local/HiAI/latest/runtime/lib64:/usr/local/Ascend/CANN-7.0/fwkacllib/lib64:";
     MOCKER(getenv).stubs().will(returnValue(getPath1));
     rtError_t ret = rtInstance->GetEnvPath(binaryPath);
     EXPECT_EQ(ret, RT_ERROR_NONE);
@@ -590,21 +553,21 @@ TEST_F(RuntimeTest, RuntimeGetEnvPath_test2)
 
 TEST_F(RuntimeTest, RuntimeGetKernelBinTest)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    char_t *envValue = ":fwkacllib/lib64:";
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    char_t* envValue = ":fwkacllib/lib64:";
     MOCKER(getenv).stubs().will(returnValue(envValue));
-    char_t *buffer = nullptr;
+    char_t* buffer = nullptr;
     uint32_t length;
-    char_t *soName = "name";
+    char_t* soName = "name";
     rtError_t ret = rtInstance->GetKernelBin(soName, &buffer, &length);
     EXPECT_EQ(ret, RT_ERROR_INVALID_VALUE);
 }
 
 TEST_F(RuntimeTest, GetKernelBinByFileName_test)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    char_t *binFileName = "llt/ace/npuruntime/runtime/ut/runtime/test/data/elf.o";
-    char_t *buffer = nullptr;
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
+    char_t* binFileName = "llt/ace/npuruntime/runtime/ut/runtime/test/data/elf.o";
+    char_t* buffer = nullptr;
     uint32_t length;
     rtError_t ret = rtInstance->GetKernelBinByFileName(binFileName, &buffer, &length);
     ret = rtInstance->FreeKernelBin(buffer);
@@ -618,71 +581,49 @@ TEST_F(RuntimeTest, feature_version_1)
     EXPECT_EQ(result, false);
 
     uint32_t tschVersion = ((uint32_t)TS_BRANCH_V1R1C13 << 16) | 18;
-    result = CheckFeatureIsSupportOld(tschVersion,
-        static_cast<rtFeature>(RT_FEATURE_FFTSPLUS_TASKID_SAME_FIX));
+    result = CheckFeatureIsSupportOld(tschVersion, static_cast<rtFeature>(RT_FEATURE_FFTSPLUS_TASKID_SAME_FIX));
     EXPECT_EQ(result, true);
 
     tschVersion = ((uint32_t)TS_BRANCH_V1R1C30 << 16) | 17;
-    result = CheckFeatureIsSupportOld(tschVersion,
-        static_cast<rtFeature>(RT_FEATURE_FFTSPLUS_TASKID_SAME_FIX));
+    result = CheckFeatureIsSupportOld(tschVersion, static_cast<rtFeature>(RT_FEATURE_FFTSPLUS_TASKID_SAME_FIX));
     EXPECT_EQ(result, true);
 
     tschVersion = ((uint32_t)TS_BRANCH_V1R1C15 << 16) | 22;
-    result = CheckFeatureIsSupportOld(tschVersion,
-        static_cast<rtFeature>(RT_FEATURE_FFTSPLUS_TASKID_SAME_FIX));
+    result = CheckFeatureIsSupportOld(tschVersion, static_cast<rtFeature>(RT_FEATURE_FFTSPLUS_TASKID_SAME_FIX));
     EXPECT_EQ(result, true);
 
     tschVersion = ((uint32_t)TS_BRANCH_TRUNK << 16) | 22;
-    result = CheckFeatureIsSupportOld(tschVersion,
-        static_cast<rtFeature>(RT_FEATURE_FFTSPLUS_TASKID_SAME_FIX));
+    result = CheckFeatureIsSupportOld(tschVersion, static_cast<rtFeature>(RT_FEATURE_FFTSPLUS_TASKID_SAME_FIX));
     EXPECT_EQ(result, true);
 
     tschVersion = ((uint32_t)TS_BRANCH_TRUNK << 16) | 18;
-    result = CheckFeatureIsSupportOld(tschVersion,
-        static_cast<rtFeature>(RT_FEATURE_FFTSPLUS_TASKID_SAME_FIX));
+    result = CheckFeatureIsSupportOld(tschVersion, static_cast<rtFeature>(RT_FEATURE_FFTSPLUS_TASKID_SAME_FIX));
     EXPECT_EQ(result, false);
 
     tschVersion = ((uint32_t)TS_BRANCH_V1R1C17 << 16) | 26;
-    result = CheckFeatureIsSupportOld(tschVersion,
-        static_cast<rtFeature>(RT_FEATURE_SUPPORT_REDUCEASYNC_V2_DC));
+    result = CheckFeatureIsSupportOld(tschVersion, static_cast<rtFeature>(RT_FEATURE_SUPPORT_REDUCEASYNC_V2_DC));
     EXPECT_EQ(result, true);
 }
 
-class RuntimeTest2 : public testing::Test
-{
+class RuntimeTest2 : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
+    static void SetUpTestCase() {}
 
-    }
+    static void TearDownTestCase() {}
 
-    static void TearDownTestCase()
-    {
+    virtual void SetUp() { (void)rtSetDevice(0); }
 
-    }
-
-    virtual void SetUp()
-    {
-        (void)rtSetDevice(0);
-    }
-
-    virtual void TearDown()
-    {
-        rtDeviceReset(0);
-    }
+    virtual void TearDown() { rtDeviceReset(0); }
 };
 
 TEST_F(RuntimeTest2, reset_device_forece_01)
 {
     uint32_t devNum = 8;
-    MOCKER(drvGetDevNum)
-        .stubs()
-        .with(outBoundP(&devNum, sizeof(devNum)))
-        .will(returnValue(0));
+    MOCKER(drvGetDevNum).stubs().with(outBoundP(&devNum, sizeof(devNum))).will(returnValue(0));
     // 设置可用device
     setenv("ASCEND_RT_VISIBLE_DEVICES", "1,2,3", 20);
     InitVisibleDevices();
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     auto ret = rtInstance->GetVisibleDevices();
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(rtInstance->userDeviceCnt, 3);
@@ -696,14 +637,11 @@ TEST_F(RuntimeTest2, reset_device_forece_01)
 TEST_F(RuntimeTest2, set_default_device_id)
 {
     uint32_t devNum = 8;
-    MOCKER(drvGetDevNum)
-        .stubs()
-        .with(outBoundP(&devNum, sizeof(devNum)))
-        .will(returnValue(0));
+    MOCKER(drvGetDevNum).stubs().with(outBoundP(&devNum, sizeof(devNum))).will(returnValue(0));
     // 设置可用device
     setenv("ASCEND_RT_VISIBLE_DEVICES", "1,2,3", 20);
     InitVisibleDevices();
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     auto ret = rtInstance->GetVisibleDevices();
     EXPECT_EQ(ret, RT_ERROR_NONE);
     EXPECT_EQ(rtInstance->userDeviceCnt, 3);
@@ -720,13 +658,13 @@ TEST_F(RuntimeTest2, set_default_device_id)
 
 TEST_F(RuntimeTest2, PrimaryXpuContextRelease)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     EXPECT_EQ(rtInstance->PrimaryXpuContextRelease(0), RT_ERROR_NONE);
 }
 
 TEST_F(RuntimeTest2, XpuDeviceRelease)
 {
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
     rtInstance->XpuDeviceRelease(nullptr);
     EXPECT_TRUE(true);
 }

@@ -16,15 +16,15 @@ namespace cce {
 namespace runtime {
 
 #if F_DESC("ProfilingEnableTask")
-void ConstructDavidSqeForProfilingEnableTask(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe,
-    uint64_t sqBaseAddr)
+void ConstructDavidSqeForProfilingEnableTask(
+    TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
-    ProfilingEnableTaskInfo * const profilingEnableTaskInfo = &(taskInfo->u.profilingEnableTaskInfo);
-    Stream * const stream = taskInfo->stream;
+    ProfilingEnableTaskInfo* const profilingEnableTaskInfo = &(taskInfo->u.profilingEnableTaskInfo);
+    Stream* const stream = taskInfo->stream;
 
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidPlaceHolderSqe *const sqe = &(davidSqe->phSqe);
+    RtDavidPlaceHolderSqe* const sqe = &(davidSqe->phSqe);
     sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
     sqe->header.preP = 1U;
     sqe->taskType = TS_TASK_TYPE_PROFILER_DYNAMIC_ENABLE;
@@ -33,7 +33,9 @@ void ConstructDavidSqeForProfilingEnableTask(TaskInfo * const taskInfo, rtDavidS
     sqe->u.dynamicProfilingInfo.isTaskBasedProfEn = profilingEnableTaskInfo->isTaskBasedProfEn;
     sqe->u.dynamicProfilingInfo.isSocLogEn = profilingEnableTaskInfo->isHwtsLogEn;
     PrintDavidSqe(davidSqe, "DynamicProfilingEnableTask");
-    RT_LOG(RT_LOG_INFO, "ProfilingEnableTask, device_id=%u, stream_id=%d, task_id=%hu, pid=%llu."
+    RT_LOG(
+        RT_LOG_INFO,
+        "ProfilingEnableTask, device_id=%u, stream_id=%d, task_id=%hu, pid=%llu."
         "isSocLogEn=%hhu, isTaskBasedProfEn=%hhu.",
         taskInfo->stream->Device_()->Id_(), stream->Id_(), taskInfo->id, profilingEnableTaskInfo->pid,
         sqe->u.dynamicProfilingInfo.isSocLogEn, sqe->u.dynamicProfilingInfo.isTaskBasedProfEn);
@@ -41,15 +43,15 @@ void ConstructDavidSqeForProfilingEnableTask(TaskInfo * const taskInfo, rtDavidS
 #endif
 
 #if F_DESC("ProfilingDisableTask")
-void ConstructDavidSqeForProfilingDisableTask(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe,
-    uint64_t sqBaseAddr)
+void ConstructDavidSqeForProfilingDisableTask(
+    TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
-    ProfilingDisableTaskInfo * const profilingDisableTaskInfo = &(taskInfo->u.profilingDisableTaskInfo);
-    Stream * const stream = taskInfo->stream;
+    ProfilingDisableTaskInfo* const profilingDisableTaskInfo = &(taskInfo->u.profilingDisableTaskInfo);
+    Stream* const stream = taskInfo->stream;
 
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidPlaceHolderSqe * const sqe = &(davidSqe->phSqe);
+    RtDavidPlaceHolderSqe* const sqe = &(davidSqe->phSqe);
     sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
     sqe->header.preP = 1U;
     sqe->taskType = TS_TASK_TYPE_PROFILER_DYNAMIC_DISABLE;
@@ -58,22 +60,22 @@ void ConstructDavidSqeForProfilingDisableTask(TaskInfo * const taskInfo, rtDavid
     sqe->u.dynamicProfilingInfo.isTaskBasedProfEn = profilingDisableTaskInfo->isTaskBasedProfEn;
     sqe->u.dynamicProfilingInfo.isSocLogEn = profilingDisableTaskInfo->isHwtsLogEn;
     PrintDavidSqe(davidSqe, "DynamicProfilingDisableTask");
-    RT_LOG(RT_LOG_INFO, "ProfilingDisableTask, device_id=%u, stream_id=%d, task_id=%hu, pid=%u, "
+    RT_LOG(
+        RT_LOG_INFO,
+        "ProfilingDisableTask, device_id=%u, stream_id=%d, task_id=%hu, pid=%u, "
         "isSocLogEn=%hhu, isTaskBasedProfEn=%hhu.",
-        taskInfo->stream->Device_()->Id_(), stream->Id_(), taskInfo->id,
-        sqe->u.dynamicProfilingInfo.pid, sqe->u.dynamicProfilingInfo.isSocLogEn,
-        sqe->u.dynamicProfilingInfo.isTaskBasedProfEn);
+        taskInfo->stream->Device_()->Id_(), stream->Id_(), taskInfo->id, sqe->u.dynamicProfilingInfo.pid,
+        sqe->u.dynamicProfilingInfo.isSocLogEn, sqe->u.dynamicProfilingInfo.isTaskBasedProfEn);
 }
 #endif
 
 #if F_DESC("ProfilerTraceExTask")
-void ConstructDavidSqeForProfilerTraceExTask(TaskInfo *taskInfo, rtDavidSqe_t *const davidSqe,
-    uint64_t sqBaseAddr)
+void ConstructDavidSqeForProfilerTraceExTask(TaskInfo* taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
-    Stream * const stm = taskInfo->stream;
+    Stream* const stm = taskInfo->stream;
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidPlaceHolderSqe * const sqe = &(davidSqe->phSqe);
+    RtDavidPlaceHolderSqe* const sqe = &(davidSqe->phSqe);
     sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
     sqe->header.preP = 1U;
     sqe->taskType = TS_TASK_TYPE_PROFILER_TRACE_EX;
@@ -83,10 +85,11 @@ void ConstructDavidSqeForProfilerTraceExTask(TaskInfo *taskInfo, rtDavidSqe_t *c
     sqe->u.profileTraceInfo.tagId = taskInfo->u.profilerTraceExTask.tagId;
 
     PrintDavidSqe(davidSqe, "ProfilerTraceExTask");
-    RT_LOG(RT_LOG_INFO, "ProfilerTraceExTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u.",
-        stm->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn);
+    RT_LOG(
+        RT_LOG_INFO, "ProfilerTraceExTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u.", stm->Device_()->Id_(),
+        stm->Id_(), taskInfo->id, taskInfo->taskSn);
 }
 #endif
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

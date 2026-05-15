@@ -21,16 +21,16 @@
 extern "C" {
 #endif
 
-void *MsnMalloc(size_t size);
-void MsnFree(void *buffer);
-void MsnToUpper(char *str, uint32_t len);
+void* MsnMalloc(size_t size);
+void MsnFree(void* buffer);
+void MsnToUpper(char* str, uint32_t len);
 bool MsnIsDockerEnv(void);
-int32_t MsnGetDevIDs(uint32_t *devNum, uint32_t *idArray, uint32_t length);
+int32_t MsnGetDevIDs(uint32_t* devNum, uint32_t* idArray, uint32_t length);
 int32_t MsnCheckDeviceId(uint32_t deviceId);
-int32_t MsnGetDevMasterId(uint32_t devLogicId, uint32_t *phyId, int64_t *devMasterId);
-int32_t MsnGetTimeStr(char *timeBuffer, uint32_t bufLen);
-int32_t MsnMkdir(const char *path);
-int32_t MsnMkdirMulti(const char *path);
+int32_t MsnGetDevMasterId(uint32_t devLogicId, uint32_t* phyId, int64_t* devMasterId);
+int32_t MsnGetTimeStr(char* timeBuffer, uint32_t bufLen);
+int32_t MsnMkdir(const char* path);
+int32_t MsnMkdirMulti(const char* path);
 bool MsnIsPoolEnv(void);
 
 #ifdef __cplusplus

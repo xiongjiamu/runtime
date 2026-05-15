@@ -21,30 +21,30 @@
 namespace Adx {
 static std::mutex g_pidMtx;
 using stringMap = std::map<std::string, std::string>;
-static const stringMap TYPE_TO_PATH({{"slog",        "/var/log/npu/slog/"},
-                                     {"stackcore",   "/var/log/npu/coredump/"},
-                                     {"bbox",        "/var/log/npu/hisi_logs/"},
-                                     {"message",     "/var/log/"},
-                                     {"event_sched", "/sys/devices/virtual/devdrv_manager/davinci_manager/node/"}
-                                    });
+static const stringMap TYPE_TO_PATH(
+    {{"slog", "/var/log/npu/slog/"},
+     {"stackcore", "/var/log/npu/coredump/"},
+     {"bbox", "/var/log/npu/hisi_logs/"},
+     {"message", "/var/log/"},
+     {"event_sched", "/sys/devices/virtual/devdrv_manager/davinci_manager/node/"}});
 
-static const std::string MESSAGE_LOG                        = "message";
-static const std::string EVENT_LOG                          = "event_sched";
-static const std::string MODULE_INFO_LOG                    = "module_info";
-static const std::string MODULE_INFO_USER_PATH              = "/home/HwHiAiUser/ide_daemon/";
-static const std::string DEVICE_MESSAGE_USER_PATH           = "/var/log/ide_daemon/";
-static const std::string DEVICE_COLLECT_SCRIPT              = "/var/log_daemon_collect.sh";
-static const std::string CONTAINER_NO_SUPPORT_MESSAGE       = "MESSAGE_CONTAINER_NO_SUPPORT";
-static const std::string SEND_END_MSG                       = "game_over";
-static const std::string ONE_SPACE                          = " ";
-static const std::string COMMAND_SUDO                       = "sudo ";
-static constexpr int32_t MESSAGES_MAX_NUM                   = 99;
-static constexpr int32_t NON_DOCKER                         = 1;
-static constexpr int32_t VM_NON_DOCKER                      = 3;
-static constexpr int32_t MAX_FOLDER_DEPTH                   = 6;
-static constexpr int32_t MAX_PARALLEL_NUM                   = 16;
-static constexpr int32_t SCRIPT_COLLECT_MODE                = 1;
-static constexpr int32_t SCRIPT_CLEAR_MODE                  = 2;
+static const std::string MESSAGE_LOG = "message";
+static const std::string EVENT_LOG = "event_sched";
+static const std::string MODULE_INFO_LOG = "module_info";
+static const std::string MODULE_INFO_USER_PATH = "/home/HwHiAiUser/ide_daemon/";
+static const std::string DEVICE_MESSAGE_USER_PATH = "/var/log/ide_daemon/";
+static const std::string DEVICE_COLLECT_SCRIPT = "/var/log_daemon_collect.sh";
+static const std::string CONTAINER_NO_SUPPORT_MESSAGE = "MESSAGE_CONTAINER_NO_SUPPORT";
+static const std::string SEND_END_MSG = "game_over";
+static const std::string ONE_SPACE = " ";
+static const std::string COMMAND_SUDO = "sudo ";
+static constexpr int32_t MESSAGES_MAX_NUM = 99;
+static constexpr int32_t NON_DOCKER = 1;
+static constexpr int32_t VM_NON_DOCKER = 3;
+static constexpr int32_t MAX_FOLDER_DEPTH = 6;
+static constexpr int32_t MAX_PARALLEL_NUM = 16;
+static constexpr int32_t SCRIPT_COLLECT_MODE = 1;
+static constexpr int32_t SCRIPT_CLEAR_MODE = 2;
 LogGetFile::intMap LogGetFile::g_numToPid;
 int32_t LogGetFile::Init()
 {
@@ -55,17 +55,16 @@ int32_t LogGetFile::Init()
 int32_t LogGetFile::GetMappingPid(int32_t pid) const
 {
     std::lock_guard<std::mutex> lck(g_pidMtx);
-    auto it = std::find_if(g_numToPid.begin(), g_numToPid.end(), [pid](std::pair<int32_t, int32_t> p) {
-        return p.second == pid;
-    });
+    auto it = std::find_if(
+        g_numToPid.begin(), g_numToPid.end(), [pid](std::pair<int32_t, int32_t> p) { return p.second == pid; });
     if (it != g_numToPid.end()) {
         return it->first;
     }
     return MAX_PARALLEL_NUM + MAX_PARALLEL_NUM;
 }
 
-int32_t LogGetFile::TransferProcess(const CommHandle &handle, const std::string &logType,
-                                    const std::string &src, const std::string &des) const
+int32_t LogGetFile::TransferProcess(
+    const CommHandle& handle, const std::string& logType, const std::string& src, const std::string& des) const
 {
     int32_t ret = SYS_ERROR;
     // send file to host id(0)
@@ -77,8 +76,8 @@ int32_t LogGetFile::TransferProcess(const CommHandle &handle, const std::string 
     return ret;
 }
 
-int32_t LogGetFile::TransferFile(const CommHandle &handle, const std::string &logType,
-                                 const std::string &filePath, int32_t pid) const
+int32_t LogGetFile::TransferFile(
+    const CommHandle& handle, const std::string& logType, const std::string& filePath, int32_t pid) const
 {
     std::string tmpSuffix;
     std::string tmpFilePath;
@@ -102,8 +101,8 @@ int32_t LogGetFile::TransferFile(const CommHandle &handle, const std::string &lo
             break;
         }
         // remove .tmp and prefixPath
-        std::string truncatedPath = tmpFilePath.substr(matchStr.length(),
-            tmpFilePath.length() - tmpSuffix.length() - matchStr.length());
+        std::string truncatedPath =
+            tmpFilePath.substr(matchStr.length(), tmpFilePath.length() - tmpSuffix.length() - matchStr.length());
         int32_t err = TransferProcess(handle, logType, tmpFilePath, truncatedPath);
         if (err != SYS_OK) {
             SELF_LOG_ERROR(" Send file name or file content failed, path is %s", truncatedPath.c_str());
@@ -118,7 +117,7 @@ int32_t LogGetFile::TransferFile(const CommHandle &handle, const std::string &lo
     return result;
 }
 
-int32_t LogGetFile::ExportModuleInfo(const std::string &logType, int32_t pid) const
+int32_t LogGetFile::ExportModuleInfo(const std::string& logType, int32_t pid) const
 {
     for (const auto& info : MSNPUREPORT_FILE_DUMP_INFO) {
         if (logType.compare(info.label) != 0) {
@@ -138,7 +137,7 @@ int32_t LogGetFile::ExportModuleInfo(const std::string &logType, int32_t pid) co
     return SYS_ERROR;
 }
 
-int32_t LogGetFile::Process(const CommHandle &handle, const std::shared_ptr<MsgProto> &proto)
+int32_t LogGetFile::Process(const CommHandle& handle, const std::shared_ptr<MsgProto>& proto)
 {
     ONE_ACT_ERR_LOG(proto->msgType != MsgType::MSG_DATA, return SYS_OK, "receive non data message");
 
@@ -150,7 +149,8 @@ int32_t LogGetFile::Process(const CommHandle &handle, const std::shared_ptr<MsgP
     }
     if (runEnv != NON_DOCKER && runEnv != VM_NON_DOCKER) {
         SELF_LOG_WARN("Prohibit container get device file, runEnv=%d.", runEnv);
-        (void)AdxSendMsgByHandle(&handle, IDE_FILE_GETD_REQ, CONTAINER_NO_SUPPORT_MESSAGE.c_str(),
+        (void)AdxSendMsgByHandle(
+            &handle, IDE_FILE_GETD_REQ, CONTAINER_NO_SUPPORT_MESSAGE.c_str(),
             CONTAINER_NO_SUPPORT_MESSAGE.length() + 1);
         return SYS_OK;
     }
@@ -199,20 +199,19 @@ int32_t LogGetFile::Process(const CommHandle &handle, const std::shared_ptr<MsgP
     ClearTmpDir(logType, pid);
 
     err = AdxSendMsgByHandle(&handle, IDE_FILE_GETD_REQ, SEND_END_MSG.c_str(), SEND_END_MSG.length() + 1);
-    ONE_ACT_ERR_LOG(err != SYS_OK, return SYS_ERROR,
-            "send end msg failed");
+    ONE_ACT_ERR_LOG(err != SYS_OK, return SYS_ERROR, "send end msg failed");
 
     SELF_LOG_INFO("transfer %s file finished", logType.c_str());
     return SYS_OK;
 }
 
-void LogGetFile::ClearTmpDir(std::string &logType, int32_t pid)
+void LogGetFile::ClearTmpDir(std::string& logType, int32_t pid)
 {
     int32_t ret = 0;
     std::string path;
     if (logType == MESSAGE_LOG) {
-        std::string shellCommand = COMMAND_SUDO + DEVICE_COLLECT_SCRIPT + ONE_SPACE + std::to_string(SCRIPT_CLEAR_MODE)
-            + ONE_SPACE + std::to_string(GetMappingPid(pid));
+        std::string shellCommand = COMMAND_SUDO + DEVICE_COLLECT_SCRIPT + ONE_SPACE +
+                                   std::to_string(SCRIPT_CLEAR_MODE) + ONE_SPACE + std::to_string(GetMappingPid(pid));
         ret = AdxCreateProcess(shellCommand.c_str());
         NO_ACT_ERR_LOG(ret != SYS_OK, "AdxCreateProcess clear script failed, %s", shellCommand.c_str());
     }
@@ -223,12 +222,9 @@ void LogGetFile::ClearTmpDir(std::string &logType, int32_t pid)
     }
 }
 
-int32_t LogGetFile::UnInit()
-{
-    return SYS_OK;
-}
+int32_t LogGetFile::UnInit() { return SYS_OK; }
 
-bool LogGetFile::IsValidLogType(const std::string &logType) const
+bool LogGetFile::IsValidLogType(const std::string& logType) const
 {
     for (const auto& info : MSNPUREPORT_FILE_DUMP_INFO) {
         if (logType.compare(info.label) == 0) {
@@ -238,7 +234,7 @@ bool LogGetFile::IsValidLogType(const std::string &logType) const
     return false;
 }
 
-int32_t LogGetFile::GetFileList(const std::string &logType, std::vector<std::string> &list, int32_t pid)
+int32_t LogGetFile::GetFileList(const std::string& logType, std::vector<std::string>& list, int32_t pid)
 {
     if (logType.empty()) {
         SELF_LOG_ERROR("logType is empty");
@@ -281,14 +277,14 @@ int32_t LogGetFile::GetFileList(const std::string &logType, std::vector<std::str
     return SYS_OK;
 }
 
-int32_t LogGetFile::GetPathPrefix(const std::string &tmpFilePath, std::string &matchStr, int32_t pid) const
+int32_t LogGetFile::GetPathPrefix(const std::string& tmpFilePath, std::string& matchStr, int32_t pid) const
 {
     if (IsValidTmpFilePath(tmpFilePath, matchStr, pid)) {
         return SYS_OK;
     }
 
     std::string::size_type idx;
-    for (auto it: TYPE_TO_PATH) {
+    for (auto it : TYPE_TO_PATH) {
         if (it.first == "message") {
             continue;
         }
@@ -310,7 +306,7 @@ int32_t LogGetFile::GetPathPrefix(const std::string &tmpFilePath, std::string &m
     return SYS_ERROR;
 }
 
-bool LogGetFile::IsValidTmpFilePath(const std::string &tmpFilePath, std::string &matchStr, int32_t pid) const
+bool LogGetFile::IsValidTmpFilePath(const std::string& tmpFilePath, std::string& matchStr, int32_t pid) const
 {
     std::string::size_type idx;
     for (const auto& info : MSNPUREPORT_FILE_DUMP_INFO) {
@@ -323,7 +319,7 @@ bool LogGetFile::IsValidTmpFilePath(const std::string &tmpFilePath, std::string 
     return false;
 }
 
-bool LogGetFile::IsIntDigital(const std::string &digital) const
+bool LogGetFile::IsIntDigital(const std::string& digital) const
 {
     if (digital.empty()) {
         return false;
@@ -338,7 +334,7 @@ bool LogGetFile::IsIntDigital(const std::string &digital) const
     return true;
 }
 
-bool LogGetFile::IsValidMessageFile(std::string &messagesFilePath) const
+bool LogGetFile::IsValidMessageFile(std::string& messagesFilePath) const
 {
     std::string::size_type idx = messagesFilePath.rfind(".");
     if (idx != std::string::npos) {
@@ -354,7 +350,7 @@ bool LogGetFile::IsValidMessageFile(std::string &messagesFilePath) const
                 SELF_LOG_WARN("exceed messages max num, %d, skip", agingNum);
                 return false;
             }
-        } catch (std::exception &e) {
+        } catch (std::exception& e) {
             SELF_LOG_ERROR("message file name %s is invalid, %s, skip", messagesFilePath.c_str(), e.what());
             return false;
         }
@@ -362,19 +358,20 @@ bool LogGetFile::IsValidMessageFile(std::string &messagesFilePath) const
     return true;
 }
 
-int32_t LogGetFile::CopyFileToUserDir(std::string &messagesFilePath, int32_t pid) const
+int32_t LogGetFile::CopyFileToUserDir(std::string& messagesFilePath, int32_t pid) const
 {
     std::string messagesFileName;
-    ONE_ACT_ERR_LOG(LogFileUtils::GetFileName(messagesFilePath, messagesFileName) != SYS_OK,
-        return SYS_ERROR, "get file name failed");
+    ONE_ACT_ERR_LOG(
+        LogFileUtils::GetFileName(messagesFilePath, messagesFileName) != SYS_OK, return SYS_ERROR,
+        "get file name failed");
     std::string messagesNewPath = DEVICE_MESSAGE_USER_PATH + "message/" + std::to_string(GetMappingPid(pid)) + "/";
     std::string messagesNewFile = messagesNewPath + messagesFileName;
 
-    std::string shellCommand = COMMAND_SUDO + DEVICE_COLLECT_SCRIPT + ONE_SPACE + std::to_string(SCRIPT_COLLECT_MODE)
-        + ONE_SPACE + std::to_string(GetMappingPid(pid));
+    std::string shellCommand = COMMAND_SUDO + DEVICE_COLLECT_SCRIPT + ONE_SPACE + std::to_string(SCRIPT_COLLECT_MODE) +
+                               ONE_SPACE + std::to_string(GetMappingPid(pid));
     int32_t ret = AdxCreateProcess(shellCommand.c_str());
-    ONE_ACT_ERR_LOG(ret != SYS_OK, return SYS_ERROR, "AdxCreateProcess collect script failed, %s",
-        shellCommand.c_str());
+    ONE_ACT_ERR_LOG(
+        ret != SYS_OK, return SYS_ERROR, "AdxCreateProcess collect script failed, %s", shellCommand.c_str());
 
     if (!LogFileUtils::IsFileExist(messagesNewFile)) {
         SELF_LOG_ERROR("copy message file failed, %s", messagesNewFile.c_str());
@@ -385,4 +382,4 @@ int32_t LogGetFile::CopyFileToUserDir(std::string &messagesFilePath, int32_t pid
     messagesFilePath = messagesNewFile;
     return SYS_OK;
 }
-}
+} // namespace Adx

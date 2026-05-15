@@ -17,11 +17,11 @@
 extern "C" {
 #endif
 
-#define RT_FFTS_MAX_SUB_TASK_NUM    32U
-#define RT_FFTS_MAX_TICKET_CACHE_NUM    64U
-#define RT_FFTS_MAX_MANUAL_THREAD_NUM   16U
-#define RT_FFTS_MAX_TICKET_CACHE_PER_SUBTASK    8U
-#define RT_FFTS_MANUAL_SRC_DEPEND_TBL_LEN    32U
+#define RT_FFTS_MAX_SUB_TASK_NUM 32U
+#define RT_FFTS_MAX_TICKET_CACHE_NUM 64U
+#define RT_FFTS_MAX_MANUAL_THREAD_NUM 16U
+#define RT_FFTS_MAX_TICKET_CACHE_PER_SUBTASK 8U
+#define RT_FFTS_MANUAL_SRC_DEPEND_TBL_LEN 32U
 
 typedef enum tagFftsType {
     RT_FFTS_TYPE_AUTO_THREAD = 2,   // ffts auto thread mode, same as ffts define
@@ -61,17 +61,17 @@ typedef struct tagManualThreadAicAivInfo {
     // when satMode=0 and FP16 computation with none INF inputs overflows/underflows,
     // results will be saturated to +/-MAX of FP16
     uint8_t satMode;
-    uint8_t scheduleMode;   // 0:normal mode, 1:batch mode, 2:sync mode 3:reserved
-    uint8_t iCachePrefetchCnt; // units is 2K
+    uint8_t scheduleMode;         // 0:normal mode, 1:batch mode, 2:sync mode 3:reserved
+    uint8_t iCachePrefetchCnt;    // units is 2K
     uint8_t prefetchEnableBitmap; // 8 bit bitmap  1 0 1 0
-    uint8_t prefetchOnceBitmap; // 8 bit bitmap  1 0 1 0
-    uint16_t prefetchOnceDmuNum; // prefetch_once_dmu_descriptor_index in ffts
+    uint8_t prefetchOnceBitmap;   // 8 bit bitmap  1 0 1 0
+    uint16_t prefetchOnceDmuNum;  // prefetch_once_dmu_descriptor_index in ffts
     // num： thread0_prefetch_dmu_descriptor_index – prefetch_once_dmu_descriptor_index
     uint16_t threadPrefetchDmuIdx[RT_FFTS_MAX_MANUAL_THREAD_NUM]; // max valid is threadDim
     uint16_t threadBlkDim[RT_FFTS_MAX_MANUAL_THREAD_NUM];
-    const char_t *threadTaskFuncStub[RT_FFTS_MAX_MANUAL_THREAD_NUM];
+    const char_t* threadTaskFuncStub[RT_FFTS_MAX_MANUAL_THREAD_NUM];
 
-    rtManualThreadDmuInfo_t *prefetchList; // dmu desc 0-64k, length is the last threadPrefetchDmuIdx[threadDim-1]
+    rtManualThreadDmuInfo_t* prefetchList; // dmu desc 0-64k, length is the last threadPrefetchDmuIdx[threadDim-1]
     rtManualThreadDependency_t srcDepTbl[RT_FFTS_MAX_TICKET_CACHE_PER_SUBTASK];
 } rtManualThreadAicAivInfo_t;
 
@@ -91,16 +91,16 @@ typedef struct tagAutoThreadAicAivInfo {
      *     +/-MAX of FP16
      */
     uint8_t satMode;
-    uint8_t scheduleMode;   // 0:normal mode, 1:batch mode, 2:sync mode 3:reserved
-    uint8_t iCachePrefetchCnt; // units is 2K
-    uint8_t prefetchEnableBitmap;   // 8 bit bitmap
-    uint8_t prefetchOnceBitmap;     // 8 bit bitmap
+    uint8_t scheduleMode;         // 0:normal mode, 1:batch mode, 2:sync mode 3:reserved
+    uint8_t iCachePrefetchCnt;    // units is 2K
+    uint8_t prefetchEnableBitmap; // 8 bit bitmap
+    uint8_t prefetchOnceBitmap;   // 8 bit bitmap
 
     uint16_t tailBlkDim;
     uint16_t nonTailBlkDim;
 
-    const char_t *nonTailTaskFuncStub;
-    const char_t *tailTaskFuncStub;
+    const char_t* nonTailTaskFuncStub;
+    const char_t* tailTaskFuncStub;
 
     // for prefetch, valid num is prefetchEnableBitmap bit count.
     // if prefetchEnableBitmap='00010011', need prefetch number is 3, srcPrefetch is only 0, 1, 2 is valid
@@ -116,7 +116,7 @@ typedef struct tagAutoThreadCacheInfo {
 } rtAutoThreadCacheInfo_t;
 
 typedef struct tagManualThreadCacheInfo {
-    rtManualThreadDmuInfo_t *dmuList;  // 0-64k
+    rtManualThreadDmuInfo_t* dmuList; // 0-64k
     uint16_t dmuNum;
     uint16_t sliceDmuIdx[RT_FFTS_MAX_MANUAL_THREAD_NUM];
     uint16_t ticketCacheRefCntTbl[RT_FFTS_MAX_MANUAL_THREAD_NUM];
@@ -159,11 +159,11 @@ typedef struct tagFftsSubTaskInfo {
 } rtFftsSubTaskInfo_t;
 
 typedef struct tagFftsDescInfo {
-    uint8_t tm; // thread subtask kickstart mode, 0:order, 1:disorder
-    uint8_t di; // discard invalidate
-    uint8_t dw; // discard write back
-    uint8_t df; // discard flush
-    uint8_t dataSplitUnit;  // split source or ticket cache by 2^dataSplitUnit MB
+    uint8_t tm;            // thread subtask kickstart mode, 0:order, 1:disorder
+    uint8_t di;            // discard invalidate
+    uint8_t dw;            // discard write back
+    uint8_t df;            // discard flush
+    uint8_t dataSplitUnit; // split source or ticket cache by 2^dataSplitUnit MB
     uint8_t prefetchOstNum;
     uint8_t cacheMaintainOstNum;
     uint8_t aicPrefetchUpper;
@@ -184,7 +184,7 @@ typedef struct tagFftsTaskInfo {
     rtTicketCache_t ticketCache[RT_FFTS_MAX_TICKET_CACHE_NUM];
 } rtFftsTaskInfo_t;
 
-RTS_API rtError_t rtGetC2cCtrlAddr(uint64_t *addr, uint32_t *len);
+RTS_API rtError_t rtGetC2cCtrlAddr(uint64_t* addr, uint32_t* len);
 
 #if defined(__cplusplus)
 }

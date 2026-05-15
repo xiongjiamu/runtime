@@ -26,12 +26,12 @@ struct Options {
     int l;
 };
 
-STATIC void ParseLogdaemonArgv(int argc, char * const *argv, struct Options *opt)
+STATIC void ParseLogdaemonArgv(int argc, char* const* argv, struct Options* opt)
 {
     ONE_ACT_NO_LOG(argv == NULL, return);
     ONE_ACT_NO_LOG(opt == NULL, return);
     int opts = getopt(argc, argv, "nh:");
-    while (opts != -1) {  // no use in multi-thread
+    while (opts != -1) { // no use in multi-thread
         switch (opts) {
             case 'n':
                 opt->n = 1;
@@ -54,10 +54,7 @@ STATIC void InitFileServer(void)
     }
 }
 
-STATIC void ExitFileServer(void)
-{
-    LogDaemonServersExit();
-}
+STATIC void ExitFileServer(void) { LogDaemonServersExit(); }
 
 STATIC void StartSysmonitorThread(void)
 {
@@ -70,10 +67,7 @@ STATIC void StartSysmonitorThread(void)
     }
 }
 
-STATIC void ExitSysmonitorThread(void)
-{
-    SysmonitorExit();
-}
+STATIC void ExitSysmonitorThread(void) { SysmonitorExit(); }
 #elif defined LOG_COREDUMP
 STATIC void InitFileServer(void)
 {
@@ -91,42 +85,24 @@ STATIC void ExitFileServer(void)
     return;
 }
 
-STATIC void StartSysmonitorThread(void)
-{
-    return;
-}
+STATIC void StartSysmonitorThread(void) { return; }
 
-STATIC void ExitSysmonitorThread(void)
-{
-    return;
-}
+STATIC void ExitSysmonitorThread(void) { return; }
 
 #else
-STATIC void InitFileServer(void)
-{
-    return;
-}
+STATIC void InitFileServer(void) { return; }
 
-STATIC void ExitFileServer(void)
-{
-    return;
-}
+STATIC void ExitFileServer(void) { return; }
 
-STATIC void StartSysmonitorThread(void)
-{
-    return;
-}
+STATIC void StartSysmonitorThread(void) { return; }
 
-STATIC void ExitSysmonitorThread(void)
-{
-    return;
-}
+STATIC void ExitSysmonitorThread(void) { return; }
 #endif
 
 /**
-* @brief    : log-daemon init config file path and self log path
-* @return   : LOG_SUCCESS: succeed; LOG_FAILURE: failed
-*/
+ * @brief    : log-daemon init config file path and self log path
+ * @return   : LOG_SUCCESS: succeed; LOG_FAILURE: failed
+ */
 STATIC void LogDaemonConfigInit(void)
 {
     if (LogConfInit() != LOG_SUCCESS) {
@@ -151,11 +127,11 @@ STATIC void MainUninit(void)
     LogPmStop();
 }
 
-STATIC int MainInit(int argc, char * const *argv)
+STATIC int MainInit(int argc, char* const* argv)
 {
     int nochdir = 1;
     int noclose = 1;
-    struct Options opt = { 0, 0 };
+    struct Options opt = {0, 0};
 
     // Set up signal handlers (so that they interrupt read())
     LogSignalRecord(SIGTERM);
@@ -194,9 +170,9 @@ STATIC void ReleaseResource(void)
 }
 
 #ifndef __IDE_UT
-int32_t main(int32_t argc, char **argv)
+int32_t main(int32_t argc, char** argv)
 #else
-int32_t LogDaemonTest(int32_t argc, char **argv)
+int32_t LogDaemonTest(int32_t argc, char** argv)
 #endif
 {
     SELF_LOG_INFO("log-daemon process init...");

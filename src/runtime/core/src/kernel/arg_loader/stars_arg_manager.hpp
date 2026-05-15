@@ -167,9 +167,10 @@ public:
     rtError_t AllocCopyPtr(
         const uint32_t size, const bool useArgPool, LoadPolicy policy, StarsArgLoaderResult* const result) override;
     rtError_t H2DArgCopy(const StarsArgLoaderResult* const result, void* const args, const uint32_t size) override;
-    void RecycleDevLoader(void * const handle) override;
+    void RecycleDevLoader(void* const handle) override;
     rtError_t LoadArgsFromArray(
         const bool useArgPool, const Kernel* kernel, void** argsArray, StarsArgLoaderResult* result) override;
+
 private:
     struct memTsegInfo memTsegInfo_;
     rtError_t ParseArgsCpyWqe(const StarsArgLoaderResult* const result, const uint32_t size) const;
@@ -186,7 +187,7 @@ public:
         const uint32_t size, const bool useArgPool, LoadPolicy policy, StarsArgLoaderResult* const result) override;
     rtError_t AllocNoCopyPtr(StarsArgLoaderResult* const result) override;
     rtError_t H2DArgCopy(const StarsArgLoaderResult* const result, void* const args, const uint32_t size) override;
-    void RecycleDevLoader(void * const handle) override;
+    void RecycleDevLoader(void* const handle) override;
     rtError_t LoadArgsFromArray(
         const bool useArgPool, const Kernel* kernel, void** argsArray, StarsArgLoaderResult* result) override;
 };

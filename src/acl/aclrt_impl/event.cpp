@@ -19,7 +19,7 @@
 #include "common/prof_reporter.h"
 #include "common/resource_statistics.h"
 
-aclError aclrtCreateEventImpl(aclrtEvent *event)
+aclError aclrtCreateEventImpl(aclrtEvent* event)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCreateEvent);
     ACL_ADD_APPLY_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_EVENT);
@@ -39,7 +39,7 @@ aclError aclrtCreateEventImpl(aclrtEvent *event)
     return ACL_SUCCESS;
 }
 
-aclError aclrtCreateEventWithFlagImpl(aclrtEvent *event, uint32_t flag)
+aclError aclrtCreateEventWithFlagImpl(aclrtEvent* event, uint32_t flag)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCreateEventWithFlag);
     ACL_ADD_APPLY_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_EVENT);
@@ -57,7 +57,7 @@ aclError aclrtCreateEventWithFlagImpl(aclrtEvent *event, uint32_t flag)
     return ACL_SUCCESS;
 }
 
-aclError aclrtCreateEventExWithFlagImpl(aclrtEvent *event, uint32_t flag)
+aclError aclrtCreateEventExWithFlagImpl(aclrtEvent* event, uint32_t flag)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCreateEventExWithFlag);
     ACL_ADD_APPLY_TOTAL_COUNT(acl::ACL_STATISTICS_CREATE_DESTROY_EVENT);
@@ -98,7 +98,7 @@ aclError aclrtDestroyEventImpl(aclrtEvent event)
 
 aclError aclrtRecordEventImpl(aclrtEvent event, aclrtStream stream)
 {
-     ACL_PROFILING_REG(acl::AclProfType::AclrtRecordEvent);
+    ACL_PROFILING_REG(acl::AclProfType::AclrtRecordEvent);
     ACL_ADD_APPLY_TOTAL_COUNT(acl::ACL_STATISTICS_RECORD_RESET_EVENT);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(event);
 
@@ -126,7 +126,7 @@ aclError aclrtResetEventImpl(aclrtEvent event, aclrtStream stream)
     return ACL_SUCCESS;
 }
 
-aclError aclrtQueryEventImpl(aclrtEvent event, aclrtEventStatus *status)
+aclError aclrtQueryEventImpl(aclrtEvent event, aclrtEventStatus* status)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtQueryEvent);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(event);
@@ -144,7 +144,7 @@ aclError aclrtQueryEventImpl(aclrtEvent event, aclrtEventStatus *status)
     return ACL_SUCCESS;
 }
 
-aclError aclrtQueryEventStatusImpl(aclrtEvent event, aclrtEventRecordedStatus *status)
+aclError aclrtQueryEventStatusImpl(aclrtEvent event, aclrtEventRecordedStatus* status)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtQueryEventStatus);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(event);
@@ -153,8 +153,8 @@ aclError aclrtQueryEventStatusImpl(aclrtEvent event, aclrtEventRecordedStatus *s
     rtEventStatus_t rtStatus = RT_EVENT_INIT;
     const rtError_t rtErr = rtEventQueryStatus(static_cast<rtEvent_t>(event), &rtStatus);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("[Query][Status]query event recorded status failed, runtime result = %d",
-            static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR(
+            "[Query][Status]query event recorded status failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     if (rtStatus == RT_EVENT_RECORDED) {
@@ -165,7 +165,7 @@ aclError aclrtQueryEventStatusImpl(aclrtEvent event, aclrtEventRecordedStatus *s
     return ACL_SUCCESS;
 }
 
-aclError aclrtQueryEventWaitStatusImpl(aclrtEvent event, aclrtEventWaitStatus *status)
+aclError aclrtQueryEventWaitStatusImpl(aclrtEvent event, aclrtEventWaitStatus* status)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtQueryEventWaitStatus);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(event);
@@ -174,8 +174,8 @@ aclError aclrtQueryEventWaitStatusImpl(aclrtEvent event, aclrtEventWaitStatus *s
     rtEventWaitStatus_t rtWaitStatus = EVENT_STATUS_NOT_READY;
     const rtError_t rtErr = rtEventQueryWaitStatus(static_cast<rtEvent_t>(event), &rtWaitStatus);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("[Query][Status]query event wait-status failed, runtime result = %d",
-            static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR(
+            "[Query][Status]query event wait-status failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     if (rtWaitStatus == EVENT_STATUS_COMPLETE) {
@@ -205,7 +205,8 @@ aclError aclrtSynchronizeEventWithTimeoutImpl(aclrtEvent event, int32_t timeout)
 {
     ACL_LOG_INFO("start to execute aclrtSynchronizeEventWithTimeout, timeout = %dms", timeout);
     constexpr int32_t defaultTimeout = -1;
-    ACL_CHECK_INVALID_VALUE_WITH_EXPECT_RET(timeout >= defaultTimeout, timeout, "[-1, INT_MAX]", ACL_ERROR_RT_PARAM_INVALID);
+    ACL_CHECK_INVALID_VALUE_WITH_EXPECT_RET(
+        timeout >= defaultTimeout, timeout, "[-1, INT_MAX]", ACL_ERROR_RT_PARAM_INVALID);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(event);
 
     const rtError_t rtErr = rtEventSynchronizeWithTimeout(static_cast<rtEvent_t>(event), timeout);
@@ -220,7 +221,7 @@ aclError aclrtSynchronizeEventWithTimeoutImpl(aclrtEvent event, int32_t timeout)
     return ACL_SUCCESS;
 }
 
-aclError aclrtEventElapsedTimeImpl(float *ms, aclrtEvent startEvent, aclrtEvent endEvent)
+aclError aclrtEventElapsedTimeImpl(float* ms, aclrtEvent startEvent, aclrtEvent endEvent)
 {
     ACL_LOG_INFO("start to execute aclrtEventElapsedTime");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(ms);
@@ -236,7 +237,7 @@ aclError aclrtEventElapsedTimeImpl(float *ms, aclrtEvent startEvent, aclrtEvent 
     return ACL_SUCCESS;
 }
 
-aclError aclrtEventGetTimestampImpl(aclrtEvent event, uint64_t *timestamp)
+aclError aclrtEventGetTimestampImpl(aclrtEvent event, uint64_t* timestamp)
 {
     ACL_LOG_INFO("start to execute aclrtEventGetTimestamp");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(timestamp);
@@ -287,18 +288,19 @@ aclError aclrtSetOpExecuteTimeOutWithMsImpl(uint32_t timeout)
     return ACL_SUCCESS;
 }
 
-aclError aclrtSetOpExecuteTimeOutV2Impl(uint64_t timeout, uint64_t *actualTimeout)
+aclError aclrtSetOpExecuteTimeOutV2Impl(uint64_t timeout, uint64_t* actualTimeout)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtSetOpExecuteTimeOutV2);
     ACL_LOG_INFO("start to execute aclrtSetOpExecuteTimeOutV2, timeout = %zu us", timeout);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(actualTimeout);
     ACL_REQUIRES_CALL_RTS_OK(rtSetOpExecuteTimeOutV2(timeout, actualTimeout), rtSetOpExecuteTimeOutV2);
-    ACL_LOG_INFO("successfully execute aclrtSetOpExecuteTimeOutV2, timeout = %zu us, actual timeout = %zu us", timeout,
-                 *actualTimeout);
+    ACL_LOG_INFO(
+        "successfully execute aclrtSetOpExecuteTimeOutV2, timeout = %zu us, actual timeout = %zu us", timeout,
+        *actualTimeout);
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetOpTimeOutIntervalImpl(uint64_t *interval)
+aclError aclrtGetOpTimeOutIntervalImpl(uint64_t* interval)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetOpTimeOutInterval);
     ACL_LOG_INFO("start to execute aclrtGetOpTimeOutIntervalImpl");
@@ -308,8 +310,7 @@ aclError aclrtGetOpTimeOutIntervalImpl(uint64_t *interval)
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetMemUceInfoImpl(int32_t deviceId, aclrtMemUceInfo *memUceInfoArray,
-                                size_t arraySize, size_t *retSize)
+aclError aclrtGetMemUceInfoImpl(int32_t deviceId, aclrtMemUceInfo* memUceInfoArray, size_t arraySize, size_t* retSize)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetMemUceInfo);
     ACL_LOG_INFO("start to execute aclrtGetMemUceInfo on device %d, arraySize %zu", deviceId, arraySize);
@@ -319,48 +320,52 @@ aclError aclrtGetMemUceInfoImpl(int32_t deviceId, aclrtMemUceInfo *memUceInfoArr
     rtMemUceInfo rtUceInfo = {};
     ACL_REQUIRES_CALL_RTS_OK(rtGetMemUceInfo(deviceId, &rtUceInfo), rtGetMemUceInfo);
     if (arraySize < rtUceInfo.count) {
-        ACL_LOG_ERROR("failed to execute aclrtGetMemUceInfo, because arraySize %zu is less than the required size %u",
-                      arraySize, rtUceInfo.count);
+        ACL_LOG_ERROR(
+            "failed to execute aclrtGetMemUceInfo, because arraySize %zu is less than the required size %u", arraySize,
+            rtUceInfo.count);
         const std::string arraySizeVal = std::to_string(arraySize);
-        std::string reason = acl::AclErrorLogManager::FormatStr(
-            "arraySize must be greater than or equal to %u", rtUceInfo.count);
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_REASON_MSG,
-            std::vector<const char *>({"func", "value", "param", "reason"}),
-            std::vector<const char *>({__func__, arraySizeVal.c_str(), "arraySize", reason.c_str()}));
+        std::string reason =
+            acl::AclErrorLogManager::FormatStr("arraySize must be greater than or equal to %u", rtUceInfo.count);
+        acl::AclErrorLogManager::ReportInputError(
+            acl::INVALID_PARAM_REASON_MSG, std::vector<const char*>({"func", "value", "param", "reason"}),
+            std::vector<const char*>({__func__, arraySizeVal.c_str(), "arraySize", reason.c_str()}));
         return ACL_ERROR_INVALID_PARAM;
     }
 
     size_t realSize = std::min(rtUceInfo.count, RT_MAX_RECORD_PA_NUM_PER_DEV);
     for (size_t i = 0; i < realSize; ++i) {
-        memUceInfoArray[i].addr = reinterpret_cast<void *>(rtUceInfo.repairAddr[i].ptr);
+        memUceInfoArray[i].addr = reinterpret_cast<void*>(rtUceInfo.repairAddr[i].ptr);
         memUceInfoArray[i].len = rtUceInfo.repairAddr[i].len;
-        (void)memset_s(memUceInfoArray[i].reserved, sizeof(memUceInfoArray[i].reserved),
-                       0, sizeof(memUceInfoArray[i].reserved));
+        (void)memset_s(
+            memUceInfoArray[i].reserved, sizeof(memUceInfoArray[i].reserved), 0, sizeof(memUceInfoArray[i].reserved));
     }
     *retSize = realSize;
 
-    ACL_LOG_INFO("successfully execute aclrtGetMemUceInfo on device %d, arraySize %zu, retSize %zu,",
-                 deviceId, arraySize, *retSize);
+    ACL_LOG_INFO(
+        "successfully execute aclrtGetMemUceInfo on device %d, arraySize %zu, retSize %zu,", deviceId, arraySize,
+        *retSize);
     return ACL_SUCCESS;
 }
 
-aclError aclrtMemUceRepairImpl(int32_t deviceId, aclrtMemUceInfo *memUceInfoArray, size_t arraySize)
+aclError aclrtMemUceRepairImpl(int32_t deviceId, aclrtMemUceInfo* memUceInfoArray, size_t arraySize)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtMemUceRepair);
     ACL_LOG_INFO("start to execute aclrtMemUceRepair on device %d, arraySize %zu", deviceId, arraySize);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(memUceInfoArray);
 
-    ACL_CHECK_INVALID_PARAM_WITH_REASON_RET(arraySize > RT_MAX_RECORD_PA_NUM_PER_DEV, arraySize, 
-        "must be less than or equal to 128", ACL_ERROR_INVALID_PARAM);
+    ACL_CHECK_INVALID_PARAM_WITH_REASON_RET(
+        arraySize > RT_MAX_RECORD_PA_NUM_PER_DEV, arraySize, "must be less than or equal to 128",
+        ACL_ERROR_INVALID_PARAM);
 
-    //reserved value check, should be fill with zero
+    // reserved value check, should be fill with zero
     size_t reservedZeroValue[UCE_INFO_RESERVED_SIZE] = {0};
     for (size_t i = 0; i < arraySize; ++i) {
         if (memcmp(memUceInfoArray[i].reserved, reservedZeroValue, UCE_INFO_RESERVED_SIZE)) {
             ACL_LOG_ERROR("failed to execute aclrtMemUceRepair with mismatched version, "
                           "pls set valid value only for ptr and len ");
-            const char_t *argList[] = {"func", "param", "reason"};
-            const char_t *argVal[] = {__func__, "memUceInfoArray.reserved", "memUceInfoArray.reserved is a reserved parameter and must be 0"};
+            const char_t* argList[] = {"func", "param", "reason"};
+            const char_t* argVal[] = {
+                __func__, "memUceInfoArray.reserved", "memUceInfoArray.reserved is a reserved parameter and must be 0"};
             acl::AclErrorLogManager::ReportInputErrorWithChar(acl::INVALID_PARAM_NO_VALUE_MSG, argList, argVal, 3U);
             return ACL_ERROR_INVALID_PARAM;
         }
@@ -376,13 +381,14 @@ aclError aclrtMemUceRepairImpl(int32_t deviceId, aclrtMemUceInfo *memUceInfoArra
 
     const rtError_t rtErr = rtMemUceRepair(deviceId, &rtUceInfo);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("rtMemUceRepair failed, device id = %d, runtime result = %d", deviceId, static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR(
+            "rtMemUceRepair failed, device id = %d, runtime result = %d", deviceId, static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetEventIdImpl(aclrtEvent event, uint32_t *eventId)
+aclError aclrtGetEventIdImpl(aclrtEvent event, uint32_t* eventId)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetEventId);
     ACL_LOG_INFO("start to execute aclrtGetEventId");
@@ -399,7 +405,7 @@ aclError aclrtGetEventIdImpl(aclrtEvent event, uint32_t *eventId)
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetEventAvailNumImpl(uint32_t *eventCount)
+aclError aclrtGetEventAvailNumImpl(uint32_t* eventCount)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetEventAvailNum);
     ACL_LOG_INFO("start to execute aclrtGetEventAvailNum");
@@ -416,7 +422,7 @@ aclError aclrtGetEventAvailNumImpl(uint32_t *eventCount)
 }
 
 // Implementation of querying detailed information of NPU faults
-aclError aclrtGetErrorVerboseImpl(int32_t deviceId, aclrtErrorInfo *errorInfo)
+aclError aclrtGetErrorVerboseImpl(int32_t deviceId, aclrtErrorInfo* errorInfo)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetErrorVerbose);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(errorInfo);
@@ -425,7 +431,7 @@ aclError aclrtGetErrorVerboseImpl(int32_t deviceId, aclrtErrorInfo *errorInfo)
 
     // Type conversion adaptation
     uint32_t rtsDeviceId = static_cast<uint32_t>(deviceId);
-    rtErrorInfo *rtsErrorInfo = reinterpret_cast<rtErrorInfo*>(errorInfo);
+    rtErrorInfo* rtsErrorInfo = reinterpret_cast<rtErrorInfo*>(errorInfo);
 
     // Call RTS interface
     ACL_REQUIRES_CALL_RTS_OK(rtsGetErrorVerbose(rtsDeviceId, rtsErrorInfo), rtsGetErrorVerbose);
@@ -434,7 +440,7 @@ aclError aclrtGetErrorVerboseImpl(int32_t deviceId, aclrtErrorInfo *errorInfo)
 }
 
 // Repair NPU malfunction implementation
-aclError aclrtRepairErrorImpl(int32_t deviceId, const aclrtErrorInfo *errorInfo)
+aclError aclrtRepairErrorImpl(int32_t deviceId, const aclrtErrorInfo* errorInfo)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtRepairError);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(errorInfo);
@@ -442,7 +448,7 @@ aclError aclrtRepairErrorImpl(int32_t deviceId, const aclrtErrorInfo *errorInfo)
 
     // Type conversion adaptation
     uint32_t rtsDeviceId = static_cast<uint32_t>(deviceId);
-    const rtErrorInfo *rtsErrorInfo = reinterpret_cast<const rtErrorInfo*>(errorInfo);
+    const rtErrorInfo* rtsErrorInfo = reinterpret_cast<const rtErrorInfo*>(errorInfo);
 
     // Call RTS interface
     ACL_REQUIRES_CALL_RTS_OK(rtsRepairError(rtsDeviceId, rtsErrorInfo), rtsRepairError);
@@ -458,20 +464,22 @@ aclError aclrtStreamWaitEventWithTimeoutImpl(aclrtStream stream, aclrtEvent even
 
     const rtError_t rtErr = rtsEventWait(static_cast<rtStream_t>(stream), static_cast<rtEvent_t>(event), timeout);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call aclrtStreamWaitEventWithTimeout failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR(
+            "call aclrtStreamWaitEventWithTimeout failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
     ACL_LOG_INFO("successfully execute aclrtStreamWaitEventWithTimeout");
     return ACL_SUCCESS;
 }
 
-aclError aclrtIpcGetEventHandleImpl(aclrtEvent event, aclrtIpcEventHandle *handle)
+aclError aclrtIpcGetEventHandleImpl(aclrtEvent event, aclrtIpcEventHandle* handle)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtIpcGetEventHandle);
     ACL_LOG_INFO("start to execute aclrtIpcGetEventHandle.");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(handle);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(event);
-    const rtError_t rtErr = rtIpcGetEventHandle(static_cast<rtEvent_t>(event), reinterpret_cast<rtIpcEventHandle_t*>(handle));
+    const rtError_t rtErr =
+        rtIpcGetEventHandle(static_cast<rtEvent_t>(event), reinterpret_cast<rtIpcEventHandle_t*>(handle));
     if (rtErr != RT_ERROR_NONE) {
         if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
             ACL_LOG_WARN("rtIpcGetEventHandle unsupport, runtime result = %d", static_cast<int32_t>(rtErr));
@@ -484,7 +492,7 @@ aclError aclrtIpcGetEventHandleImpl(aclrtEvent event, aclrtIpcEventHandle *handl
     return ACL_SUCCESS;
 }
 
-aclError aclrtIpcOpenEventHandleImpl(aclrtIpcEventHandle handle, aclrtEvent *event)
+aclError aclrtIpcOpenEventHandleImpl(aclrtIpcEventHandle handle, aclrtEvent* event)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtIpcOpenEventHandle);
     ACL_LOG_INFO("start to execute aclrtIpcOpenEventHandle.");

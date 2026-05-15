@@ -53,8 +53,8 @@ aclError aclmdlRICaptureBeginImpl(aclrtStream stream, aclmdlRICaptureMode mode)
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRICaptureBegin);
     ACL_LOG_INFO("start to execute aclmdlRICaptureBegin, mode is %d", static_cast<int32_t>(mode));
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
-    const rtError_t rtErr = rtStreamBeginCapture(static_cast<rtStream_t>(stream),
-                                                 static_cast<rtStreamCaptureMode>(mode));
+    const rtError_t rtErr =
+        rtStreamBeginCapture(static_cast<rtStream_t>(stream), static_cast<rtStreamCaptureMode>(mode));
     if (rtErr != RT_ERROR_NONE) {
         if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
             ACL_LOG_WARN("begin capture stream failed, runtime result = %d", static_cast<int32_t>(rtErr));
@@ -68,15 +68,16 @@ aclError aclmdlRICaptureBeginImpl(aclrtStream stream, aclmdlRICaptureMode mode)
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRICaptureGetInfoImpl(aclrtStream stream, aclmdlRICaptureStatus *status, aclmdlRI *modelRI)
+aclError aclmdlRICaptureGetInfoImpl(aclrtStream stream, aclmdlRICaptureStatus* status, aclmdlRI* modelRI)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRICaptureGetInfo);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
     if (status == nullptr && modelRI == nullptr) {
         ACL_LOG_ERROR("status and modelRI cannot be nullptr at the same time");
-        acl::AclErrorLogManager::ReportInputError(acl::INVALID_PARAM_REASON_MSG,
-            std::vector<const char *>({"func", "value", "param", "reason"}),
-            std::vector<const char *>({__func__, "nullptr/nullptr", "status/modelRI", "both cannot be nullptr at the same time"}));
+        acl::AclErrorLogManager::ReportInputError(
+            acl::INVALID_PARAM_REASON_MSG, std::vector<const char*>({"func", "value", "param", "reason"}),
+            std::vector<const char*>(
+                {__func__, "nullptr/nullptr", "status/modelRI", "both cannot be nullptr at the same time"}));
         return ACL_ERROR_INVALID_PARAM;
     }
     rtStreamCaptureStatus rtStatus = RT_STREAM_CAPTURE_STATUS_NONE;
@@ -97,7 +98,7 @@ aclError aclmdlRICaptureGetInfoImpl(aclrtStream stream, aclmdlRICaptureStatus *s
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRICaptureEndImpl(aclrtStream stream, aclmdlRI *modelRI)
+aclError aclmdlRICaptureEndImpl(aclrtStream stream, aclmdlRI* modelRI)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRICaptureEnd);
     ACL_LOG_INFO("start to execute aclmdlRICaptureEnd");
@@ -150,7 +151,7 @@ aclError aclmdlRIDebugPrintImpl(aclmdlRI modelRI)
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRIDebugJsonPrintImpl(aclmdlRI modelRI, const char *path, uint32_t flags)
+aclError aclmdlRIDebugJsonPrintImpl(aclmdlRI modelRI, const char* path, uint32_t flags)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIDebugJsonPrint);
     ACL_LOG_INFO("start to execute aclmdlRIDebugJsonPrint");
@@ -159,7 +160,7 @@ aclError aclmdlRIDebugJsonPrintImpl(aclmdlRI modelRI, const char *path, uint32_t
     const rtError_t rtErr = rtModelDebugJsonPrint(static_cast<rtStream_t>(modelRI), path, flags);
     if (rtErr != RT_ERROR_NONE) {
         if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
-            ACL_LOG_WARN("print model debug info unSupported, runtime result = %d", rtErr);        
+            ACL_LOG_WARN("print model debug info unSupported, runtime result = %d", rtErr);
         } else {
             ACL_LOG_CALL_ERROR("print model debug info failed, runtime result = %d", rtErr);
         }
@@ -169,7 +170,7 @@ aclError aclmdlRIDebugJsonPrintImpl(aclmdlRI modelRI, const char *path, uint32_t
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRICaptureThreadExchangeModeImpl(aclmdlRICaptureMode *mode)
+aclError aclmdlRICaptureThreadExchangeModeImpl(aclmdlRICaptureMode* mode)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRICaptureThreadExchangeMode);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(mode);
@@ -186,8 +187,8 @@ aclError aclmdlRICaptureThreadExchangeModeImpl(aclmdlRICaptureMode *mode)
     }
     *mode = static_cast<aclmdlRICaptureMode>(rtMode);
 
-    ACL_LOG_INFO("successfully execute aclmdlRICaptureThreadExchangeMode, output mode is %d",
-                 static_cast<int32_t>(*mode));
+    ACL_LOG_INFO(
+        "successfully execute aclmdlRICaptureThreadExchangeMode, output mode is %d", static_cast<int32_t>(*mode));
     return ACL_SUCCESS;
 }
 
@@ -210,7 +211,7 @@ aclError aclmdlRICaptureTaskGrpBeginImpl(aclrtStream stream)
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRICaptureTaskGrpEndImpl(aclrtStream stream, aclrtTaskGrp *handle)
+aclError aclmdlRICaptureTaskGrpEndImpl(aclrtStream stream, aclrtTaskGrp* handle)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRICaptureTaskGrpEnd);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(stream);
@@ -243,8 +244,8 @@ aclError aclmdlRICaptureTaskUpdateBeginImpl(aclrtStream stream, aclrtTaskGrp han
         if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
             ACL_LOG_WARN("begin update capture task group failed, runtime result = %d", static_cast<int32_t>(rtErr));
         } else {
-            ACL_LOG_CALL_ERROR("begin update capture task group failed, runtime result = %d",
-                               static_cast<int32_t>(rtErr));
+            ACL_LOG_CALL_ERROR(
+                "begin update capture task group failed, runtime result = %d", static_cast<int32_t>(rtErr));
         }
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -263,8 +264,8 @@ aclError aclmdlRICaptureTaskUpdateEndImpl(aclrtStream stream)
         if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
             ACL_LOG_WARN("end update capture task group failed, runtime result = %d", static_cast<int32_t>(rtErr));
         } else {
-            ACL_LOG_CALL_ERROR("end update capture task group failed, runtime result = %d",
-                               static_cast<int32_t>(rtErr));
+            ACL_LOG_CALL_ERROR(
+                "end update capture task group failed, runtime result = %d", static_cast<int32_t>(rtErr));
         }
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
@@ -273,7 +274,7 @@ aclError aclmdlRICaptureTaskUpdateEndImpl(aclrtStream stream)
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRIBuildBeginImpl(aclmdlRI *modelRI, uint32_t flag)
+aclError aclmdlRIBuildBeginImpl(aclmdlRI* modelRI, uint32_t flag)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIBuildBegin);
     ACL_LOG_INFO("start to execute aclmdlRIBuildBegin, flag is [%u]", flag);
@@ -321,13 +322,13 @@ aclError aclmdlRIEndTaskImpl(aclmdlRI modelRI, aclrtStream stream)
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRIBuildEndImpl(aclmdlRI modelRI, void *reserve)
+aclError aclmdlRIBuildEndImpl(aclmdlRI modelRI, void* reserve)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIBuildEnd);
     ACL_LOG_INFO("start to execute aclmdlRIBuildEnd");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(modelRI);
-    ACL_CHECK_INVALID_PARAM_NO_VALUE(reserve == nullptr, "reserve",
-        "reserve is a reserved parameter and must be nullptr");
+    ACL_CHECK_INVALID_PARAM_NO_VALUE(
+        reserve == nullptr, "reserve", "reserve is a reserved parameter and must be nullptr");
 
     const rtError_t rtErr = rtsModelLoadComplete(static_cast<rtModel_t>(modelRI), reserve);
     if (rtErr != RT_ERROR_NONE) {
@@ -371,7 +372,7 @@ aclError aclmdlRIExecuteImpl(aclmdlRI modelRI, int32_t timeout)
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRISetNameImpl(aclmdlRI modelRI, const char *name)
+aclError aclmdlRISetNameImpl(aclmdlRI modelRI, const char* name)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRISetName);
     ACL_LOG_INFO("start to execute aclmdlRISetName");
@@ -388,7 +389,7 @@ aclError aclmdlRISetNameImpl(aclmdlRI modelRI, const char *name)
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRIGetNameImpl(aclmdlRI modelRI, uint32_t maxLen, char *name)
+aclError aclmdlRIGetNameImpl(aclmdlRI modelRI, uint32_t maxLen, char* name)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIGetName);
     ACL_LOG_INFO("start to execute aclmdlRIGetName, maxLen is [%u]", maxLen);
@@ -405,7 +406,7 @@ aclError aclmdlRIGetNameImpl(aclmdlRI modelRI, uint32_t maxLen, char *name)
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRIGetIdImpl(aclmdlRI modelRI, uint32_t *modelRIId)
+aclError aclmdlRIGetIdImpl(aclmdlRI modelRI, uint32_t* modelRIId)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIGetId);
     ACL_LOG_INFO("start to execute aclmdlRIGetId");
@@ -437,11 +438,12 @@ aclError aclmdlRIAbortImpl(aclmdlRI modelRI)
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRIGetStreamsImpl(aclmdlRI modelRI, aclrtStream *streams, uint32_t *numStreams)
+aclError aclmdlRIGetStreamsImpl(aclmdlRI modelRI, aclrtStream* streams, uint32_t* numStreams)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIGetStreams);
 
-    const rtError_t rtErr = rtModelGetStreams(static_cast<rtModel_t>(modelRI),  static_cast<rtStream_t *>(streams), numStreams);
+    const rtError_t rtErr =
+        rtModelGetStreams(static_cast<rtModel_t>(modelRI), static_cast<rtStream_t*>(streams), numStreams);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtModelGetStreams failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
@@ -449,24 +451,28 @@ aclError aclmdlRIGetStreamsImpl(aclmdlRI modelRI, aclrtStream *streams, uint32_t
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRIDestroyRegisterCallbackImpl(aclmdlRI modelRI, aclrtCallback func, void *userData) {
+aclError aclmdlRIDestroyRegisterCallbackImpl(aclmdlRI modelRI, aclrtCallback func, void* userData)
+{
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIDestroyRegisterCallback);
-    const rtError_t rtErr = rtModelDestroyRegisterCallback(static_cast<rtModel_t>(modelRI),
-        reinterpret_cast<rtCallback_t>(func), userData);
+    const rtError_t rtErr =
+        rtModelDestroyRegisterCallback(static_cast<rtModel_t>(modelRI), reinterpret_cast<rtCallback_t>(func), userData);
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call rtModelDestroyRegisterCallback failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR(
+            "call rtModelDestroyRegisterCallback failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 
     return ACL_SUCCESS;
 }
 
-aclError aclmdlRIDestroyUnregisterCallbackImpl(aclmdlRI modelRI, aclrtCallback func) {
+aclError aclmdlRIDestroyUnregisterCallbackImpl(aclmdlRI modelRI, aclrtCallback func)
+{
     ACL_PROFILING_REG(acl::AclProfType::AclmdlRIDestroyUnregisterCallback);
-    const rtError_t rtErr = rtModelDestroyUnregisterCallback(static_cast<rtModel_t>(modelRI),
-        reinterpret_cast<rtCallback_t>(func));
+    const rtError_t rtErr =
+        rtModelDestroyUnregisterCallback(static_cast<rtModel_t>(modelRI), reinterpret_cast<rtCallback_t>(func));
     if (rtErr != RT_ERROR_NONE) {
-        ACL_LOG_CALL_ERROR("call rtModelDestroyUnregisterCallback failed, runtime result = %d", static_cast<int32_t>(rtErr));
+        ACL_LOG_CALL_ERROR(
+            "call rtModelDestroyUnregisterCallback failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
     }
 

@@ -16,23 +16,23 @@ namespace runtime {
 
 class SomaApi {
 public:
-    static rtError_t CreateMemPool(rtMemPoolProps &poolProps, size_t totalSize, SegmentManager *&retMemPool);
-    static rtError_t CheckMemPool(SegmentManager *memPool);
-    static rtError_t DestroyMemPool(SegmentManager *memPool);
-    static rtError_t AllocFromMemPool(void **ptr, uint64_t size, rtMemPool_t memPool, int32_t streamId, ReuseFlag &flag);
- 	static rtError_t FreeToMemPool(void *ptr, bool forceFree = false);
+    static rtError_t CreateMemPool(rtMemPoolProps& poolProps, size_t totalSize, SegmentManager*& retMemPool);
+    static rtError_t CheckMemPool(SegmentManager* memPool);
+    static rtError_t DestroyMemPool(SegmentManager* memPool);
+    static rtError_t AllocFromMemPool(
+        void** ptr, uint64_t size, rtMemPool_t memPool, int32_t streamId, ReuseFlag& flag);
+    static rtError_t FreeToMemPool(void* ptr, bool forceFree = false);
     static rtError_t MemPoolTrimTo(rtMemPool_t memPool, uint64_t minBytesToKeep);
     static rtError_t MemPoolTrimImplicit(bool includeGraphPool);
-    static rtError_t StreamMemPoolCreate(rtMemPool_t *memPool, const rtMemPoolProps *poolProps);
+    static rtError_t StreamMemPoolCreate(rtMemPool_t* memPool, const rtMemPoolProps* poolProps);
     static rtError_t StreamMemPoolDestroy(const rtMemPool_t memPool);
-    static rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
-    static rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void *value);
-    static bool InMemPoolRegion(void * const ptr);
-    static SegmentManager* FindMemPoolByPtr(void * const ptr);
+    static rtError_t StreamMemPoolSetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void* value);
+    static rtError_t StreamMemPoolGetAttr(rtMemPool_t memPool, rtMemPoolAttr attr, void* value);
+    static bool InMemPoolRegion(void* const ptr);
+    static SegmentManager* FindMemPoolByPtr(void* const ptr);
     static rtError_t MemPoolFreeSync(void* const ptr);
 };
 
-
-}  // namespace runtime
-}  // namespace cce
-#endif  // CCE_RUNTIME_SOMA_HPP
+} // namespace runtime
+} // namespace cce
+#endif // CCE_RUNTIME_SOMA_HPP

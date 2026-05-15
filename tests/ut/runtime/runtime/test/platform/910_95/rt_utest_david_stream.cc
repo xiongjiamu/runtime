@@ -59,7 +59,7 @@ using namespace testing;
 using namespace cce::runtime;
 extern int64_t g_device_driver_version_stub;
 static rtChipType_t g_chipType;
-static drvError_t stubDavidGetDeviceInfo(uint32_t devId, int32_t moduleType, int32_t infoType, int64_t *value)
+static drvError_t stubDavidGetDeviceInfo(uint32_t devId, int32_t moduleType, int32_t infoType, int64_t* value)
 {
     if (value) {
         if (moduleType == MODULE_TYPE_SYSTEM && infoType == INFO_TYPE_VERSION) {
@@ -78,13 +78,13 @@ protected:
     static void SetUpTestCase()
     {
         MOCKER(halGetDeviceInfo).stubs().will(invoke(stubDavidGetDeviceInfo));
-        char *socVer = "Ascend950PR_9599";
+        char* socVer = "Ascend950PR_9599";
         MOCKER(halGetSocVersion)
             .stubs()
             .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any())
             .will(returnValue(DRV_ERROR_NONE));
         std::cout << "DavidStreamTest SetUP" << std::endl;
-        Runtime *rtInstance = (Runtime *)Runtime::Instance();
+        Runtime* rtInstance = (Runtime*)Runtime::Instance();
         rtInstance->SetDisableThread(true);
         g_chipType = rtInstance->GetChipType();
         rtInstance->SetChipType(CHIP_DAVID);
@@ -95,7 +95,7 @@ protected:
 
     static void TearDownTestCase()
     {
-        Runtime *rtInstance = (Runtime *)Runtime::Instance();
+        Runtime* rtInstance = (Runtime*)Runtime::Instance();
         rtInstance->SetChipType(g_chipType);
         GlobalContainer::SetRtChipType(g_chipType);
         rtInstance->SetDisableThread(false);
@@ -107,12 +107,12 @@ protected:
     {
         GlobalMockObject::reset();
         int64_t hardwareVersion = ((ARCH_V100 << 16) | (CHIP_DAVID << 8) | (VER_NA));
-        Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+        Driver* driver = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
         MOCKER_CPP_VIRTUAL(driver, &Driver::GetDevInfo)
             .stubs()
             .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&hardwareVersion, sizeof(hardwareVersion)))
             .will(returnValue(RT_ERROR_NONE));
-        char *socVer = "Ascend950PR_9599";
+        char* socVer = "Ascend950PR_9599";
         MOCKER(halGetSocVersion)
             .stubs()
             .with(mockcpp::any(), outBoundP(socVer, strlen("Ascend950PR_9599")), mockcpp::any())
@@ -133,11 +133,11 @@ protected:
         rtSetDevice(0);
 
         (void)rtSetSocVersion("Ascend950PR_9599");
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);
 
-        device_ = ((Runtime *)Runtime::Instance())->DeviceRetain(0, 0);
+        device_ = ((Runtime*)Runtime::Instance())->DeviceRetain(0, 0);
         device_->SetChipType(CHIP_DAVID);
-        engine_ = ((RawDevice *)device_)->engine_;
+        engine_ = ((RawDevice*)device_)->engine_;
 
         rtError_t res = rtStreamCreate(&streamHandle_, 0);
         EXPECT_EQ(res, RT_ERROR_NONE);
@@ -161,16 +161,16 @@ protected:
         rtStreamDestroy(streamHandle_);
         stream_ = nullptr;
         engine_ = nullptr;
-        ((Runtime *)Runtime::Instance())->DeviceRelease(device_);
-        ((Runtime *)Runtime::Instance())->SetIsUserSetSocVersion(false);
+        ((Runtime*)Runtime::Instance())->DeviceRelease(device_);
+        ((Runtime*)Runtime::Instance())->SetIsUserSetSocVersion(false);
         rtDeviceReset(0);
         GlobalMockObject::reset();
     }
 
 public:
-    Device *device_ = nullptr;
-    Stream *stream_ = nullptr;
-    Engine *engine_ = nullptr;
+    Device* device_ = nullptr;
+    Stream* stream_ = nullptr;
+    Engine* engine_ = nullptr;
     rtStream_t streamHandle_ = 0;
     static char function_;
     static uint32_t binary_[32];
@@ -181,10 +181,10 @@ uint32_t DavidStreamTest::binary_[32] = {};
 
 TEST_F(DavidStreamTest, Apply_CntValue)
 {
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::NotifyIdAlloc)
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::NotifyIdAlloc)
         .stubs()
         .will(returnValue(RT_ERROR_NONE));
-    DavidStream *stream = (DavidStream *)stream_;
+    DavidStream* stream = (DavidStream*)stream_;
     stream->cntNotifyId_ = MAX_UINT32_NUM;
     int32_t cntNotifyId;
     rtError_t res = stream->ApplyCntNotifyId(cntNotifyId);
@@ -202,8 +202,8 @@ TEST_F(DavidStreamTest, Apply_CntValue)
 
 TEST_F(DavidStreamTest, ApplyCntNotifyId_abnormal)
 {
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::NotifyIdAlloc).stubs().will(returnValue(1));
-    DavidStream *stream = (DavidStream *)stream_;
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::NotifyIdAlloc).stubs().will(returnValue(1));
+    DavidStream* stream = (DavidStream*)stream_;
     stream->cntNotifyId_ = MAX_UINT32_NUM;
     int32_t cntNotifyId;
     rtError_t res = stream->ApplyCntNotifyId(cntNotifyId);
@@ -212,7 +212,7 @@ TEST_F(DavidStreamTest, ApplyCntNotifyId_abnormal)
 
 TEST_F(DavidStreamTest, StarsShowDfx)
 {
-    DavidStream *stream = (DavidStream *)stream_;
+    DavidStream* stream = (DavidStream*)stream_;
     stream->publicQueueHead_ = 0U;
     stream->publicQueueTail_ = 0U;
     stream->StarsShowPublicQueueDfxInfo();
@@ -222,7 +222,7 @@ TEST_F(DavidStreamTest, StarsShowDfx)
     stream->StarsShowStmDfxInfo();
 
     TaskInfo taskInfo = {};
-    TaskInfo *task = &taskInfo;
+    TaskInfo* task = &taskInfo;
 
     InitByStream(task, stream_);
     AicpuTaskInit(task, 1, 0);
@@ -245,7 +245,7 @@ TEST_F(DavidStreamTest, PrintStmDfxAndCheckDevice_normal)
     uint64_t beginCnt = 0ULL;
     uint64_t endCnt = 0ULL;
     uint16_t checkCount = 0U;
-    DavidStream *stream = (DavidStream *)stream_;
+    DavidStream* stream = (DavidStream*)stream_;
     MOCKER_CPP_VIRTUAL(device_, &Device::GetDevRunningState).stubs().will(returnValue((uint32_t)DEV_RUNNING_NORMAL));
     rtError_t res = stream->PrintStmDfxAndCheckDevice(beginCnt, endCnt, checkCount, 1000U);
     EXPECT_EQ(res, RT_ERROR_NONE);
@@ -255,8 +255,8 @@ TEST_F(DavidStreamTest, PrintStmDfxAndCheckDevice_normal)
 
 TEST_F(DavidStreamTest, CreateStreamTaskRes)
 {
-    DavidStream *stream = new DavidStream(device_, 0, 0, nullptr);
-    TaskResManageDavid *task = new (std::nothrow) TaskResManageDavid();
+    DavidStream* stream = new DavidStream(device_, 0, 0, nullptr);
+    TaskResManageDavid* task = new (std::nothrow) TaskResManageDavid();
     MOCKER_CPP_VIRTUAL(task, &TaskResManageDavid::CreateTaskRes).stubs().will(returnValue(false));
     rtError_t res = stream->CreateStreamTaskRes();
     EXPECT_NE(res, RT_ERROR_NONE);
@@ -266,8 +266,8 @@ TEST_F(DavidStreamTest, CreateStreamTaskRes)
 
 TEST_F(DavidStreamTest, AbortStreamTearDown)
 {
-    DavidStream *stream = new DavidStream(device_, 0, 0, nullptr);
-    TaskResManageDavid *task = new (std::nothrow) TaskResManageDavid();
+    DavidStream* stream = new DavidStream(device_, 0, 0, nullptr);
+    TaskResManageDavid* task = new (std::nothrow) TaskResManageDavid();
     MOCKER_CPP_VIRTUAL(task, &TaskResManageDavid::CreateTaskRes).stubs().will(returnValue(false));
     device_->SetDeviceStatus(RT_ERROR_DEVICE_TASK_ABORT);
     rtError_t res = stream->CreateStreamTaskRes();
@@ -282,7 +282,7 @@ TEST_F(DavidStreamTest, PrintStmDfxAndCheckDevice_abnormal)
     uint64_t beginCnt = 0ULL;
     uint64_t endCnt = 0ULL;
     uint16_t checkCount = 0U;
-    DavidStream *stream = (DavidStream *)stream_;
+    DavidStream* stream = (DavidStream*)stream_;
     MOCKER_CPP_VIRTUAL(device_, &Device::GetDevRunningState).stubs().will(returnValue((uint32_t)DEV_RUNNING_DOWN));
     rtError_t res = stream->PrintStmDfxAndCheckDevice(beginCnt, endCnt, checkCount, 1000U);
     EXPECT_EQ(res, RT_ERROR_DRV_ERR);
@@ -290,7 +290,7 @@ TEST_F(DavidStreamTest, PrintStmDfxAndCheckDevice_abnormal)
 
 TEST_F(DavidStreamTest, setup_checkgroup)
 {
-    DavidStream *stream = new DavidStream(device_, 0, 0, nullptr);
+    DavidStream* stream = new DavidStream(device_, 0, 0, nullptr);
     MOCKER_CPP(&Stream::CheckGroup).stubs().will(returnValue(1));
     rtError_t res = stream->Setup();
     EXPECT_NE(res, RT_ERROR_NONE);
@@ -299,7 +299,7 @@ TEST_F(DavidStreamTest, setup_checkgroup)
 
 TEST_F(DavidStreamTest, setup_forbidden)
 {
-    DavidStream *stream = new DavidStream(device_, 0, RT_STREAM_FORBIDDEN_DEFAULT, nullptr);
+    DavidStream* stream = new DavidStream(device_, 0, RT_STREAM_FORBIDDEN_DEFAULT, nullptr);
     MOCKER_CPP(&StreamSqCqManage::AllocDavidStreamSqCq).stubs().will(returnValue(1));
     rtError_t res = stream->Setup();
     EXPECT_EQ(res, RT_ERROR_NONE);
@@ -324,8 +324,8 @@ TEST_F(DavidStreamTest, setup_persisit_logic_alloc)
 
 TEST_F(DavidStreamTest, setup_persisit_modelexe)
 {
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::DevMemAlloc).stubs().will(returnValue(0));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::GetSqRegVirtualAddrBySqid)
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::DevMemAlloc).stubs().will(returnValue(0));
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::GetSqRegVirtualAddrBySqid)
         .stubs()
         .will(returnValue(1));
     rtStream_t stream = 0;
@@ -335,11 +335,11 @@ TEST_F(DavidStreamTest, setup_persisit_modelexe)
 
 TEST_F(DavidStreamTest, setup_persisit_modelexe_suc)
 {
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::DevMemAlloc).stubs().will(returnValue(0));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::GetSqRegVirtualAddrBySqid)
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::DevMemAlloc).stubs().will(returnValue(0));
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::GetSqRegVirtualAddrBySqid)
         .stubs()
         .will(returnValue(0));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::MemCopySync).stubs().will(returnValue(0));
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::MemCopySync).stubs().will(returnValue(0));
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
     EXPECT_EQ(res, RT_ERROR_NONE);
@@ -348,68 +348,52 @@ TEST_F(DavidStreamTest, setup_persisit_modelexe_suc)
 
 TEST_F(DavidStreamTest, auto_split_stream_destroy)
 {
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::DevMemAlloc)
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::DevMemAlloc).stubs().will(returnValue(0));
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::GetSqRegVirtualAddrBySqid)
         .stubs()
         .will(returnValue(0));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::GetSqRegVirtualAddrBySqid)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::MemCopySync)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::SqSwitchStreamBatch)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP(&SqAddrMemoryOrder::FreeSqAddr)
-        .stubs()
-        .will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP(&DeviceSqCqPool::FreeSqCqToDrv)
-        .stubs()
-        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::MemCopySync).stubs().will(returnValue(0));
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::SqSwitchStreamBatch).stubs().will(returnValue(0));
+    MOCKER_CPP(&SqAddrMemoryOrder::FreeSqAddr).stubs().will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP(&DeviceSqCqPool::FreeSqCqToDrv).stubs().will(returnValue(RT_ERROR_NONE));
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    Stream *realStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* realStream = rt_ut::UnwrapOrNull<Stream>(stream);
     ASSERT_NE(realStream, nullptr);
     realStream->SetAutoSplitSq(true);
-    AutoSplitSqContext *autoSplitCtx_ = new (std::nothrow) AutoSplitSqContext();
+    AutoSplitSqContext* autoSplitCtx_ = new (std::nothrow) AutoSplitSqContext();
     autoSplitCtx_->masterStream = nullptr;
     autoSplitCtx_->curStreamSqeCount = 0U;
     realStream->SetIsSlaveStream(false);
     realStream->SetAutoSplitCtx(autoSplitCtx_);
     realStream->SetSqBaseAddr(100);
     realStream->streamSwitchInfo_ = new (std::nothrow) struct sq_switch_stream_info[1U]();
-    Stream *stream2 = nullptr;
+    Stream* stream2 = nullptr;
     realStream->Context_()->CreateAutoSplitSlaveStream(realStream, &stream2);
-    autoSplitCtx_->slaveStreams.push_back((Stream *)stream2);
+    autoSplitCtx_->slaveStreams.push_back((Stream*)stream2);
     rtStreamDestroy(stream);
 }
 
 TEST_F(DavidStreamTest, auto_split_task_clean)
 {
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::DevMemAlloc)
-        .stubs()
-        .will(returnValue(0));
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::DevMemAlloc).stubs().will(returnValue(0));
     bool enable = false;
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::GetSqEnable)
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::GetSqEnable)
         .stubs()
         .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), outBound(enable))
         .will(returnValue(0));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::MemCopySync)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::SqSwitchStreamBatch)
-        .stubs()
-        .will(returnValue(0));
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::MemCopySync).stubs().will(returnValue(0));
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::SqSwitchStreamBatch).stubs().will(returnValue(0));
     MOCKER_CPP(&Model::UnbindStream).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP(&Model::ModelUnBindTaskSubmit).stubs().will(returnValue(RT_ERROR_NONE));
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    Stream *realStream = rt_ut::UnwrapOrNull<Stream>(stream);
+    Stream* realStream = rt_ut::UnwrapOrNull<Stream>(stream);
     ASSERT_NE(realStream, nullptr);
     realStream->SetAutoSplitSq(true);
-    AutoSplitSqContext *autoSplitCtx_ = new (std::nothrow) AutoSplitSqContext();
+    AutoSplitSqContext* autoSplitCtx_ = new (std::nothrow) AutoSplitSqContext();
     realStream->SetIsSlaveStream(false);
     realStream->SetAutoSplitCtx(autoSplitCtx_);
     realStream->SetSqBaseAddr(100);
@@ -421,13 +405,11 @@ TEST_F(DavidStreamTest, auto_split_task_clean)
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtModelBindStream(rtModel, stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    Stream *stream2 = nullptr;
+    Stream* stream2 = nullptr;
     realStream->Context_()->CreateAutoSplitSlaveStream(realStream, &stream2);
-    autoSplitCtx_->slaveStreams.push_back((Stream *)stream2);
-    MOCKER_CPP_VIRTUAL(realStream->Context_(), &Context::TearDownStream)
-        .stubs()
-        .will(returnValue(0));
-    error = static_cast<DavidStream *>(realStream)->StreamTaskClean();
+    autoSplitCtx_->slaveStreams.push_back((Stream*)stream2);
+    MOCKER_CPP_VIRTUAL(realStream->Context_(), &Context::TearDownStream).stubs().will(returnValue(0));
+    error = static_cast<DavidStream*>(realStream)->StreamTaskClean();
     EXPECT_EQ(error, RT_ERROR_NONE);
     rtModelUnbindStream(rtModel, stream);
     rtStreamDestroy(stream);
@@ -435,7 +417,7 @@ TEST_F(DavidStreamTest, auto_split_task_clean)
 
 TEST_F(DavidStreamTest, setup_aicpu)
 {
-    DavidStream *stream = new DavidStream(device_, 0, RT_STREAM_AICPU, nullptr);
+    DavidStream* stream = new DavidStream(device_, 0, RT_STREAM_AICPU, nullptr);
     rtError_t res = stream->Setup();
     EXPECT_EQ(res, RT_ERROR_NONE);
     delete stream;
@@ -454,7 +436,7 @@ TEST_F(DavidStreamTest, setup_normal_delete)
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::DevMemAlloc).stubs().will(returnValue(0));
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::DevMemAlloc).stubs().will(returnValue(0));
     (rt_ut::UnwrapOrNull<Stream>(stream))->GetDvppRRTaskAddr();
     (rt_ut::UnwrapOrNull<Stream>(stream))->SetSubscribeFlag(StreamSubscribeFlag::SUBSCRIBE_USER);
     rtStreamDestroy(stream);
@@ -475,12 +457,12 @@ TEST_F(DavidStreamTest, setup_cnt_free_fail)
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    DavidStream *davidStream = (DavidStream *)(rt_ut::UnwrapOrNull<Stream>(stream));
+    DavidStream* davidStream = (DavidStream*)(rt_ut::UnwrapOrNull<Stream>(stream));
     davidStream->cntNotifyId_ = MAX_UINT32_NUM;
     int32_t cntNotifyId;
     res = davidStream->ApplyCntNotifyId(cntNotifyId);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::NotifyIdFree).stubs().will(returnValue(1));
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::NotifyIdFree).stubs().will(returnValue(1));
     rtStreamDestroy(stream);
 }
 
@@ -489,7 +471,7 @@ TEST_F(DavidStreamTest, public_queue)
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    DavidStream *davidStream = (DavidStream *)(rt_ut::UnwrapOrNull<Stream>(stream));
+    DavidStream* davidStream = (DavidStream*)(rt_ut::UnwrapOrNull<Stream>(stream));
     (rt_ut::UnwrapOrNull<Stream>(stream))->taskPublicBuffSize_ = 0U;
     res = davidStream->DavidUpdatePublicQueue();
     EXPECT_NE(res, RT_ERROR_NONE);
@@ -498,7 +480,7 @@ TEST_F(DavidStreamTest, public_queue)
     EXPECT_NE(res, RT_ERROR_NONE);
     davidStream->publicQueueHead_ = 0;
     davidStream->publicQueueTail_ = 1;
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
+    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(rt_ut::UnwrapOrNull<Stream>(stream)->taskResMang_));
     taskResMang->taskResATail_.Set(10);
     (rt_ut::UnwrapOrNull<Stream>(stream))->taskPublicBuff_[0] = 6;
     uint16_t endRecylePos = 5;
@@ -520,12 +502,14 @@ TEST_F(DavidStreamTest, public_queue)
 }
 TEST_F(DavidStreamTest, npu_driver_sw_success)
 {
-    NpuDriver *driver = (NpuDriver *)device_->Driver_();
+    NpuDriver* driver = (NpuDriver*)device_->Driver_();
     uint32_t version;
     size_t ackCount = sizeof(ts_ctrl_msg_body_t);
     MOCKER(halTsdrvCtl)
         .stubs()
-        .with(mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), outBoundP(&ackCount, sizeof(ackCount)))
+        .with(
+            mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(), mockcpp::any(),
+            outBoundP(&ackCount, sizeof(ackCount)))
         .will(returnValue(DRV_ERROR_NONE));
     rtError_t res = driver->GetTsfwVersion(0, 0, version);
     EXPECT_EQ(res, RT_ERROR_NONE);
@@ -533,7 +517,7 @@ TEST_F(DavidStreamTest, npu_driver_sw_success)
 
 TEST_F(DavidStreamTest, npu_driver_sw_fail)
 {
-    NpuDriver *driver = (NpuDriver *)device_->Driver_();
+    NpuDriver* driver = (NpuDriver*)device_->Driver_();
     uint32_t version;
     MOCKER(halTsdrvCtl).stubs().will(returnValue(1));
     rtError_t res = driver->GetTsfwVersion(0, 0, version);
@@ -542,11 +526,11 @@ TEST_F(DavidStreamTest, npu_driver_sw_fail)
 
 TEST_F(DavidStreamTest, ResClear_01)
 {
-    DavidStream *stream = new DavidStream(device_, 0, RT_STREAM_AICPU, nullptr);
+    DavidStream* stream = new DavidStream(device_, 0, RT_STREAM_AICPU, nullptr);
     rtError_t ret = stream->Setup();
     EXPECT_EQ(ret, RT_ERROR_NONE);
 
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::NotifyIdFree).stubs().will(returnValue(0));
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::NotifyIdFree).stubs().will(returnValue(0));
 
     MOCKER_CPP_VIRTUAL(device_, &Device::GetDevRunningState)
         .stubs()
@@ -566,15 +550,11 @@ TEST_F(DavidStreamTest, DavidrtStreamTaskAbort_01)
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    DavidStream *davidStream = (DavidStream *)(rt_ut::UnwrapOrNull<Stream>(stream));
+    DavidStream* davidStream = (DavidStream*)(rt_ut::UnwrapOrNull<Stream>(stream));
 
-    MOCKER_CPP(&Context::IsStreamAbortSupported)
-        .stubs()
-        .will(returnValue(true));
-    
-    MOCKER(halSqCqConfig)
-    .stubs()
-    .will(returnValue(DRV_ERROR_NONE));
+    MOCKER_CPP(&Context::IsStreamAbortSupported).stubs().will(returnValue(true));
+
+    MOCKER(halSqCqConfig).stubs().will(returnValue(DRV_ERROR_NONE));
     NpuDriver drv;
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::TaskAbortByType).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::QueryAbortStatusByType).stubs().will(returnValue(RT_ERROR_NONE));
@@ -586,8 +566,9 @@ TEST_F(DavidStreamTest, DavidrtStreamTaskAbort_01)
 
 uint32_t gabort_times = 0U;
 uint32_t gquery_times = 0U;
-rtError_t TaskAbortByTypeByTimes(NpuDriver *drv, const uint32_t deviceId, const uint32_t tsId, const uint32_t opType,
-    const uint32_t targetId, uint32_t &result)
+rtError_t TaskAbortByTypeByTimes(
+    NpuDriver* drv, const uint32_t deviceId, const uint32_t tsId, const uint32_t opType, const uint32_t targetId,
+    uint32_t& result)
 {
     if (gabort_times == 0U) {
         result = 0x115;
@@ -597,9 +578,10 @@ rtError_t TaskAbortByTypeByTimes(NpuDriver *drv, const uint32_t deviceId, const 
     gabort_times++;
     return RT_ERROR_NONE;
 }
- 
-rtError_t QueryAbortStatusByTypeByTimes(NpuDriver *drv, const uint32_t deviceId, const uint32_t tsId, const uint32_t queryType,
-    const uint32_t targetId, uint32_t &status)
+
+rtError_t QueryAbortStatusByTypeByTimes(
+    NpuDriver* drv, const uint32_t deviceId, const uint32_t tsId, const uint32_t queryType, const uint32_t targetId,
+    uint32_t& status)
 {
     if (gquery_times == 0U) {
         status = 1;
@@ -617,7 +599,7 @@ TEST_F(DavidStreamTest, DavidrtStreamStop_01)
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    DavidStream *davidStream = (DavidStream *)(rt_ut::UnwrapOrNull<Stream>(stream));
+    DavidStream* davidStream = (DavidStream*)(rt_ut::UnwrapOrNull<Stream>(stream));
 
     davidStream->SetBindFlag(true);
     rtError_t error = rtsStreamStop(stream);
@@ -633,18 +615,12 @@ TEST_F(DavidStreamTest, DavidrtStreamStop_02)
     EXPECT_EQ(res, RT_ERROR_NONE);
     gabort_times = 0U;
     gquery_times = 0U;
-    MOCKER(halSqCqConfig)
-    .stubs()
-    .will(returnValue(DRV_ERROR_NONE));
+    MOCKER(halSqCqConfig).stubs().will(returnValue(DRV_ERROR_NONE));
 
     NpuDriver drv;
-    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::TaskAbortByType)
-        .stubs()
-        .will(invoke(TaskAbortByTypeByTimes));
+    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::TaskAbortByType).stubs().will(invoke(TaskAbortByTypeByTimes));
 
-    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::QueryAbortStatusByType)
-        .stubs()
-        .will(invoke(QueryAbortStatusByTypeByTimes));
+    MOCKER_CPP_VIRTUAL(drv, &NpuDriver::QueryAbortStatusByType).stubs().will(invoke(QueryAbortStatusByTypeByTimes));
     rtError_t error = rtsStreamStop(stream);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtStreamDestroy(stream);
@@ -656,12 +632,10 @@ TEST_F(DavidStreamTest, DavidrtStreamStop_03)
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, 0);
     EXPECT_EQ(res, RT_ERROR_NONE);
-    DavidStream *davidStream = (DavidStream *)(rt_ut::UnwrapOrNull<Stream>(stream));
+    DavidStream* davidStream = (DavidStream*)(rt_ut::UnwrapOrNull<Stream>(stream));
     ApiImpl impl;
     ApiDecorator apiDecorator(&impl);
-    MOCKER_CPP_VIRTUAL(impl, &ApiImpl::StreamClear)
-        .stubs()
-        .will(returnValue(RT_ERROR_NONE));
+    MOCKER_CPP_VIRTUAL(impl, &ApiImpl::StreamClear).stubs().will(returnValue(RT_ERROR_NONE));
     rtError_t error = apiDecorator.StreamStop(davidStream);
     EXPECT_EQ(error, RT_ERROR_NONE);
     error = rtStreamDestroy(stream);
@@ -670,10 +644,10 @@ TEST_F(DavidStreamTest, DavidrtStreamStop_03)
 
 TEST_F(DavidStreamTest, DavidrtStreamRecover_01)
 {
-    RawDevice *device = new RawDevice(0);
+    RawDevice* device = new RawDevice(0);
 
     device->Init();
-    DavidStream *stream = new DavidStream(device, 0, 0, nullptr);
+    DavidStream* stream = new DavidStream(device, 0, 0, nullptr);
     NpuDriver drv;
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::RecoverAbortByType).stubs().will(returnValue(RT_ERROR_NONE));
     MOCKER_CPP_VIRTUAL(drv, &NpuDriver::QueryRecoverStatusByType).stubs().will(returnValue(RT_ERROR_NONE));
@@ -689,13 +663,13 @@ TEST_F(DavidStreamTest, DavidrtModelAbortByid)
 {
     int32_t devId;
     rtError_t error;
-    Context *ctx;
+    Context* ctx;
 
     error = rtGetDevice(&devId);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    RefObject<Context *> *refObject = NULL;
-    refObject = (RefObject<Context *> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
+    RefObject<Context*>* refObject = NULL;
+    refObject = (RefObject<Context*>*)((Runtime*)Runtime::Instance())->PrimaryContextRetain(devId);
     ctx = refObject->GetVal();
 
     NpuDriver drv;
@@ -705,29 +679,29 @@ TEST_F(DavidStreamTest, DavidrtModelAbortByid)
     error = ctx->ModelAbortById(1);
     EXPECT_EQ(error, RT_ERROR_WAIT_TIMEOUT);
 
-    (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
+    (void)((Runtime*)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
 TEST_F(DavidStreamTest, record_task_fail_0)
 {
     MOCKER(AllocTaskInfo).stubs().will(returnValue(RT_ERROR_INVALID_VALUE));
-    rtError_t res = ((DavidStream *)stream_)->SubmitRecordTask(200);
+    rtError_t res = ((DavidStream*)stream_)->SubmitRecordTask(200);
     EXPECT_NE(res, RT_ERROR_NONE);
 }
 
 TEST_F(DavidStreamTest, maintence_task)
 {
-    rtDavidSqe_t *sqe = (rtDavidSqe_t *)malloc(sizeof(rtDavidSqe_t));
+    rtDavidSqe_t* sqe = (rtDavidSqe_t*)malloc(sizeof(rtDavidSqe_t));
     uint64_t oldSqAddr = stream_->GetSqBaseAddr();
     uint64_t newSqAddr = reinterpret_cast<uint64_t>(sqe);
     stream_->Device_()->GetStreamSqCqManage()->sqIdToStreamIdMap_[0] = stream_->Id_();
     stream_->SetSqBaseAddr(newSqAddr);
-    TaskResManageDavid *taskResMang = ((TaskResManageDavid *)(static_cast<Stream *>(stream_)->taskResMang_));
+    TaskResManageDavid* taskResMang = ((TaskResManageDavid*)(static_cast<Stream*>(stream_)->taskResMang_));
     TaskInfo reportTask = {};
     reportTask.taskSn = 0U;
     reportTask.stream = stream_;
     MOCKER(GetTaskInfo).stubs().will(returnValue(&reportTask));
-    rtError_t res = ((DavidStream *)stream_)->SubmitMaintenanceTask(MT_STREAM_RECYCLE_TASK, false, 0, 0, false);
+    rtError_t res = ((DavidStream*)stream_)->SubmitMaintenanceTask(MT_STREAM_RECYCLE_TASK, false, 0, 0, false);
     EXPECT_EQ(res, RT_ERROR_NONE);
     taskResMang->ResetTaskRes();
     stream_->SetSqBaseAddr(oldSqAddr);
@@ -737,7 +711,7 @@ TEST_F(DavidStreamTest, maintence_task)
 TEST_F(DavidStreamTest, record_task_fail_1)
 {
     MOCKER(ProcStreamRecordTask).stubs().will(returnValue(RT_ERROR_STREAM_SYNC_TIMEOUT));
-    rtError_t res = ((DavidStream *)stream_)->SubmitRecordTask(200);
+    rtError_t res = ((DavidStream*)stream_)->SubmitRecordTask(200);
     EXPECT_NE(res, RT_ERROR_NONE);
 }
 
@@ -745,13 +719,13 @@ TEST_F(DavidStreamTest, SYNCHRONIZE_TEST_DAVID)
 {
     int32_t devId;
     rtError_t error;
-    Context *ctx;
+    Context* ctx;
 
     error = rtGetDevice(&devId);
     EXPECT_EQ(error, RT_ERROR_NONE);
 
-    RefObject<Context *> *refObject = NULL;
-    refObject = (RefObject<Context *> *)((Runtime *)Runtime::Instance())->PrimaryContextRetain(devId);
+    RefObject<Context*>* refObject = NULL;
+    refObject = (RefObject<Context*>*)((Runtime*)Runtime::Instance())->PrimaryContextRetain(devId);
     ctx = refObject->GetVal();
 
     bool ret = ctx->IsStreamNotSync(RT_STREAM_CP_PROCESS_USE);
@@ -763,7 +737,7 @@ TEST_F(DavidStreamTest, SYNCHRONIZE_TEST_DAVID)
     ret = ctx->IsStreamNotSync(RT_STREAM_DEFAULT);
     EXPECT_EQ(ret, false);
 
-    (void)((Runtime *)Runtime::Instance())->PrimaryContextRelease(devId);
+    (void)((Runtime*)Runtime::Instance())->PrimaryContextRelease(devId);
 }
 
 TEST_F(DavidStreamTest, davidstream_IsReclaimAsync)
@@ -772,11 +746,11 @@ TEST_F(DavidStreamTest, davidstream_IsReclaimAsync)
     rtStream_t stream;
     rtContext_t ctx;
     TaskInfo tsk = {};
-    Runtime *rtInstance = (Runtime *)Runtime::Instance();
+    Runtime* rtInstance = (Runtime*)Runtime::Instance();
 
     error = rtStreamCreate(&stream, 0);
     EXPECT_EQ(error, RT_ERROR_NONE);
-    DavidStream *stream_var = (DavidStream *)(rt_ut::UnwrapOrNull<Stream>(stream));
+    DavidStream* stream_var = (DavidStream*)(rt_ut::UnwrapOrNull<Stream>(stream));
 
     tsk.type = TS_TASK_TYPE_NOTIFY_WAIT;
     bool ret = stream_var->IsReclaimAsync(&tsk);
@@ -808,14 +782,12 @@ TEST_F(DavidStreamTest, davidstream_IsReclaimAsync)
 
 TEST_F(DavidStreamTest, TestCreateStreamAndGet)
 {
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::DevMemAlloc).stubs().will(returnValue(0));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::GetSqRegVirtualAddrBySqid)
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::DevMemAlloc).stubs().will(returnValue(0));
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::GetSqRegVirtualAddrBySqid)
         .stubs()
         .will(returnValue(0));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::MemCopySync).stubs().will(returnValue(0));
-    MOCKER_CPP_VIRTUAL(device_, &Device::CheckFeatureSupport)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::MemCopySync).stubs().will(returnValue(0));
+    MOCKER_CPP_VIRTUAL(device_, &Device::CheckFeatureSupport).stubs().will(returnValue(true));
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_CP_PROCESS_USE);
     EXPECT_EQ(res, RT_ERROR_NONE);
@@ -827,18 +799,12 @@ TEST_F(DavidStreamTest, TestCreateStreamAndGet)
 TEST_F(DavidStreamTest, TestCreateAutoSplitStreamAndGet)
 {
     MOCKER_CPP(&Stream::AllocExecutedTimesSvm).stubs().will(returnValue(RT_ERROR_NONE));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::DevMemAlloc)
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::DevMemAlloc).stubs().will(returnValue(0));
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::GetSqRegVirtualAddrBySqid)
         .stubs()
         .will(returnValue(0));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::GetSqRegVirtualAddrBySqid)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP_VIRTUAL((NpuDriver *)device_->Driver_(), &NpuDriver::MemCopySync)
-        .stubs()
-        .will(returnValue(0));
-    MOCKER_CPP_VIRTUAL(device_, &Device::CheckFeatureSupport)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP_VIRTUAL((NpuDriver*)device_->Driver_(), &NpuDriver::MemCopySync).stubs().will(returnValue(0));
+    MOCKER_CPP_VIRTUAL(device_, &Device::CheckFeatureSupport).stubs().will(returnValue(true));
     rtStream_t stream = 0;
     rtError_t res = rtStreamCreateWithFlags(&stream, 0, RT_STREAM_PERSISTENT);
     EXPECT_EQ(res, RT_ERROR_NONE);
@@ -849,35 +815,36 @@ TEST_F(DavidStreamTest, TestCreateAutoSplitStreamAndGet)
 
 TEST_F(DavidStreamTest, IsTaskExcuted_Test)
 {
-    DavidStream *stream = (DavidStream *)stream_;
+    DavidStream* stream = (DavidStream*)stream_;
     uint32_t executeEndTaskid = 10;
     uint32_t taskId = 5;
     bool result = stream->IsTaskExcuted(executeEndTaskid, taskId);
     EXPECT_EQ(result, true);
 }
- 
+
 TEST_F(DavidStreamTest, SeparateSendAndRecycleError)
 {
-    DavidStream *stream = (DavidStream *)stream_;
+    DavidStream* stream = (DavidStream*)stream_;
     MOCKER_CPP(&Stream::IsSeparateSendAndRecycle).stubs().will(returnValue(true));
 
     rtError_t error = stream->ResClear();
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
- 
-TEST_F(DavidStreamTest, TestSeparateSendAndRecycle3) {
-    DavidStream *stream = (DavidStream *)stream_;
+
+TEST_F(DavidStreamTest, TestSeparateSendAndRecycle3)
+{
+    DavidStream* stream = (DavidStream*)stream_;
     rtError_t ret;
     MOCKER_CPP(&Stream::IsSeparateSendAndRecycle).stubs().will(returnValue(true));
     stream->SetBindFlag(false);
     ret = SubmitTaskPostProc(stream, 0, true, 100);
 
-    EXPECT_EQ(ret, RT_ERROR_NONE); 
+    EXPECT_EQ(ret, RT_ERROR_NONE);
 }
- 
+
 TEST_F(DavidStreamTest, GetTaskPosHead_taskResMangIsNull)
 {
-    DavidStream *stream = new DavidStream(device_, 0, 0, nullptr);
+    DavidStream* stream = new DavidStream(device_, 0, 0, nullptr);
     uint32_t posHead = stream->GetTaskPosHead();
     EXPECT_EQ(posHead, 0U);
     delete stream;
@@ -885,7 +852,7 @@ TEST_F(DavidStreamTest, GetTaskPosHead_taskResMangIsNull)
 
 TEST_F(DavidStreamTest, GetTaskPosTail_taskResMangIsNull)
 {
-    DavidStream *stream = new DavidStream(device_, 0, 0, nullptr);
+    DavidStream* stream = new DavidStream(device_, 0, 0, nullptr);
     uint32_t posTail = stream->GetTaskPosTail();
     EXPECT_EQ(posTail, 0U);
     delete stream;
@@ -893,60 +860,58 @@ TEST_F(DavidStreamTest, GetTaskPosTail_taskResMangIsNull)
 
 TEST_F(DavidStreamTest, SeparateSendAndRecycleError2)
 {
-    DavidStream *stream = (DavidStream *)stream_;
+    DavidStream* stream = (DavidStream*)stream_;
     MOCKER_CPP(&Stream::IsSeparateSendAndRecycle).stubs().will(returnValue(true));
-    
+
     rtError_t error = stream->ResClear();
     EXPECT_EQ(error, RT_ERROR_NONE);
 }
 
 TEST_F(DavidStreamTest, TestSeparateSendAndRecycle4)
 {
-    DavidStream *stream = (DavidStream *)stream_;
+    DavidStream* stream = (DavidStream*)stream_;
     rtError_t ret;
     MOCKER_CPP(&Stream::IsSeparateSendAndRecycle).stubs().will(returnValue(true));
     stream->SetBindFlag(false);
     ret = SubmitTaskPostProc(stream, 0, true, 100);
-    EXPECT_EQ(ret, RT_ERROR_NONE); 
+    EXPECT_EQ(ret, RT_ERROR_NONE);
 }
 
 TEST_F(DavidStreamTest, TestSyncDelayTime)
 {
-    DavidStream *stream = (DavidStream *)stream_;
+    DavidStream* stream = (DavidStream*)stream_;
 
     uint16_t finishedId = 10U;
     uint16_t taskId = 30U;
     uint16_t sqHead = 0U;
     bool isFinish = stream->SynchronizeDelayTime(finishedId, taskId, sqHead);
-    EXPECT_EQ(isFinish, false); 
+    EXPECT_EQ(isFinish, false);
 
     finishedId = 25U;
     isFinish = stream->SynchronizeDelayTime(finishedId, taskId, sqHead);
-    EXPECT_EQ(isFinish, true); 
+    EXPECT_EQ(isFinish, true);
 
     sqHead = 1U;
-    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &DavidStream::IsTaskExcuted)
-        .stubs()
-        .will(returnValue(false));
+    MOCKER_CPP_VIRTUAL((DavidStream*)stream, &DavidStream::IsTaskExcuted).stubs().will(returnValue(false));
     isFinish = stream->SynchronizeDelayTime(finishedId, taskId, sqHead);
-    EXPECT_EQ(isFinish, false); 
+    EXPECT_EQ(isFinish, false);
 }
 
 TEST_F(DavidStreamTest, ExpandStreamRecycleModelBindStreamAllTask)
 {
-    DavidStream *stream = (DavidStream *)stream_;
+    DavidStream* stream = (DavidStream*)stream_;
 
-    Stream *stream_var = stream_;
+    Stream* stream_var = stream_;
     stream_var->pendingNum_.Set(0);
     stream_var->delayRecycleTaskid_.push_back(0);
-    std::cout<<"stream create success."<<std::endl;
+    std::cout << "stream create success." << std::endl;
 
     stream->ExpandStreamRecycleModelBindStreamAllTask();
 }
 
 TEST_F(DavidStreamTest, RecordPosToTaskIdMap)
 {
-    DavidStream *stream = (DavidStream *)stream_;
+    DavidStream* stream = (DavidStream*)stream_;
     stream->publicQueueHead_ = 0U;
     stream->publicQueueTail_ = 0U;
     stream->StarsShowPublicQueueDfxInfo();
@@ -955,7 +920,7 @@ TEST_F(DavidStreamTest, RecordPosToTaskIdMap)
     stream->StarsShowPublicQueueDfxInfo();
     stream->StarsShowStmDfxInfo();
     TaskInfo taskInfo = {};
-    TaskInfo *task = &taskInfo;
+    TaskInfo* task = &taskInfo;
 
     InitByStream(task, stream_);
     AicpuTaskInit(task, 1, 0);

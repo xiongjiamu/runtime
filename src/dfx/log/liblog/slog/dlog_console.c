@@ -25,8 +25,8 @@ extern "C" {
 bool DlogCheckEnvStdout(void)
 {
     static int32_t stdoutFlag = -1;
-    if (stdoutFlag == -1) {   
-        const char *envres = NULL;
+    if (stdoutFlag == -1) {
+        const char* envres = NULL;
         MM_SYS_GET_ENV(MM_ENV_ASCEND_SLOG_PRINT_TO_STDOUT, (envres));
         if ((envres != NULL) && (strcmp(envres, "1") == 0)) {
             stdoutFlag = 1;
@@ -41,13 +41,13 @@ bool DlogCheckEnvStdout(void)
  * @brief       : write to console
  * @param [in]  : logMsg        struct of log message
  */
-void DlogWriteToConsole(LogMsg *logMsg)
+void DlogWriteToConsole(LogMsg* logMsg)
 {
 #ifndef _LOG_UT
     DlogSetMessageNl(logMsg);
     int32_t fd = ToolFileno(stdout);
     ONE_ACT_ERR_LOG(fd <= 0, return, "file_handle is invalid, file_handle=%d.", fd);
-    (void)ToolWrite(fd, (void *)logMsg->logContent, logMsg->contentLength);
+    (void)ToolWrite(fd, (void*)logMsg->logContent, logMsg->contentLength);
 #else
     return;
 #endif

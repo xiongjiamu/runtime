@@ -12,7 +12,7 @@
 #include "log_platform.h"
 namespace Adx {
 
-STATIC int32_t CreateProcess(const char *fileName, const mmArgvEnv *env, mmProcess *id)
+STATIC int32_t CreateProcess(const char* fileName, const mmArgvEnv* env, mmProcess* id)
 {
     if ((id == nullptr) || (fileName == nullptr)) {
         return EN_INVALID_PARAM;
@@ -22,8 +22,8 @@ STATIC int32_t CreateProcess(const char *fileName, const mmArgvEnv *env, mmProce
         return EN_ERROR;
     }
     if (child == MMPA_ZERO) {
-        CHAR * const *  argv = nullptr;
-        CHAR * const *  envp = nullptr;
+        CHAR* const* argv = nullptr;
+        CHAR* const* envp = nullptr;
         if (env != nullptr) {
             if (env->argv != nullptr) {
                 argv = env->argv;
@@ -47,8 +47,9 @@ int32_t AdxCreateProcess(IdeString command)
     IdeString exe = "/bin/sh";
     IdeString sh = "sh";
     IdeString shArg = "-c";
-    IdeStringBuffer argv[] = {const_cast<IdeStringBuffer>(sh), const_cast<IdeStringBuffer>(shArg),
-        const_cast<IdeStringBuffer>(command), nullptr};
+    IdeStringBuffer argv[] = {
+        const_cast<IdeStringBuffer>(sh), const_cast<IdeStringBuffer>(shArg), const_cast<IdeStringBuffer>(command),
+        nullptr};
     IdeString envPath = "PATH=/usr/bin:/usr/sbin:/var";
     IdeStringBuffer envp[] = {const_cast<IdeStringBuffer>(envPath)};
     mmArgvEnv argvEnv;
@@ -71,4 +72,4 @@ int32_t AdxCreateProcess(IdeString command)
     }
     return SYS_OK;
 }
-}
+} // namespace Adx

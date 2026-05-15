@@ -28,18 +28,11 @@ protected:
         std::cout << "TprtDeviceTest start" << std::endl;
     }
 
-    static void TearDownTestCase()
-    {
-        std::cout << "TprtDeviceTest end" << std::endl;
-    }
+    static void TearDownTestCase() { std::cout << "TprtDeviceTest end" << std::endl; }
 
-    virtual void SetUp()
-    {}
+    virtual void SetUp() {}
 
-    virtual void TearDown()
-    {
-        GlobalMockObject::verify();
-    }
+    virtual void TearDown() { GlobalMockObject::verify(); }
 };
 
 TEST_F(TprtDeviceTest, TprtSqCqAlloc_Success)
@@ -191,7 +184,7 @@ TEST_F(TprtDeviceTest, RunCheckTaskTimeout_WithSqHandles)
     uint32_t devId = 0;
     TprtDevice* tprtDev = new TprtDevice(devId);
     cce::tprt::TprtManage::tprt_ = new (std::nothrow) cce::tprt::TprtManage();
-    TprtManage *manage = TprtManage::Instance();
+    TprtManage* manage = TprtManage::Instance();
     uint32_t sqId = 1;
     TprtSqHandle* sqHandle = new TprtSqHandle(devId, sqId);
     sqHandle->SqSetSqState(TPRT_SQ_STATE_IS_RUNNING);

@@ -10,20 +10,20 @@
 #include "context.hpp"
 namespace cce {
 namespace runtime {
-void Context::GetStreamlist(rtStreamlistType_t type, StreamList_t *stmList)
+void Context::GetStreamlist(rtStreamlistType_t type, StreamList_t* stmList)
 {
     UNUSED(type);
     UNUSED(stmList);
     return;
 }
 
-void Context::GetModelList(ModelList_t *mdlList)
+void Context::GetModelList(ModelList_t* mdlList)
 {
     UNUSED(mdlList);
     return;
 }
 
-rtError_t Context::RDMASend(const uint32_t sqIndex, const uint32_t wqeIndex, Stream * const stm)
+rtError_t Context::RDMASend(const uint32_t sqIndex, const uint32_t wqeIndex, Stream* const stm)
 {
     UNUSED(sqIndex);
     UNUSED(wqeIndex);
@@ -31,8 +31,8 @@ rtError_t Context::RDMASend(const uint32_t sqIndex, const uint32_t wqeIndex, Str
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
-rtError_t Context::RdmaDbSendToDev(const uint32_t dbIndex, const uint64_t dbInfo, Stream * const stm,
-    const uint32_t taskSqe) const
+rtError_t Context::RdmaDbSendToDev(
+    const uint32_t dbIndex, const uint64_t dbInfo, Stream* const stm, const uint32_t taskSqe) const
 {
     UNUSED(dbIndex);
     UNUSED(dbInfo);
@@ -41,12 +41,12 @@ rtError_t Context::RdmaDbSendToDev(const uint32_t dbIndex, const uint64_t dbInfo
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 
-rtError_t Context::RdmaDbSend(const uint32_t dbIndex, const uint64_t dbInfo, Stream * const stm)
+rtError_t Context::RdmaDbSend(const uint32_t dbIndex, const uint64_t dbInfo, Stream* const stm)
 {
     UNUSED(dbIndex);
     UNUSED(dbInfo);
     UNUSED(stm);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
-}
-}
+} // namespace runtime
+} // namespace cce

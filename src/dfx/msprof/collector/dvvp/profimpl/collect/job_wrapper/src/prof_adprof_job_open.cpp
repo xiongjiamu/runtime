@@ -18,7 +18,7 @@ namespace JobWrapper {
 using namespace analysis::dvvp::common::error;
 using namespace Analysis::Dvvp::Common::Platform;
 const std::string LIBTSD_LIB_PATH = "libtsdclient.so";
-const char * const ADPROF_EVENT_MSG_GRP_NAME = "prof_adprof_grp";
+const char* const ADPROF_EVENT_MSG_GRP_NAME = "prof_adprof_grp";
 constexpr uint32_t PROCESS_NUM = 1;
 
 int32_t ProfAdprofJob::Init(const SHARED_PTR_ALIA<CollectionJobCfg> cfg)
@@ -54,14 +54,15 @@ int32_t ProfAdprofJob::Init(const SHARED_PTR_ALIA<CollectionJobCfg> cfg)
             MSPROF_LOGW("[ProfAdprofJob]Driver not support drvDeviceGetPhyIdByIndex interface.");
             phyId_ = static_cast<uint32_t>(cfg->comParams->devId);
         } else {
-            MSPROF_LOGE("[ProfAdprofJob]Failed to get phyId by devId: %u, err: %d.",
+            MSPROF_LOGE(
+                "[ProfAdprofJob]Failed to get phyId by devId: %u, err: %d.",
                 static_cast<uint32_t>(cfg->comParams->devId), err);
             return PROFILING_FAILED;
         }
     }
 
-    MSPROF_LOGI("[ProfAdprofJob]Adprof get phyId: %u by devId: %u.", phyId_,
-        static_cast<uint32_t>(cfg->comParams->devId));
+    MSPROF_LOGI(
+        "[ProfAdprofJob]Adprof get phyId: %u by devId: %u.", phyId_, static_cast<uint32_t>(cfg->comParams->devId));
     collectionJobCfg_ = cfg;
     int32_t ret = InitAdprof();
     if (ret != PROFILING_SUCCESS) {
@@ -71,6 +72,6 @@ int32_t ProfAdprofJob::Init(const SHARED_PTR_ALIA<CollectionJobCfg> cfg)
 
     return PROFILING_SUCCESS;
 }
-}
-}
-}
+} // namespace JobWrapper
+} // namespace Dvvp
+} // namespace Analysis

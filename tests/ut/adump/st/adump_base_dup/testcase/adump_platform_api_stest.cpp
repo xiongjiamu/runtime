@@ -22,10 +22,7 @@ using namespace Adx;
 class DupAdumpPlatformApiStest : public testing::Test {
 protected:
     virtual void SetUp() {}
-    virtual void TearDown()
-    {
-        GlobalMockObject::verify();
-    }
+    virtual void TearDown() { GlobalMockObject::verify(); }
 };
 
 TEST_F(DupAdumpPlatformApiStest, Test_GetAicoreSizeInfo)

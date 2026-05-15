@@ -19,7 +19,7 @@ namespace runtime {
 // Optimized 32-bit memory fill (automatically handles alignment and SIMD selection)
 void MemsetD32Optimized(uint32_t* dst, uint32_t value, size_t count);
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce
 
-#endif  // SIMD_MEMSETD32_H
+#endif // SIMD_MEMSETD32_H

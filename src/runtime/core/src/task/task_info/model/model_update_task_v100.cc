@@ -16,12 +16,12 @@
 namespace cce {
 namespace runtime {
 
-void ConstructSqeForModelUpdateTask(TaskInfo * const taskInfo, rtStarsSqe_t *const command)
+void ConstructSqeForModelUpdateTask(TaskInfo* const taskInfo, rtStarsSqe_t* const command)
 {
-    MdlUpdateTaskInfo *mdlUpdateTaskInfo = &(taskInfo->u.mdlUpdateTask);
-    Stream * const stm = taskInfo->stream;
+    MdlUpdateTaskInfo* mdlUpdateTaskInfo = &(taskInfo->u.mdlUpdateTask);
+    Stream* const stm = taskInfo->stream;
 
-    RtStarsPhSqe *const sqe = &(command->phSqe);
+    RtStarsPhSqe* const sqe = &(command->phSqe);
     sqe->type = RT_STARS_SQE_TYPE_PLACE_HOLDER;
     sqe->ie = 0U;
     sqe->pre_p = 1U;
@@ -41,17 +41,20 @@ void ConstructSqeForModelUpdateTask(TaskInfo * const taskInfo, rtStarsSqe_t *con
     sqe->u.mdTaskUpdateInfo.desStreamId = mdlUpdateTaskInfo->desStreamId;
     sqe->u.mdTaskUpdateInfo.exeStreamId = mdlUpdateTaskInfo->exeStreamId;
 
-    RT_LOG(RT_LOG_INFO, "[Offset]descBuf=%llu,tilingKey=%llu,blockDim=%llu,tilingTab=%llu.",
-        mdlUpdateTaskInfo->descBufOffset, mdlUpdateTaskInfo->tilingKeyOffset,
-        mdlUpdateTaskInfo->blockDimOffset, mdlUpdateTaskInfo->tilingTabOffset);
+    RT_LOG(
+        RT_LOG_INFO, "[Offset]descBuf=%llu,tilingKey=%llu,blockDim=%llu,tilingTab=%llu.",
+        mdlUpdateTaskInfo->descBufOffset, mdlUpdateTaskInfo->tilingKeyOffset, mdlUpdateTaskInfo->blockDimOffset,
+        mdlUpdateTaskInfo->tilingTabOffset);
 
     PrintSqe(command, "ModelUpdateTask");
-    RT_LOG(RT_LOG_INFO, "Send TS_TASK_TYPE_MODEL_TASK_UPDATE succ,"
+    RT_LOG(
+        RT_LOG_INFO,
+        "Send TS_TASK_TYPE_MODEL_TASK_UPDATE succ,"
         "sqe_type=%u, pre_p=%u, stream_id=%u, task_id=%u, task_type=%u",
         sqe->type, sqe->pre_p, sqe->rt_streamID, sqe->task_id, sqe->task_type);
 
     return;
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

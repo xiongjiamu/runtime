@@ -19,7 +19,7 @@
 
 namespace cce {
 namespace runtime {
-EventExpandingPool::EventExpandingPool(Device * const dev)
+EventExpandingPool::EventExpandingPool(Device* const dev)
     : NoCopy(), device_(dev), eventIdCount_(EVENT_INIT_VALUE), lastEventId_(0U), poolIndex_(0U)
 {
     for (int i = 0; i < MAX_POOL_CNT; ++i) {
@@ -34,59 +34,69 @@ EventExpandingPool::~EventExpandingPool()
     }
 }
 
-void *EventExpandingPool::MallocBufferForEvent(const size_t size, void * const para)
+void* EventExpandingPool::MallocBufferForEvent(const size_t size, void* const para)
 {
-    void *addr = nullptr;
-    Device * const dev = static_cast<Device *>(para);
+    void* addr = nullptr;
+    Device* const dev = static_cast<Device*>(para);
     rtError_t error = dev->Driver_()->DevMemAlloc(&addr, static_cast<uint64_t>(size), RT_MEMORY_DDR, dev->Id_());
-    COND_RETURN_WARN(error != RT_ERROR_NONE, nullptr, "device mem alloc pool mem failed, "
+    COND_RETURN_WARN(
+        error != RT_ERROR_NONE, nullptr,
+        "device mem alloc pool mem failed, "
         "size=%u(bytes), kind=%d, device_id=%u, retCode=%#x",
         size, RT_MEMORY_DDR, dev->Id_(), static_cast<uint32_t>(error));
     error = dev->Driver_()->MemSetSync(addr, static_cast<uint64_t>(size), 0, static_cast<uint64_t>(size));
-    COND_PROC_RETURN_WARN(error != RT_ERROR_NONE, nullptr, (void)dev->Driver_()->DevMemFree(addr, dev->Id_()), 
-            "device memset sync failed, size=%u(bytes), kind=%d, device_id=%u, retCode=%#x",
-            size, RT_MEMORY_DDR, dev->Id_(), static_cast<uint32_t>(error));
+    COND_PROC_RETURN_WARN(
+        error != RT_ERROR_NONE, nullptr, (void)dev->Driver_()->DevMemFree(addr, dev->Id_()),
+        "device memset sync failed, size=%u(bytes), kind=%d, device_id=%u, retCode=%#x", size, RT_MEMORY_DDR,
+        dev->Id_(), static_cast<uint32_t>(error));
     return addr;
 }
 
-void EventExpandingPool::FreeBufferForEvent(void * const addr, void * const para)
+void EventExpandingPool::FreeBufferForEvent(void* const addr, void* const para)
 {
-    Device * const dev = static_cast<Device *>(para);
+    Device* const dev = static_cast<Device*>(para);
     rtError_t error = dev->Driver_()->DevMemFree(addr, dev->Id_());
-    COND_LOG(error != RT_ERROR_NONE, "device mem free failed, device_id=%u, retCode=%#x!",
-        dev->Id_(), static_cast<uint32_t>(error));
+    COND_LOG(
+        error != RT_ERROR_NONE, "device mem free failed, device_id=%u, retCode=%#x!", dev->Id_(),
+        static_cast<uint32_t>(error));
 }
 
-rtError_t EventExpandingPool::AllocAndInsertEvent(void** const eventAddr, int32_t *eventId)
+rtError_t EventExpandingPool::AllocAndInsertEvent(void** const eventAddr, int32_t* eventId)
 {
     const std::unique_lock<std::mutex> taskLock(EventMapLock_);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, eventIdCount_ == INT32_MAX, RT_ERROR_DRV_NO_EVENT_RESOURCES,
+    COND_RETURN_ERROR_MSG_CALL(
+        ERR_MODULE_SYSTEM, eventIdCount_ == INT32_MAX, RT_ERROR_DRV_NO_EVENT_RESOURCES,
         "event count is reaching the maximum.");
     int32_t currentEventId = -1;
- 	uint16_t oriPoolIndex = poolIndex_;
- 	do {
- 	    if (eventAllocator_[poolIndex_] == nullptr) {
- 	        eventAllocator_[poolIndex_] = new (std::nothrow) BufferAllocator(sizeof(uint8_t), EVENT_INIT_CNT, PER_POOL_CNT,
- 	            BufferAllocator::LINEAR, &MallocBufferForEvent, &FreeBufferForEvent, device_);
- 	        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, eventAllocator_[poolIndex_] == nullptr, RT_ERROR_MEMORY_ALLOCATION,
- 	            "Init EventExpandingPool failed.");
- 	        RT_LOG(RT_LOG_INFO, "Init EventExpandingPool success, poolIndex=%hu.", poolIndex_);
- 	    }
- 	 
- 	    currentEventId = eventAllocator_[poolIndex_]->AllocIdWithoutRetry(false);
- 	    if (currentEventId >= 0) {
- 	        break; // alloc success
- 	    }
- 	    poolIndex_ = (poolIndex_ + 1U) % MAX_POOL_CNT;
- 	} while (oriPoolIndex != poolIndex_); // only one loop
- 	COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, currentEventId < 0, RT_ERROR_DRV_NO_EVENT_RESOURCES,
- 	    "Alloc event_id form event pool failed.");
- 	lastEventId_ = EVENT_INIT_VALUE + (PER_POOL_CNT * poolIndex_) + currentEventId; // (init:65536) + (PER_POOL_CNT * index)  + cur
- 	*eventAddr = eventAllocator_[poolIndex_]->GetItemById(currentEventId, false);
+    uint16_t oriPoolIndex = poolIndex_;
+    do {
+        if (eventAllocator_[poolIndex_] == nullptr) {
+            eventAllocator_[poolIndex_] = new (std::nothrow) BufferAllocator(
+                sizeof(uint8_t), EVENT_INIT_CNT, PER_POOL_CNT, BufferAllocator::LINEAR, &MallocBufferForEvent,
+                &FreeBufferForEvent, device_);
+            COND_RETURN_ERROR_MSG_CALL(
+                ERR_MODULE_SYSTEM, eventAllocator_[poolIndex_] == nullptr, RT_ERROR_MEMORY_ALLOCATION,
+                "Init EventExpandingPool failed.");
+            RT_LOG(RT_LOG_INFO, "Init EventExpandingPool success, poolIndex=%hu.", poolIndex_);
+        }
+
+        currentEventId = eventAllocator_[poolIndex_]->AllocIdWithoutRetry(false);
+        if (currentEventId >= 0) {
+            break; // alloc success
+        }
+        poolIndex_ = (poolIndex_ + 1U) % MAX_POOL_CNT;
+    } while (oriPoolIndex != poolIndex_); // only one loop
+    COND_RETURN_ERROR_MSG_CALL(
+        ERR_MODULE_SYSTEM, currentEventId < 0, RT_ERROR_DRV_NO_EVENT_RESOURCES,
+        "Alloc event_id form event pool failed.");
+    lastEventId_ =
+        EVENT_INIT_VALUE + (PER_POOL_CNT * poolIndex_) + currentEventId; // (init:65536) + (PER_POOL_CNT * index)  + cur
+    *eventAddr = eventAllocator_[poolIndex_]->GetItemById(currentEventId, false);
     *eventId = lastEventId_;
     eventIdCount_++;
-    RT_LOG(RT_LOG_INFO, "get event id, event_id=%d, lastEventId=%d, poolIndex=%d, currentEventId=%d.",
-        *eventId, lastEventId_, poolIndex_, currentEventId);
+    RT_LOG(
+        RT_LOG_INFO, "get event id, event_id=%d, lastEventId=%d, poolIndex=%d, currentEventId=%d.", *eventId,
+        lastEventId_, poolIndex_, currentEventId);
     return RT_ERROR_NONE;
 }
 
@@ -94,9 +104,9 @@ void EventExpandingPool::FreeEventId(int32_t eventId)
 {
     const std::unique_lock<std::mutex> taskLock(EventMapLock_);
     uint16_t poolIndex = (eventId - EVENT_INIT_VALUE) / PER_POOL_CNT;
- 	int32_t id = (eventId - EVENT_INIT_VALUE) % PER_POOL_CNT;
- 	COND_RETURN_VOID(poolIndex >= MAX_POOL_CNT, "Free event id failed, event_id=%d, poolIndex=%u.", eventId, poolIndex);
- 	eventAllocator_[poolIndex]->FreeById(id);
+    int32_t id = (eventId - EVENT_INIT_VALUE) % PER_POOL_CNT;
+    COND_RETURN_VOID(poolIndex >= MAX_POOL_CNT, "Free event id failed, event_id=%d, poolIndex=%u.", eventId, poolIndex);
+    eventAllocator_[poolIndex]->FreeById(id);
     eventIdCount_--;
 }
 
@@ -108,11 +118,11 @@ rtError_t EventExpandingPool::ResetBufferForEvent()
         if (allocator == nullptr) {
             continue;
         }
-        
+
         const rtError_t error = allocator->MemsetBuffers(device_, 0U);
         ERROR_RETURN(error, "ResetBufferForEvent failed, poolIdx=%zu", poolIdx);
     }
     return RT_ERROR_NONE;
 }
-}
-}
+} // namespace runtime
+} // namespace cce

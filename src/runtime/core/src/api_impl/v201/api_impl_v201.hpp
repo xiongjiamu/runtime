@@ -18,9 +18,9 @@ namespace runtime {
 class ApiImplV201 : public ApiImplDavid {
 public:
     // dqs
-    rtError_t LaunchDqsTask(Stream * const stm, const rtDqsTaskCfg_t * const taskCfg) override;
+    rtError_t LaunchDqsTask(Stream* const stm, const rtDqsTaskCfg_t* const taskCfg) override;
 };
-}
-}
+} // namespace runtime
+} // namespace cce
 
-#endif  // __CCE_RUNTIME_API_IMPL_V201_HPP__
+#endif // __CCE_RUNTIME_API_IMPL_V201_HPP__

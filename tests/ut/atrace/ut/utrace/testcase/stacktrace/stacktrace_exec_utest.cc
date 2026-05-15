@@ -20,9 +20,9 @@
 #include "scd_process.h"
 
 extern "C" {
-    void TraceInit(void);
-    void TraceExit(void);
-    int32_t ScExecEntry(void *args);
+void TraceInit(void);
+void TraceExit(void);
+int32_t ScExecEntry(void* args);
 }
 
 void Mocker_Subprocess(void)
@@ -32,13 +32,13 @@ void Mocker_Subprocess(void)
     MOCKER(ScdCoreEnd).stubs().will(invoke(ScExecEnd));
 }
 
-class TraceExecUtest: public testing::Test {
+class TraceExecUtest : public testing::Test {
 protected:
     virtual void SetUp()
     {
-        system("mkdir -p " LLT_TEST_DIR );
+        system("mkdir -p " LLT_TEST_DIR);
         system("rm -rf " LLT_TEST_DIR "/*");
-        struct passwd *pwd = getpwuid(getuid());
+        struct passwd* pwd = getpwuid(getuid());
         pwd->pw_dir = LLT_TEST_DIR;
         MOCKER(getpwuid).stubs().will(returnValue(pwd));
         Mocker_Subprocess();
@@ -49,16 +49,12 @@ protected:
     {
         TraceExit();
         GlobalMockObject::verify();
-        system("rm -rf " LLT_TEST_DIR );
+        system("rm -rf " LLT_TEST_DIR);
     }
 
-    static void SetUpTestCase()
-    {
-    }
+    static void SetUpTestCase() {}
 
-    static void TearDownTestCase()
-    {
-    }
+    static void TearDownTestCase() {}
 
     void EXPECT_CheckArgs(int32_t pid, int32_t tid, int32_t signo);
 };
@@ -81,24 +77,22 @@ TEST_F(TraceExecUtest, TestScExecSetArgs)
     int32_t ret = 0;
 
     MOCKER(memcpy_s).stubs().will(returnValue(-1));
-    ret = ScExecEntry((void * )&args);
+    ret = ScExecEntry((void*)&args);
     EXPECT_EQ(SCD_ERR_CODE_SET_ARG, ret);
     GlobalMockObject::verify();
 
-    MOCKER(memcpy_s).stubs().will(returnValue(0))
-        .then(returnValue(-1));
-    ret = ScExecEntry((void * )&args);
+    MOCKER(memcpy_s).stubs().will(returnValue(0)).then(returnValue(-1));
+    ret = ScExecEntry((void*)&args);
     EXPECT_EQ(SCD_ERR_CODE_SET_ARG, ret);
     GlobalMockObject::verify();
 
     MOCKER(strcpy_s).stubs().will(returnValue(-1));
-    ret = ScExecEntry((void * )&args);
+    ret = ScExecEntry((void*)&args);
     EXPECT_EQ(SCD_ERR_CODE_SET_ARG, ret);
     GlobalMockObject::verify();
 
-    MOCKER(strcpy_s).stubs().will(returnValue(0))
-        .then(returnValue(-1));
-    ret = ScExecEntry((void * )&args);
+    MOCKER(strcpy_s).stubs().will(returnValue(0)).then(returnValue(-1));
+    ret = ScExecEntry((void*)&args);
     EXPECT_EQ(SCD_ERR_CODE_SET_ARG, ret);
     GlobalMockObject::verify();
 }
@@ -113,22 +107,22 @@ TEST_F(TraceExecUtest, TestScExecEntry)
     EXPECT_EQ(1, ret);
 
     MOCKER(pipe2).stubs().will(returnValue(-1));
-    ret = ScExecEntry((void * )&args);
+    ret = ScExecEntry((void*)&args);
     EXPECT_EQ(SCD_ERR_CODE_PIPE2, ret);
     GlobalMockObject::verify();
 
     MOCKER(mocker_fcntl).stubs().will(returnValue(-1));
-    ret = ScExecEntry((void * )&args);
+    ret = ScExecEntry((void*)&args);
     EXPECT_EQ(SCD_ERR_CODE_FCNTL, ret);
     GlobalMockObject::verify();
 
     MOCKER(dup2).stubs().will(returnValue(-1));
-    ret = ScExecEntry((void * )&args);
+    ret = ScExecEntry((void*)&args);
     EXPECT_EQ(SCD_ERR_CODE_DUP2, ret);
     GlobalMockObject::verify();
 
     MOCKER(writev).stubs().will(returnValue(-1));
-    ret = ScExecEntry((void * )&args);
+    ret = ScExecEntry((void*)&args);
     EXPECT_EQ(SCD_ERR_CODE_WRITEV, ret);
     GlobalMockObject::verify();
 
@@ -136,7 +130,7 @@ TEST_F(TraceExecUtest, TestScExecEntry)
     args.siginfo.si_value.sival_int = 0xAABB0003U;
     args.signo = SIG_ATRACE;
     MOCKER(writev).stubs().will(returnValue(-1));
-    ret = ScExecEntry((void * )&args);
+    ret = ScExecEntry((void*)&args);
     EXPECT_EQ(SCD_ERR_CODE_WRITEV, ret);
     GlobalMockObject::verify();
 }
@@ -145,7 +139,7 @@ TEST_F(TraceExecUtest, TestScExecStart)
 {
     ThreadArgument args = {0};
     int32_t child = -1;
-    void *stack = malloc(1024);
+    void* stack = malloc(1024);
     EXPECT_NE(nullptr, stack);
     TraStatus ret = TRACE_FAILURE;
 
@@ -164,8 +158,7 @@ TEST_F(TraceExecUtest, TestScExecStart)
     EXPECT_EQ(TRACE_FAILURE, ret);
     GlobalMockObject::verify();
 
-    MOCKER(mocker_prctl).stubs().will(returnValue(0))
-        .then(returnValue(-1));
+    MOCKER(mocker_prctl).stubs().will(returnValue(0)).then(returnValue(-1));
     MOCKER(mocker_clone).stubs().will(returnValue(123));
     ret = ScExecStart(stack, &args, &child);
     EXPECT_EQ(TRACE_SUCCESS, ret);
@@ -183,12 +176,9 @@ TEST_F(TraceExecUtest, TestScExecStart)
 }
 
 static int32_t g_waitpid_status = 0;
-static void waitpid_set(int32_t status)
-{
-    g_waitpid_status = status;
-}
+static void waitpid_set(int32_t status) { g_waitpid_status = status; }
 
-static pid_t waitpid_stub(pid_t pid, int *wstatus, int options)
+static pid_t waitpid_stub(pid_t pid, int* wstatus, int options)
 {
     if (pid == -1) {
         errno = 0;

@@ -17,14 +17,16 @@ namespace {
 constexpr uint32_t MS_RECOVERY_TIMEOUT_THRESHOLD = 500U;
 } // namespace
 
-void TriggerMemoryCorruptionCheck(rtExceptionInfo_t *const exceptionInfo, const Device *dev, uint32_t realDeviceId,
-    rtBinHandle binHandle, rtExceptionArgsInfo_t *kernelInfo)
+void TriggerMemoryCorruptionCheck(
+    rtExceptionInfo_t* const exceptionInfo, const Device* dev, uint32_t realDeviceId, rtBinHandle binHandle,
+    rtExceptionArgsInfo_t* kernelInfo)
 {
     if (exceptionInfo != nullptr) {
         if (exceptionInfo->expandInfo.type == RT_EXCEPTION_AICORE) {
             binHandle = exceptionInfo->expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin;
             kernelInfo = &(exceptionInfo->expandInfo.u.aicoreInfo.exceptionArgs);
-        } else if (exceptionInfo->expandInfo.type == RT_EXCEPTION_FUSION &&
+        } else if (
+            exceptionInfo->expandInfo.type == RT_EXCEPTION_FUSION &&
             exceptionInfo->expandInfo.u.fusionInfo.type == RT_FUSION_AICORE_CCU) {
             binHandle = exceptionInfo->expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.exceptionKernelInfo.bin;
             kernelInfo = &(exceptionInfo->expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs);
@@ -32,19 +34,19 @@ void TriggerMemoryCorruptionCheck(rtExceptionInfo_t *const exceptionInfo, const 
     }
 
     if (binHandle != nullptr) {
-        Program *program = RtPtrToPtr<Program *>(binHandle);
+        Program* program = RtPtrToPtr<Program*>(binHandle);
         CheckKernelMemoryCorruption(program, dev, realDeviceId, kernelInfo);
     }
 }
 
-void TaskFailCallBackNotify(rtExceptionInfo_t *const exceptionInfo)
+void TaskFailCallBackNotify(rtExceptionInfo_t* const exceptionInfo)
 {
     const uint32_t realDeviceId = exceptionInfo->deviceid;
     (void)Runtime::Instance()->GetUserDevIdByDeviceId(realDeviceId, &exceptionInfo->deviceid);
     TaskFailCallBackManager::Instance().Notify(exceptionInfo);
     OpTaskFailCallbackNotify(exceptionInfo);
 
-    Device *dev = Runtime::Instance()->GetDevice(realDeviceId, 0, false);
+    Device* dev = Runtime::Instance()->GetDevice(realDeviceId, 0, false);
     COND_RETURN_VOID(dev == nullptr, "dev is nullptr");
 
     uint32_t timeout = 0U;
@@ -64,59 +66,65 @@ void TaskFailCallBackNotify(rtExceptionInfo_t *const exceptionInfo)
     TriggerMemoryCorruptionCheck(exceptionInfo, dev, realDeviceId);
 }
 
-rtError_t TaskFailCallBackReg(const char_t *regName, void *callback, void *args,
-    TaskFailCallbackType type)
+rtError_t TaskFailCallBackReg(const char_t* regName, void* callback, void* args, TaskFailCallbackType type)
 {
     return TaskFailCallBackManager::Instance().RegTaskFailCallback(regName, callback, args, type);
 }
 
-rtError_t XpuTaskFailCallbackReg(const char_t *regName, void *callback)
+rtError_t XpuTaskFailCallbackReg(const char_t* regName, void* callback)
 {
     return XpuTaskFailCallBackManager::Instance().RegXpuTaskFailCallback(regName, callback);
 }
 
-void OpTaskFailCallbackNotify(rtExceptionInfo_t *const exceptionInfo)
+void OpTaskFailCallbackNotify(rtExceptionInfo_t* const exceptionInfo)
 {
     rtBinHandle binHandle;
 
     if (exceptionInfo->expandInfo.type == RT_EXCEPTION_AICORE) {
         binHandle = exceptionInfo->expandInfo.u.aicoreInfo.exceptionArgs.exceptionKernelInfo.bin;
-    } else if (exceptionInfo->expandInfo.type == RT_EXCEPTION_FUSION &&
+    } else if (
+        exceptionInfo->expandInfo.type == RT_EXCEPTION_FUSION &&
         exceptionInfo->expandInfo.u.fusionInfo.type == RT_FUSION_AICORE_AICPU) {
         binHandle = exceptionInfo->expandInfo.u.fusionInfo.u.aicoreCcuInfo.exceptionArgs.exceptionKernelInfo.bin;
     } else {
         binHandle = nullptr;
     }
-    
+
     if (binHandle == nullptr) {
         return;
     }
-    
-    Program *program = RtPtrToPtr<Program *>(binHandle);
+
+    Program* program = RtPtrToPtr<Program*>(binHandle);
     auto callback = program->opExceptionCallback_;
-    void *userData = program->opExceptionCallbackUserData_;
+    void* userData = program->opExceptionCallbackUserData_;
     if (callback != nullptr) {
-        RT_LOG(RT_LOG_ERROR, "excute binary exception callback, binHandle=%p, binHandle_id=%u, stream_id=%u, task_id=%u, retcode=%u",
+        RT_LOG(
+            RT_LOG_ERROR,
+            "excute binary exception callback, binHandle=%p, binHandle_id=%u, stream_id=%u, task_id=%u, retcode=%u",
             program, program->Id_(), exceptionInfo->streamid, exceptionInfo->taskid, exceptionInfo->retcode);
         callback(exceptionInfo, userData);
     }
 }
 
-rtError_t OpTaskFailCallbackReg(Program *binHandle, void *callback, void *userData)
+rtError_t OpTaskFailCallbackReg(Program* binHandle, void* callback, void* userData)
 {
     if (binHandle->opExceptionCallback_ != nullptr) {
-        RT_LOG(RT_LOG_INFO, "the callback in the current binHandle has already been assigned, binHandle=%p, binHandle_id=%u, callback=%p",
+        RT_LOG(
+            RT_LOG_INFO,
+            "the callback in the current binHandle has already been assigned, binHandle=%p, binHandle_id=%u, "
+            "callback=%p",
             binHandle, binHandle->Id_(), binHandle->opExceptionCallback_);
     }
 
     binHandle->opExceptionCallback_ = RtPtrToPtr<rtOpExceptionCallback>(callback);
     binHandle->opExceptionCallbackUserData_ = userData;
-    
-    RT_LOG(RT_LOG_INFO, "reg binary exception callback success, binHandle=%p, binHandle_id=%u, callback=%p, userData=%p",
-            binHandle, binHandle->Id_(), callback, userData);
-    
+
+    RT_LOG(
+        RT_LOG_INFO, "reg binary exception callback success, binHandle=%p, binHandle_id=%u, callback=%p, userData=%p",
+        binHandle, binHandle->Id_(), callback, userData);
+
     return RT_ERROR_NONE;
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

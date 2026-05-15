@@ -22,11 +22,12 @@ namespace Adx {
 namespace {
 constexpr uint32_t HIGH_ADDR_SHIFT = 48U;
 constexpr uint32_t MOUDLE_TYPE_SHIFT = 52U;
-}
+} // namespace
 
 struct RegisterTable {
-    RegisterTable(uint64_t regStartAddr, uint32_t regNum, uint8_t regByteWidth):
-        startAddr(regStartAddr), num(regNum), byteWidth(regByteWidth) {}
+    RegisterTable(uint64_t regStartAddr, uint32_t regNum, uint8_t regByteWidth)
+        : startAddr(regStartAddr), num(regNum), byteWidth(regByteWidth)
+    {}
     uint64_t startAddr;
     uint32_t num;
     uint8_t byteWidth;
@@ -40,29 +41,16 @@ struct RegisterStepTable {
 };
 
 struct ErrorRegisterTable {
-    ErrorRegisterTable(uint8_t regErrIndex, uint64_t regOffsetAddr, uint8_t regByteWidth, std::string regName):
-        errIndex(regErrIndex), offsetAddr(regOffsetAddr), byteWidth(regByteWidth), name(regName) {}
+    ErrorRegisterTable(uint8_t regErrIndex, uint64_t regOffsetAddr, uint8_t regByteWidth, std::string regName)
+        : errIndex(regErrIndex), offsetAddr(regOffsetAddr), byteWidth(regByteWidth), name(regName)
+    {}
     uint8_t errIndex;
     uint64_t offsetAddr;
     uint8_t byteWidth;
     std::string name;
 };
 
-enum class RegisterType {
-    SU,
-    VEC,
-    MTE,
-    CUBE,
-    BIU,
-    VEC_RB,
-    BIF,
-    L1,
-    MTE_AIV,
-    AIC,
-    AIV,
-    AIC_DBG,
-    AIV_DBG
-};
+enum class RegisterType { SU, VEC, MTE, CUBE, BIU, VEC_RB, BIF, L1, MTE_AIV, AIC, AIV, AIC_DBG, AIV_DBG };
 
 class RegisterInterface {
 public:
@@ -71,6 +59,7 @@ public:
     const std::vector<RegisterTable>& GetRegisterTable(RegisterType type) const;
     const std::vector<RegisterType>& GetRegisterTypes(uint8_t coreType) const;
     const std::vector<ErrorRegisterTable>& GetErrorRegisterTable() const;
+
 protected:
     std::map<RegisterType, std::vector<RegisterTable>> registerTableMap_;
     std::map<uint8_t, std::vector<RegisterType>> registerTypeMap_;
@@ -80,7 +69,8 @@ protected:
 class CloudV2Register : public RegisterInterface {
 public:
     CloudV2Register();
-    ~CloudV2Register() override {};
+    ~CloudV2Register() override{};
+
 private:
     uint64_t GetAddr(uint64_t regAddrHigh, uint64_t regAddrLow) const;
 };
@@ -88,10 +78,11 @@ private:
 class CloudV4Register : public RegisterInterface {
 public:
     CloudV4Register();
-    ~CloudV4Register() override {};
+    ~CloudV4Register() override{};
+
 private:
     uint64_t GetAddr(uint64_t type, uint64_t regAddrHigh, uint64_t regAddrLow) const;
-    void GenAddrByStep(RegisterType regType, const std::vector<RegisterStepTable> &regStepTab);
+    void GenAddrByStep(RegisterType regType, const std::vector<RegisterStepTable>& regStepTab);
     void InitErrorRegisterMap();
     void GenAICDbgAddr();
     void GenAIVDbgAddr();
@@ -107,7 +98,7 @@ class RegisterManager {
 public:
     RegisterManager();
     ~RegisterManager() {}
-    static RegisterManager &GetInstance();
+    static RegisterManager& GetInstance();
     const std::shared_ptr<RegisterInterface> GetRegister();
 
 private:
@@ -115,5 +106,5 @@ private:
 
     std::shared_ptr<RegisterInterface> register_;
 };
-}
+} // namespace Adx
 #endif

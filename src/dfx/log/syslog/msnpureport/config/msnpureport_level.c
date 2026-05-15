@@ -19,16 +19,16 @@ STATIC DEFINE_MODULE_LEVEL(g_moduleInfo);
 STATIC DEFINE_LEVEL_TYPES(g_levelName);
 
 /**
-* @brief       : get module info by module name
-* @param [in]  : name   module name
-* @return      : module info struct
-*/
-const ModuleInfo *GetModuleInfoByName(const char *name)
+ * @brief       : get module info by module name
+ * @param [in]  : name   module name
+ * @return      : module info struct
+ */
+const ModuleInfo* GetModuleInfoByName(const char* name)
 {
     if (name == NULL) {
         return NULL;
     }
-    const ModuleInfo *info = g_moduleInfo;
+    const ModuleInfo* info = g_moduleInfo;
     for (; (info != NULL) && (info->moduleName != NULL); info++) {
         if (strcmp(name, info->moduleName) == 0) {
             return info;
@@ -42,7 +42,7 @@ const ModuleInfo *GetModuleInfoByName(const char *name)
  * @param [in]  : name      string of level name
  * @return      : level
  */
-int32_t GetLevelIdByName(const char *name)
+int32_t GetLevelIdByName(const char* name)
 {
     if (name == NULL) {
         return -1;

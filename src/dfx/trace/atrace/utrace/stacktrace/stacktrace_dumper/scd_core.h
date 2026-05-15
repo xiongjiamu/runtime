@@ -16,7 +16,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
-#if defined (_ADIAG_LLT_) || !defined (ENABLE_SCD)
+#if defined(_ADIAG_LLT_) || !defined(ENABLE_SCD)
 int32_t ScdCoreMain(int32_t argc, const char** argv);
 #define MAIN ScdCoreMain
 #else

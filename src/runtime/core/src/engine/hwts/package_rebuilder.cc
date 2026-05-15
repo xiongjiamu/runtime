@@ -24,7 +24,7 @@ namespace cce {
 namespace runtime {
 PackageRebuilder::~PackageRebuilder()
 {
-    for (auto &iter : rptPkgTbl_) {
+    for (auto& iter : rptPkgTbl_) {
         if (iter.second != nullptr) {
             free(iter.second);
             iter.second = nullptr;
@@ -32,67 +32,76 @@ PackageRebuilder::~PackageRebuilder()
     }
 }
 
-bool PackageRebuilder::PackageReportReceive(const rtTaskReport_t * const report, uint8_t * const package,
-                                            const size_t pkgLen, const TaskInfo * const reportTask)
+bool PackageRebuilder::PackageReportReceive(
+    const rtTaskReport_t* const report, uint8_t* const package, const size_t pkgLen, const TaskInfo* const reportTask)
 {
-    const uint16_t streamId = static_cast<uint16_t>((static_cast<uint32_t>(report->streamID)) |
-                              (static_cast<uint32_t>(report->streamIDEx) << RT_STREAM_ID_OFFSET));
+    const uint16_t streamId = static_cast<uint16_t>(
+        (static_cast<uint32_t>(report->streamID)) | (static_cast<uint32_t>(report->streamIDEx) << RT_STREAM_ID_OFFSET));
     const uint8_t packageReportNum = reportTask->pkgStat[report->packageType].packageReportNum;
     if (likely(packageReportNum == 1U)) {
         if (unlikely((report->SOP == 0U) || (report->EOP == 0U))) {
-            RT_LOG_INNER_MSG(RT_LOG_ERROR, "Report missing SOP/EOP flag, "
+            RT_LOG_INNER_MSG(
+                RT_LOG_ERROR,
+                "Report missing SOP/EOP flag, "
                 "SOP=%hu,MOP=%hu,EOP=%hu,packType=%hu,stream_id=%hu,task_id=%hu,"
                 "payLoad=0x%x,sq_id=%hu,phase=%hu,sq_head=%hu",
-                report->SOP, report->MOP, report->EOP, report->packageType, streamId, report->taskID,
-                report->payLoad, report->SQ_id, report->phase, report->SQ_head);
+                report->SOP, report->MOP, report->EOP, report->packageType, streamId, report->taskID, report->payLoad,
+                report->SQ_id, report->phase, report->SQ_head);
             return false;
         }
-        *(RtPtrToPtr<uint32_t *>(package)) = report->payLoad;
+        *(RtPtrToPtr<uint32_t*>(package)) = report->payLoad;
         // get task id for model execute failed
-        *(RtPtrToPtr<uint32_t *>(package) + 1U) = report->reserved;
+        *(RtPtrToPtr<uint32_t*>(package) + 1U) = report->reserved;
         // get stream id high bit for model execute failed
-        *(RtPtrToPtr<uint32_t *>(package) + 2U) = report->faultStreamIDEx;
+        *(RtPtrToPtr<uint32_t*>(package) + 2U) = report->faultStreamIDEx;
         return true;
     }
 
     const uint64_t reportHashVal =
         static_cast<uint64_t>(REPORT_HASH_KEY(report->taskID, streamId, report->packageType));
-    rtPackageBuf_t *pkgBuf = rptPkgTbl_[reportHashVal];
+    rtPackageBuf_t* pkgBuf = rptPkgTbl_[reportHashVal];
 
     if (report->SOP != 0U) {
         if (report->MOP != 0U) {
-            RT_LOG_INNER_MSG(RT_LOG_ERROR, "Report invalid MOP flag, "
+            RT_LOG_INNER_MSG(
+                RT_LOG_ERROR,
+                "Report invalid MOP flag, "
                 "SOP=%hu,MOP=%hu,EOP=%hu,packType=%hu,stream_id=%hu,task_id=%hu,"
                 "payLoad=0x%x,sq_id=%hu,phase=%hu,sq_head=%hu",
-                report->SOP, report->MOP, report->EOP, report->packageType, streamId, report->taskID,
-                report->payLoad, report->SQ_id, report->phase, report->SQ_head);
+                report->SOP, report->MOP, report->EOP, report->packageType, streamId, report->taskID, report->payLoad,
+                report->SQ_id, report->phase, report->SQ_head);
             return false;
         }
         if (pkgBuf != nullptr) {
-            RT_LOG(RT_LOG_INFO, "Package rebuild: missing EOP report in last task! recvNum:%u expectNum:%u",
-                   static_cast<uint32_t>(pkgBuf->len), static_cast<uint32_t>(packageReportNum));
+            RT_LOG(
+                RT_LOG_INFO, "Package rebuild: missing EOP report in last task! recvNum:%u expectNum:%u",
+                static_cast<uint32_t>(pkgBuf->len), static_cast<uint32_t>(packageReportNum));
             free(pkgBuf);
             pkgBuf = nullptr;
             (void)rptPkgTbl_.erase(reportHashVal);
         }
 
         const size_t packageBufLen = (packageReportNum + 1U) * sizeof(uint32_t);
-        pkgBuf = static_cast<rtPackageBuf_t *>(malloc(packageBufLen));
-        COND_PROC_RETURN_ERROR(pkgBuf == nullptr, false,
-                               RT_LOG_INNER_DETAIL_MSG(RT_SYSTEM_INNER_ERROR, {"target", "size"},
-                                            {"pkgBuf", std::to_string(packageBufLen)});,
-                               "Report rebuilder memory alloc fail, SOP=%hu,MOP=%hu,EOP=%hu,packType=%hu,stream_id=%hu,"
-                               "task_id=%hu,payLoad=0x%x,sq_id=%hu,phase=%hu,sq_head=%hu.",
-                               report->SOP, report->MOP, report->EOP, report->packageType, streamId, report->taskID,
-                               report->payLoad, report->SQ_id, report->phase, report->SQ_head);
+        pkgBuf = static_cast<rtPackageBuf_t*>(malloc(packageBufLen));
+        COND_PROC_RETURN_ERROR(
+            pkgBuf == nullptr, false,
+            RT_LOG_INNER_DETAIL_MSG(
+                RT_SYSTEM_INNER_ERROR, {"target", "size"}, {"pkgBuf", std::to_string(packageBufLen)});
+            ,
+            "Report rebuilder memory alloc fail, SOP=%hu,MOP=%hu,EOP=%hu,packType=%hu,stream_id=%hu,"
+            "task_id=%hu,payLoad=0x%x,sq_id=%hu,phase=%hu,sq_head=%hu.",
+            report->SOP, report->MOP, report->EOP, report->packageType, streamId, report->taskID, report->payLoad,
+            report->SQ_id, report->phase, report->SQ_head);
         const errno_t rc = memset_s(pkgBuf, packageBufLen, 0, packageBufLen);
         if (rc != EOK) {
-            RT_LOG_CALL_MSG(ERR_MODULE_SYSTEM, "Report rebuilder memory set zero fail, "
+            RT_LOG_CALL_MSG(
+                ERR_MODULE_SYSTEM,
+                "Report rebuilder memory set zero fail, "
                 "SOP=%hu,MOP=%hu,EOP=%hu,packType=%hu,stream_id=%hu,task_id=%hu,"
                 "payLoad=0x%x,sq_id=%hu,phase=%hu,sq_head=%hu"
-                ",retCode=%d,size=%zu(bytes).", report->SOP, report->MOP, report->EOP, report->packageType,
-                streamId, report->taskID, report->payLoad, report->SQ_id, report->phase, report->SQ_head,
-                rc, packageBufLen);
+                ",retCode=%d,size=%zu(bytes).",
+                report->SOP, report->MOP, report->EOP, report->packageType, streamId, report->taskID, report->payLoad,
+                report->SQ_id, report->phase, report->SQ_head, rc, packageBufLen);
             free(pkgBuf);
             pkgBuf = nullptr;
             return false;
@@ -110,31 +119,33 @@ bool PackageRebuilder::PackageReportReceive(const rtTaskReport_t * const report,
 
     if (report->EOP != 0U) {
         if (pkgBuf == nullptr) {
-            RT_LOG_INNER_MSG(RT_LOG_ERROR,
+            RT_LOG_INNER_MSG(
+                RT_LOG_ERROR,
                 "Report rebuilder memory not found, "
                 "SOP=%hu,MOP=%hu,EOP=%hu,packType=%hu,stream_id=%hu,task_id=%hu,payLoad=0x%x,"
                 "sq_id=%hu,phase=%hu,sq_head=%hu",
-                report->SOP, report->MOP, report->EOP, report->packageType, streamId, report->taskID,
-                report->payLoad, report->SQ_id, report->phase, report->SQ_head);
+                report->SOP, report->MOP, report->EOP, report->packageType, streamId, report->taskID, report->payLoad,
+                report->SQ_id, report->phase, report->SQ_head);
             (void)rptPkgTbl_.erase(reportHashVal);
             return false;
         }
         if (static_cast<uint32_t>(packageReportNum) != static_cast<uint32_t>(pkgBuf->len)) {
-            RT_LOG(RT_LOG_INFO, "Package rebuild: missing MOP report in current task! recvNum:%u expectNum:%u",
-                   static_cast<uint32_t>(pkgBuf->len), static_cast<uint32_t>(packageReportNum));
+            RT_LOG(
+                RT_LOG_INFO, "Package rebuild: missing MOP report in current task! recvNum:%u expectNum:%u",
+                static_cast<uint32_t>(pkgBuf->len), static_cast<uint32_t>(packageReportNum));
             free(pkgBuf);
             pkgBuf = nullptr;
             (void)rptPkgTbl_.erase(reportHashVal);
             return false;
         }
         const errno_t ret = memcpy_s(package, pkgLen, pkgBuf->buf, pkgBuf->len * sizeof(uint32_t));
-        COND_LOG_ERROR(ret != EOK,
-                       "memcpy_s failed,SOP=%hu,MOP=%hu,EOP=%hu,packType=%hu,stream_id=%hu,task_id=%hu,"
-                       "payLoad=0x%x,sq_id=%hu,phase=%hu,sq_head=%hu, retCode=%d, copySize=%zu(bytes),"
-                       "targetSize=%zu(bytes)",
-                       report->SOP, report->MOP, report->EOP, report->packageType, streamId, report->taskID,
-                       report->payLoad, report->SQ_id, report->phase, report->SQ_head, ret,
-                       pkgBuf->len * sizeof(uint32_t), pkgLen);
+        COND_LOG_ERROR(
+            ret != EOK,
+            "memcpy_s failed,SOP=%hu,MOP=%hu,EOP=%hu,packType=%hu,stream_id=%hu,task_id=%hu,"
+            "payLoad=0x%x,sq_id=%hu,phase=%hu,sq_head=%hu, retCode=%d, copySize=%zu(bytes),"
+            "targetSize=%zu(bytes)",
+            report->SOP, report->MOP, report->EOP, report->packageType, streamId, report->taskID, report->payLoad,
+            report->SQ_id, report->phase, report->SQ_head, ret, pkgBuf->len * sizeof(uint32_t), pkgLen);
 
         free(pkgBuf);
         pkgBuf = nullptr;
@@ -143,5 +154,5 @@ bool PackageRebuilder::PackageReportReceive(const rtTaskReport_t * const report,
     }
     return false;
 }
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

@@ -14,28 +14,27 @@
 #include "operator_kernel.h"
 #include "aicpusd_hccl_api.h"
 
-
 namespace AicpuSchedule {
 class OperatorKernelBatchProcess {
 public:
     OperatorKernelBatchProcess() = default;
     ~OperatorKernelBatchProcess() = default;
-    int32_t BatchProcess(const AicpuTaskInfo &kernelTaskInfo, const RunContext &taskContext,
-                         HcomOperationType opType) const;
+    int32_t BatchProcess(
+        const AicpuTaskInfo& kernelTaskInfo, const RunContext& taskContext, HcomOperationType opType) const;
 };
 
 class OperatorKernelBatchRecv : public OperatorKernel, public OperatorKernelBatchProcess {
 public:
     OperatorKernelBatchRecv() = default;
     ~OperatorKernelBatchRecv() = default;
-    int32_t Compute(const AicpuTaskInfo &kernelTaskInfo, const RunContext &taskContext) override;
+    int32_t Compute(const AicpuTaskInfo& kernelTaskInfo, const RunContext& taskContext) override;
 };
 
 class OperatorKernelBatchSend : public OperatorKernel, public OperatorKernelBatchProcess {
 public:
     OperatorKernelBatchSend() = default;
     ~OperatorKernelBatchSend() = default;
-    int32_t Compute(const AicpuTaskInfo &kernelTaskInfo, const RunContext &taskContext) override;
+    int32_t Compute(const AicpuTaskInfo& kernelTaskInfo, const RunContext& taskContext) override;
 };
-}  // namespace AicpuSchedule
-#endif  // OPERATOR_KERNEL_BATCH_PROCESS_H
+} // namespace AicpuSchedule
+#endif // OPERATOR_KERNEL_BATCH_PROCESS_H

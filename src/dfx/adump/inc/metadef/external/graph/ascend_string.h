@@ -17,54 +17,52 @@
 #include "graph/types.h"
 
 namespace ge {
-class  AscendStringImpl;
+class AscendStringImpl;
 
 class AscendString {
- public:
-  AscendString() = default;
+public:
+    AscendString() = default;
 
-  ~AscendString() = default;
+    ~AscendString() = default;
 
-  AscendString(const char_t *const name);
+    AscendString(const char_t* const name);
 
-  AscendString(const char_t *const name, size_t length);
+    AscendString(const char_t* const name, size_t length);
 
-  const char_t *GetString() const;
+    const char_t* GetString() const;
 
-  size_t GetLength() const;
+    size_t GetLength() const;
 
-  size_t Find(const AscendString &ascend_string) const;
+    size_t Find(const AscendString& ascend_string) const;
 
-  size_t Hash() const;
+    size_t Hash() const;
 
-  bool operator<(const AscendString &d) const;
+    bool operator<(const AscendString& d) const;
 
-  bool operator>(const AscendString &d) const;
+    bool operator>(const AscendString& d) const;
 
-  bool operator<=(const AscendString &d) const;
+    bool operator<=(const AscendString& d) const;
 
-  bool operator>=(const AscendString &d) const;
+    bool operator>=(const AscendString& d) const;
 
-  bool operator==(const AscendString &d) const;
+    bool operator==(const AscendString& d) const;
 
-  bool operator!=(const AscendString &d) const;
+    bool operator!=(const AscendString& d) const;
 
-  bool operator==(const char_t *const d) const;
+    bool operator==(const char_t* const d) const;
 
-  bool operator!=(const char_t *const d) const;
+    bool operator!=(const char_t* const d) const;
 
- private:
-  std::shared_ptr<std::string> name_;
-  friend class AscendStringImpl;
+private:
+    std::shared_ptr<std::string> name_;
+    friend class AscendStringImpl;
 };
-}  // namespace ge
+} // namespace ge
 
 namespace std {
-template<>
+template <>
 struct hash<ge::AscendString> {
-  size_t operator()(const ge::AscendString &name) const {
-    return name.Hash();
-  }
+    size_t operator()(const ge::AscendString& name) const { return name.Hash(); }
 };
-}  // namespace std
-#endif  // INC_EXTERNAL_GRAPH_ASCEND_STRING_H_
+} // namespace std
+#endif // INC_EXTERNAL_GRAPH_ASCEND_STRING_H_

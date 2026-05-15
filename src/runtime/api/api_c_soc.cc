@@ -38,20 +38,20 @@ const std::string GetSocVersionStr(const int32_t isHeterogenous)
         }
     }
 
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     return (isHeterogenous == 1) ? GlobalContainer::GetSocVersion() : rtInstance->GetSocVersion();
 }
-}
+} // namespace
 
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
 
 VISIBILITY_DEFAULT
-rtError_t rtGetSocVersion(char_t *ver, const uint32_t maxLen)
+rtError_t rtGetSocVersion(char_t* ver, const uint32_t maxLen)
 {
     errno_t rc;
-    const Runtime * const rtInstance = Runtime::Instance();
+    const Runtime* const rtInstance = Runtime::Instance();
     NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(ver, RT_ERROR_INVALID_VALUE);
     COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER_WITH_PARAM(maxLen == 0U, RT_ERROR_INVALID_VALUE, maxLen, "not equal to 0");
@@ -61,25 +61,26 @@ rtError_t rtGetSocVersion(char_t *ver, const uint32_t maxLen)
     const std::string socName = GetSocVersionStr(isHetero);
     if (socName.empty()) {
         rc = memcpy_s(ver, static_cast<size_t>(maxLen), "UnknowSocType", sizeof("UnknowSocType"));
-        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((rc != EOK), RT_ERROR_SEC_HANDLE,
-            ErrorCode::EE1020, __func__, "memcpy_s", std::to_string(rc), strerror(rc), "src=UnknowSocType, dest=" + 
-            std::to_string(RtPtrToValue(ver)) + ", dest_max=" + std::to_string(static_cast<size_t>(maxLen)) +
-            ", count=" + std::to_string(sizeof("UnknowSocType")) + ".");
+        COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(
+            (rc != EOK), RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, __func__, "memcpy_s", std::to_string(rc), strerror(rc),
+            "src=UnknowSocType, dest=" + std::to_string(RtPtrToValue(ver)) +
+                ", dest_max=" + std::to_string(static_cast<size_t>(maxLen)) +
+                ", count=" + std::to_string(sizeof("UnknowSocType")) + ".");
         return GetRtExtErrCodeAndSetGlobalErr(RT_ERROR_INSTANCE_VERSION);
     }
 
     RT_LOG(RT_LOG_DEBUG, "soc version: %s", socName.c_str());
     rc = memcpy_s(ver, static_cast<size_t>(maxLen), socName.c_str(), socName.length() + 1U);
-    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER((rc != EOK), RT_ERROR_SEC_HANDLE,
-        ErrorCode::EE1020, __func__, "memcpy_s", std::to_string(rc), strerror(rc), "src=" + socName +
-        ", dest=" + std::to_string(RtPtrToValue(ver)) + ", dest_max=" + std::to_string(static_cast<size_t>(maxLen)) +
-        ", count=" + std::to_string(socName.length() + 1U) + ".");
+    COND_RETURN_EXT_ERRCODE_AND_MSG_OUTER(
+        (rc != EOK), RT_ERROR_SEC_HANDLE, ErrorCode::EE1020, __func__, "memcpy_s", std::to_string(rc), strerror(rc),
+        "src=" + socName + ", dest=" + std::to_string(RtPtrToValue(ver)) + ", dest_max=" +
+            std::to_string(static_cast<size_t>(maxLen)) + ", count=" + std::to_string(socName.length() + 1U) + ".");
     RT_LOG(RT_LOG_INFO, "soc version is %s", ver);
     return ACL_RT_SUCCESS;
 }
 
 VISIBILITY_DEFAULT
-rtError_t rtSetSocVersion(const char_t *ver)
+rtError_t rtSetSocVersion(const char_t* ver)
 {
     PARAM_NULL_RETURN_ERROR_WITH_EXT_ERRCODE(ver, RT_ERROR_INVALID_VALUE);
     rtChipType_t chipType = CHIP_END;

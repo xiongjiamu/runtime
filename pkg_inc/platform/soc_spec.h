@@ -13,7 +13,6 @@
 
 #include <cstdint>
 
-
 enum class NpuArch : uint32_t {
     DAV_1001 = 1001,
     DAV_1002 = 1002,

@@ -36,34 +36,26 @@
 using namespace testing;
 using namespace cce::runtime;
 
-
-class DeviceTestDavid : public testing::Test
-{
+class DeviceTestDavid : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-    }
+    static void SetUpTestCase() {}
 
-    static void TearDownTestCase()
-    {
-    }
+    static void TearDownTestCase() {}
 
-    virtual void SetUp()
-    {
-        rtSetDevice(0);
-    }
+    virtual void SetUp() { rtSetDevice(0); }
 
     virtual void TearDown()
     {
         rtDeviceReset(0);
         GlobalMockObject::verify();
     }
+
 public:
-    Device *device_ = nullptr;
-    Stream *stream_ = nullptr;
-    Engine *engine_ = nullptr;
+    Device* device_ = nullptr;
+    Stream* stream_ = nullptr;
+    Engine* engine_ = nullptr;
     rtStream_t streamHandle_ = 0;
-    static void *binHandle_;
+    static void* binHandle_;
     static char function_;
     static uint32_t binary_[32];
 };
@@ -71,9 +63,9 @@ public:
 TEST_F(DeviceTestDavid, STARS_CORE_Normal_0)
 {
     rtSetDevice(1);
-    Device* device= ((Runtime *)Runtime::Instance())->DeviceRetain(1, 0);
-    DeviceErrorProc *errorProc = new DeviceErrorProc(device);
-    DevRingBufferCtlInfo *ctlInfo  = (DevRingBufferCtlInfo *)malloc(DEVICE_ERROR_EXT_RINGBUFFER_SIZE);
+    Device* device = ((Runtime*)Runtime::Instance())->DeviceRetain(1, 0);
+    DeviceErrorProc* errorProc = new DeviceErrorProc(device);
+    DevRingBufferCtlInfo* ctlInfo = (DevRingBufferCtlInfo*)malloc(DEVICE_ERROR_EXT_RINGBUFFER_SIZE);
     EXPECT_NE(ctlInfo, nullptr);
     if (ctlInfo == nullptr) {
         return;
@@ -83,7 +75,7 @@ TEST_F(DeviceTestDavid, STARS_CORE_Normal_0)
     ctlInfo->tail = 1;
     ctlInfo->head = 0;
     ctlInfo->magic = RINGBUFFER_MAGIC;
-    ctlInfo->ringBufferLen  = RINGBUFFER_LEN;
+    ctlInfo->ringBufferLen = RINGBUFFER_LEN;
 
     // element size is invalid
     rtError_t error = errorProc->ProcessStarsOneElementInRingBuffer(ctlInfo, 0, 1);
@@ -92,11 +84,10 @@ TEST_F(DeviceTestDavid, STARS_CORE_Normal_0)
     // init element size
     ctlInfo->elementSize = RINGBUFFER_EXT_ONE_ELEMENT_LENGTH_ON_DAVID;
     uint64_t oneElementLen = sizeof(StarsDeviceErrorInfo) + sizeof(RingBufferElementInfo);
-    uintptr_t infoAddr = reinterpret_cast<uintptr_t>(ctlInfo) +
-                            sizeof(DevRingBufferCtlInfo) +
-                            ctlInfo->head * oneElementLen;
-    RingBufferElementInfo *info = (RingBufferElementInfo *)infoAddr;
-    StarsDeviceErrorInfo *errorInfo = reinterpret_cast<StarsDeviceErrorInfo *>(info + 1);
+    uintptr_t infoAddr =
+        reinterpret_cast<uintptr_t>(ctlInfo) + sizeof(DevRingBufferCtlInfo) + ctlInfo->head * oneElementLen;
+    RingBufferElementInfo* info = (RingBufferElementInfo*)infoAddr;
+    StarsDeviceErrorInfo* errorInfo = reinterpret_cast<StarsDeviceErrorInfo*>(info + 1);
     info->errorType = AICORE_ERROR;
     errorInfo->u.davidCoreErrorInfo.comm.type = AICORE_ERROR;
     errorInfo->u.davidCoreErrorInfo.comm.coreNum = 1;
@@ -119,7 +110,7 @@ TEST_F(DeviceTestDavid, STARS_CORE_Normal_0)
 
     errorProc->deviceRingBufferAddr_ = nullptr;
     delete errorProc;
-    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+    ((Runtime*)Runtime::Instance())->DeviceRelease(device);
     rtDeviceReset(1);
 }
 
@@ -127,10 +118,10 @@ TEST_F(DeviceTestDavid, ProcessReportRingBuffer_Test)
 {
     uint16_t errorStreamId;
     rtSetDevice(1);
-    Device* device= ((Runtime *)Runtime::Instance())->DeviceRetain(1, 0);
-    DeviceErrorProc *errorProc = new DeviceErrorProc(device);
-    DevRingBufferCtlInfo ctlInfo  = {RINGBUFFER_MAGIC, 0U, 1U, RINGBUFFER_LEN, 0U, 0U, 0U};
-    Driver *driver = ((Runtime *)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
+    Device* device = ((Runtime*)Runtime::Instance())->DeviceRetain(1, 0);
+    DeviceErrorProc* errorProc = new DeviceErrorProc(device);
+    DevRingBufferCtlInfo ctlInfo = {RINGBUFFER_MAGIC, 0U, 1U, RINGBUFFER_LEN, 0U, 0U, 0U};
+    Driver* driver = ((Runtime*)Runtime::Instance())->driverFactory_.GetDriver(NPU_DRIVER);
 
     // element size is error.
     rtError_t error = errorProc->ProcessReportRingBuffer(&ctlInfo, driver, &errorStreamId);
@@ -138,7 +129,7 @@ TEST_F(DeviceTestDavid, ProcessReportRingBuffer_Test)
 
     errorProc->deviceRingBufferAddr_ = nullptr;
     delete errorProc;
-    ((Runtime *)Runtime::Instance())->DeviceRelease(device);
+    ((Runtime*)Runtime::Instance())->DeviceRelease(device);
     rtDeviceReset(1);
 }
 

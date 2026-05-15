@@ -21,13 +21,13 @@
 #define MAX_RECURSION_DEPTH 6
 #define DIR_MODE 0700
 
-void *MsnMalloc(size_t size)
+void* MsnMalloc(size_t size)
 {
     if (size == 0) {
         return NULL;
     }
 
-    void *buffer = malloc(size);
+    void* buffer = malloc(size);
     if (buffer == NULL) {
         return NULL;
     }
@@ -40,14 +40,14 @@ void *MsnMalloc(size_t size)
     return buffer;
 }
 
-void MsnFree(void *buffer)
+void MsnFree(void* buffer)
 {
     if (buffer != NULL) {
         free(buffer);
     }
 }
 
-void MsnToUpper(char *str, uint32_t len)
+void MsnToUpper(char* str, uint32_t len)
 {
     uint32_t i = 0;
     while ((*str != 0) && (i < len)) {
@@ -57,10 +57,7 @@ void MsnToUpper(char *str, uint32_t len)
     }
 }
 
-bool MsnIsDockerEnv(void)
-{
-    return ToolAccess("/.dockerenv") == SYS_OK;
-}
+bool MsnIsDockerEnv(void) { return ToolAccess("/.dockerenv") == SYS_OK; }
 
 /**
  * @brief MsnGetDevIDs: get device num and device ids
@@ -68,7 +65,7 @@ bool MsnIsDockerEnv(void)
  * @param [in/out]idArray: device id array
  * @return EN_OK/EN_ERROR
  */
-int32_t MsnGetDevIDs(uint32_t *devNum, uint32_t *idArray, uint32_t length)
+int32_t MsnGetDevIDs(uint32_t* devNum, uint32_t* idArray, uint32_t length)
 {
     drvError_t err = drvGetDevNum(devNum);
     ONE_ACT_ERR_LOG(err != DRV_ERROR_NONE, return EN_ERROR, "Get device num failed, ret=%d.", (int32_t)err);
@@ -77,7 +74,7 @@ int32_t MsnGetDevIDs(uint32_t *devNum, uint32_t *idArray, uint32_t length)
 
     err = drvGetDevIDs(idArray, length);
     ONE_ACT_ERR_LOG(err != DRV_ERROR_NONE, return EN_ERROR, "Get device id failed, ret=%d.", (int32_t)err);
-    
+
     for (uint32_t i = 0; i < *devNum; i++) {
         if (*(idArray + i) >= MAX_DEV_NUM) {
             SELF_LOG_ERROR("Get device id %u invalid", *(idArray + i));
@@ -91,7 +88,7 @@ int32_t MsnGetDevIDs(uint32_t *devNum, uint32_t *idArray, uint32_t length)
 int32_t MsnCheckDeviceId(uint32_t deviceId)
 {
     uint32_t devNum = 0;
-    uint32_t devIds[MAX_DEV_NUM] = { 0 };
+    uint32_t devIds[MAX_DEV_NUM] = {0};
     if (MsnGetDevIDs(&devNum, devIds, MAX_DEV_NUM) != EN_OK) {
         return EN_ERROR;
     }
@@ -109,7 +106,7 @@ int32_t MsnCheckDeviceId(uint32_t deviceId)
  * @param [in/out]devMasterId: device master id
  * @return EN_OK/EN_ERROR
  */
-int32_t MsnGetDevMasterId(uint32_t devLogicId, uint32_t *phyId, int64_t *devMasterId)
+int32_t MsnGetDevMasterId(uint32_t devLogicId, uint32_t* phyId, int64_t* devMasterId)
 {
     drvError_t err = drvDeviceGetPhyIdByIndex(devLogicId, phyId);
     if ((err != DRV_ERROR_NONE) || (*phyId >= MAX_DEV_NUM)) {
@@ -124,10 +121,10 @@ int32_t MsnGetDevMasterId(uint32_t devLogicId, uint32_t *phyId, int64_t *devMast
     return EN_OK;
 }
 
-int32_t MsnGetTimeStr(char *timeBuffer, uint32_t bufLen)
+int32_t MsnGetTimeStr(char* timeBuffer, uint32_t bufLen)
 {
-    mmTimeval currentTimeval = { 0 };
-    struct tm timeInfo = { 0 };
+    mmTimeval currentTimeval = {0};
+    struct tm timeInfo = {0};
 
     int32_t ret = mmGetTimeOfDay(&currentTimeval, NULL);
     ONE_ACT_ERR_LOG(ret != EN_OK, return EN_ERROR, "get times failed.");
@@ -136,15 +133,15 @@ int32_t MsnGetTimeStr(char *timeBuffer, uint32_t bufLen)
     ret = mmLocalTimeR(&sec, &timeInfo);
     ONE_ACT_ERR_LOG(ret != EN_OK, return EN_ERROR, "get timestamp failed.");
 
-    ret = snprintf_s(timeBuffer, bufLen, bufLen - 1, "%04d%02d%02d%02d%02d%02d",
-                     timeInfo.tm_year, timeInfo.tm_mon, timeInfo.tm_mday,
-                     timeInfo.tm_hour, timeInfo.tm_min, timeInfo.tm_sec);
+    ret = snprintf_s(
+        timeBuffer, bufLen, bufLen - 1, "%04d%02d%02d%02d%02d%02d", timeInfo.tm_year, timeInfo.tm_mon, timeInfo.tm_mday,
+        timeInfo.tm_hour, timeInfo.tm_min, timeInfo.tm_sec);
     ONE_ACT_ERR_LOG(ret == -1, return EN_ERROR, "copy time buffer failed.");
 
     return EN_OK;
 }
 
-int32_t MsnMkdir(const char *path)
+int32_t MsnMkdir(const char* path)
 {
     ONE_ACT_ERR_LOG(path == NULL, return EN_ERROR, "input path is null.");
     if (mmAccess(path) == EN_OK) {
@@ -164,14 +161,14 @@ int32_t MsnMkdir(const char *path)
  * @param [in]     : path        destination directory path
  * @return         : EN_OK: succeed; EN_ERROR: failed
  */
-int32_t MsnMkdirMulti(const char *path)
+int32_t MsnMkdirMulti(const char* path)
 {
     ONE_ACT_ERR_LOG(path == NULL, return EN_ERROR, "input path is null.");
     if (mmAccess(path) == EN_OK) {
         return EN_OK;
     }
 
-    char tmpPath[MMPA_MAX_PATH] = { 0 };
+    char tmpPath[MMPA_MAX_PATH] = {0};
     errno_t ret = strcpy_s(tmpPath, MMPA_MAX_PATH, path);
     ONE_ACT_ERR_LOG(ret != EOK, return EN_ERROR, "strcpy_s path failed, ret:%d.", ret);
     size_t len = strlen(tmpPath);

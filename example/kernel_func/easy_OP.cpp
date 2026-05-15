@@ -18,7 +18,4 @@ extern "C" __global__ __aicore__ void EasyOPf(__gm__ uint32_t* x)
     x[idx] += 1;
 }
 
-void EasyOP(uint32_t blockDim, void *stream, uint32_t* x)
-{
-    EasyOPf<<<blockDim, nullptr, stream>>>(x);
-}
+void EasyOP(uint32_t blockDim, void* stream, uint32_t* x) { EasyOPf<<<blockDim, nullptr, stream>>>(x); }

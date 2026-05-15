@@ -7,7 +7,7 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-                     
+
 #ifndef COMMON_MEMSET_D32_H
 #define COMMON_MEMSET_D32_H
 
@@ -23,10 +23,9 @@ namespace runtime {
 rtError_t MemsetD32OnHost(void* dst, uint64_t destMax, uint32_t value, uint64_t count);
 
 // Perform 32-bit fill on Device memory (temporary Host memory + asynchronous copy)
-rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value,
-                            uint64_t count, Stream* stm, bool isAsync);
+rtError_t MemsetD32OnDevice(void* dst, uint64_t destMax, uint32_t value, uint64_t count, Stream* stm, bool isAsync);
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce
 
-#endif  // COMMON_MEMSET_D32_H
+#endif // COMMON_MEMSET_D32_H

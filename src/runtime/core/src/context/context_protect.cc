@@ -26,5 +26,5 @@ ContextProtect::~ContextProtect()
         }
     }
 }
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

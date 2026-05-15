@@ -28,10 +28,10 @@ extern "C" {
  * @return RT_ERROR_NONE for ok.
  * @return other for error.
  */
-RTS_API rtError_t rtsProfTrace(void *userdata,  int32_t length , rtStream_t stream);
+RTS_API rtError_t rtsProfTrace(void* userdata, int32_t length, rtStream_t stream);
 
 #if defined(__cplusplus)
 }
 #endif
 
-#endif  // CCE_RUNTIME_RTS_DFX_H
+#endif // CCE_RUNTIME_RTS_DFX_H

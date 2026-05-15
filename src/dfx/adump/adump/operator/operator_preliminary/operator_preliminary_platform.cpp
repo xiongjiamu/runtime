@@ -19,16 +19,14 @@ constexpr uint32_t OP_STACK_950 = 108;
 constexpr uint32_t INTEGER_KILOBYTE = 1024;
 
 static const std::map<PlatformType, uint64_t> STACK_SIZE_MAP = {
-    {PlatformType::CHIP_DC_TYPE,  OP_STACK_310P * BLOCK_MIN_SIZE * INTEGER_KILOBYTE},
-    {PlatformType::CHIP_CLOUD_V2, OP_STACK_910B * BLOCK_MIN_SIZE * INTEGER_KILOBYTE},
-    {PlatformType::CHIP_CLOUD_V4, OP_STACK_950 * BLOCK_MIN_SIZE * INTEGER_KILOBYTE}
-};
+    {PlatformType::CHIP_DC_TYPE, OP_STACK_310P* BLOCK_MIN_SIZE* INTEGER_KILOBYTE},
+    {PlatformType::CHIP_CLOUD_V2, OP_STACK_910B* BLOCK_MIN_SIZE* INTEGER_KILOBYTE},
+    {PlatformType::CHIP_CLOUD_V4, OP_STACK_950* BLOCK_MIN_SIZE* INTEGER_KILOBYTE}};
 
 const std::map<PlatformType, std::string> BIN_NAME_MAP = {
-    {PlatformType::CHIP_DC_TYPE,  "kfc_dump_stat_ascend310p3.o"},
+    {PlatformType::CHIP_DC_TYPE, "kfc_dump_stat_ascend310p3.o"},
     {PlatformType::CHIP_CLOUD_V2, "kfc_dump_stat_ascend910B.o"},
-    {PlatformType::CHIP_CLOUD_V4, "kfc_dump_stat_ascend950.o"}
-};
+    {PlatformType::CHIP_CLOUD_V4, "kfc_dump_stat_ascend950.o"}};
 
 uint64_t OperatorPreliminary::CalcStackSize() const
 {

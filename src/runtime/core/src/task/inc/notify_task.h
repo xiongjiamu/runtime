@@ -15,23 +15,24 @@
 
 namespace cce {
 namespace runtime {
-rtError_t NotifyRecordTaskInit(TaskInfo *taskInfo, const uint32_t notifyIndex, const int32_t deviceIndex,
-                               const uint32_t phyIndex,
-                               const SingleBitNotifyRecordInfo * const singleInfo,
-                               const rtCntNtyRecordInfo_t * const countInfo,
-                               void* const notify, bool isCountNotify = false);
-rtError_t NotifyResetTaskInit(TaskInfo *taskInfo, const uint32_t notifyIndex,
-    const SingleBitNotifyRecordInfo * const singleInfo, void * const notify);
-void ToCommandBodyForNotifyRecordTask(TaskInfo *taskInfo, rtCommand_t *const command);
-void DoCompleteSuccessForNotifyRecordTask(TaskInfo *taskInfo, const uint32_t devId);
-rtError_t GetIpcSqeWriteAddrForNotifyRecordTask(TaskInfo *taskInfo, uint64_t &addr);
+rtError_t NotifyRecordTaskInit(
+    TaskInfo* taskInfo, const uint32_t notifyIndex, const int32_t deviceIndex, const uint32_t phyIndex,
+    const SingleBitNotifyRecordInfo* const singleInfo, const rtCntNtyRecordInfo_t* const countInfo, void* const notify,
+    bool isCountNotify = false);
+rtError_t NotifyResetTaskInit(
+    TaskInfo* taskInfo, const uint32_t notifyIndex, const SingleBitNotifyRecordInfo* const singleInfo,
+    void* const notify);
+void ToCommandBodyForNotifyRecordTask(TaskInfo* taskInfo, rtCommand_t* const command);
+void DoCompleteSuccessForNotifyRecordTask(TaskInfo* taskInfo, const uint32_t devId);
+rtError_t GetIpcSqeWriteAddrForNotifyRecordTask(TaskInfo* taskInfo, uint64_t& addr);
 
-rtError_t NotifyWaitTaskInit(TaskInfo *taskInfo, const uint32_t notifyIndex, const uint32_t timeOutNum,
-    const CountNotifyWaitInfo * const cntNtfyInfo, void * const inNotify, const bool isCountNotify = false);
-void ToCommandBodyForNotifyWaitTask(TaskInfo *taskInfo, rtCommand_t *const command);
-void DoCompleteSuccessForNotifyWaitTask(TaskInfo *taskInfo, const uint32_t devId);
-void PrintErrorInfoForNotifyWaitTask(TaskInfo *const taskInfo, const uint32_t devId);
-TaskInfo* GetRealReportFaultTaskForNotifyWaitTask(TaskInfo *taskInfo, const void *info);
-}  // namespace runtime
-}  // namespace cce
-#endif  // RUNTIME_NOTIFY_TASK_H
+rtError_t NotifyWaitTaskInit(
+    TaskInfo* taskInfo, const uint32_t notifyIndex, const uint32_t timeOutNum,
+    const CountNotifyWaitInfo* const cntNtfyInfo, void* const inNotify, const bool isCountNotify = false);
+void ToCommandBodyForNotifyWaitTask(TaskInfo* taskInfo, rtCommand_t* const command);
+void DoCompleteSuccessForNotifyWaitTask(TaskInfo* taskInfo, const uint32_t devId);
+void PrintErrorInfoForNotifyWaitTask(TaskInfo* const taskInfo, const uint32_t devId);
+TaskInfo* GetRealReportFaultTaskForNotifyWaitTask(TaskInfo* taskInfo, const void* info);
+} // namespace runtime
+} // namespace cce
+#endif // RUNTIME_NOTIFY_TASK_H

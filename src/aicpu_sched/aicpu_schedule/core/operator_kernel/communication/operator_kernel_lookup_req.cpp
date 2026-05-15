@@ -14,101 +14,103 @@
 #include "aicpusd_model_execute.h"
 #include "operator_kernel_common.h"
 
-
 namespace AicpuSchedule {
 namespace {
 const std::string KERNEL_GET_LOOKUP_REQ = "getLookupReq";
 const std::string KERNEL_COLL_RECV_LOOKUP_REQ = "collRecvLookupReq";
-}  // namespace
+} // namespace
 
-int32_t OperatorKernelLookupReq::ModelLookupRequest(const AicpuTaskInfo &kernelTaskInfo, const RunContext &taskContext,
-                                                    bool isInfer) const
+int32_t OperatorKernelLookupReq::ModelLookupRequest(
+    const AicpuTaskInfo& kernelTaskInfo, const RunContext& taskContext, bool isInfer) const
 {
-    AicpuModel *const model = AicpuModelManager::GetInstance().GetModel(taskContext.modelId);
+    AicpuModel* const model = AicpuModelManager::GetInstance().GetModel(taskContext.modelId);
     if (model == nullptr) {
         aicpusd_err("cannot get model by modelId:[%u]!", taskContext.modelId);
         return AICPU_SCHEDULE_ERROR_INNER_ERROR;
     }
 
-    aicpusd_info("Start get model remote request. modelId=%u, streamId=%u, taskId=%u, tag=%d",
-                 taskContext.modelId, kernelTaskInfo.streamID, kernelTaskInfo.taskID, model->GetTag());
+    aicpusd_info(
+        "Start get model remote request. modelId=%u, streamId=%u, taskId=%u, tag=%d", taskContext.modelId,
+        kernelTaskInfo.streamID, kernelTaskInfo.taskID, model->GetTag());
 
-    const GetRemoteReqTaskParam * const remoteReqInfo =
+    const GetRemoteReqTaskParam* const remoteReqInfo =
         PtrToPtr<void, GetRemoteReqTaskParam>(ValueToPtr(kernelTaskInfo.paraBase));
     if ((remoteReqInfo == nullptr) || (remoteReqInfo->inBuffPtr == 0U)) {
-        aicpusd_err("Model remote request info is nullptr. modelId=%u, streamId=%u, taskId=%u.",
-                    taskContext.modelId, kernelTaskInfo.streamID, kernelTaskInfo.taskID);
+        aicpusd_err(
+            "Model remote request info is nullptr. modelId=%u, streamId=%u, taskId=%u.", taskContext.modelId,
+            kernelTaskInfo.streamID, kernelTaskInfo.taskID);
         return AICPU_SCHEDULE_ERROR_PARAMETER_NOT_VALID;
     }
 
-    uintptr_t *const inputPptrs = PtrToPtr<void, uintptr_t>(ValueToPtr(remoteReqInfo->inBuffPtr));
-    Mbuf *tableIdMbuf = *(reinterpret_cast<Mbuf **>(inputPptrs[0U]));
-    Mbuf *keyMbuf = *(reinterpret_cast<Mbuf **>(inputPptrs[1U]));
+    uintptr_t* const inputPptrs = PtrToPtr<void, uintptr_t>(ValueToPtr(remoteReqInfo->inBuffPtr));
+    Mbuf* tableIdMbuf = *(reinterpret_cast<Mbuf**>(inputPptrs[0U]));
+    Mbuf* keyMbuf = *(reinterpret_cast<Mbuf**>(inputPptrs[1U]));
 
     uint64_t tableIdDataLen = 0UL;
-    void *tableIdDataPtr = nullptr;
-    auto bufInfoRet = OperatorKernelCommon::GetMbufAddrAndSize(tableIdMbuf, &tableIdDataPtr, &tableIdDataLen,
-                                                               taskContext.modelId, false);
+    void* tableIdDataPtr = nullptr;
+    auto bufInfoRet = OperatorKernelCommon::GetMbufAddrAndSize(
+        tableIdMbuf, &tableIdDataPtr, &tableIdDataLen, taskContext.modelId, false);
     if (bufInfoRet != AICPU_SCHEDULE_OK) {
         aicpusd_err("tableId GetMbufAddrAndSize failed!");
         return static_cast<int32_t>(bufInfoRet);
     }
     const uint64_t descSize = sizeof(RuntimeTensorDesc);
-    void *tableIdRecvAddr = ValueToPtr(PtrToValue(tableIdDataPtr) + descSize);
+    void* tableIdRecvAddr = ValueToPtr(PtrToValue(tableIdDataPtr) + descSize);
 
     uint64_t keyDataLen = 0UL;
-    void *keyDataPtr = nullptr;
-    bufInfoRet = OperatorKernelCommon::GetMbufAddrAndSize(keyMbuf, &keyDataPtr, &keyDataLen,
-                                                          taskContext.modelId, false);
+    void* keyDataPtr = nullptr;
+    bufInfoRet =
+        OperatorKernelCommon::GetMbufAddrAndSize(keyMbuf, &keyDataPtr, &keyDataLen, taskContext.modelId, false);
     if (bufInfoRet != AICPU_SCHEDULE_OK) {
         return static_cast<int32_t>(bufInfoRet);
     }
-    void *keyRecvAddr = ValueToPtr(PtrToValue(keyDataPtr) + descSize);
+    void* keyRecvAddr = ValueToPtr(PtrToValue(keyDataPtr) + descSize);
 
     ServiceHandle serviceHandle;
-    HcclComm *commHandle = AicpuModelManager::GetInstance().GetHcclComm();
+    HcclComm* commHandle = AicpuModelManager::GetInstance().GetHcclComm();
     if (commHandle == nullptr) {
         aicpusd_err("null commHandle!");
         return AICPU_SCHEDULE_ERROR_INNER_ERROR;
     }
-    
+
     int32_t tableId = 0;
     int32_t keyCount = 0;
     int32_t workerId = 0;
     HcclResult hcclRet = HCCL_SUCCESS;
     if (isInfer) {
         ReqStatus status = {};
-        hcclRet = StubHcclGetLookupRequest(keyRecvAddr,
-            static_cast<int32_t>((keyDataLen - descSize) / sizeof(uint64_t)),
-            HCCL_DATA_TYPE_UINT64, model->GetTag(), &serviceHandle, *commHandle, &status);
+        hcclRet = StubHcclGetLookupRequest(
+            keyRecvAddr, static_cast<int32_t>((keyDataLen - descSize) / sizeof(uint64_t)), HCCL_DATA_TYPE_UINT64,
+            model->GetTag(), &serviceHandle, *commHandle, &status);
         tableId = status.tableId;
         keyCount = status.actualSize;
         aicpusd_info("HcclGetLookupRequest, status tableId[%d], kCout[%d]", tableId, keyCount);
     } else {
         LookupReqStatus status = {};
-        hcclRet = StubHddsCollRecvLookupRequest(keyRecvAddr,
-            static_cast<int32_t>((keyDataLen - descSize) / sizeof(uint64_t)),
-            HCCL_DATA_TYPE_UINT64, model->GetTag(), &serviceHandle, *commHandle, &status);
+        hcclRet = StubHddsCollRecvLookupRequest(
+            keyRecvAddr, static_cast<int32_t>((keyDataLen - descSize) / sizeof(uint64_t)), HCCL_DATA_TYPE_UINT64,
+            model->GetTag(), &serviceHandle, *commHandle, &status);
         tableId = status.tableId;
         keyCount = status.actualCount;
         workerId = status.workerId;
-        aicpusd_info("HddsCollRecvLookupRequest, status tableId[%d], kCout[%d], workerId[%d]",
-                     tableId, keyCount, workerId);
+        aicpusd_info(
+            "HddsCollRecvLookupRequest, status tableId[%d], kCout[%d], workerId[%d]", tableId, keyCount, workerId);
     }
 
     if (hcclRet != HCCL_SUCCESS) {
         if (hcclRet == HCCL_E_AGAIN) {
-            aicpusd_run_info("HcclGetLookupRequest was breaked, stream pending. modelId=%u, " \
-                             "streamId=%u, taskId=%u, tag=%d, ret=%d", taskContext.modelId,
-                             kernelTaskInfo.streamID, kernelTaskInfo.taskID, model->GetTag(),
-                             static_cast<int32_t>(hcclRet));
-            bool * const pending = const_cast<bool *>(&taskContext.pending);
+            aicpusd_run_info(
+                "HcclGetLookupRequest was breaked, stream pending. modelId=%u, "
+                "streamId=%u, taskId=%u, tag=%d, ret=%d",
+                taskContext.modelId, kernelTaskInfo.streamID, kernelTaskInfo.taskID, model->GetTag(),
+                static_cast<int32_t>(hcclRet));
+            bool* const pending = const_cast<bool*>(&taskContext.pending);
             *pending = true;
             return AICPU_SCHEDULE_OK;
         }
-        aicpusd_err("HcclGetLookupRequest fail, modelId=%u, streamId=%u, taskId=%u, tag=%d, ret=%d",
-                    taskContext.modelId, kernelTaskInfo.streamID, kernelTaskInfo.taskID,
-                    model->GetTag(), static_cast<int32_t>(hcclRet));
+        aicpusd_err(
+            "HcclGetLookupRequest fail, modelId=%u, streamId=%u, taskId=%u, tag=%d, ret=%d", taskContext.modelId,
+            kernelTaskInfo.streamID, kernelTaskInfo.taskID, model->GetTag(), static_cast<int32_t>(hcclRet));
         return AICPU_SCHEDULE_ERROR_CALL_HCCL;
     }
 
@@ -118,7 +120,7 @@ int32_t OperatorKernelLookupReq::ModelLookupRequest(const AicpuTaskInfo &kernelT
         aicpusd_err("lookup model[%u] tableId[%d] copy failed, ret[%d].", taskContext.modelId, tableId, eRet);
         return AICPU_SCHEDULE_ERROR_SAFE_FUNCTION_ERR;
     }
-    RuntimeTensorDesc *const tableIdTensorDesc = PtrToPtr<void, RuntimeTensorDesc>(tableIdDataPtr);
+    RuntimeTensorDesc* const tableIdTensorDesc = PtrToPtr<void, RuntimeTensorDesc>(tableIdDataPtr);
     tableIdTensorDesc->dataAddr = PtrToValue(tableIdRecvAddr);
     tableIdTensorDesc->dataOffsetSize = 0L;
     tableIdTensorDesc->dtype = DT_INT32;
@@ -129,7 +131,7 @@ int32_t OperatorKernelLookupReq::ModelLookupRequest(const AicpuTaskInfo &kernelT
     tableIdTensorDesc->format = FORMAT_ND;
     tableIdTensorDesc->subFormat = FORMAT_ND;
 
-    RuntimeTensorDesc *const keyTensorDesc = PtrToPtr<void, RuntimeTensorDesc>(keyDataPtr);
+    RuntimeTensorDesc* const keyTensorDesc = PtrToPtr<void, RuntimeTensorDesc>(keyDataPtr);
     keyTensorDesc->dataAddr = PtrToValue(keyRecvAddr);
     keyTensorDesc->dataOffsetSize = 0L;
     keyTensorDesc->dtype = DT_INT64;
@@ -152,41 +154,42 @@ int32_t OperatorKernelLookupReq::ModelLookupRequest(const AicpuTaskInfo &kernelT
     keyTensorDesc->format = FORMAT_ND;
     keyTensorDesc->subFormat = FORMAT_ND;
 
-    void *customBuf = nullptr;
+    void* customBuf = nullptr;
     uint32_t customBufSize = 0U;
     const auto ret = halMbufGetPrivInfo(tableIdMbuf, &customBuf, &customBufSize);
-    if ((ret != static_cast<int32_t>(DRV_ERROR_NONE)) ||
-        (customBuf == nullptr) || (customBufSize < (sizeof(ServiceHandle) + sizeof(MbufHeadMsg)))) {
-        aicpusd_err("Failed to get customBuf in inputMbuf, ret[%d], bufSize[%u], reserveSize[%zu].",
-                    ret, customBufSize, (sizeof(ServiceHandle) + sizeof(MbufHeadMsg)));
+    if ((ret != static_cast<int32_t>(DRV_ERROR_NONE)) || (customBuf == nullptr) ||
+        (customBufSize < (sizeof(ServiceHandle) + sizeof(MbufHeadMsg)))) {
+        aicpusd_err(
+            "Failed to get customBuf in inputMbuf, ret[%d], bufSize[%u], reserveSize[%zu].", ret, customBufSize,
+            (sizeof(ServiceHandle) + sizeof(MbufHeadMsg)));
         return AICPU_SCHEDULE_ERROR_FROM_DRV;
     }
     // store serviceHandle which obtained before into inputbuf
     *(PtrToPtr<void, ServiceHandle>(customBuf)) = serviceHandle;
-    MbufHeadMsg *const curHeadInfo =
+    MbufHeadMsg* const curHeadInfo =
         PtrToPtr<char_t, MbufHeadMsg>(PtrToPtr<void, char_t>(customBuf) + customBufSize - sizeof(MbufHeadMsg));
     curHeadInfo->retCode = 0;
     curHeadInfo->flags = 0U;
     curHeadInfo->dataFlag = 0U;
     curHeadInfo->workerId = workerId;
 
-    aicpusd_info("End get model remote request. modelId=%u, streamId=%u, taskId=%u, tag=%d",
-                 taskContext.modelId, kernelTaskInfo.streamID, kernelTaskInfo.taskID, model->GetTag());
+    aicpusd_info(
+        "End get model remote request. modelId=%u, streamId=%u, taskId=%u, tag=%d", taskContext.modelId,
+        kernelTaskInfo.streamID, kernelTaskInfo.taskID, model->GetTag());
 
     return AICPU_SCHEDULE_OK;
 }
 
-int32_t OperatorKernelGetLookupReq::Compute(const AicpuTaskInfo &kernelTaskInfo, const RunContext &taskContext)
+int32_t OperatorKernelGetLookupReq::Compute(const AicpuTaskInfo& kernelTaskInfo, const RunContext& taskContext)
 {
     return ModelLookupRequest(kernelTaskInfo, taskContext, true);
 }
 
-int32_t OperatorKernelCollRecvLookupReq::Compute(const AicpuTaskInfo &kernelTaskInfo, const RunContext &taskContext)
+int32_t OperatorKernelCollRecvLookupReq::Compute(const AicpuTaskInfo& kernelTaskInfo, const RunContext& taskContext)
 {
     return ModelLookupRequest(kernelTaskInfo, taskContext, false);
 }
 
-
 REGISTER_OPERATOR_KERNEL(KERNEL_GET_LOOKUP_REQ, OperatorKernelGetLookupReq);
 REGISTER_OPERATOR_KERNEL(KERNEL_COLL_RECV_LOOKUP_REQ, OperatorKernelCollRecvLookupReq);
-}  // namespace AicpuSchedule
+} // namespace AicpuSchedule

@@ -16,14 +16,13 @@
 namespace cce {
 namespace runtime {
 #if F_DESC("TaskTimeoutSetTask")
-void ConstructDavidSqeForTimeoutSetTask(TaskInfo *taskInfo, rtDavidSqe_t * const davidSqe,
-    uint64_t sqBaseAddr)
+void ConstructDavidSqeForTimeoutSetTask(TaskInfo* taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
-    TimeoutSetTaskInfo * const timeoutSetTask = &(taskInfo->u.timeoutSetTask);
-    Stream * const stm = taskInfo->stream;
+    TimeoutSetTaskInfo* const timeoutSetTask = &(taskInfo->u.timeoutSetTask);
+    Stream* const stm = taskInfo->stream;
     UNUSED(sqBaseAddr);
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidStarsAicpuControlSqe *const sqe = &(davidSqe->aicpuControlSqe);
+    RtDavidStarsAicpuControlSqe* const sqe = &(davidSqe->aicpuControlSqe);
     sqe->header.type = RT_DAVID_SQE_TYPE_AICPU_D;
     sqe->header.blockDim = 1U;
 
@@ -59,10 +58,13 @@ void ConstructDavidSqeForTimeoutSetTask(TaskInfo *taskInfo, rtDavidSqe_t * const
 
     sqe->destPid = 0U;
     PrintDavidSqe(davidSqe, "TaskTimeoutSetTask");
-    RT_LOG(RT_LOG_INFO, "TaskTimeoutSetTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, "
-        "topicType=%u, cmdType=%u.", stm->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn,
-        static_cast<uint32_t>(sqe->topicType), sqe->usrData.cmdType);
+    RT_LOG(
+        RT_LOG_INFO,
+        "TaskTimeoutSetTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, "
+        "topicType=%u, cmdType=%u.",
+        stm->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn, static_cast<uint32_t>(sqe->topicType),
+        sqe->usrData.cmdType);
 }
 #endif
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

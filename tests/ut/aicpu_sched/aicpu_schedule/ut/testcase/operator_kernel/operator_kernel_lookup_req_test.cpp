@@ -23,8 +23,7 @@
 
 using namespace AicpuSchedule;
 
-namespace {
-}  // namespace
+namespace {} // namespace
 
 class OperatorKernelLookupReqTest : public OperatorKernelTest {
 protected:
@@ -42,11 +41,13 @@ TEST_F(OperatorKernelLookupReqTest, ModelGetLookupRequest_Success)
     char placeHolder[1500] = {0};
     char placeHolder1[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf*>(placeHolder1);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder1);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);
@@ -81,8 +82,8 @@ TEST_F(OperatorKernelLookupReqTest, ModelGetLookupRequest_fail_halMbufGetBuffSiz
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     AicpuTaskInfo taskT = {};
     char placeHolder[1500] = {0};
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);
@@ -100,10 +101,12 @@ TEST_F(OperatorKernelLookupReqTest, ModelGetLookupRequest_fail_halMbufGetBuffAdd
     AicpuTaskInfo taskT = {};
     char placeHolder[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);
@@ -118,17 +121,19 @@ TEST_F(OperatorKernelLookupReqTest, ModelGetLookupRequest_fail_MissingComm)
 {
     MOCKER(halMbufGetBuffAddr).stubs().will(invoke(halMbufGetBuffAddrFake));
     MOCKER(halMbufGetPrivInfo).stubs().will(invoke(halMbufGetPrivInfoFake2));
-    HcclComm *comm = nullptr;
+    HcclComm* comm = nullptr;
     MOCKER_CPP(&AicpuModelManager::GetHcclComm).stubs().will(returnValue(comm));
     AicpuModel aicpuModel;
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     AicpuTaskInfo taskT = {};
     char placeHolder[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);
@@ -150,10 +155,12 @@ TEST_F(OperatorKernelLookupReqTest, ModelGetLookupRequest_fail_StubHcclGetLookup
     AicpuTaskInfo taskT = {};
     char placeHolder[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);
@@ -175,10 +182,12 @@ TEST_F(OperatorKernelLookupReqTest, ModelGetLookupRequest_fail_halMbufGetPrivInf
     AicpuTaskInfo taskT = {};
     char placeHolder[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);
@@ -200,10 +209,12 @@ TEST_F(OperatorKernelLookupReqTest, ModelLookupRequest001)
     AicpuTaskInfo taskT = {};
     char placeHolder[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);
@@ -225,10 +236,12 @@ TEST_F(OperatorKernelLookupReqTest, ModelLookupRequest002)
     AicpuTaskInfo taskT = {};
     char placeHolder[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);
@@ -249,10 +262,12 @@ TEST_F(OperatorKernelLookupReqTest, ModelGetLookupRequest_success_break)
     AicpuTaskInfo taskT = {};
     char placeHolder[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);
@@ -261,14 +276,14 @@ TEST_F(OperatorKernelLookupReqTest, ModelGetLookupRequest_success_break)
     taskT.paraBase = (uint64_t)&param;
 
     uint32_t stubId = 1U;
-    RunContext runContextLocal = {.modelId = stubId,
-                                  .modelTsId = stubId,
-                                  .streamId = stubId,
-                                  .pending = false,
-                                  .executeInline = true,
-                                  .gotoTaskIndex = -1};
-    EXPECT_EQ(getKernel_.Compute(taskT, runContextLocal),
-              AICPU_SCHEDULE_OK);
+    RunContext runContextLocal = {
+        .modelId = stubId,
+        .modelTsId = stubId,
+        .streamId = stubId,
+        .pending = false,
+        .executeInline = true,
+        .gotoTaskIndex = -1};
+    EXPECT_EQ(getKernel_.Compute(taskT, runContextLocal), AICPU_SCHEDULE_OK);
     EXPECT_EQ(runContextLocal.pending, true);
 }
 
@@ -281,11 +296,13 @@ TEST_F(OperatorKernelLookupReqTest, ModelCollGetLookupReq_Success)
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     char placeHolder[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);
@@ -311,11 +328,13 @@ TEST_F(OperatorKernelLookupReqTest, ModelCollGetLookupReq_CounterFilter_Success)
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     char placeHolder[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
-    Mbuf *mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP1 = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     vec.emplace_back(&mbufP1);

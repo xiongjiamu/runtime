@@ -11,7 +11,7 @@
 /*!
  * \file ide_daemon_api.h
  * \brief 算子dump接口头文件
-*/
+ */
 
 /** @defgroup dump dump接口 */
 #ifndef IDE_DAEMON_API_H

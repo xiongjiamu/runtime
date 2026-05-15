@@ -42,38 +42,33 @@ using namespace analysis::dvvp::common::config;
 using namespace Collector::Dvvp::Msprofbin;
 using namespace Collector::Dvvp::DynProf;
 
-constexpr int32_t MSPROF_DAEMON_ERROR       = -1;
-constexpr int32_t MSPROF_DAEMON_OK          = 0;
-constexpr int32_t FILE_FIND_REPLAY          = 100;
-const std::string TASK_BASED        = "task-based";
-const std::string SAMPLE_BASED      = "sample-based";
-const std::string ALL               = "all";
-const std::string ON                = "on";
-const std::string OFF               = "off";
-const std::string L0                = "l0";
-const std::string L1                = "l1";
-const std::string L2                = "l2";
-const std::string L3                = "l3";
-const std::string LLC_CAPACITY      = "capacity";
-const std::string LLC_BANDWIDTH     = "bandwidth";
-const std::string LLC_READ          = "read";
-const std::string LLC_WRITE         = "write";
-const std::string TOOL_NAME_PERF    = "perf";
-const std::string TOOL_NAME_LTRACE  = "ltrace";
-const std::string TOOL_NAME_IOTOP   = "iotop";
-const std::string CSV_FORMAT        = "csv";
-const std::string JSON_FORMAT       = "json";
-const std::string TEXT_EXPORT_TYPE  = "text";
-const std::string DB_EXPORT_TYPE    = "db";
+constexpr int32_t MSPROF_DAEMON_ERROR = -1;
+constexpr int32_t MSPROF_DAEMON_OK = 0;
+constexpr int32_t FILE_FIND_REPLAY = 100;
+const std::string TASK_BASED = "task-based";
+const std::string SAMPLE_BASED = "sample-based";
+const std::string ALL = "all";
+const std::string ON = "on";
+const std::string OFF = "off";
+const std::string L0 = "l0";
+const std::string L1 = "l1";
+const std::string L2 = "l2";
+const std::string L3 = "l3";
+const std::string LLC_CAPACITY = "capacity";
+const std::string LLC_BANDWIDTH = "bandwidth";
+const std::string LLC_READ = "read";
+const std::string LLC_WRITE = "write";
+const std::string TOOL_NAME_PERF = "perf";
+const std::string TOOL_NAME_LTRACE = "ltrace";
+const std::string TOOL_NAME_IOTOP = "iotop";
+const std::string CSV_FORMAT = "csv";
+const std::string JSON_FORMAT = "json";
+const std::string TEXT_EXPORT_TYPE = "text";
+const std::string DB_EXPORT_TYPE = "db";
 
+InputParser::InputParser() { MSVP_MAKE_SHARED0(params_, analysis::dvvp::message::ProfileParams, return); }
 
-InputParser::InputParser()
-{
-    MSVP_MAKE_SHARED0(params_, analysis::dvvp::message::ProfileParams, return);
-}
-
-InputParser::~InputParser()
-{}
+InputParser::~InputParser() {}
 
 void InputParser::MsprofCmdUsage(const std::string msg)
 {
@@ -89,15 +84,16 @@ SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> InputParser::MsprofGetOp
         return nullptr;
     }
 
-    int32_t argCount = 1;       // argv[0] is msprof
+    int32_t argCount = 1; // argv[0] is msprof
     SplitApplicationArgv(argc, argv, argCount);
 
     int32_t opt = 0;
     int32_t optionIndex = 0;
     MsprofString optString = "";
-    struct MsprofCmdInfo cmdInfo = { {nullptr} };
-    while ((opt = OsalGetOptLong(argCount, const_cast<MsprofStrBufAddrT>(argv),
-        optString, LONG_OPTIONS, &optionIndex)) != MSPROF_DAEMON_ERROR) {
+    struct MsprofCmdInfo cmdInfo = {{nullptr}};
+    while (
+        (opt = OsalGetOptLong(argCount, const_cast<MsprofStrBufAddrT>(argv), optString, LONG_OPTIONS, &optionIndex)) !=
+        MSPROF_DAEMON_ERROR) {
         if (PreCheckPlatform(opt, argv) == PROFILING_FAILED) {
             return nullptr;
         }
@@ -127,7 +123,7 @@ SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> InputParser::MsprofGetOp
  * @param [in] argv: argv
  * @param [out] argCount: msprof parameter count
  */
-void InputParser::SplitApplicationArgv(int32_t argc, CONST_CHAR_PTR argv[], int32_t &argCount)
+void InputParser::SplitApplicationArgv(int32_t argc, CONST_CHAR_PTR argv[], int32_t& argCount)
 {
     const int32_t argWithSpaceNum = 2;
     for (int32_t i = 1; i < argc; i++) {
@@ -139,7 +135,7 @@ void InputParser::SplitApplicationArgv(int32_t argc, CONST_CHAR_PTR argv[], int3
                 i++;
             }
         } else {
-            for (;i < argc; i++) {
+            for (; i < argc; i++) {
                 params_->application.emplace_back(argv[i]);
             }
             return;
@@ -152,7 +148,7 @@ void InputParser::SplitApplicationArgv(int32_t argc, CONST_CHAR_PTR argv[], int3
  */
 void InputParser::HandleApp()
 {
-    if (!params_->app.empty()) {                             // --application has a higher priority.
+    if (!params_->app.empty()) { // --application has a higher priority.
         params_->application.clear();
         return;
     }
@@ -160,7 +156,7 @@ void InputParser::HandleApp()
     return;
 }
 
-int32_t InputParser::ProcessOptions(int32_t opt, struct MsprofCmdInfo &cmdInfo)
+int32_t InputParser::ProcessOptions(int32_t opt, struct MsprofCmdInfo& cmdInfo)
 {
     int32_t ret = MSPROF_DAEMON_ERROR;
     // opt range validate
@@ -201,8 +197,8 @@ int32_t InputParser::ParamsCheck() const
         std::string path = Utils::RelativePathToAbsolutePath(ascendWorkPath) + MSVP_SLASH + PROFILING_RESULT_PATH;
         if (Utils::CreateDir(path) != PROFILING_SUCCESS) {
             char errBuf[MAX_ERR_STRING_LEN + 1] = {0};
-            CmdLog::CmdErrorLog("Create output dir failed.ErrorCode: %d, ErrorInfo: %s.",
-                OsalGetErrorCode(),
+            CmdLog::CmdErrorLog(
+                "Create output dir failed.ErrorCode: %d, ErrorInfo: %s.", OsalGetErrorCode(),
                 OsalGetErrorFormatMessage(OsalGetErrorCode(), errBuf, MAX_ERR_STRING_LEN));
             return MSPROF_DAEMON_ERROR;
         }
@@ -230,7 +226,7 @@ int32_t InputParser::ParamsCheck() const
     return MSPROF_DAEMON_OK;
 }
 
-int32_t InputParser::CheckHostSysUsageValid(const struct MsprofCmdInfo &cmdInfo)
+int32_t InputParser::CheckHostSysUsageValid(const struct MsprofCmdInfo& cmdInfo)
 {
 #if (defined(_WIN32) || defined(_WIN64) || defined(_MSC_VER))
     CmdLog::CmdErrorLog("Currently, --host-sys-usage can be used only in the Linux environment.");
@@ -241,16 +237,20 @@ int32_t InputParser::CheckHostSysUsageValid(const struct MsprofCmdInfo &cmdInfo)
     }
     if (cmdInfo.args[ARGS_HOST_SYS_USAGE] == nullptr) {
         CmdLog::CmdErrorLog("Argument --host-sys-usage is empty. Please input in the range of "
-            "'cpu|mem'.");
+                            "'cpu|mem'.");
         return MSPROF_DAEMON_ERROR;
     }
     std::vector<std::string> hostSysUsageArray = Utils::Split(cmdInfo.args[ARGS_HOST_SYS_USAGE], false, "", ",");
     for (size_t i = 0; i < hostSysUsageArray.size(); ++i) {
         if (!ParamValidation::instance()->CheckHostSysUsageOptionsIsValid(hostSysUsageArray[i])) {
-            MSPROF_LOGE("Argument --host-sys-usage: invalid value:%s. Please input in the range of "
-                "'cpu|mem'.", hostSysUsageArray[i].c_str());
-            CmdLog::CmdErrorLog("Argument --host-sys-usage=%s is invalid. Please input in the range of "
-                "'cpu|mem'.", cmdInfo.args[ARGS_HOST_SYS_USAGE]);
+            MSPROF_LOGE(
+                "Argument --host-sys-usage: invalid value:%s. Please input in the range of "
+                "'cpu|mem'.",
+                hostSysUsageArray[i].c_str());
+            CmdLog::CmdErrorLog(
+                "Argument --host-sys-usage=%s is invalid. Please input in the range of "
+                "'cpu|mem'.",
+                cmdInfo.args[ARGS_HOST_SYS_USAGE]);
             return MSPROF_DAEMON_ERROR;
         }
         SetHostSysUsageParam(hostSysUsageArray[i]);
@@ -259,7 +259,7 @@ int32_t InputParser::CheckHostSysUsageValid(const struct MsprofCmdInfo &cmdInfo)
     return MSPROF_DAEMON_OK;
 }
 
-void InputParser::SetHostSysUsageParam(const std::string &hostSysUsageParam)
+void InputParser::SetHostSysUsageParam(const std::string& hostSysUsageParam)
 {
     if (hostSysUsageParam.compare(HOST_SYS_CPU) == 0) {
         params_->hostAllPidCpuProfiling = ON;
@@ -276,7 +276,7 @@ void InputParser::SetHostSysUsageParam(const std::string &hostSysUsageParam)
  *        MSPROF_DAEMON_OK: succ
  *        MSPROF_DAEMON_ERROR: failed
  */
-int32_t InputParser::CheckHostSysValid(const struct MsprofCmdInfo &cmdInfo)
+int32_t InputParser::CheckHostSysValid(const struct MsprofCmdInfo& cmdInfo)
 {
 #if (defined(_WIN32) || defined(_WIN64) || defined(_MSC_VER))
     CmdLog::CmdErrorLog("Currently, --host-sys can be used only in the Linux environment.");
@@ -291,14 +291,16 @@ int32_t InputParser::CheckHostSysValid(const struct MsprofCmdInfo &cmdInfo)
     std::string hostSys = std::string(cmdInfo.args[ARGS_HOST_SYS]);
     if (hostSys.empty()) {
         CmdLog::CmdErrorLog("Argument --host-sys is empty. Please input in the range of "
-            "'cpu|mem|disk|network|osrt|platform'");
+                            "'cpu|mem|disk|network|osrt|platform'");
         return MSPROF_DAEMON_ERROR;
     }
     std::vector<std::string> hostSysArray = Utils::Split(cmdInfo.args[ARGS_HOST_SYS], false, "", ",");
     for (size_t i = 0; i < hostSysArray.size(); ++i) {
         if (!(ParamValidation::instance()->CheckHostSysOptionsIsValid(hostSysArray[i]))) {
-            CmdLog::CmdErrorLog("Argument --host-sys: invalid value:%s. Please input in the range of "
-                "'cpu|mem|disk|network|osrt|platform'", hostSysArray[i].c_str());
+            CmdLog::CmdErrorLog(
+                "Argument --host-sys: invalid value:%s. Please input in the range of "
+                "'cpu|mem|disk|network|osrt|platform'",
+                hostSysArray[i].c_str());
             return MSPROF_DAEMON_ERROR;
         }
         SetHostSysParam(hostSysArray[i]);
@@ -306,25 +308,25 @@ int32_t InputParser::CheckHostSysValid(const struct MsprofCmdInfo &cmdInfo)
     if (params_->host_osrt_profiling.compare(ON) == 0) {
         if (params_->result_dir.empty() && params_->app_dir.empty()) {
             CmdLog::CmdErrorLog("If you want to use this parameter:--host-sys,"
-                " please put it behind the --output or --application.");
+                                " please put it behind the --output or --application.");
             return MSPROF_DAEMON_ERROR;
         }
         MSPROF_LOGI("Start the detection tool.");
         if (CheckHostSysToolsIsExist(TOOL_NAME_PERF, PROF_SCRIPT_FILE_PATH) != MSPROF_DAEMON_OK) {
             CmdLog::CmdErrorLog("The tool perf is invalid, please check"
-                " if the tool and sudo are available.");
+                                " if the tool and sudo are available.");
             return MSPROF_DAEMON_ERROR;
         }
         if (CheckHostSysToolsIsExist(TOOL_NAME_LTRACE, PROF_SCRIPT_FILE_PATH) != MSPROF_DAEMON_OK) {
             CmdLog::CmdErrorLog("The tool ltrace is invalid, please check"
-                " if the tool and sudo are available.");
+                                " if the tool and sudo are available.");
             return MSPROF_DAEMON_ERROR;
         }
     }
     if (params_->host_disk_profiling.compare(ON) == 0) {
         if (CheckHostSysToolsIsExist(TOOL_NAME_IOTOP, PROF_SCRIPT_FILE_PATH) != MSPROF_DAEMON_OK) {
             CmdLog::CmdErrorLog("The tool iotop is invalid, please check if"
-                " the tool and sudo are available.");
+                                " the tool and sudo are available.");
             return MSPROF_DAEMON_ERROR;
         }
     }
@@ -378,18 +380,14 @@ int32_t InputParser::CheckHostSysToolsIsExist(const std::string toolName, const 
     static const std::string CMD = "sudo";
     OsalProcess tmpProcess = MSVP_PROCESS;
     ExecCmdParams execCmdParams(CMD, true, tmpDir);
-    int32_t ret = analysis::dvvp::common::utils::Utils::ExecCmd(execCmdParams,
-                                                            argsV,
-                                                            envV,
-                                                            exitCode,
-                                                            tmpProcess);
+    int32_t ret = analysis::dvvp::common::utils::Utils::ExecCmd(execCmdParams, argsV, envV, exitCode, tmpProcess);
     FUNRET_CHECK_FAIL_PRINT(ret != PROFILING_SUCCESS);
     ret = CheckHostSysCmdOutIsExist(tmpDir, toolName, tmpProcess);
     return ret;
 }
 
-int32_t InputParser::CheckHostSysCmdOutIsExist(const std::string tmpDir, const std::string toolName,
-                                           const OsalProcess tmpProcess) const
+int32_t InputParser::CheckHostSysCmdOutIsExist(
+    const std::string tmpDir, const std::string toolName, const OsalProcess tmpProcess) const
 {
     MSPROF_LOGI("Start to check whether the file exists.");
     for (int32_t i = 0; i < FILE_FIND_REPLAY; i++) {
@@ -410,8 +408,9 @@ int32_t InputParser::CheckHostSysCmdOutIsExist(const std::string tmpDir, const s
         }
     }
     std::string tmpDirPath = Utils::CanonicalizePath(tmpDir);
-    FUNRET_CHECK_EXPR_ACTION(tmpDirPath.empty(), return MSPROF_DAEMON_ERROR,
-        "The tmpDir path: %s does not exist or permission denied.", tmpDirPath.c_str());
+    FUNRET_CHECK_EXPR_ACTION(
+        tmpDirPath.empty(), return MSPROF_DAEMON_ERROR, "The tmpDir path: %s does not exist or permission denied.",
+        tmpDirPath.c_str());
     std::ifstream in(tmpDirPath);
     std::ostringstream tmp;
     tmp << in.rdbuf();
@@ -480,51 +479,51 @@ int32_t InputParser::UninitCheckHostSysCmd(const OsalProcess checkProcess) const
     }
     if (checkProcess > 0) {
         bool isExited = false;
-        ret = analysis::dvvp::common::utils::Utils::WaitProcess(checkProcess,
-                                                                isExited,
-                                                                exitCode,
-                                                                true);
+        ret = analysis::dvvp::common::utils::Utils::WaitProcess(checkProcess, isExited, exitCode, true);
         if (ret != PROFILING_SUCCESS) {
             ret = MSPROF_DAEMON_ERROR;
-            MSPROF_LOGE("Failed to wait process %d, ret=%d",
-                        static_cast<int32_t>(checkProcess), ret);
+            MSPROF_LOGE("Failed to wait process %d, ret=%d", static_cast<int32_t>(checkProcess), ret);
         } else {
             ret = MSPROF_DAEMON_OK;
-            MSPROF_LOGI("Process %d exited, exit code=%d",
-                        static_cast<int32_t>(checkProcess), exitCode);
+            MSPROF_LOGI("Process %d exited, exit code=%d", static_cast<int32_t>(checkProcess), exitCode);
         }
     }
     return ret;
 }
 
-int32_t InputParser::CheckHostSysPidValid(const struct MsprofCmdInfo &cmdInfo)
+int32_t InputParser::CheckHostSysPidValid(const struct MsprofCmdInfo& cmdInfo)
 {
     if (cmdInfo.args[ARGS_HOST_SYS_PID] == nullptr) {
         CmdLog::CmdErrorLog("Argument --host-sys-pid is empty,"
-            "Please enter a valid --host-sys-pid value.");
+                            "Please enter a valid --host-sys-pid value.");
         return MSPROF_DAEMON_ERROR;
     }
 
     if (Utils::CheckStringIsNonNegativeIntNum(cmdInfo.args[ARGS_HOST_SYS_PID])) {
         int32_t hostSysRet = 0;
-        FUNRET_CHECK_EXPR_ACTION(!Utils::StrToInt32(hostSysRet, cmdInfo.args[ARGS_HOST_SYS_PID]),
-            return MSPROF_DAEMON_ERROR, "ARGS_HOST_SYS_PID %s is invalid", cmdInfo.args[ARGS_HOST_SYS_PID]);
+        FUNRET_CHECK_EXPR_ACTION(
+            !Utils::StrToInt32(hostSysRet, cmdInfo.args[ARGS_HOST_SYS_PID]), return MSPROF_DAEMON_ERROR,
+            "ARGS_HOST_SYS_PID %s is invalid", cmdInfo.args[ARGS_HOST_SYS_PID]);
         if (!(ParamValidation::instance()->CheckHostSysPidIsValid(hostSysRet))) {
-            CmdLog::CmdErrorLog("Argument --host-sys-pid: invalid int value: %d."
-                "The process cannot be found, please enter a correct host-sys-pid.", hostSysRet);
+            CmdLog::CmdErrorLog(
+                "Argument --host-sys-pid: invalid int value: %d."
+                "The process cannot be found, please enter a correct host-sys-pid.",
+                hostSysRet);
             return MSPROF_DAEMON_ERROR;
         } else {
             params_->host_sys_pid = hostSysRet;
             return MSPROF_DAEMON_OK;
         }
     } else {
-        CmdLog::CmdErrorLog("Argument --host-sys-pid: invalid value: %s."
-            "Please input an integer value.The min value is 0.", cmdInfo.args[ARGS_HOST_SYS_PID]);
+        CmdLog::CmdErrorLog(
+            "Argument --host-sys-pid: invalid value: %s."
+            "Please input an integer value.The min value is 0.",
+            cmdInfo.args[ARGS_HOST_SYS_PID]);
         return MSPROF_DAEMON_ERROR;
     }
 }
 
-int32_t InputParser::CheckOutputValid(const struct MsprofCmdInfo &cmdInfo)
+int32_t InputParser::CheckOutputValid(const struct MsprofCmdInfo& cmdInfo)
 {
     if (cmdInfo.args[ARGS_OUTPUT] == nullptr) {
         CmdLog::CmdErrorLog("Argument --output: expected one argument");
@@ -533,8 +532,10 @@ int32_t InputParser::CheckOutputValid(const struct MsprofCmdInfo &cmdInfo)
     std::string path = Utils::RelativePathToAbsolutePath(cmdInfo.args[ARGS_OUTPUT]);
     if (!path.empty()) {
         if (path.size() > MAX_PATH_LENGTH) {
-            CmdLog::CmdErrorLog("Argument --output is invalid because of exceeds"
-                " the maximum length of %d", MAX_PATH_LENGTH);
+            CmdLog::CmdErrorLog(
+                "Argument --output is invalid because of exceeds"
+                " the maximum length of %d",
+                MAX_PATH_LENGTH);
             return MSPROF_DAEMON_ERROR;
         }
         if (!Utils::CheckPathWithInvalidChar(path)) {
@@ -543,8 +544,9 @@ int32_t InputParser::CheckOutputValid(const struct MsprofCmdInfo &cmdInfo)
         }
         if (Utils::CreateDir(path) != PROFILING_SUCCESS) {
             char errBuf[MAX_ERR_STRING_LEN + 1] = {0};
-            CmdLog::CmdErrorLog("Create output dir failed.ErrorCode: %d, ErrorInfo: %s.",
-                OsalGetErrorCode(), OsalGetErrorFormatMessage(OsalGetErrorCode(), errBuf, MAX_ERR_STRING_LEN));
+            CmdLog::CmdErrorLog(
+                "Create output dir failed.ErrorCode: %d, ErrorInfo: %s.", OsalGetErrorCode(),
+                OsalGetErrorFormatMessage(OsalGetErrorCode(), errBuf, MAX_ERR_STRING_LEN));
             return MSPROF_DAEMON_ERROR;
         }
         if (!Utils::IsDir(path)) {
@@ -558,7 +560,7 @@ int32_t InputParser::CheckOutputValid(const struct MsprofCmdInfo &cmdInfo)
         params_->result_dir = Utils::CanonicalizePath(path);
         if (params_->result_dir.empty()) {
             CmdLog::CmdErrorLog("Argument --output is invalid because of"
-                " get the canonicalized absolute pathname failed");
+                                " get the canonicalized absolute pathname failed");
             return MSPROF_DAEMON_ERROR;
         }
     } else {
@@ -568,7 +570,7 @@ int32_t InputParser::CheckOutputValid(const struct MsprofCmdInfo &cmdInfo)
     return MSPROF_DAEMON_OK;
 }
 
-int32_t InputParser::CheckStorageLimitValid(const struct MsprofCmdInfo &cmdInfo) const
+int32_t InputParser::CheckStorageLimitValid(const struct MsprofCmdInfo& cmdInfo) const
 {
     if (cmdInfo.args[ARGS_STORAGE_LIMIT] == nullptr) {
         return MSPROF_DAEMON_OK;
@@ -580,14 +582,15 @@ int32_t InputParser::CheckStorageLimitValid(const struct MsprofCmdInfo &cmdInfo)
     }
     const std::string storageLimit = params_->storageLimit;
     if (!ParamValidation::instance()->CheckStorageLimit(params_)) {
-        CmdLog::CmdErrorLog("Argument --storage-limit %s is invalid, valid range is %dMB~%uMB",
-            storageLimit.c_str(), STORAGE_LIMIT_DOWN_THD, UINT32_MAX);
+        CmdLog::CmdErrorLog(
+            "Argument --storage-limit %s is invalid, valid range is %dMB~%uMB", storageLimit.c_str(),
+            STORAGE_LIMIT_DOWN_THD, UINT32_MAX);
         return MSPROF_DAEMON_ERROR;
     }
     return MSPROF_DAEMON_OK;
 }
 
-int32_t InputParser::GetAppParam(const std::string &appParams)
+int32_t InputParser::GetAppParam(const std::string& appParams)
 {
     if (appParams.empty()) {
         CmdLog::CmdErrorLog("Argument --application: expected one script");
@@ -619,7 +622,7 @@ int32_t InputParser::GetAppParam(const std::string &appParams)
     return MSPROF_DAEMON_OK;
 }
 
-int32_t InputParser::CheckAppValid(const struct MsprofCmdInfo &cmdInfo)
+int32_t InputParser::CheckAppValid(const struct MsprofCmdInfo& cmdInfo)
 {
     if (cmdInfo.args[ARGS_APPLICATION] == nullptr) {
         CmdLog::CmdErrorLog("Argument --application: expected one argument");
@@ -678,7 +681,7 @@ int32_t InputParser::CheckAppValid(const struct MsprofCmdInfo &cmdInfo)
 /**
  * Check validation of app name and app dir before launch.
  */
-int32_t InputParser::PreCheckApp(const std::string &appDir, const std::string &appName) const
+int32_t InputParser::PreCheckApp(const std::string& appDir, const std::string& appName) const
 {
     if (appDir.empty() || appName.empty()) {
         return MSPROF_DAEMON_ERROR;
@@ -705,15 +708,16 @@ int32_t InputParser::PreCheckApp(const std::string &appDir, const std::string &a
     }
 
     if (Utils::IsDir(appPath)) {
-        CmdLog::CmdErrorLog("Argument --application:%s is a directory, "
-            "please enter the executable file path.", appPath.c_str());
+        CmdLog::CmdErrorLog(
+            "Argument --application:%s is a directory, "
+            "please enter the executable file path.",
+            appPath.c_str());
         return MSPROF_DAEMON_ERROR;
     }
     return MSPROF_DAEMON_OK;
 }
 
-
-int32_t InputParser::CheckEnvironmentValid(const struct MsprofCmdInfo &cmdInfo)
+int32_t InputParser::CheckEnvironmentValid(const struct MsprofCmdInfo& cmdInfo)
 {
     if (cmdInfo.args[ARGS_ENVIRONMENT] == nullptr) {
         CmdLog::CmdErrorLog("Argument --environment: expected one argument");
@@ -727,7 +731,7 @@ int32_t InputParser::CheckEnvironmentValid(const struct MsprofCmdInfo &cmdInfo)
     return MSPROF_DAEMON_OK;
 }
 
-int32_t InputParser::CheckDynProfValid(struct MsprofCmdInfo &cmdInfo) const
+int32_t InputParser::CheckDynProfValid(struct MsprofCmdInfo& cmdInfo) const
 {
     const auto app = params_->app;
     const auto dynamic = params_->dynamic;
@@ -757,14 +761,15 @@ int32_t InputParser::CheckDynProfValid(struct MsprofCmdInfo &cmdInfo) const
         return MSPROF_DAEMON_ERROR;
     }
     // Check whether the switch parameter conflicts with the dynamic parameter.
-    FUNRET_CHECK_EXPR_ACTION(CheckDynConflict(cmdInfo), return MSPROF_DAEMON_ERROR,
+    FUNRET_CHECK_EXPR_ACTION(
+        CheckDynConflict(cmdInfo), return MSPROF_DAEMON_ERROR,
         "Failed to check the parameter conflict about dynamic mode.");
 
     // --pid is non-empty, save pid to DynProfCliMgr
     if (!pid.empty()) {
         int32_t pidInt = 0;
-        FUNRET_CHECK_EXPR_ACTION(!Utils::StrToInt32(pidInt, pid), return MSPROF_DAEMON_ERROR, 
-            "pid %s is invalid", pid.c_str());
+        FUNRET_CHECK_EXPR_ACTION(
+            !Utils::StrToInt32(pidInt, pid), return MSPROF_DAEMON_ERROR, "pid %s is invalid", pid.c_str());
         DynProfCliMgr::instance()->SetKeyPid(pidInt);
     } else { // app mode, set msprofbin pid
         DynProfCliMgr::instance()->SetAppMode();
@@ -774,30 +779,35 @@ int32_t InputParser::CheckDynProfValid(struct MsprofCmdInfo &cmdInfo) const
     return MSPROF_DAEMON_OK;
 }
 
-bool InputParser::CheckDynConflict(struct MsprofCmdInfo &cmdInfo) const
+bool InputParser::CheckDynConflict(struct MsprofCmdInfo& cmdInfo) const
 {
-    FUNRET_CHECK_EXPR_ACTION(ConflictChecking(cmdInfo, ARGS_SYS_DEVICES, "dynamic"), return true,
+    FUNRET_CHECK_EXPR_ACTION(
+        ConflictChecking(cmdInfo, ARGS_SYS_DEVICES, "dynamic"), return true,
         "Failed to check availability of argument --%s", LONG_OPTIONS[ARGS_SYS_DEVICES].name);
-    FUNRET_CHECK_EXPR_ACTION(ConflictChecking(cmdInfo, ARGS_SYS_PERIOD, "dynamic"), return true,
+    FUNRET_CHECK_EXPR_ACTION(
+        ConflictChecking(cmdInfo, ARGS_SYS_PERIOD, "dynamic"), return true,
         "Failed to check availability of argument --%s", LONG_OPTIONS[ARGS_SYS_PERIOD].name);
-    FUNRET_CHECK_EXPR_ACTION(ConflictChecking(cmdInfo, ARGS_CPU_PROFILING, "dynamic"), return true,
+    FUNRET_CHECK_EXPR_ACTION(
+        ConflictChecking(cmdInfo, ARGS_CPU_PROFILING, "dynamic"), return true,
         "Failed to check availability of argument --%s", LONG_OPTIONS[ARGS_CPU_PROFILING].name);
     return false;
 }
 
-bool InputParser::ConflictChecking(struct MsprofCmdInfo &cmdInfo, int32_t opt, const std::string &conflictArgs) const
+bool InputParser::ConflictChecking(struct MsprofCmdInfo& cmdInfo, int32_t opt, const std::string& conflictArgs) const
 {
     if (cmdInfo.args[opt] != nullptr) {
-        CmdLog::CmdErrorLog("Argument --%s and --%s cannot be configured at the same time.", conflictArgs.c_str(),
+        CmdLog::CmdErrorLog(
+            "Argument --%s and --%s cannot be configured at the same time.", conflictArgs.c_str(),
             LONG_OPTIONS[opt].name);
-        MSPROF_LOGE("Argument --%s and --%s cannot be configured at the same time.", conflictArgs.c_str(),
+        MSPROF_LOGE(
+            "Argument --%s and --%s cannot be configured at the same time.", conflictArgs.c_str(),
             LONG_OPTIONS[opt].name);
         return true;
     }
     return false;
 }
 
-int32_t InputParser::CheckPythonPathValid(const struct MsprofCmdInfo &cmdInfo) const
+int32_t InputParser::CheckPythonPathValid(const struct MsprofCmdInfo& cmdInfo) const
 {
     if (cmdInfo.args[ARGS_PYTHON_PATH] == nullptr) {
         CmdLog::CmdErrorLog("Argument --python-path: expected one argument");
@@ -810,15 +820,17 @@ int32_t InputParser::CheckPythonPathValid(const struct MsprofCmdInfo &cmdInfo) c
     }
 
     if (params_->pythonPath.size() > MAX_PATH_LENGTH) {
-        CmdLog::CmdErrorLog("Argument --python-path is invalid because of exceeds"
-            " the maximum length of %d", MAX_PATH_LENGTH);
+        CmdLog::CmdErrorLog(
+            "Argument --python-path is invalid because of exceeds"
+            " the maximum length of %d",
+            MAX_PATH_LENGTH);
         return MSPROF_DAEMON_ERROR;
     }
 
     std::string absolutePythonPath = Utils::CanonicalizePath(params_->pythonPath);
     if (absolutePythonPath.empty()) {
-        CmdLog::CmdErrorLog("Argument --python-path %s does not exist or permission denied!!!",
-            params_->pythonPath.c_str());
+        CmdLog::CmdErrorLog(
+            "Argument --python-path %s does not exist or permission denied!!!", params_->pythonPath.c_str());
         return MSPROF_DAEMON_ERROR;
     }
 
@@ -828,15 +840,17 @@ int32_t InputParser::CheckPythonPathValid(const struct MsprofCmdInfo &cmdInfo) c
     }
 
     if (Utils::IsDir(absolutePythonPath)) {
-        CmdLog::CmdErrorLog("Argument --python-path %s is a directory, "
-            "please enter the executable file path.", params_->pythonPath.c_str());
+        CmdLog::CmdErrorLog(
+            "Argument --python-path %s is a directory, "
+            "please enter the executable file path.",
+            params_->pythonPath.c_str());
         return MSPROF_DAEMON_ERROR;
     }
 
     return MSPROF_DAEMON_OK;
 }
 
-int32_t InputParser::CheckExportSummaryFormat(const struct MsprofCmdInfo &cmdInfo) const
+int32_t InputParser::CheckExportSummaryFormat(const struct MsprofCmdInfo& cmdInfo) const
 {
     if (cmdInfo.args[ARGS_SUMMARY_FORMAT] == nullptr) {
         CmdLog::CmdErrorLog("Argument --summary-format: expected one argument");
@@ -844,14 +858,16 @@ int32_t InputParser::CheckExportSummaryFormat(const struct MsprofCmdInfo &cmdInf
     }
     params_->exportSummaryFormat = cmdInfo.args[ARGS_SUMMARY_FORMAT];
     if (params_->exportSummaryFormat != JSON_FORMAT && params_->exportSummaryFormat != CSV_FORMAT) {
-        CmdLog::CmdErrorLog("Argument --summary-format: invalid value: %s. "
-            "Please input 'json' or 'csv'.", cmdInfo.args[ARGS_SUMMARY_FORMAT]);
+        CmdLog::CmdErrorLog(
+            "Argument --summary-format: invalid value: %s. "
+            "Please input 'json' or 'csv'.",
+            cmdInfo.args[ARGS_SUMMARY_FORMAT]);
         return MSPROF_DAEMON_ERROR;
     }
     return MSPROF_DAEMON_OK;
 }
 
-int32_t InputParser::CheckExportType(const struct MsprofCmdInfo &cmdInfo) const
+int32_t InputParser::CheckExportType(const struct MsprofCmdInfo& cmdInfo) const
 {
     if (cmdInfo.args[ARGS_EXPORT_TYPE] == nullptr) {
         CmdLog::CmdErrorLog("Argument --type: expected one argument");
@@ -859,14 +875,16 @@ int32_t InputParser::CheckExportType(const struct MsprofCmdInfo &cmdInfo) const
     }
     params_->exportType = cmdInfo.args[ARGS_EXPORT_TYPE];
     if (params_->exportType != TEXT_EXPORT_TYPE && params_->exportType != DB_EXPORT_TYPE) {
-        CmdLog::CmdErrorLog("Argument --type: invalid value: %s. "
-            "Please input 'text' or 'db'.", cmdInfo.args[ARGS_EXPORT_TYPE]);
+        CmdLog::CmdErrorLog(
+            "Argument --type: invalid value: %s. "
+            "Please input 'text' or 'db'.",
+            cmdInfo.args[ARGS_EXPORT_TYPE]);
         return MSPROF_DAEMON_ERROR;
     }
     return MSPROF_DAEMON_OK;
 }
 
-int32_t InputParser::CheckReports(const struct MsprofCmdInfo &cmdInfo) const
+int32_t InputParser::CheckReports(const struct MsprofCmdInfo& cmdInfo) const
 {
     if (cmdInfo.args[ARGS_REPORTS] == nullptr) {
         CmdLog::CmdErrorLog("Argument --type: expected one argument");
@@ -876,7 +894,7 @@ int32_t InputParser::CheckReports(const struct MsprofCmdInfo &cmdInfo) const
     return MSPROF_DAEMON_OK;
 }
 
-int32_t InputParser::CheckAnalyzeRuleSwitch(const struct MsprofCmdInfo &cmdInfo) const
+int32_t InputParser::CheckAnalyzeRuleSwitch(const struct MsprofCmdInfo& cmdInfo) const
 {
     if (cmdInfo.args[ARGS_RULE] == nullptr) {
         CmdLog::CmdErrorLog("Argument --rule: expected one argument");
@@ -885,10 +903,11 @@ int32_t InputParser::CheckAnalyzeRuleSwitch(const struct MsprofCmdInfo &cmdInfo)
 
     std::vector<std::string> ruleVal = Utils::Split(cmdInfo.args[ARGS_RULE], false, "", ",");
     for (size_t i = 0; i < ruleVal.size(); ++i) {
-        if (ruleVal[i].compare("communication") != 0 &&
-            ruleVal[i].compare("communication_matrix") != 0) {
-            CmdLog::CmdErrorLog("Argument --rule: invalid value: %s. "
-                                "Please input 'communication' or 'communication_matrix'.", ruleVal[i].c_str());
+        if (ruleVal[i].compare("communication") != 0 && ruleVal[i].compare("communication_matrix") != 0) {
+            CmdLog::CmdErrorLog(
+                "Argument --rule: invalid value: %s. "
+                "Please input 'communication' or 'communication_matrix'.",
+                ruleVal[i].c_str());
             return MSPROF_DAEMON_ERROR;
         }
     }
@@ -896,11 +915,11 @@ int32_t InputParser::CheckAnalyzeRuleSwitch(const struct MsprofCmdInfo &cmdInfo)
     return MSPROF_DAEMON_OK;
 }
 
-int32_t InputParser::CheckCmdScaleIsValid(const struct MsprofCmdInfo &cmdInfo) const
+int32_t InputParser::CheckCmdScaleIsValid(const struct MsprofCmdInfo& cmdInfo) const
 {
     std::string errInfo = "";
-    if (!ParamValidation::instance()->CheckScaleIsValid(cmdInfo.args[ARGS_SCALE], params_->scaleType,
-        params_->scaleName, errInfo)) {
+    if (!ParamValidation::instance()->CheckScaleIsValid(
+            cmdInfo.args[ARGS_SCALE], params_->scaleType, params_->scaleName, errInfo)) {
         CmdLog::CmdErrorLog("%s", errInfo.c_str());
         return MSPROF_DAEMON_ERROR;
     }
@@ -933,7 +952,7 @@ std::string InputParser::GeneratePrompts() const
     return result.str();
 }
 
-int32_t InputParser::CheckLlcProfilingValid(const struct MsprofCmdInfo &cmdInfo)
+int32_t InputParser::CheckLlcProfilingValid(const struct MsprofCmdInfo& cmdInfo)
 {
     if (cmdInfo.args[ARGS_LLC_PROFILING] == nullptr) {
         CmdLog::CmdErrorLog("Argument --llc-profiling: expected one argument.");
@@ -956,28 +975,33 @@ int32_t InputParser::CheckLlcProfilingValid(const struct MsprofCmdInfo &cmdInfo)
  *        MSPROF_DAEMON_OK: succ
  *        MSPROF_DAEMON_ERROR: failed
  */
-int32_t InputParser::CheckSysPeriodValid(const struct MsprofCmdInfo &cmdInfo) const
+int32_t InputParser::CheckSysPeriodValid(const struct MsprofCmdInfo& cmdInfo) const
 {
     if (cmdInfo.args[ARGS_SYS_PERIOD] == nullptr) {
         CmdLog::CmdErrorLog("Argument --sys-period is empty,"
-            "Please enter a valid --sys-period value.");
+                            "Please enter a valid --sys-period value.");
         return MSPROF_DAEMON_ERROR;
     }
 
     if (Utils::CheckStringIsNonNegativeIntNum(cmdInfo.args[ARGS_SYS_PERIOD])) {
         int32_t syspeRet = 0;
-        FUNRET_CHECK_EXPR_ACTION(!Utils::StrToInt32(syspeRet, cmdInfo.args[ARGS_SYS_PERIOD]), return MSPROF_DAEMON_ERROR, 
+        FUNRET_CHECK_EXPR_ACTION(
+            !Utils::StrToInt32(syspeRet, cmdInfo.args[ARGS_SYS_PERIOD]), return MSPROF_DAEMON_ERROR,
             "syspeRet %s is invalid", cmdInfo.args[ARGS_SYS_PERIOD]);
         if (!(ParamValidation::instance()->IsValidSleepPeriod(syspeRet))) {
-            CmdLog::CmdErrorLog("Argument --sys-period: invalid int value: %d."
-                "The range of period is 1~2592000 seconds.", syspeRet);
+            CmdLog::CmdErrorLog(
+                "Argument --sys-period: invalid int value: %d."
+                "The range of period is 1~2592000 seconds.",
+                syspeRet);
             return MSPROF_DAEMON_ERROR;
         } else {
             return MSPROF_DAEMON_OK;
         }
     } else {
-        CmdLog::CmdErrorLog("Argument --sys-period: invalid value: %s."
-            "Please input an integer value.The range of period is 1~2592000 seconds.", cmdInfo.args[ARGS_SYS_PERIOD]);
+        CmdLog::CmdErrorLog(
+            "Argument --sys-period: invalid value: %s."
+            "Please input an integer value.The range of period is 1~2592000 seconds.",
+            cmdInfo.args[ARGS_SYS_PERIOD]);
         return MSPROF_DAEMON_ERROR;
     }
 }
@@ -990,17 +1014,17 @@ int32_t InputParser::CheckSysPeriodValid(const struct MsprofCmdInfo &cmdInfo) co
  *        MSPROF_DAEMON_OK: succ
  *        MSPROF_DAEMON_ERROR: failed
  */
-int32_t InputParser::CheckSysDevicesValid(const struct MsprofCmdInfo &cmdInfo)
+int32_t InputParser::CheckSysDevicesValid(const struct MsprofCmdInfo& cmdInfo)
 {
     if (cmdInfo.args[ARGS_SYS_DEVICES] == nullptr) {
         CmdLog::CmdErrorLog("Argument --sys-devices is empty,"
-            "Please enter a valid --sys-devices value.");
+                            "Please enter a valid --sys-devices value.");
         return MSPROF_DAEMON_ERROR;
     }
     params_->devices = cmdInfo.args[ARGS_SYS_DEVICES];
     if (params_->devices.empty()) {
         CmdLog::CmdErrorLog("Argument --sys-devices is empty,"
-            "Please enter a valid --sys-devices value.");
+                            "Please enter a valid --sys-devices value.");
         return MSPROF_DAEMON_ERROR;
     }
     if (std::string(cmdInfo.args[ARGS_SYS_DEVICES]) == ALL) {
@@ -1010,8 +1034,10 @@ int32_t InputParser::CheckSysDevicesValid(const struct MsprofCmdInfo &cmdInfo)
     std::vector<std::string> devices = Utils::Split(cmdInfo.args[ARGS_SYS_DEVICES], false, "", ",");
     for (size_t i = 0; i < devices.size(); ++i) {
         if (!(ParamValidation::instance()->CheckDeviceIdIsValid(devices[i]))) {
-            CmdLog::CmdErrorLog("Argument --sys-devices: invalid value: %s."
-                "Please input a valid device id.", devices[i].c_str());
+            CmdLog::CmdErrorLog(
+                "Argument --sys-devices: invalid value: %s."
+                "Please input a valid device id.",
+                devices[i].c_str());
             return MSPROF_DAEMON_ERROR;
         }
     }
@@ -1019,7 +1045,7 @@ int32_t InputParser::CheckSysDevicesValid(const struct MsprofCmdInfo &cmdInfo)
     return MSPROF_DAEMON_OK;
 }
 
-int32_t InputParser::CheckArgRange(const struct MsprofCmdInfo &cmdInfo, int32_t opt, uint32_t min, uint32_t max) const
+int32_t InputParser::CheckArgRange(const struct MsprofCmdInfo& cmdInfo, int32_t opt, uint32_t min, uint32_t max) const
 {
     if (cmdInfo.args[opt] == nullptr) {
         CmdLog::CmdErrorLog("Argument --%s is empty, please enter a valid value.", LONG_OPTIONS[opt].name);
@@ -1030,26 +1056,32 @@ int32_t InputParser::CheckArgRange(const struct MsprofCmdInfo &cmdInfo, int32_t 
         if ((optRet >= min) && (optRet <= max)) {
             return MSPROF_DAEMON_OK;
         } else {
-            CmdLog::CmdErrorLog("Argument --%s: invalid int value: %d."
-                "Please input data is in %u to %u.", LONG_OPTIONS[opt].name, optRet, min, max);
+            CmdLog::CmdErrorLog(
+                "Argument --%s: invalid int value: %d."
+                "Please input data is in %u to %u.",
+                LONG_OPTIONS[opt].name, optRet, min, max);
             return MSPROF_DAEMON_ERROR;
         }
     } else {
-        CmdLog::CmdErrorLog("Argument --%s: invalid value: %s."
-            "Please input an integer value in %u-%u.", LONG_OPTIONS[opt].name, cmdInfo.args[opt], min, max);
+        CmdLog::CmdErrorLog(
+            "Argument --%s: invalid value: %s."
+            "Please input an integer value in %u-%u.",
+            LONG_OPTIONS[opt].name, cmdInfo.args[opt], min, max);
         return MSPROF_DAEMON_ERROR;
     }
 }
 
-int32_t InputParser::CheckArgsIsNumber(const struct MsprofCmdInfo &cmdInfo, int32_t opt) const
+int32_t InputParser::CheckArgsIsNumber(const struct MsprofCmdInfo& cmdInfo, int32_t opt) const
 {
     if (cmdInfo.args[opt] == nullptr) {
         CmdLog::CmdErrorLog("Argument --%s is empty, please enter a valid value.", LONG_OPTIONS[opt].name);
         return MSPROF_DAEMON_ERROR;
     }
     if (!Utils::CheckStringIsUnsignedIntNum(cmdInfo.args[opt])) {
-        CmdLog::CmdErrorLog("Argument --%s: invalid value: %s."
-            "Please input an integer value.", LONG_OPTIONS[opt].name, cmdInfo.args[opt]);
+        CmdLog::CmdErrorLog(
+            "Argument --%s: invalid value: %s."
+            "Please input an integer value.",
+            LONG_OPTIONS[opt].name, cmdInfo.args[opt]);
         return MSPROF_DAEMON_ERROR;
     }
     return MSPROF_DAEMON_OK;
@@ -1071,7 +1103,7 @@ void InputParser::SetTaskTimeSwitch(const std::string timeSwitch)
     params_->ts_memcpy = ON;
 }
 
-void InputParser::ParamsSwitchValid3(const struct MsprofCmdInfo &cmdInfo, int32_t opt)
+void InputParser::ParamsSwitchValid3(const struct MsprofCmdInfo& cmdInfo, int32_t opt)
 {
     switch (opt) {
         case ARGS_INSTR_PROFILING:
@@ -1092,7 +1124,7 @@ void InputParser::ParamsSwitchValid3(const struct MsprofCmdInfo &cmdInfo, int32_
     }
 }
 
-int32_t InputParser::MsprofSwitchCheckValid(const struct MsprofCmdInfo &cmdInfo, int32_t opt)
+int32_t InputParser::MsprofSwitchCheckValid(const struct MsprofCmdInfo& cmdInfo, int32_t opt)
 {
     int32_t ret = CheckArgOnOff(cmdInfo, opt);
     if (ret == MSPROF_DAEMON_OK) {
@@ -1114,7 +1146,7 @@ int32_t InputParser::CheckSysCpu()
         MSPROF_LOGI("Start the detection tool.");
         if (CheckHostSysToolsIsExist(TOOL_NAME_PERF, PROF_SCRIPT_PROF) != MSPROF_DAEMON_OK) {
             CmdLog::CmdErrorLog("The tool perf is invalid, please check"
-                " if the tool and sudo are available.");
+                                " if the tool and sudo are available.");
             return MSPROF_DAEMON_ERROR;
         }
     }
@@ -1128,20 +1160,20 @@ int32_t InputParser::CheckMstxValid()
             return MSPROF_DAEMON_OK;
         } else {
             CmdLog::CmdErrorLog("Argument --mstx-domain-include/--mstx-domain-exclude "
-                "must be used with --msproftx=on.");
+                                "must be used with --msproftx=on.");
             return MSPROF_DAEMON_ERROR;
         }
     } else {
         if (!params_->mstxDomainInclude.empty() && !params_->mstxDomainExclude.empty()) {
             CmdLog::CmdErrorLog("Argument --mstx-domain-include and --mstx-domain-exclude "
-                "cannot be used at the same time.");
+                                "cannot be used at the same time.");
             return MSPROF_DAEMON_ERROR;
         }
         return MSPROF_DAEMON_OK;
     }
 }
 
-int32_t InputParser::MsprofFreqCheckValid(const struct MsprofCmdInfo &cmdInfo, int32_t opt)
+int32_t InputParser::MsprofFreqCheckValid(const struct MsprofCmdInfo& cmdInfo, int32_t opt)
 {
     int32_t ret = MSPROF_DAEMON_OK;
     if (opt > NR_ARGS) {
@@ -1188,23 +1220,23 @@ int32_t InputParser::MsprofFreqCheckValid(const struct MsprofCmdInfo &cmdInfo, i
     return ret;
 }
 
-void InputParser::MsprofFreqUpdateParams(const struct MsprofCmdInfo &cmdInfo, int32_t opt)
+void InputParser::MsprofFreqUpdateParams(const struct MsprofCmdInfo& cmdInfo, int32_t opt)
 {
     switch (opt) {
         case ARGS_INSTR_PROFILING_FREQ: {
-                int32_t instrProfilingFreq = 0;
-                FUNRET_CHECK_EXPR_ACTION(!Utils::StrToInt32(instrProfilingFreq, cmdInfo.args[opt]), return, 
-                    "instrProfilingFreq %s is invalid", cmdInfo.args[opt]);
-                params_->instrProfilingFreq = instrProfilingFreq;
-            }
-            break;
+            int32_t instrProfilingFreq = 0;
+            FUNRET_CHECK_EXPR_ACTION(
+                !Utils::StrToInt32(instrProfilingFreq, cmdInfo.args[opt]), return, "instrProfilingFreq %s is invalid",
+                cmdInfo.args[opt]);
+            params_->instrProfilingFreq = instrProfilingFreq;
+        } break;
         case ARGS_SYS_PERIOD: {
-                int32_t period = 0;
-                FUNRET_CHECK_EXPR_ACTION(!Utils::StrToInt32(period, cmdInfo.args[opt]), return, 
-                    "profiling_period %s is invalid", cmdInfo.args[opt]);
-                params_->profiling_period = period;
-            }
-            break;
+            int32_t period = 0;
+            FUNRET_CHECK_EXPR_ACTION(
+                !Utils::StrToInt32(period, cmdInfo.args[opt]), return, "profiling_period %s is invalid",
+                cmdInfo.args[opt]);
+            params_->profiling_period = period;
+        } break;
         case ARGS_EXPORT_ITERATION_ID:
             params_->exportIterationId = cmdInfo.args[opt];
             break;
@@ -1217,7 +1249,7 @@ void InputParser::MsprofFreqUpdateParams(const struct MsprofCmdInfo &cmdInfo, in
     }
 }
 
-int32_t InputParser::MsprofHostCheckValid(const struct MsprofCmdInfo &cmdInfo, int32_t opt)
+int32_t InputParser::MsprofHostCheckValid(const struct MsprofCmdInfo& cmdInfo, int32_t opt)
 {
     int32_t ret = MSPROF_DAEMON_ERROR;
     if (opt > NR_ARGS) {
@@ -1239,7 +1271,7 @@ int32_t InputParser::MsprofHostCheckValid(const struct MsprofCmdInfo &cmdInfo, i
     return ret;
 }
 
-int32_t InputParser::MsprofDynamicCheckValid(const struct MsprofCmdInfo &cmdInfo, int32_t opt)
+int32_t InputParser::MsprofDynamicCheckValid(const struct MsprofCmdInfo& cmdInfo, int32_t opt)
 {
     int32_t ret = MSPROF_DAEMON_OK;
     switch (opt) {
@@ -1264,7 +1296,7 @@ int32_t InputParser::MsprofDynamicCheckValid(const struct MsprofCmdInfo &cmdInfo
     return ret;
 }
 
-void InputParser::MsprofDynamicUpdateParams(const struct MsprofCmdInfo &cmdInfo, int32_t opt)
+void InputParser::MsprofDynamicUpdateParams(const struct MsprofCmdInfo& cmdInfo, int32_t opt)
 {
     switch (opt) {
         case ARGS_DYNAMIC_PROF:
@@ -1284,42 +1316,31 @@ void InputParser::MsprofDynamicUpdateParams(const struct MsprofCmdInfo &cmdInfo,
     }
 }
 
-Args::Args(const std::string &name, const std::string &detail)
+Args::Args(const std::string& name, const std::string& detail)
     : name_(name), detail_(detail), optional_(OSAL_OPTIONAL_ARG)
-{
-}
+{}
 
-Args::Args(const std::string &name, const std::string &detail, const std::string &defaultValue)
+Args::Args(const std::string& name, const std::string& detail, const std::string& defaultValue)
     : name_(name), defaultValue_(defaultValue), detail_(detail), optional_(OSAL_OPTIONAL_ARG)
-{
-}
+{}
 
-Args::Args(const std::string &name, const std::string &detail, const std::string &defaultValue, int32_t optional)
+Args::Args(const std::string& name, const std::string& detail, const std::string& defaultValue, int32_t optional)
     : name_(name), defaultValue_(defaultValue), detail_(detail), optional_(optional)
-{
-}
+{}
 
-Args::~Args()
-{
-}
+Args::~Args() {}
 
 void Args::PrintHelp()
 {
     std::string ifOptional = (optional_ == OSAL_OPTIONAL_ARG) ? "<Optional>" : "<Mandatory>";
-    std::cout << std::right << std::setw(8) << "--"; // 8 space
-    std::cout << std::left << std::setw(32) << name_  << ifOptional; // 32 space for option
+    std::cout << std::right << std::setw(8) << "--";                // 8 space
+    std::cout << std::left << std::setw(32) << name_ << ifOptional; // 32 space for option
     std::cout << " " << detail_ << std::endl << std::flush;
 }
 
-void Args::SetDetail(const std::string &detail)
-{
-    detail_ = detail;
-}
+void Args::SetDetail(const std::string& detail) { detail_ = detail; }
 
-ArgsManager::~ArgsManager()
-{
-    argsList_.clear();
-}
+ArgsManager::~ArgsManager() { argsList_.clear(); }
 
 void ArgsManager::AddAicMetricsArgs()
 {
@@ -1341,10 +1362,11 @@ void ArgsManager::AddAicMetricsArgs()
     if (Platform::instance()->CheckIfSupport(PLATFORM_TASK_MEMORY_ACCESS_PMU)) {
         memoryAccess = ", MemoryAccess";
     }
-    Args aicMetricsArgs = {"aic-metrics",
-        "The aic metrics groups, include ArithmeticUtilization, PipeUtilization" + pipExe +
-        ", Memory, MemoryL0" + resource + ", MemoryUB" + l2Cache + memoryAccess + ".\n" +
-        "\t\t\t\t\t\t   the default value is " + option + ".",
+    Args aicMetricsArgs = {
+        "aic-metrics",
+        "The aic metrics groups, include ArithmeticUtilization, PipeUtilization" + pipExe + ", Memory, MemoryL0" +
+            resource + ", MemoryUB" + l2Cache + memoryAccess + ".\n" + "\t\t\t\t\t\t   the default value is " + option +
+            ".",
         option};
     argsList_.push_back(aicMetricsArgs);
 }
@@ -1356,27 +1378,32 @@ void ArgsManager::AddAnalysisArgs()
     }
     std::vector<Args> argsList;
     argsList = {
-    {"python-path", "Specify the python interpreter path that is used for analysis, please ensure the python version"
-                " is 3.7.5 or later."},
-    {"parse", "Switch for using msprof to parse collecting data, the default value is off.", OFF},
-    {"query", "Switch for using msprof to query collecting data, the default value is off.", OFF},
-    {"export", "Switch for using msprof to export collecting data, the default value is off.", OFF},
-    {"clear", "Switch for using msprof to analyze or export data in clear mode, the default value is off.", OFF},
-    {"analyze", "Switch for using msprof to analyze collecting data, the default value is off.", OFF},
-    {"rule", "Switch specified rule for using msprof to analyze collecting data, "
-        "include communication, communication_matrix.\n"
-        "\t\t\t\t\t\t   the default value is communication,communication_matrix."},
-    {"iteration-id", "The export iteration id, only used when argument export is on, the default value is 1.", "1"},
-    {"model-id", "The export model id, only used when argument export is on, "
-        "msprof will export minium accessible model by default.",
-        "-1"},
-    {"summary-format", "The export summary file format, only used when argument export is on, "
-        "include csv, json, the default value is csv.", "csv"},
-    {"type", "The export type, only used when argument `export` is on \n"
-        "\t\t\t\t\t\t   or when collecting data, include text, db.\n"
-        "\t\t\t\t\t\t   the default value is text(which will alse export the database).", "text"},
-    {"reports", "Specify the path that is used for controlling the export scope of collecting results"}
-    };
+        {"python-path",
+         "Specify the python interpreter path that is used for analysis, please ensure the python version"
+         " is 3.7.5 or later."},
+        {"parse", "Switch for using msprof to parse collecting data, the default value is off.", OFF},
+        {"query", "Switch for using msprof to query collecting data, the default value is off.", OFF},
+        {"export", "Switch for using msprof to export collecting data, the default value is off.", OFF},
+        {"clear", "Switch for using msprof to analyze or export data in clear mode, the default value is off.", OFF},
+        {"analyze", "Switch for using msprof to analyze collecting data, the default value is off.", OFF},
+        {"rule", "Switch specified rule for using msprof to analyze collecting data, "
+                 "include communication, communication_matrix.\n"
+                 "\t\t\t\t\t\t   the default value is communication,communication_matrix."},
+        {"iteration-id", "The export iteration id, only used when argument export is on, the default value is 1.", "1"},
+        {"model-id",
+         "The export model id, only used when argument export is on, "
+         "msprof will export minium accessible model by default.",
+         "-1"},
+        {"summary-format",
+         "The export summary file format, only used when argument export is on, "
+         "include csv, json, the default value is csv.",
+         "csv"},
+        {"type",
+         "The export type, only used when argument `export` is on \n"
+         "\t\t\t\t\t\t   or when collecting data, include text, db.\n"
+         "\t\t\t\t\t\t   the default value is text(which will alse export the database).",
+         "text"},
+        {"reports", "Specify the path that is used for controlling the export scope of collecting results"}};
     argsList_.insert(argsList_.end(), argsList.begin(), argsList.end());
 }
 
@@ -1387,7 +1414,9 @@ void ArgsManager::AddInstrArgs()
         return;
     }
     Args instrProfiling = {"instr-profiling", "Show instr profiling data, the default value is off.", OFF};
-    Args instrProfilingFreq = {"instr-profiling-freq", "The instr profiling sampling period in clock-cycle, "
+    Args instrProfilingFreq = {
+        "instr-profiling-freq",
+        "The instr profiling sampling period in clock-cycle, "
         "the default value is 1000 cycle, the range is 300 to 30000 cycle.",
         "1000"};
     argsList_.push_back(instrProfiling);
@@ -1396,13 +1425,17 @@ void ArgsManager::AddInstrArgs()
 
 void ArgsManager::AddCpuArgs()
 {
-    Args cpu = Args("sys-cpu-profiling", "The CPU acquisition switch, optional on / off,"
+    Args cpu = Args(
+        "sys-cpu-profiling",
+        "The CPU acquisition switch, optional on / off,"
         "the default value is off.",
         OFF);
     if (Platform::instance()->CheckIfSupport(PLATFORM_SYS_DEVICE_AICPU_HSCB)) {
         cpu.SetDetail("CPU and HSCB acquisition switch, optional on / off, the default value is off.");
     }
-    Args cpuFreq =  {"sys-cpu-freq", "The cpu sampling frequency in hertz. "
+    Args cpuFreq = {
+        "sys-cpu-freq",
+        "The cpu sampling frequency in hertz. "
         "the default value is 50 Hz, the range is 1 to 50 Hz.",
         "50"};
     argsList_.push_back(cpu);
@@ -1411,17 +1444,24 @@ void ArgsManager::AddCpuArgs()
 
 void ArgsManager::AddSysArgs()
 {
-    Args sysProfiling = {"sys-profiling", "The System CPU usage and system memory acquisition switch,"
+    Args sysProfiling = {
+        "sys-profiling",
+        "The System CPU usage and system memory acquisition switch,"
         "the default value is off.",
         OFF};
-    Args sysFreq = {"sys-sampling-freq", "The sys sampling frequency in hertz. "
+    Args sysFreq = {
+        "sys-sampling-freq",
+        "The sys sampling frequency in hertz. "
         "the default value is 10 Hz, the range is 1 to 10 Hz.",
         "10"};
-    Args pidProfiling = {"sys-pid-profiling",
+    Args pidProfiling = {
+        "sys-pid-profiling",
         "The CPU usage of the process and the memory acquisition switch of the process,"
         "the default value is off.",
         OFF};
-    Args pidFreq = {"sys-pid-sampling-freq", "The pid sampling frequency in hertz. "
+    Args pidFreq = {
+        "sys-pid-sampling-freq",
+        "The pid sampling frequency in hertz. "
         "the default value is 10 Hz, the range is 1 to 10 Hz.",
         "10"};
     argsList_.push_back(sysProfiling);
@@ -1432,10 +1472,10 @@ void ArgsManager::AddSysArgs()
 
 void ArgsManager::AddDvvpArgs()
 {
-    Args dvpp = {"dvpp-profiling",
-        "DVPP acquisition switch, the default value is off.",
-        OFF};
-    Args dvppFreq = {"dvpp-freq", "DVPP acquisition frequency, range 1 ~ 100, "
+    Args dvpp = {"dvpp-profiling", "DVPP acquisition switch, the default value is off.", OFF};
+    Args dvppFreq = {
+        "dvpp-freq",
+        "DVPP acquisition frequency, range 1 ~ 100, "
         "the default value is 50, unit Hz.",
         "50"};
     argsList_.push_back(dvpp);
@@ -1470,15 +1510,15 @@ void ArgsManager::AddHostArgs()
 #if (defined(_WIN32) || defined(_WIN64) || defined(_MSC_VER))
     return;
 #endif
-    Args hostSys = {"host-sys", "The host-sys data type, include cpu, mem, disk, network, osrt, platform.",
-        HOST_SYS_CPU};
-    Args hostSysPid = {"host-sys-pid", "Set the PID of the app process for "
-        "which you want to collect performance data."};
-    Args hostSysUsage = {"host-sys-usage", "The host-sys-usage data type, include cpu, mem.(full-platform)",
-        HOST_SYS_CPU};
+    Args hostSys = {
+        "host-sys", "The host-sys data type, include cpu, mem, disk, network, osrt, platform.", HOST_SYS_CPU};
+    Args hostSysPid = {
+        "host-sys-pid", "Set the PID of the app process for "
+                        "which you want to collect performance data."};
+    Args hostSysUsage = {
+        "host-sys-usage", "The host-sys-usage data type, include cpu, mem.(full-platform)", HOST_SYS_CPU};
     Args hostSysUsageFreq = {
-        "host-sys-usage-freq",
-        "The sampling frequency in hertz. the default value is 50 Hz the range is 1 to 50 Hz.",
+        "host-sys-usage-freq", "The sampling frequency in hertz. the default value is 50 Hz the range is 1 to 50 Hz.",
         "50"};
     argsList_.push_back(hostSys);
     argsList_.push_back(hostSysPid);
@@ -1502,10 +1542,8 @@ void ArgsManager::AddDelayDurationArgs()
     if (!Platform::instance()->CheckIfSupport(PLATFORM_TASK_DELAY_DURATION)) {
         return;
     }
-    Args delay = {"delay",
-        "Collect start delay time in seconds, range 1 ~ 4294967295s."};
-    Args duration = {"duration",
-        "Collection duration in seconds, range 1 ~ 4294967295s."};
+    Args delay = {"delay", "Collect start delay time in seconds, range 1 ~ 4294967295s."};
+    Args duration = {"duration", "Collection duration in seconds, range 1 ~ 4294967295s."};
     argsList_.push_back(delay);
     argsList_.push_back(duration);
 }
@@ -1515,10 +1553,11 @@ void ArgsManager::AddScaleArgs()
     if (!Platform::instance()->CheckIfSupport(PLATFORM_TASK_SCALE)) {
         return;
     }
-    Args scale = {"scale", "Customized operator name and operator type with the following format: "
-        "\"opName:*,*;opType:*,*\"."};
+    Args scale = {
+        "scale", "Customized operator name and operator type with the following format: "
+                 "\"opName:*,*;opType:*,*\"."};
     argsList_.push_back(scale);
 }
-}
-}
-}
+} // namespace Msprof
+} // namespace Dvvp
+} // namespace Analysis

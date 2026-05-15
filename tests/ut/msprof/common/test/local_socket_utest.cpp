@@ -20,91 +20,63 @@ using namespace analysis::dvvp::common::error;
 using namespace analysis::dvvp::common::utils;
 using namespace analysis::dvvp::common::socket;
 
-class LOCAL_SOCKET_UTEST: public testing::Test {
+class LOCAL_SOCKET_UTEST : public testing::Test {
 protected:
-    virtual void SetUp() {
-    }
-    virtual void TearDown()
-    {
-        GlobalMockObject::verify();
-    }
+    virtual void SetUp() {}
+    virtual void TearDown() { GlobalMockObject::verify(); }
 };
 
-TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_Create) {
+TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_Create)
+{
     GlobalMockObject::verify();
     int backlog = 1;
     std::string key = "";
     EXPECT_EQ(LocalSocket::Create(key, backlog), PROFILING_FAILED);
 
     key = "create";
-    MOCKER(mmSocket)
-        .stubs()
-        .will(returnValue(EN_ERROR))
-        .then(returnValue(EN_OK));
+    MOCKER(mmSocket).stubs().will(returnValue(EN_ERROR)).then(returnValue(EN_OK));
     EXPECT_EQ(LocalSocket::Create(key, backlog), PROFILING_FAILED);
 
-    MOCKER(mmBind)
-        .stubs()
-        .will(returnValue(EN_ERROR))
-        .then(returnValue(EN_ERROR))
-        .then(returnValue(EN_OK));
-    MOCKER(mmGetErrorCode)
-        .stubs()
-        .will(returnValue(0))
-        .then(returnValue(EADDRINUSE));
-    MOCKER_CPP(&LocalSocket::Close)
-        .stubs()
-        .will(ignoreReturnValue());
+    MOCKER(mmBind).stubs().will(returnValue(EN_ERROR)).then(returnValue(EN_ERROR)).then(returnValue(EN_OK));
+    MOCKER(mmGetErrorCode).stubs().will(returnValue(0)).then(returnValue(EADDRINUSE));
+    MOCKER_CPP(&LocalSocket::Close).stubs().will(ignoreReturnValue());
     EXPECT_EQ(LocalSocket::Create(key, backlog), PROFILING_FAILED);
     EXPECT_EQ(LocalSocket::Create(key, backlog), SOCKET_ERR_EADDRINUSE);
 
-    MOCKER(mmChmod)
-        .stubs()
-        .will(returnValue(EN_ERROR))
-        .then(returnValue(EN_OK));
-    MOCKER(mmListen)
-        .stubs()
-        .will(returnValue(EN_ERROR))
-        .then(returnValue(EN_OK));
+    MOCKER(mmChmod).stubs().will(returnValue(EN_ERROR)).then(returnValue(EN_OK));
+    MOCKER(mmListen).stubs().will(returnValue(EN_ERROR)).then(returnValue(EN_OK));
     EXPECT_EQ(LocalSocket::Create(key, backlog), PROFILING_FAILED);
     EXPECT_EQ(LocalSocket::Create(key, backlog), PROFILING_FAILED);
 
     EXPECT_EQ(LocalSocket::Create(key, backlog), EN_OK);
 }
 
-TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_Open) {
+TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_Open)
+{
     GlobalMockObject::verify();
-    MOCKER(mmSocket)
-        .stubs()
-        .will(returnValue(EN_ERROR))
-        .then(returnValue(EN_OK));
+    MOCKER(mmSocket).stubs().will(returnValue(EN_ERROR)).then(returnValue(EN_OK));
     int ret = LocalSocket::Open();
     EXPECT_EQ(ret, PROFILING_FAILED);
     ret = LocalSocket::Open();
     EXPECT_EQ(ret, EN_OK);
 }
 
-TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_Accept) {
+TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_Accept)
+{
     GlobalMockObject::verify();
     int fd = -1;
     EXPECT_EQ(LocalSocket::Accept(fd), PROFILING_FAILED);
     fd = 1;
-    MOCKER(mmAccept)
-        .stubs()
-        .will(returnValue(-1))
-        .then(returnValue(-1))
-        .then(returnValue(10));
-    MOCKER(mmGetErrorCode)
-        .stubs()
-        .will(returnValue(0))
-        .then(returnValue(EAGAIN));
+    MOCKER(mmAccept).stubs().will(returnValue(-1)).then(returnValue(-1)).then(returnValue(10));
+    MOCKER(mmGetErrorCode).stubs().will(returnValue(0)).then(returnValue(EAGAIN));
     EXPECT_EQ(LocalSocket::Accept(fd), PROFILING_FAILED);
     EXPECT_EQ(LocalSocket::Accept(fd), SOCKET_ERR_EAGAIN);
 
     EXPECT_EQ(LocalSocket::Accept(fd), 10);
 }
 
-TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_Connect) {
+TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_Connect)
+{
     GlobalMockObject::verify();
     int fd = 1;
     std::string key = "";
@@ -112,50 +84,42 @@ TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_Connect) {
     EXPECT_EQ(ret, PROFILING_FAILED);
 
     key = "socket";
-    MOCKER(mmConnect)
-        .stubs()
-        .will(returnValue(EN_ERROR))
-        .then(returnValue(EN_OK));
-    MOCKER_CPP(&LocalSocket::Close)
-        .stubs()
-        .will(ignoreReturnValue());
+    MOCKER(mmConnect).stubs().will(returnValue(EN_ERROR)).then(returnValue(EN_OK));
+    MOCKER_CPP(&LocalSocket::Close).stubs().will(ignoreReturnValue());
     ret = LocalSocket::Connect(fd, key);
     EXPECT_EQ(ret, PROFILING_FAILED);
     ret = LocalSocket::Connect(fd, key);
     EXPECT_EQ(ret, PROFILING_SUCCESS);
 }
 
-TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_SetRecvTimeOut) {
+TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_SetRecvTimeOut)
+{
     GlobalMockObject::verify();
     int fd = 1;
     long sec = 1;
     long usec = 1;
-    MOCKER(setsockopt)
-        .stubs()
-        .will(returnValue(-1))
-        .then(returnValue(10));
+    MOCKER(setsockopt).stubs().will(returnValue(-1)).then(returnValue(10));
     int ret = LocalSocket::SetRecvTimeOut(fd, sec, usec);
     EXPECT_EQ(ret, PROFILING_FAILED);
     ret = LocalSocket::SetRecvTimeOut(fd, sec, usec);
     EXPECT_EQ(ret, PROFILING_SUCCESS);
 }
 
-TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_SetSendTimeOut) {
+TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_SetSendTimeOut)
+{
     GlobalMockObject::verify();
     int fd = 1;
     long sec = 1;
     long usec = 1;
-    MOCKER(setsockopt)
-        .stubs()
-        .will(returnValue(-1))
-        .then(returnValue(10));
+    MOCKER(setsockopt).stubs().will(returnValue(-1)).then(returnValue(10));
     int ret = LocalSocket::SetSendTimeOut(fd, sec, usec);
     EXPECT_EQ(ret, PROFILING_FAILED);
     ret = LocalSocket::SetSendTimeOut(fd, sec, usec);
     EXPECT_EQ(ret, PROFILING_SUCCESS);
 }
 
-TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_Recv) {
+TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_Recv)
+{
     GlobalMockObject::verify();
     int fd = 0;
     int len = -1;
@@ -163,21 +127,15 @@ TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_Recv) {
     EXPECT_EQ(ret, PROFILING_FAILED);
 
     len = 1;
-    MOCKER(mmSocketRecv)
-        .stubs()
-        .will(returnValue(-1))
-        .then(returnValue(-1))
-        .then(returnValue(10));
-    MOCKER(mmGetErrorCode)
-        .stubs()
-        .will(returnValue(0))
-        .then(returnValue(EAGAIN));
+    MOCKER(mmSocketRecv).stubs().will(returnValue(-1)).then(returnValue(-1)).then(returnValue(10));
+    MOCKER(mmGetErrorCode).stubs().will(returnValue(0)).then(returnValue(EAGAIN));
     EXPECT_EQ(LocalSocket::Recv(fd, &fd, len, fd), PROFILING_FAILED);
     EXPECT_EQ(LocalSocket::Recv(fd, &fd, len, fd), SOCKET_ERR_EAGAIN);
     EXPECT_EQ(LocalSocket::Recv(fd, &fd, len, fd), 10);
 }
 
-TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_Send) {
+TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_Send)
+{
     GlobalMockObject::verify();
     int fd = 0;
     int len = -1;
@@ -185,26 +143,18 @@ TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_Send) {
     EXPECT_EQ(ret, PROFILING_FAILED);
 
     len = 1;
-    MOCKER(mmSocketSend)
-        .stubs()
-        .will(returnValue(-1))
-        .then(returnValue(-1))
-        .then(returnValue(0));
-    MOCKER(mmGetErrorCode)
-        .stubs()
-        .will(returnValue(0))
-        .then(returnValue(EAGAIN));
+    MOCKER(mmSocketSend).stubs().will(returnValue(-1)).then(returnValue(-1)).then(returnValue(0));
+    MOCKER(mmGetErrorCode).stubs().will(returnValue(0)).then(returnValue(EAGAIN));
     EXPECT_EQ(LocalSocket::Send(fd, &fd, len, fd), PROFILING_FAILED);
     EXPECT_EQ(LocalSocket::Send(fd, &fd, len, fd), SOCKET_ERR_EAGAIN);
     EXPECT_EQ(LocalSocket::Send(fd, &fd, len, fd), PROFILING_SUCCESS);
 }
 
-TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_Close) {
+TEST_F(LOCAL_SOCKET_UTEST, LocalSocket_Close)
+{
     GlobalMockObject::verify();
     int fd = 0;
-    MOCKER(mmClose)
-        .stubs()
-        .will(returnValue(EN_ERROR));
+    MOCKER(mmClose).stubs().will(returnValue(EN_ERROR));
     LocalSocket::Close(fd);
     EXPECT_EQ(fd, -1);
 }

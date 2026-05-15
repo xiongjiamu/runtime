@@ -16,14 +16,15 @@
 
 namespace cce {
 namespace runtime {
-    void ComputeRatio(uint16_t ratio[2], uint32_t mixType, uint32_t taskRatio);
-    rtError_t ConvertTaskType(const TaskInfo * const task, rtTaskType *type);
-    rtError_t GetKernelTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params);
-    rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const params);
-    rtError_t GetKernelAttribute(const TaskInfo* const taskInfo, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t *attrValue);
-    rtError_t GetOpExecuteMsTimeout(uint32_t *const timeout, uint64_t *customTimeout=nullptr);
-    void SetKernelLaunchParams(const Stream *const stm, const rtArgsEx_t *const argsInfo, TaskInfo &task);
-    rtError_t CopyKernelParamsToBuffer(const Kernel *kernel, void **argsArray, void *dest);
-}  // namespace runtime
-}  // namespace cce
-#endif  // __CCE_RUNTIME_KERNEL_UTILS_HPP__
+void ComputeRatio(uint16_t ratio[2], uint32_t mixType, uint32_t taskRatio);
+rtError_t ConvertTaskType(const TaskInfo* const task, rtTaskType* type);
+rtError_t GetKernelTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params);
+rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const params);
+rtError_t GetKernelAttribute(
+    const TaskInfo* const taskInfo, rtLaunchKernelAttrId attrId, rtLaunchKernelAttrVal_t* attrValue);
+rtError_t GetOpExecuteMsTimeout(uint32_t* const timeout, uint64_t* customTimeout = nullptr);
+void SetKernelLaunchParams(const Stream* const stm, const rtArgsEx_t* const argsInfo, TaskInfo& task);
+rtError_t CopyKernelParamsToBuffer(const Kernel* kernel, void** argsArray, void* dest);
+} // namespace runtime
+} // namespace cce
+#endif // __CCE_RUNTIME_KERNEL_UTILS_HPP__

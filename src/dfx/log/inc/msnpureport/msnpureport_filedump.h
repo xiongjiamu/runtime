@@ -20,17 +20,16 @@
 #define TYPE_5 (1U << 5U)
 
 typedef struct {
-    const char *label;             // component-specific label
-    const char *hostFilePath;      // path of file storage at host
-    const char *deviceScriptPath;  // path of file move script at device
-    uint32_t timeout;              // max script execution time; unit: ms
-    uint32_t type;                 // bitmap
+    const char* label;            // component-specific label
+    const char* hostFilePath;     // path of file storage at host
+    const char* deviceScriptPath; // path of file move script at device
+    uint32_t timeout;             // max script execution time; unit: ms
+    uint32_t type;                // bitmap
 } MsnpureportFileDumpTable;
 
 // prohibit repeat label
 const MsnpureportFileDumpTable MSNPUREPORT_FILE_DUMP_INFO[] = {
     {"dvpp", "module_info", "/var/dvpp_proc_collect.sh", 10000, (TYPE_1 | TYPE_5)},
-    {"hal",  "module_info", "/var/hal_proc_collect.sh",  40000, (TYPE_1 | TYPE_5)},
-    {"tee",  "module_info", "/var/tee_log_collect.sh",   12000, (TYPE_1 | TYPE_5)}
-};
+    {"hal", "module_info", "/var/hal_proc_collect.sh", 40000, (TYPE_1 | TYPE_5)},
+    {"tee", "module_info", "/var/tee_log_collect.sh", 12000, (TYPE_1 | TYPE_5)}};
 #endif

@@ -20,9 +20,7 @@
 #include "aicpusd_model_execute.h"
 #include "operator_kernel_stub.h"
 
-
 using namespace AicpuSchedule;
-
 
 class OperatorKernelLookupRespTest : public OperatorKernelTest {
 protected:
@@ -40,10 +38,12 @@ TEST_F(OperatorKernelLookupRespTest, ModelSetLookupResponse_Success)
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     char placeHolder[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     SetRemoteRespTaskParam param = {0};
@@ -84,7 +84,7 @@ TEST_F(OperatorKernelLookupRespTest, ModelSetLookupResponse_fail_halMbufGetBuffS
     char placeHolder[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     SetRemoteRespTaskParam param = {0};
@@ -104,10 +104,12 @@ TEST_F(OperatorKernelLookupRespTest, ModelSetLookupResponse_fail_halMbufGetBuffA
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     char placeHolder[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     SetRemoteRespTaskParam param = {0};
@@ -128,10 +130,12 @@ TEST_F(OperatorKernelLookupRespTest, ModelSetLookupResponse_fail_halMbufGetPrivI
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     char placeHolder[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     SetRemoteRespTaskParam param = {0};
@@ -152,12 +156,14 @@ TEST_F(OperatorKernelLookupRespTest, ModelSetLookupResponse_fail_modelExecuteAbn
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     char placeHolder[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MbufHeadMsg *head = reinterpret_cast<MbufHeadMsg*>(&placeHolder[mbufDataOffSet - 64]);
+    MbufHeadMsg* head = reinterpret_cast<MbufHeadMsg*>(&placeHolder[mbufDataOffSet - 64]);
     head->retCode = 1;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     SetRemoteRespTaskParam param = {0};
@@ -178,10 +184,12 @@ TEST_F(OperatorKernelLookupRespTest, ModelSetLookupResponse_fail_MissingComm)
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     char placeHolder[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     SetRemoteRespTaskParam param = {0};
@@ -204,10 +212,12 @@ TEST_F(OperatorKernelLookupRespTest, ModelSetLookupResponse_fail_StubHcclIsetLoo
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     char placeHolder[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     SetRemoteRespTaskParam param = {0};
@@ -232,10 +242,12 @@ TEST_F(OperatorKernelLookupRespTest, ModelCollSetLookupResp_Success)
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
     char placeHolder[1500] = {0};
     uint64_t dataLen = 1500 - mbufDataOffSet;
-    MOCKER(halMbufGetBuffSize).stubs().with(mockcpp::any(), outBoundP(&dataLen))
+    MOCKER(halMbufGetBuffSize)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&dataLen))
         .will(returnValue(static_cast<int32_t>(DRV_ERROR_NONE)));
 
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(placeHolder);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(placeHolder);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     SetRemoteRespTaskParam param = {0};

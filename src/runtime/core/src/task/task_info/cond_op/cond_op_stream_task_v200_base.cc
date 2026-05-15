@@ -17,12 +17,13 @@
 namespace cce {
 namespace runtime {
 
-void ConstructDavidSqeForStreamLabelSwitchByIndexTask(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe, uint64_t sqBaseAddr)
+void ConstructDavidSqeForStreamLabelSwitchByIndexTask(
+    TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidStarsFunctionCallSqe &sqe = davidSqe->fuctionCallSqe;
-    StmLabelSwitchByIdxTaskInfo * const stmLblSwiByIdx = &(taskInfo->u.stmLabelSwitchIdxTask);
+    RtDavidStarsFunctionCallSqe& sqe = davidSqe->fuctionCallSqe;
+    StmLabelSwitchByIdxTaskInfo* const stmLblSwiByIdx = &(taskInfo->u.stmLabelSwitchIdxTask);
     sqe.header.type = RT_DAVID_SQE_TYPE_COND;
     sqe.condsSubType = CONDS_SUB_TYPE_LABEL_SWITCH_BY_INDEX;
     sqe.kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
@@ -36,17 +37,18 @@ void ConstructDavidSqeForStreamLabelSwitchByIndexTask(TaskInfo * const taskInfo,
     ConstructFunctionCallInstr(funcAddr, (funcCallSize / 4UL), sqe);
 
     PrintDavidSqe(davidSqe, "StreamLabelSwitchByIndexTask");
-    RT_LOG(RT_LOG_INFO, "StreamLabelSwitchByIndex, deviceId=%u, streamId=%d, taskId=%hu",
+    RT_LOG(
+        RT_LOG_INFO, "StreamLabelSwitchByIndex, deviceId=%u, streamId=%d, taskId=%hu",
         taskInfo->stream->Device_()->Id_(), taskInfo->stream->Id_(), taskInfo->id);
 }
 
-void ConstructDavidSqeForStreamSwitchTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
+void ConstructDavidSqeForStreamSwitchTask(TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
-    Stream * const stm = taskInfo->stream;
-    StreamSwitchTaskInfo * const streamSwitchTask = &(taskInfo->u.streamswitchTask);
+    Stream* const stm = taskInfo->stream;
+    StreamSwitchTaskInfo* const streamSwitchTask = &(taskInfo->u.streamswitchTask);
     UNUSED(sqBaseAddr);
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidStarsFunctionCallSqe &sqe = davidSqe->fuctionCallSqe;
+    RtDavidStarsFunctionCallSqe& sqe = davidSqe->fuctionCallSqe;
 
     sqe.header.type = RT_DAVID_SQE_TYPE_COND;
     if (streamSwitchTask->isCondEx) {
@@ -65,10 +67,11 @@ void ConstructDavidSqeForStreamSwitchTask(TaskInfo * const taskInfo, rtDavidSqe_
     ConstructFunctionCallInstr(funcAddr, (streamSwitchTask->funCallMemSize / 4UL), sqe);
 
     PrintDavidSqe(davidSqe, "StreamSwitchTask");
-    RT_LOG(RT_LOG_INFO, "StreamSwitchTask, deviceId=%u, streamId=%d, taskId=%hu, trueStreamId=%u.",
-        stm->Device_()->Id_(), stm->Id_(), taskInfo->id, streamSwitchTask->trueStreamId);
+    RT_LOG(
+        RT_LOG_INFO, "StreamSwitchTask, deviceId=%u, streamId=%d, taskId=%hu, trueStreamId=%u.", stm->Device_()->Id_(),
+        stm->Id_(), taskInfo->id, streamSwitchTask->trueStreamId);
     return;
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

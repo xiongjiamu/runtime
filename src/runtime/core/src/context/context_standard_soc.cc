@@ -44,11 +44,11 @@
 
 namespace cce {
 namespace runtime {
-void Context::GetStreamlist(rtStreamlistType_t type, StreamList_t *stmList)
+void Context::GetStreamlist(rtStreamlistType_t type, StreamList_t* stmList)
 {
     std::unique_lock<std::mutex> taskLock(streamLock_);
     if (type == RT_NOTSINKED_STREAM) {
-        for (Stream *stream : streams_) {
+        for (Stream* stream : streams_) {
             if (!stream->GetBindFlag() && stmList->stmNum < RT_MAX_STREAM_NUM) {
                 stmList->stms[(stmList->stmNum)++] = reinterpret_cast<rtStream_t>(stream->GetInnerHandle());
             }
@@ -57,16 +57,16 @@ void Context::GetStreamlist(rtStreamlistType_t type, StreamList_t *stmList)
     if (stmList->stmNum >= RT_MAX_STREAM_NUM) {
         return;
     }
-    Stream *defaultStream = DefaultStream_();
+    Stream* defaultStream = DefaultStream_();
     if (stmList->stmNum < RT_MAX_STREAM_NUM) {
         stmList->stms[(stmList->stmNum)++] = RtPtrToPtr<rtStream_t>(defaultStream->GetInnerHandle());
     }
 }
 
-void Context::GetModelList(ModelList_t *mdlList)
+void Context::GetModelList(ModelList_t* mdlList)
 {
     modelLock_.Lock();
-    for (Model *model : models_) {
+    for (Model* model : models_) {
         if (mdlList->mdlNum < RT_MAX_MODEL_NUM) {
             mdlList->mdls[(mdlList->mdlNum)++] = static_cast<rtModel_t>(model);
         }
@@ -74,22 +74,23 @@ void Context::GetModelList(ModelList_t *mdlList)
     modelLock_.Unlock();
 }
 
-rtError_t Context::RDMASend(const uint32_t sqIndex, const uint32_t wqeIndex, Stream * const stm)
+rtError_t Context::RDMASend(const uint32_t sqIndex, const uint32_t wqeIndex, Stream* const stm)
 {
     rtError_t error;
     const int32_t streamId = stm->Id_();
     TaskInfo submitTask = {};
     rtError_t errorReason;
-    TaskInfo *rtRdmaSendTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_RDMA_SEND, errorReason);
+    TaskInfo* rtRdmaSendTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_RDMA_SEND, errorReason);
     NULL_PTR_RETURN_MSG(rtRdmaSendTask, errorReason);
 
     error = RdmaSendTaskInit(rtRdmaSendTask, sqIndex, wqeIndex);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-        "Rdma send task init failed, stream_id=%d, task_id=%hu, retCode=%#x.",
-        streamId, rtRdmaSendTask->id, static_cast<uint32_t>(error));
+    ERROR_GOTO_MSG_INNER(
+        error, ERROR_RECYCLE, "Rdma send task init failed, stream_id=%d, task_id=%hu, retCode=%#x.", streamId,
+        rtRdmaSendTask->id, static_cast<uint32_t>(error));
 
     error = device_->SubmitTask(rtRdmaSendTask, taskGenCallback_);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Rdma send task submit failed, retCode=%#x.", static_cast<uint32_t>(error));
+    ERROR_GOTO_MSG_INNER(
+        error, ERROR_RECYCLE, "Rdma send task submit failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     GET_THREAD_TASKID_AND_STREAMID(rtRdmaSendTask, stm->AllocTaskStreamId());
 
@@ -100,23 +101,24 @@ ERROR_RECYCLE:
     return error;
 }
 
-rtError_t Context::RdmaDbSendToDev(const uint32_t dbIndex, const uint64_t dbInfo, Stream * const stm,
-    const uint32_t taskSqe) const
+rtError_t Context::RdmaDbSendToDev(
+    const uint32_t dbIndex, const uint64_t dbInfo, Stream* const stm, const uint32_t taskSqe) const
 {
     rtError_t error;
     const int32_t streamId = stm->Id_();
     TaskInfo submitTask = {};
     rtError_t errorReason;
-    TaskInfo *rtRdmaDbSendTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_RDMA_DB_SEND, errorReason);
+    TaskInfo* rtRdmaDbSendTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_RDMA_DB_SEND, errorReason);
     NULL_PTR_RETURN_MSG(rtRdmaDbSendTask, errorReason);
 
     error = RdmaDbSendTaskInit(rtRdmaDbSendTask, dbIndex, dbInfo, taskSqe);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE,
-        "Rdma db send task init failed, stream_id=%d, task_id=%hu, retCode=%#x.",
-        streamId, rtRdmaDbSendTask->id, static_cast<uint32_t>(error));
+    ERROR_GOTO_MSG_INNER(
+        error, ERROR_RECYCLE, "Rdma db send task init failed, stream_id=%d, task_id=%hu, retCode=%#x.", streamId,
+        rtRdmaDbSendTask->id, static_cast<uint32_t>(error));
 
     error = device_->SubmitTask(rtRdmaDbSendTask, taskGenCallback_);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Rdma db send task submit failed, retCode=%#x.", static_cast<uint32_t>(error));
+    ERROR_GOTO_MSG_INNER(
+        error, ERROR_RECYCLE, "Rdma db send task submit failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     GET_THREAD_TASKID_AND_STREAMID(rtRdmaDbSendTask, streamId);
 
@@ -127,7 +129,7 @@ ERROR_RECYCLE:
     return error;
 }
 
-rtError_t Context::RdmaDbSend(const uint32_t dbIndex, const uint64_t dbInfo, Stream * const stm)
+rtError_t Context::RdmaDbSend(const uint32_t dbIndex, const uint64_t dbInfo, Stream* const stm)
 {
     rtError_t error;
     if ((Runtime::Instance()->ChipIsHaveStars()) && (stm->IsCapturing())) {
@@ -136,8 +138,9 @@ rtError_t Context::RdmaDbSend(const uint32_t dbIndex, const uint64_t dbInfo, Str
         if (stm->IsCapturing()) {
             for (uint32_t taskSeq = 0U; taskSeq < RT_STARS_MODEL_RDMADB_TASK_NUM; taskSeq++) {
                 error = RdmaDbSendToDev(dbIndex, dbInfo, stm, (taskSeq + 1U));
-                ERROR_RETURN_MSG_INNER(error, "send seq=%u rdmadb capture model task failed, retCode=%#x",
-                    taskSeq, static_cast<uint32_t>(error));
+                ERROR_RETURN_MSG_INNER(
+                    error, "send seq=%u rdmadb capture model task failed, retCode=%#x", taskSeq,
+                    static_cast<uint32_t>(error));
             }
             return RT_ERROR_NONE;
         }
@@ -145,8 +148,8 @@ rtError_t Context::RdmaDbSend(const uint32_t dbIndex, const uint64_t dbInfo, Str
     if ((Runtime::Instance()->ChipIsHaveStars()) && (stm->GetBindFlag())) {
         for (uint32_t taskSeq = 0U; taskSeq < RT_STARS_MODEL_RDMADB_TASK_NUM; taskSeq++) {
             error = RdmaDbSendToDev(dbIndex, dbInfo, stm, (taskSeq + 1U));
-            ERROR_RETURN_MSG_INNER(error, "send seq=%u rdmadb model task failed, retCode=%#x", taskSeq,
-            static_cast<uint32_t>(error));
+            ERROR_RETURN_MSG_INNER(
+                error, "send seq=%u rdmadb model task failed, retCode=%#x", taskSeq, static_cast<uint32_t>(error));
         }
     } else {
         error = RdmaDbSendToDev(dbIndex, dbInfo, stm);
@@ -155,5 +158,5 @@ rtError_t Context::RdmaDbSend(const uint32_t dbIndex, const uint64_t dbInfo, Str
 
     return error;
 }
-}
-}
+} // namespace runtime
+} // namespace cce

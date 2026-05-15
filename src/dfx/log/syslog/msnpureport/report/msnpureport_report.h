@@ -27,7 +27,7 @@ typedef enum {
 extern "C" {
 #endif
 
-int32_t MsnReport(ArgInfo *argInfo);
+int32_t MsnReport(ArgInfo* argInfo);
 
 #ifdef __cplusplus
 }

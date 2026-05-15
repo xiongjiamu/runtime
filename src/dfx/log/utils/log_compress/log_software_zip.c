@@ -28,9 +28,9 @@ STATIC INLINE LogStatus GzCloseFile(gzFile gz)
     return LOG_SUCCESS;
 }
 
-STATIC LogStatus GzCompress(FILE *in, gzFile out)
+STATIC LogStatus GzCompress(FILE* in, gzFile out)
 {
-    char *buf = (char *)LogMalloc(GZIP_BUFLEN);
+    char* buf = (char*)LogMalloc(GZIP_BUFLEN);
     if (buf == NULL) {
         SELF_LOG_ERROR("malloc failed, strerr=%s.", strerror(ToolGetErrorCode()));
         return LOG_FAILURE;
@@ -54,7 +54,7 @@ STATIC LogStatus GzCompress(FILE *in, gzFile out)
     return LOG_SUCCESS;
 }
 
-LogStatus SoftwareCompressFile(const char *file)
+LogStatus SoftwareCompressFile(const char* file)
 {
     ONE_ACT_ERR_LOG(file == NULL, return LOG_FAILURE, "[input] file is invalid.");
 
@@ -71,9 +71,8 @@ LogStatus SoftwareCompressFile(const char *file)
         return LOG_FAILURE;
     }
 
-    FILE *in = fopen(file, "rb");
-    ONE_ACT_WARN_LOG(in == NULL, return LOG_FAILURE,
-                     "open %s failed, strerr=%s.", file, strerror(ToolGetErrorCode()));
+    FILE* in = fopen(file, "rb");
+    ONE_ACT_WARN_LOG(in == NULL, return LOG_FAILURE, "open %s failed, strerr=%s.", file, strerror(ToolGetErrorCode()));
 
     gzFile out = gzopen(outfile, "wb");
     if (out == NULL) {
@@ -86,12 +85,14 @@ LogStatus SoftwareCompressFile(const char *file)
     (void)fclose(in);
     (void)GzCloseFile(out);
     if (err != LOG_SUCCESS) {
-        NO_ACT_ERR_LOG(ToolUnlink(outfile) != LOG_SUCCESS, "can not unlink file, file=%s, strerr=%s.",
-                       outfile, strerror(ToolGetErrorCode()));
+        NO_ACT_ERR_LOG(
+            ToolUnlink(outfile) != LOG_SUCCESS, "can not unlink file, file=%s, strerr=%s.", outfile,
+            strerror(ToolGetErrorCode()));
         return LOG_FAILURE;
     } else {
-        NO_ACT_WARN_LOG(ToolUnlink(file) != LOG_SUCCESS, "can not unlink file, file=%s, strerr=%s.",
-                        file, strerror(ToolGetErrorCode()));
+        NO_ACT_WARN_LOG(
+            ToolUnlink(file) != LOG_SUCCESS, "can not unlink file, file=%s, strerr=%s.", file,
+            strerror(ToolGetErrorCode()));
         return LOG_SUCCESS;
     }
 }

@@ -154,10 +154,11 @@ RawDevice::~RawDevice() noexcept
 rtError_t RawDevice::SetCurGroupInfo(void)
 {
     rtError_t error = RT_ERROR_NONE;
-    Context *ctx = nullptr;
-    COND_RETURN_ERROR((GetDevRunningState() == static_cast<uint32_t>(DEV_RUNNING_DOWN)), RT_ERROR_DRV_ERR,
-        "deviceId=%u is down", Id_());
- 
+    Context* ctx = nullptr;
+    COND_RETURN_ERROR(
+        (GetDevRunningState() == static_cast<uint32_t>(DEV_RUNNING_DOWN)), RT_ERROR_DRV_ERR, "deviceId=%u is down",
+        Id_());
+
     if (deviceErrorProc_ != nullptr) {
         error = deviceErrorProc_->SendTaskToStopUseRingBuffer();
         ERROR_RETURN(error, "Send stop ringbuffer task failed, retCode=%#x.", static_cast<uint32_t>(error));
@@ -177,47 +178,51 @@ rtError_t RawDevice::SetCurGroupInfo(void)
     // 创建当前vf下的default stream，并设为当前设备的default stream
     uint32_t stmFlag = RT_STREAM_PRIMARY_FIRST_DEFAULT | RT_STREAM_PRIMARY_DEFAULT;
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        stmFlag = RT_STREAM_PRIMARY_FIRST_DEFAULT | RT_STREAM_PRIMARY_DEFAULT | RT_STREAM_FAST_LAUNCH | RT_STREAM_FAST_SYNC;
+        stmFlag =
+            RT_STREAM_PRIMARY_FIRST_DEFAULT | RT_STREAM_PRIMARY_DEFAULT | RT_STREAM_FAST_LAUNCH | RT_STREAM_FAST_SYNC;
     }
 
     primaryStream_ = StreamFactory::CreateStream(this, 0U, stmFlag);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, primaryStream_ == nullptr, RT_ERROR_STREAM_NEW,
+    COND_RETURN_ERROR_MSG_CALL(
+        ERR_MODULE_SYSTEM, primaryStream_ == nullptr, RT_ERROR_STREAM_NEW,
         "SetCurGroupInfo, new default stream failed");
     if (ctx != nullptr) {
         ctx->SetDefaultStream(primaryStream_);
     }
 
     error = primaryStream_->Setup();
-    COND_PROC_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE), error, DeleteStream(primaryStream_);,
-        "Setup primary stream failed, errorcode = 0x%x.", static_cast<uint32_t>(error));
+    COND_PROC_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE), error, DeleteStream(primaryStream_);
+                                     , "Setup primary stream failed, errorcode = 0x%x.", static_cast<uint32_t>(error));
 
-    RT_LOG(RT_LOG_INFO, "new primary Stream ok, Runtime_alloc_size %zu(bytes), stream_id=%d.",
-        sizeof(Stream), primaryStream_->Id_());
+    RT_LOG(
+        RT_LOG_INFO, "new primary Stream ok, Runtime_alloc_size %zu(bytes), stream_id=%d.", sizeof(Stream),
+        primaryStream_->Id_());
 
     if (deviceErrorProc_ != nullptr) {
         error = deviceErrorProc_->CreateDeviceRingBufferAndSendTask();
-        COND_PROC_RETURN_ERROR_MSG_INNER((error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_MEMORY), error,
-            DeleteStream(primaryStream_);,
-            "Failed to create ring buffer, errorcode = 0x%x.", static_cast<uint32_t>(error));
+        COND_PROC_RETURN_ERROR_MSG_INNER(
+            (error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_MEMORY), error, DeleteStream(primaryStream_);
+            , "Failed to create ring buffer, errorcode = 0x%x.", static_cast<uint32_t>(error));
     }
     return RT_ERROR_NONE;
 }
 
 rtError_t RawDevice::InitRawDriver()
 {
-    Runtime * const rt = Runtime::Instance();
+    Runtime* const rt = Runtime::Instance();
     const driverType_t rawDrvType = rt->GetDriverType();
-    Driver * const devDrv = rt->driverFactory_.GetDriver(rawDrvType);
+    Driver* const devDrv = rt->driverFactory_.GetDriver(rawDrvType);
     NULL_PTR_RETURN_MSG(devDrv, RT_ERROR_DRV_NULL);
 
     rtError_t error = devDrv->DeviceOpen(deviceId_, tsId_, &SSID_);
-    ERROR_RETURN_MSG_INNER(error, "Failed to open device, retCode=%#x, deviceId=%u.",
-                           static_cast<uint32_t>(error), deviceId_);
+    ERROR_RETURN_MSG_INNER(
+        error, "Failed to open device, retCode=%#x, deviceId=%u.", static_cast<uint32_t>(error), deviceId_);
 
     // fix drvMemGetAttribute bug
     isDrvSupportUserMem_ = NpuDriver::CheckIsSupportFeature(deviceId_, FEATURE_SVM_GET_USER_MALLOC_ATTR);
 
-    isDrvSupportRegisterQueryAndGetAttr_ = NpuDriver::CheckIsSupportFeature(deviceId_, FEATURE_SVM_MEM_REGISTER_QUERY_AND_GET_ATTR);
+    isDrvSupportRegisterQueryAndGetAttr_ =
+        NpuDriver::CheckIsSupportFeature(deviceId_, FEATURE_SVM_MEM_REGISTER_QUERY_AND_GET_ATTR);
 
     driver_ = devDrv;
     return error;
@@ -229,8 +234,8 @@ rtError_t RawDevice::ResourceRestore()
     // ts ffts stream不在ctx上管理，需要随device恢复
     if (tsFftsDsaStream_ != nullptr) {
         ret = tsFftsDsaStream_->ReAllocStreamId();
-        ERROR_RETURN(ret, "Realloc dsaStream id %d failed, deviceId=%u, ret=%#x.",
-            tsFftsDsaStream_->Id_(), deviceId_, ret);
+        ERROR_RETURN(
+            ret, "Realloc dsaStream id %d failed, deviceId=%u, ret=%#x.", tsFftsDsaStream_->Id_(), deviceId_, ret);
     }
 
     ret = GetStarsVersion();
@@ -265,7 +270,7 @@ rtError_t RawDevice::ResourceRestore()
     ret = UpdateTimeoutConfig();
     ERROR_RETURN(ret, "UpdateTimeoutConfig failed, ret=%#x, deviceId=%u", ret, deviceId_);
 
-    Context *ctx = Runtime::Instance()->GetPriCtxByDeviceId(deviceId_, tsId_);
+    Context* ctx = Runtime::Instance()->GetPriCtxByDeviceId(deviceId_, tsId_);
     CHECK_CONTEXT_VALID_WITH_RETURN(ctx, RT_ERROR_CONTEXT_NULL);
     ret = RegisterAndLaunchDcacheLockOp(ctx);
     ERROR_RETURN(ret, "RegisterAndLaunchDcacheLockOp failed, ret=%#x, deviceId=%u", ret, deviceId_);
@@ -303,13 +308,13 @@ rtError_t RawDevice::ReOpen()
     return RT_ERROR_NONE;
 }
 
-void RawDevice::PushEvent(Event *const evt)
+void RawDevice::PushEvent(Event* const evt)
 {
     std::unique_lock<std::mutex> taskLock(eventLock_);
     events_.insert(evt);
 }
 
-void RawDevice::RemoveEvent(Event *const evt)
+void RawDevice::RemoveEvent(Event* const evt)
 {
     std::unique_lock<std::mutex> l(eventLock_);
     events_.erase(evt);
@@ -318,7 +323,7 @@ void RawDevice::RemoveEvent(Event *const evt)
 rtError_t RawDevice::EventsReAllocId(void)
 {
     std::unique_lock<std::mutex> l(eventLock_);
-    for (Event *e : events_) {
+    for (Event* e : events_) {
         const rtError_t error = e->ReAllocId();
         ERROR_RETURN(error, "Realloc event id %d failed, retCode=%#x.", e->EventId_(), error);
     }
@@ -330,13 +335,13 @@ rtError_t RawDevice::EventsReAllocId(void)
     return RT_ERROR_NONE;
 }
 
-void RawDevice::PushNotify(Notify *const nty)
+void RawDevice::PushNotify(Notify* const nty)
 {
     std::unique_lock<std::mutex> l(notifyLock_);
     notifies_.insert(nty);
 }
 
-void RawDevice::RemoveNotify(Notify *const nty)
+void RawDevice::RemoveNotify(Notify* const nty)
 {
     std::unique_lock<std::mutex> l(notifyLock_);
     notifies_.erase(nty);
@@ -345,7 +350,7 @@ void RawDevice::RemoveNotify(Notify *const nty)
 rtError_t RawDevice::NotifiesReAllocId(void)
 {
     std::unique_lock<std::mutex> l(notifyLock_);
-    for (Notify *n : notifies_) {
+    for (Notify* n : notifies_) {
         const rtError_t error = n->ReAllocId();
         ERROR_RETURN(error, "Realloc notify id %u failed, retCode=%#x.", n->GetNotifyId(), error);
     }
@@ -354,7 +359,7 @@ rtError_t RawDevice::NotifiesReAllocId(void)
 
 rtError_t RawDevice::InitStreamSyncEsched() const
 {
-    Runtime * const rt = Runtime::Instance();
+    Runtime* const rt = Runtime::Instance();
 
     if (rt->IsStreamSyncEsched()) {
         uint32_t grpId = UINT32_MAX;
@@ -370,7 +375,7 @@ rtError_t RawDevice::InitStreamSyncEsched() const
 
 rtError_t RawDevice::InitTsdQos()
 {
-    Runtime * const rt = Runtime::Instance();
+    Runtime* const rt = Runtime::Instance();
 
     const rtError_t error = rt->GetTsdQos(deviceId_, tsdQos_);
     if (error != RT_ERROR_NONE) {
@@ -383,7 +388,7 @@ bool RawDevice::CheckCanFreeModulesPool(uint32_t poolIdx)
 {
     const uint32_t baseId = modulesAllocator_->AccumulatePoolCount(poolIdx);
     for (uint32_t index = baseId; index < baseId + DEFAULT_PROGRAM_NUMBER; index++) {
-        RefObject<Module *> * const refObj = modulesAllocator_->GetDataToItemApplied(index);
+        RefObject<Module*>* const refObj = modulesAllocator_->GetDataToItemApplied(index);
         if (refObj == nullptr) {
             return false;
         }
@@ -401,12 +406,12 @@ void RawDevice::TryToRecycleModulesPool(uint32_t latestPoolIdx)
         return;
     }
 
-    RefObject<Module *> **pool = modulesAllocator_->GetObjAllocatorPool();
+    RefObject<Module*>** pool = modulesAllocator_->GetObjAllocatorPool();
     if (pool == nullptr) {
         return;
     }
 
-    std::mutex *mdlMtx = modulesAllocator_->GetObjAllocatorMutex();
+    std::mutex* mdlMtx = modulesAllocator_->GetObjAllocatorMutex();
     if (mdlMtx == nullptr) {
         return;
     }
@@ -430,11 +435,11 @@ void RawDevice::TryToRecycleModulesPool(uint32_t latestPoolIdx)
     return;
 }
 
-rtError_t RawDevice::RegisterDcacheLockOp(Program *&dcacheLockOpProgram)
+rtError_t RawDevice::RegisterDcacheLockOp(Program*& dcacheLockOpProgram)
 {
-    Runtime *rtInstance = Runtime::Instance();
+    Runtime* rtInstance = Runtime::Instance();
     NULL_PTR_RETURN_MSG(rtInstance, RT_ERROR_INSTANCE_NULL);
-    const std::vector<char> &dcacheLockMixOpData = rtInstance->GetDcacheLockMixOpData();
+    const std::vector<char>& dcacheLockMixOpData = rtInstance->GetDcacheLockMixOpData();
     if (dcacheLockMixOpData.size() == 0) {
         // 对于在device侧发生SetDevice的逻辑时候，device侧并没有算子.o文件
         RT_LOG(RT_LOG_WARNING, "dcacheLockMixOpData size is zero, so not enable dcache");
@@ -443,7 +448,7 @@ rtError_t RawDevice::RegisterDcacheLockOp(Program *&dcacheLockOpProgram)
 
     rtDevBinary_t devBinInfo = {};
     devBinInfo.magic = RT_DEV_BINARY_MAGIC_ELF;
-    devBinInfo.data = static_cast<const void *>(dcacheLockMixOpData.data());
+    devBinInfo.data = static_cast<const void*>(dcacheLockMixOpData.data());
     devBinInfo.length = dcacheLockMixOpData.size();
 
     rtError_t error = rtInstance->ProgramRegister(&devBinInfo, &dcacheLockOpProgram);
@@ -453,7 +458,7 @@ rtError_t RawDevice::RegisterDcacheLockOp(Program *&dcacheLockOpProgram)
     }
 
     dcacheLockOpProgram->SetIsDcacheLockOp(true);
-    void *funcAddr = static_cast<void *>(dcacheLockOpProgram);
+    void* funcAddr = static_cast<void*>(dcacheLockOpProgram);
     const std::string dcacheLockMixFuncName = "preload_stack_16KB";
     const std::string dcacheLockMixOpName = "preload_stack_16KB";
 
@@ -465,23 +470,23 @@ rtError_t RawDevice::RegisterDcacheLockOp(Program *&dcacheLockOpProgram)
     return error;
 }
 
-rtError_t RawDevice::RegisterAndLaunchDcacheLockOp(Context *ctx)
+rtError_t RawDevice::RegisterAndLaunchDcacheLockOp(Context* ctx)
 {
     if (!IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_DCACHE_LOCK)) {
         RT_LOG(RT_LOG_INFO, "dcache lock not support on type=%u.", GetChipType());
         return RT_ERROR_NONE;
     }
 
-    if(!CheckFeatureSupport(TS_FEATURE_DCACHE_LOCK)) {
+    if (!CheckFeatureSupport(TS_FEATURE_DCACHE_LOCK)) {
         RT_LOG(RT_LOG_INFO, "Current device does not support dcache lock.");
         return RT_ERROR_NONE;
     }
 
     if (dCacheLockFlag_ || !stackAddrIsDcache_) {
-        RT_LOG(RT_LOG_INFO,
+        RT_LOG(
+            RT_LOG_INFO,
             "dcache lock has been set or stack addr is not for dcache, dCacheLockFlag_=%d, stackAddrIsDcache_=%d.",
-            dCacheLockFlag_,
-            stackAddrIsDcache_);
+            dCacheLockFlag_, stackAddrIsDcache_);
         return RT_ERROR_NONE;
     }
 
@@ -492,13 +497,13 @@ rtError_t RawDevice::RegisterAndLaunchDcacheLockOp(Context *ctx)
         return RT_ERROR_NONE;
     }
 
-    Program *dcacheLockOpProgram = nullptr;
+    Program* dcacheLockOpProgram = nullptr;
     rtError_t error = RegisterDcacheLockOp(dcacheLockOpProgram);
     if (error != RT_ERROR_NONE || dcacheLockOpProgram == nullptr) {
         return error;
     }
 
-    void *funcAddr = static_cast<void *>(dcacheLockOpProgram);
+    void* funcAddr = static_cast<void*>(dcacheLockOpProgram);
     int64_t blockDim = 0;
     error = driver_->GetDevInfo(deviceId_, MODULE_TYPE_AICORE, INFO_TYPE_CORE_NUM, &blockDim);
     ERROR_RETURN(error, "get device core num failed, retCode=%#x, blockDim=%lld", error, blockDim);
@@ -509,7 +514,7 @@ rtError_t RawDevice::RegisterAndLaunchDcacheLockOp(Context *ctx)
         return error;
     }
 
-    error = primaryStream_->Synchronize(false, 600000);  // 600000 : 10 mins
+    error = primaryStream_->Synchronize(false, 600000); // 600000 : 10 mins
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "stream Synchronize failed, retCode=%#x", error);
         return error;
@@ -536,8 +541,8 @@ bool RawDevice::IsSupportFeature(RtOptionalFeatureType f) const
 rtError_t RawDevice::Init()
 {
     rtError_t error = InitRawDriver();
-    ERROR_RETURN_MSG_INNER(error, "Failed to init RawDriver, device_id=%u, retCode=%#x",
-        deviceId_, static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(
+        error, "Failed to init RawDriver, device_id=%u, retCode=%#x", deviceId_, static_cast<uint32_t>(error));
 
     error = InitStreamSyncEsched();
     ERROR_RETURN_MSG_INNER(error, "Failed to init StreamSyncEsched, retCode=%#x", static_cast<uint32_t>(error));
@@ -547,12 +552,14 @@ rtError_t RawDevice::Init()
     RefreshTaskFuncPointer(chipType);
 
     error = GET_CHIP_FEATURE_SET(chipType, featureSet_);
-    ERROR_RETURN_MSG_INNER(error, "Failed to get feature, chipType=%d, device_id=%u, retCode=%#x", chipType,
-        deviceId_, static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(
+        error, "Failed to get feature, chipType=%d, device_id=%u, retCode=%#x", chipType, deviceId_,
+        static_cast<uint32_t>(error));
 
     error = GET_DEV_PROPERTIES(chipType, properties_);
-    ERROR_RETURN_MSG_INNER(error, "Failed to get properties, chipType=%d, device_id=%u, retCode=%#x", chipType,
-        deviceId_, static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(
+        error, "Failed to get properties, chipType=%d, device_id=%u, retCode=%#x", chipType, deviceId_,
+        static_cast<uint32_t>(error));
 
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_OVERFLOW_MODE)) {
         SetSatMode(RT_OVERFLOW_MODE_INFNAN);
@@ -575,14 +582,15 @@ rtError_t RawDevice::Init()
 
     if (GetDevProperties().starsBaseMethod == StarsBaseMethod::STARS_BASE_CALCULATE_BY_DRIVER) {
         error = driver_->GetStarsInfo(deviceId_, tsId_, starsRegBaseAddr_);
-        RT_LOG(RT_LOG_INFO, "starsRegBaseAddr_=0x%llx.", starsRegBaseAddr_);       
-        ERROR_RETURN_MSG_INNER(error, "Failed to get stars info, retCode=%#x, deviceId=%u.",
-                               static_cast<uint32_t>(error), deviceId_);
+        RT_LOG(RT_LOG_INFO, "starsRegBaseAddr_=0x%llx.", starsRegBaseAddr_);
+        ERROR_RETURN_MSG_INNER(
+            error, "Failed to get stars info, retCode=%#x, deviceId=%u.", static_cast<uint32_t>(error), deviceId_);
         int64_t dieNum = 0;
         error = driver_->GetDevInfo(deviceId_, MODULE_TYPE_AICORE, INFO_TYPE_DIE_NUM, &dieNum);
         if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "Get Ddie_die_num failed!, device_id=%u, module type=%d, info type=%d.", 
-                deviceId_, MODULE_TYPE_AICORE, INFO_TYPE_DIE_NUM);
+            RT_LOG(
+                RT_LOG_ERROR, "Get Ddie_die_num failed!, device_id=%u, module type=%d, info type=%d.", deviceId_,
+                MODULE_TYPE_AICORE, INFO_TYPE_DIE_NUM);
         }
         davidDieNum_ = static_cast<uint8_t>(dieNum);
         RT_LOG(RT_LOG_INFO, "Ddie_die_num=%hhu", davidDieNum_);
@@ -596,8 +604,9 @@ rtError_t RawDevice::Init()
     GlobalContainer::SetHardwareSocVersion(Runtime::Instance()->GetRawSocVersion());
     halCapabilityInfo capabilityInfo;
     error = driver_->GetChipCapability(deviceId_, &capabilityInfo);
-    ERROR_GOTO_MSG_INNER(error, L2_FREE, "Failed to init dev capability, retCode=%#x, deviceId=%u.",
-                         static_cast<uint32_t>(error), deviceId_);
+    ERROR_GOTO_MSG_INNER(
+        error, L2_FREE, "Failed to init dev capability, retCode=%#x, deviceId=%u.", static_cast<uint32_t>(error),
+        deviceId_);
     devCapInfo_.sdma_reduce_support = capabilityInfo.sdma_reduce_support;
     devCapInfo_.memory_support = capabilityInfo.memory_support;
     devCapInfo_.ts_group_number = capabilityInfo.ts_group_number;
@@ -612,16 +621,18 @@ rtError_t RawDevice::Init()
 
     if (IsStarsPlatform()) {
         error = AllocMemForSqVirtualArr();
-        ERROR_GOTO_MSG_INNER(error, SQ_VIRTUAL_ADDR_FREE, "AllocMemForSqVirtualArr failed, retCode=%#x!",
-                             static_cast<uint32_t>(error));
-        error = Driver_()->GetDevInfo(deviceId_, static_cast<int32_t>(MODULE_TYPE_SYSTEM),
-                                      static_cast<int32_t>(INFO_TYPE_PHY_CHIP_ID), &phyChipId_);
+        ERROR_GOTO_MSG_INNER(
+            error, SQ_VIRTUAL_ADDR_FREE, "AllocMemForSqVirtualArr failed, retCode=%#x!", static_cast<uint32_t>(error));
+        error = Driver_()->GetDevInfo(
+            deviceId_, static_cast<int32_t>(MODULE_TYPE_SYSTEM), static_cast<int32_t>(INFO_TYPE_PHY_CHIP_ID),
+            &phyChipId_);
         if (error != RT_ERROR_NONE) {
             RT_LOG(RT_LOG_ERROR, "Get phy chip failed!, device_id=%u", deviceId_);
         }
 
-        error = Driver_()->GetDevInfo(deviceId_, static_cast<int32_t>(MODULE_TYPE_SYSTEM),
-                                      static_cast<int32_t>(INFO_TYPE_PHY_DIE_ID), &phyDieId_);
+        error = Driver_()->GetDevInfo(
+            deviceId_, static_cast<int32_t>(MODULE_TYPE_SYSTEM), static_cast<int32_t>(INFO_TYPE_PHY_DIE_ID),
+            &phyDieId_);
         if (error != RT_ERROR_NONE) {
             RT_LOG(RT_LOG_ERROR, "Get phy die id failed!, device_id=%u", deviceId_);
         }
@@ -631,13 +642,15 @@ rtError_t RawDevice::Init()
     }
 
     engine_ = EngineFactory::CreateEngine(chipType, this);
-    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, engine_ == nullptr, SQ_VIRTUAL_ADDR_FREE, error,
-                                        RT_ERROR_MEMORY_ALLOCATION, "New memory for engine_ failed.");
+    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(
+        ERR_MODULE_SYSTEM, engine_ == nullptr, SQ_VIRTUAL_ADDR_FREE, error, RT_ERROR_MEMORY_ALLOCATION,
+        "New memory for engine_ failed.");
 
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_SPM_POOL)) {
         spmPool_ = new (std::nothrow) SpmPool(this);
-        COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, spmPool_ == nullptr, ENGINE_FREE, error,
-                                            RT_ERROR_MEMORY_ALLOCATION, "New memory for spmPool_ failed.");
+        COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(
+            ERR_MODULE_SYSTEM, spmPool_ == nullptr, ENGINE_FREE, error, RT_ERROR_MEMORY_ALLOCATION,
+            "New memory for spmPool_ failed.");
         RT_LOG(RT_LOG_INFO, "new SpmPool ok, Runtime_alloc_size %zu(bytes)", sizeof(SpmPool));
 
         error = spmPool_->Init();
@@ -645,91 +658,97 @@ rtError_t RawDevice::Init()
     } else {
         RT_LOG(RT_LOG_INFO, "AS31XM1X not support spm.");
     }
-    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_EVENT_POOL) &&
-        (runMode == RT_RUN_MODE_ONLINE)) {
+    if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_EVENT_POOL) && (runMode == RT_RUN_MODE_ONLINE)) {
         eventPool_ = new (std::nothrow) EventPool(this, tsId_);
-        COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, eventPool_ == nullptr, SPM_FREE, error,
-                                            RT_ERROR_MEMORY_ALLOCATION, "new eventPool failed.");
+        COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(
+            ERR_MODULE_SYSTEM, eventPool_ == nullptr, SPM_FREE, error, RT_ERROR_MEMORY_ALLOCATION,
+            "new eventPool failed.");
     }
 
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DFX_PROCESS_SNAPSHOT)) {
         deviceSnapshot_ = new (std::nothrow) DeviceSnapshot(this);
-        COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, deviceSnapshot_ == nullptr, EVENT_FREE,
-            error, RT_ERROR_MEMORY_ALLOCATION, "New memory for deviceSnapshot_ failed.");
+        COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(
+            ERR_MODULE_SYSTEM, deviceSnapshot_ == nullptr, EVENT_FREE, error, RT_ERROR_MEMORY_ALLOCATION,
+            "New memory for deviceSnapshot_ failed.");
     }
 
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_VALUE_WAIT)) {
         eventExpandingPool_ = new (std::nothrow) EventExpandingPool(this);
-        COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, eventExpandingPool_ == nullptr, SNAPSHOT_FREE, error,
-                                            RT_ERROR_MEMORY_ALLOCATION, "new eventPool failed.");
+        COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(
+            ERR_MODULE_SYSTEM, eventExpandingPool_ == nullptr, SNAPSHOT_FREE, error, RT_ERROR_MEMORY_ALLOCATION,
+            "new eventPool failed.");
     }
 
     argLoader_ = new (std::nothrow) UmaArgLoader(this);
-    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, argLoader_ == nullptr, EVENT_EXE_FREE, error,
-                                        RT_ERROR_MEMORY_ALLOCATION, "New UmaArgLoader failed.");
+    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(
+        ERR_MODULE_SYSTEM, argLoader_ == nullptr, EVENT_EXE_FREE, error, RT_ERROR_MEMORY_ALLOCATION,
+        "New UmaArgLoader failed.");
     RT_LOG(RT_LOG_INFO, "new UmaArgLoader ok, Runtime_alloc_size %zu(bytes)", sizeof(UmaArgLoader));
 
     error = argLoader_->Init();
     ERROR_GOTO_MSG_INNER(error, LOADER_FREE, "Failed to init argLoader, retCode=%#x.", static_cast<uint32_t>(error));
 
     error = UbArgLoaderInit();
-    ERROR_GOTO_MSG_INNER(error, LOADER_FREE, "Failed to init ubArgLoader, retCode=%#x.",
-            static_cast<uint32_t>(error));
+    ERROR_GOTO_MSG_INNER(error, LOADER_FREE, "Failed to init ubArgLoader, retCode=%#x.", static_cast<uint32_t>(error));
 
     streamSqCqManage_ = new (std::nothrow) StreamSqCqManage(this);
-    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, streamSqCqManage_ == nullptr, LOADER_FREE, error,
-                                        RT_ERROR_MEMORY_ALLOCATION, "New StreamSqCqManage failed.");
+    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(
+        ERR_MODULE_SYSTEM, streamSqCqManage_ == nullptr, LOADER_FREE, error, RT_ERROR_MEMORY_ALLOCATION,
+        "New StreamSqCqManage failed.");
     RT_LOG(RT_LOG_INFO, "new StreamSqCqManage ok, Runtime_alloc_size %zu(bytes)", sizeof(StreamSqCqManage));
 
     taskFactory_ = new (std::nothrow) TaskFactory(this);
-    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, taskFactory_ == nullptr, STREAM_TABLE_FREE, error,
-                                        RT_ERROR_MEMORY_ALLOCATION, "New TaskFactory failed.");
+    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(
+        ERR_MODULE_SYSTEM, taskFactory_ == nullptr, STREAM_TABLE_FREE, error, RT_ERROR_MEMORY_ALLOCATION,
+        "New TaskFactory failed.");
     RT_LOG(RT_LOG_INFO, "New taskFactory ok, Runtime_alloc_size %zu(bytes)", sizeof(TaskFactory));
 
     error = taskFactory_->Init();
-    ERROR_GOTO_MSG_INNER(error, TASK_FACTORY_FREE, "Fail to init task factory, retCode=%#x.",
-                         static_cast<uint32_t>(error));
+    ERROR_GOTO_MSG_INNER(
+        error, TASK_FACTORY_FREE, "Fail to init task factory, retCode=%#x.", static_cast<uint32_t>(error));
 
     kernelMemPoolMng_ = new (std::nothrow) MemoryPoolManager(this);
-    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, kernelMemPoolMng_ == nullptr, TASK_FACTORY_FREE, error,
-                                        RT_ERROR_MEMORY_ALLOCATION, "New MemoryPoolManager failed.");
+    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(
+        ERR_MODULE_SYSTEM, kernelMemPoolMng_ == nullptr, TASK_FACTORY_FREE, error, RT_ERROR_MEMORY_ALLOCATION,
+        "New MemoryPoolManager failed.");
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_MEMORY_POOL)) {
         error = kernelMemPoolMng_->Init();
-        ERROR_GOTO_MSG_INNER(error, KERNEL_POOL_FREE, "Fail to init MemoryPoolManager, retCode=%#x.",
-                            static_cast<uint32_t>(error));
+        ERROR_GOTO_MSG_INNER(
+            error, KERNEL_POOL_FREE, "Fail to init MemoryPoolManager, retCode=%#x.", static_cast<uint32_t>(error));
     }
 
-    modulesAllocator_ = new (std::nothrow) ObjAllocator<RefObject<Module *>>(DEFAULT_PROGRAM_NUMBER,
-                                                                             Runtime::maxProgramNum_);
-    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, modulesAllocator_ == nullptr, KERNEL_POOL_FREE,
-                                        error, RT_ERROR_MODULE_NEW,
-                                        "Init raw device failed, new ObjAllocator failed.");
+    modulesAllocator_ =
+        new (std::nothrow) ObjAllocator<RefObject<Module*>>(DEFAULT_PROGRAM_NUMBER, Runtime::maxProgramNum_);
+    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(
+        ERR_MODULE_SYSTEM, modulesAllocator_ == nullptr, KERNEL_POOL_FREE, error, RT_ERROR_MODULE_NEW,
+        "Init raw device failed, new ObjAllocator failed.");
 
     error = modulesAllocator_->Init();
-    ERROR_GOTO_MSG_INNER(error, MODULES_ALLOC_FREE,
-                         "Init raw device failed, init moduleAllocator_ failed, retCode=%#x.",
-                         static_cast<uint32_t>(error));
+    ERROR_GOTO_MSG_INNER(
+        error, MODULES_ALLOC_FREE, "Init raw device failed, init moduleAllocator_ failed, retCode=%#x.",
+        static_cast<uint32_t>(error));
 
     deviceSqCqPool_ = new (std::nothrow) DeviceSqCqPool(this);
-    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, deviceSqCqPool_ == nullptr, MODULES_ALLOC_FREE, error,
-                                        RT_ERROR_MEMORY_ALLOCATION, "New DeviceSqCqPool failed.");
+    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(
+        ERR_MODULE_SYSTEM, deviceSqCqPool_ == nullptr, MODULES_ALLOC_FREE, error, RT_ERROR_MEMORY_ALLOCATION,
+        "New DeviceSqCqPool failed.");
     RT_LOG(RT_LOG_INFO, "new DeviceSqCqPool ok, Runtime_alloc_size %zu(bytes)", sizeof(DeviceSqCqPool));
     error = deviceSqCqPool_->Init();
-    ERROR_GOTO_MSG_INNER(error, DEVICE_SQ_CQ_FREE,
-                         "Init raw device failed, init deviceSqCqPool_ failed, retCode=%#x.",
-                         static_cast<uint32_t>(error));
+    ERROR_GOTO_MSG_INNER(
+        error, DEVICE_SQ_CQ_FREE, "Init raw device failed, init deviceSqCqPool_ failed, retCode=%#x.",
+        static_cast<uint32_t>(error));
 
     sqAddrMemoryOrder_ = new (std::nothrow) SqAddrMemoryOrder(this);
-    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(ERR_MODULE_SYSTEM, sqAddrMemoryOrder_ == nullptr, DEVICE_SQ_CQ_FREE, error,
-                                        RT_ERROR_MEMORY_ALLOCATION, "New SqAddrMemoryOrder failed.");
+    COND_GOTO_ERROR_MSG_AND_ASSIGN_CALL(
+        ERR_MODULE_SYSTEM, sqAddrMemoryOrder_ == nullptr, DEVICE_SQ_CQ_FREE, error, RT_ERROR_MEMORY_ALLOCATION,
+        "New SqAddrMemoryOrder failed.");
     RT_LOG(RT_LOG_INFO, "new SqAddrMemoryOrder ok, Runtime_alloc_size %zu(bytes)", sizeof(SqAddrMemoryOrder));
     error = sqAddrMemoryOrder_->Init();
-    ERROR_GOTO_MSG_INNER(error, SQ_ADDR_MEMORY_FREE,
-                         "Init raw device failed, init sqAddrMemoryOrder_ failed, retCode=%#x.",
-                         static_cast<uint32_t>(error));
+    ERROR_GOTO_MSG_INNER(
+        error, SQ_ADDR_MEMORY_FREE, "Init raw device failed, init sqAddrMemoryOrder_ failed, retCode=%#x.",
+        static_cast<uint32_t>(error));
 
-    RT_LOG(RT_LOG_INFO, "Runtime_alloc_size=%zu(bytes)",
-           sizeof(RefObject<Module *>) * DEFAULT_PROGRAM_NUMBER);
+    RT_LOG(RT_LOG_INFO, "Runtime_alloc_size=%zu(bytes)", sizeof(RefObject<Module*>) * DEFAULT_PROGRAM_NUMBER);
 
     CreateMessageQueue();
     CreateFreeEventQueue();
@@ -774,12 +793,12 @@ L2_FREE:
 
 rtError_t RawDevice::Alloc32kStackAddrForDcache()
 {
-    rtError_t error = AllocAddrForDcache(deviceId_, stackPhyBase32k_, RT_SCALAR_BUFFER_SIZE_32K_75,
-        drvMemCtrlHandle_);
+    rtError_t error = AllocAddrForDcache(deviceId_, stackPhyBase32k_, RT_SCALAR_BUFFER_SIZE_32K_75, drvMemCtrlHandle_);
     if (error != RT_ERROR_NONE) {
         error = driver_->DevMemAlloc(&stackPhyBase32k_, RT_SCALAR_BUFFER_SIZE_32K_75, RT_MEMORY_DDR, Id_());
-        COND_RETURN_ERROR((error != RT_ERROR_NONE) || (stackPhyBase32k_ == nullptr),
-            error, "Alloc stack phy base failed, mem alloc failed, retCode=%#x.", static_cast<uint32_t>(error));
+        COND_RETURN_ERROR(
+            (error != RT_ERROR_NONE) || (stackPhyBase32k_ == nullptr), error,
+            "Alloc stack phy base failed, mem alloc failed, retCode=%#x.", static_cast<uint32_t>(error));
     }
     stackPhyBase32kAlign_ = stackPhyBase32k_;
     return RT_ERROR_NONE;
@@ -792,8 +811,7 @@ rtError_t RawDevice::AllocStackPhyAddrForDcache()
         return RT_ERROR_NONE;
     }
 
-    rtError_t error = AllocAddrForDcache(deviceId_, stackPhyBase32k_, RT_SCALAR_BUFFER_SIZE_32K_75,
-        drvMemCtrlHandle_);
+    rtError_t error = AllocAddrForDcache(deviceId_, stackPhyBase32k_, RT_SCALAR_BUFFER_SIZE_32K_75, drvMemCtrlHandle_);
     COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
 
     // alloc 16k stack for aic/aiv
@@ -807,16 +825,14 @@ rtError_t RawDevice::AllocStackPhyAddrForDcache()
     if ((error != RT_ERROR_NONE) || (stackPhyBase16k_ == nullptr)) {
         FreeDcacheAddr(deviceId_, stackPhyBase32k_, drvMemCtrlHandle_);
         stackPhyBase32k_ = nullptr;
-        RT_LOG(RT_LOG_ERROR, "Alloc stack phy base failed, mem alloc failed, retCode=%#x.",
-            static_cast<uint32_t>(error));
+        RT_LOG(
+            RT_LOG_ERROR, "Alloc stack phy base failed, mem alloc failed, retCode=%#x.", static_cast<uint32_t>(error));
         return error;
     }
 
-    RT_LOG(RT_LOG_DEBUG,
-        "AllocStackPhyBase device_id=%u, stackPhyBase16k_=0x%llx, stackPhySize=%u.",
-        deviceId_,
-        RtPtrToValue(stackPhyBase16k_),
-        stackPhySize);
+    RT_LOG(
+        RT_LOG_DEBUG, "AllocStackPhyBase device_id=%u, stackPhyBase16k_=0x%llx, stackPhySize=%u.", deviceId_,
+        RtPtrToValue(stackPhyBase16k_), stackPhySize);
     stackAddrIsDcache_ = true;
     stackPhyBase32kAlign_ = stackPhyBase32k_;
     return RT_ERROR_NONE;
@@ -830,10 +846,12 @@ rtError_t RawDevice::AllocStackPhyBaseForCloudV2()
     }
     uint64_t stackPhySize = RT_SCALAR_BUFFER_SIZE_32K_75;
     rtError_t error = driver_->DevMemAlloc(&stackPhyBase32k_, stackPhySize, RT_MEMORY_DDR, Id_());
-    COND_RETURN_ERROR((error != RT_ERROR_NONE) || (stackPhyBase32k_ == nullptr),
-        error, "Alloc stack phy base failed, mem alloc failed, retCode=%#x.", static_cast<uint32_t>(error));
-    RT_LOG(RT_LOG_INFO, "device_id=%u, stackPhyBase32k_=0x%llx, stackPhySize=%u.", Id_(),
-        RtPtrToValue(stackPhyBase32k_), stackPhySize);
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE) || (stackPhyBase32k_ == nullptr), error,
+        "Alloc stack phy base failed, mem alloc failed, retCode=%#x.", static_cast<uint32_t>(error));
+    RT_LOG(
+        RT_LOG_INFO, "device_id=%u, stackPhyBase32k_=0x%llx, stackPhySize=%u.", Id_(), RtPtrToValue(stackPhyBase32k_),
+        stackPhySize);
     stackPhyBase32kAlign_ = stackPhyBase32k_;
     // alloc 16k stack for aic/aiv
     if (stackPhyBase16k_ != nullptr) {
@@ -842,14 +860,14 @@ rtError_t RawDevice::AllocStackPhyBaseForCloudV2()
     }
     stackPhySize = static_cast<uint64_t>(RT_SCALAR_BUFFER_SIZE_16K_75);
     error = driver_->DevMemAlloc(&stackPhyBase16k_, stackPhySize, RT_MEMORY_DDR, Id_());
-    RT_LOG(RT_LOG_DEBUG,
-        "AllocStackPhyBase device_id=%u, stackPhyBase16k_=0x%llx, stackPhySize=%u.",
-        Id_(), RtPtrToValue(stackPhyBase16k_), stackPhySize);
+    RT_LOG(
+        RT_LOG_DEBUG, "AllocStackPhyBase device_id=%u, stackPhyBase16k_=0x%llx, stackPhySize=%u.", Id_(),
+        RtPtrToValue(stackPhyBase16k_), stackPhySize);
     if ((error != RT_ERROR_NONE) || (stackPhyBase16k_ == nullptr)) {
         (void)driver_->DevMemFree(stackPhyBase32k_, Id_());
         stackPhyBase32k_ = nullptr;
-        RT_LOG(RT_LOG_ERROR, "Alloc stack phy base failed, mem alloc failed, retCode=%#x.",
-            static_cast<uint32_t>(error));
+        RT_LOG(
+            RT_LOG_ERROR, "Alloc stack phy base failed, mem alloc failed, retCode=%#x.", static_cast<uint32_t>(error));
         return error;
     }
     return RT_ERROR_NONE;
@@ -872,15 +890,12 @@ rtError_t RawDevice::AllocStackPhyBase()
     const uint64_t stackPhySize = GetDevProperties().stackPhyBase;
 
     const rtError_t error = driver_->DevMemAlloc(&stackPhyBase32k_, stackPhySize, RT_MEMORY_DDR, Id_());
-    RT_LOG(RT_LOG_INFO,
-        "AllocStackPhyBase device_id=%u, stackPhyBase32k_=0x%llx, stackPhySize=%u.",
-        Id_(),
-        RtPtrToValue(stackPhyBase32k_),
-        stackPhySize);
-    COND_RETURN_ERROR((error != RT_ERROR_NONE) || (stackPhyBase32k_ == nullptr),
-        error,
-        "Alloc stack phy base failed, mem alloc failed, retCode=%#x.",
-        static_cast<uint32_t>(error));
+    RT_LOG(
+        RT_LOG_INFO, "AllocStackPhyBase device_id=%u, stackPhyBase32k_=0x%llx, stackPhySize=%u.", Id_(),
+        RtPtrToValue(stackPhyBase32k_), stackPhySize);
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE) || (stackPhyBase32k_ == nullptr), error,
+        "Alloc stack phy base failed, mem alloc failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     stackPhyBase32kAlign_ = stackPhyBase32k_;
     return RT_ERROR_NONE;
@@ -888,7 +903,7 @@ rtError_t RawDevice::AllocStackPhyBase()
 
 rtError_t RawDevice::AllocCustomerStackPhyBase()
 {
-    Runtime *rt = Runtime::Instance();
+    Runtime* rt = Runtime::Instance();
     const uint32_t customerStackSize = rt->GetDeviceCustomerStackSize();
     if (likely(customerStackSize == KERNEL_STACK_SIZE_32K)) {
         RT_LOG(RT_LOG_INFO, "drv devId=%u, customerStackSize=%u, not alloc", deviceId_, customerStackSize);
@@ -896,28 +911,24 @@ rtError_t RawDevice::AllocCustomerStackPhyBase()
     }
 
     auto props = GetDevProperties();
-    COND_RETURN_ERROR(customerStackSize > props.maxCustomerStackSize,
-            RT_ERROR_INVALID_VALUE,
-            "Custom stack size is larger than max stack size, chipType=%u, custom stack size=%u, max stack size=%u.",
-            rt->GetChipType(), customerStackSize, props.maxCustomerStackSize);
+    COND_RETURN_ERROR(
+        customerStackSize > props.maxCustomerStackSize, RT_ERROR_INVALID_VALUE,
+        "Custom stack size is larger than max stack size, chipType=%u, custom stack size=%u, max stack size=%u.",
+        rt->GetChipType(), customerStackSize, props.maxCustomerStackSize);
 
     const uint64_t totalCoreNum = static_cast<uint64_t>(props.aicNum + props.aivNum);
     const uint64_t stackPhySize = totalCoreNum * customerStackSize;
 
     const rtError_t error = driver_->DevMemAlloc(&customerStackPhyBase_, stackPhySize, RT_MEMORY_DDR, Id_());
-    COND_RETURN_ERROR((error != RT_ERROR_NONE) || (customerStackPhyBase_ == nullptr),
-        error,
-        "Alloc customer stack memory failed, retCode=%#x, totalCoreNum=%#" PRIx64 ", customerAiCoreStackSize=%u(bytes), "
+    COND_RETURN_ERROR(
+        (error != RT_ERROR_NONE) || (customerStackPhyBase_ == nullptr), error,
+        "Alloc customer stack memory failed, retCode=%#x, totalCoreNum=%#" PRIx64
+        ", customerAiCoreStackSize=%u(bytes), "
         "stackPhySize=%#" PRIx64 ".",
-        static_cast<uint32_t>(error),
-        totalCoreNum,
-        customerStackSize,
-        stackPhySize);
- 
-    RT_LOG(RT_LOG_INFO,
-        "device_id=%u, customerStackPhyBase_=%p, stackPhySize=%#" PRIx64 ".",
-        Id_(),
-        customerStackPhyBase_,
+        static_cast<uint32_t>(error), totalCoreNum, customerStackSize, stackPhySize);
+
+    RT_LOG(
+        RT_LOG_INFO, "device_id=%u, customerStackPhyBase_=%p, stackPhySize=%#" PRIx64 ".", Id_(), customerStackPhyBase_,
         stackPhySize);
     deviceAllocStackSize_ = customerStackSize;
     SetDeviceCustomerStackLevel(customerStackSize);
@@ -926,8 +937,10 @@ rtError_t RawDevice::AllocCustomerStackPhyBase()
 
 void RawDevice::FreeStackPhyBase()
 {
-    RT_LOG(RT_LOG_DEBUG, "FreeStackPhyBase drv devId=%u, stackPhyBase32k_=%p, drvMemCtrlHandle_=%p, stackAddrIsDcache_=%u.",
-        deviceId_, stackPhyBase32k_, drvMemCtrlHandle_, stackAddrIsDcache_);
+    RT_LOG(
+        RT_LOG_DEBUG,
+        "FreeStackPhyBase drv devId=%u, stackPhyBase32k_=%p, drvMemCtrlHandle_=%p, stackAddrIsDcache_=%u.", deviceId_,
+        stackPhyBase32k_, drvMemCtrlHandle_, stackAddrIsDcache_);
     if (stackPhyBase32k_ != nullptr) {
         if (stackAddrIsDcache_) {
             FreeDcacheAddr(deviceId_, stackPhyBase32k_, drvMemCtrlHandle_);
@@ -954,21 +967,26 @@ void RawDevice::FreeCustomerStackPhyBase()
     }
 }
 
-static rtError_t GetOneAicoreQosCfg(const uint32_t deviceId, QosMasterConfigType & aicoreQosCfg)
+static rtError_t GetOneAicoreQosCfg(const uint32_t deviceId, QosMasterConfigType& aicoreQosCfg)
 {
     int32_t bufSize = static_cast<int32_t>(sizeof(QosMasterConfigType));
-    RT_LOG(RT_LOG_INFO, "Begin get QOS info from halGetDeviceInfoByBuff, deviceId=%u, type=%u, moduleType=%d, infoType=%d.",
-        deviceId, aicoreQosCfg.type, MODULE_TYPE_QOS, INFO_TYPE_QOS_MASTER_CONFIG);
-    const rtError_t error = NpuDriver::GetDeviceInfoByBuff(deviceId, MODULE_TYPE_QOS, INFO_TYPE_QOS_MASTER_CONFIG,
-        static_cast<void *>(&aicoreQosCfg), &bufSize);
-    COND_RETURN_WARN(error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT,
-        "Not support get aicore qos config.");
+    RT_LOG(
+        RT_LOG_INFO,
+        "Begin get QOS info from halGetDeviceInfoByBuff, deviceId=%u, type=%u, moduleType=%d, infoType=%d.", deviceId,
+        aicoreQosCfg.type, MODULE_TYPE_QOS, INFO_TYPE_QOS_MASTER_CONFIG);
+    const rtError_t error = NpuDriver::GetDeviceInfoByBuff(
+        deviceId, MODULE_TYPE_QOS, INFO_TYPE_QOS_MASTER_CONFIG, static_cast<void*>(&aicoreQosCfg), &bufSize);
+    COND_RETURN_WARN(
+        error == RT_ERROR_FEATURE_NOT_SUPPORT, RT_ERROR_FEATURE_NOT_SUPPORT, "Not support get aicore qos config.");
     if ((error != RT_ERROR_NONE) || (bufSize != static_cast<int32_t>(sizeof(QosMasterConfigType)))) {
-        RT_LOG(RT_LOG_ERROR, "Calling drv api halGetDeviceInfoByBuff failed, bufSize is %d, expect bufSize is %d, error=%#x.",
-            bufSize, sizeof(QosMasterConfigType), static_cast<uint32_t>(error));
+        RT_LOG(
+            RT_LOG_ERROR,
+            "Calling drv api halGetDeviceInfoByBuff failed, bufSize is %d, expect bufSize is %d, error=%#x.", bufSize,
+            sizeof(QosMasterConfigType), static_cast<uint32_t>(error));
         return RT_ERROR_DRV_ERR;
     }
-    RT_LOG(RT_LOG_INFO, "The QOS info from halGetDeviceInfoByBuff is: type=%u, mpamId=%u, qos=%u, pmg=%u, mode=%u.",
+    RT_LOG(
+        RT_LOG_INFO, "The QOS info from halGetDeviceInfoByBuff is: type=%u, mpamId=%u, qos=%u, pmg=%u, mode=%u.",
         aicoreQosCfg.type, aicoreQosCfg.mpamId, aicoreQosCfg.qos, aicoreQosCfg.pmg, aicoreQosCfg.mode);
     return RT_ERROR_NONE;
 }
@@ -976,11 +994,19 @@ static rtError_t GetOneAicoreQosCfg(const uint32_t deviceId, QosMasterConfigType
 rtError_t RawDevice::GetQosInfoByIpc()
 {
     std::array<QosMasterConfigType, MAX_ACC_QOS_CFG_NUM> aicoreQosCfg = {};
-    aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIC_DAT;
-    aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIC_INS) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIC_INS;
-    aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIV_DAT) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIV_DAT;
-    aicoreQosCfg[static_cast<int32_t>(QosMasterType::MASTER_AIV_INS) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)].type = QosMasterType::MASTER_AIV_INS;
-    for(int i = 0; i < MAX_ACC_QOS_CFG_NUM; i++) {
+    aicoreQosCfg
+        [static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)]
+            .type = QosMasterType::MASTER_AIC_DAT;
+    aicoreQosCfg
+        [static_cast<int32_t>(QosMasterType::MASTER_AIC_INS) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)]
+            .type = QosMasterType::MASTER_AIC_INS;
+    aicoreQosCfg
+        [static_cast<int32_t>(QosMasterType::MASTER_AIV_DAT) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)]
+            .type = QosMasterType::MASTER_AIV_DAT;
+    aicoreQosCfg
+        [static_cast<int32_t>(QosMasterType::MASTER_AIV_INS) - static_cast<int32_t>(QosMasterType::MASTER_AIC_DAT)]
+            .type = QosMasterType::MASTER_AIV_INS;
+    for (int i = 0; i < MAX_ACC_QOS_CFG_NUM; i++) {
         rtError_t error = GetOneAicoreQosCfg(deviceId_, aicoreQosCfg[i]);
         if (error == RT_ERROR_FEATURE_NOT_SUPPORT) {
             RT_LOG(RT_LOG_WARNING, "Not support get aicore qos config.");
@@ -1016,11 +1042,13 @@ rtError_t RawDevice::Start()
 
     uint32_t stmFlag = RT_STREAM_PRIMARY_FIRST_DEFAULT | RT_STREAM_PRIMARY_DEFAULT;
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
-        stmFlag = RT_STREAM_PRIMARY_FIRST_DEFAULT | RT_STREAM_PRIMARY_DEFAULT | RT_STREAM_FAST_LAUNCH | RT_STREAM_FAST_SYNC;
+        stmFlag =
+            RT_STREAM_PRIMARY_FIRST_DEFAULT | RT_STREAM_PRIMARY_DEFAULT | RT_STREAM_FAST_LAUNCH | RT_STREAM_FAST_SYNC;
     }
     primaryStream_ = StreamFactory::CreateStream(this, 0U, stmFlag);
-    COND_PROC_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, primaryStream_ == nullptr, RT_ERROR_STREAM_NEW,
-        static_cast<void>(FreeSimtStackPhyBase()), "Start raw device failed, new stream failed.");
+    COND_PROC_RETURN_ERROR_MSG_CALL(
+        ERR_MODULE_SYSTEM, primaryStream_ == nullptr, RT_ERROR_STREAM_NEW, static_cast<void>(FreeSimtStackPhyBase()),
+        "Start raw device failed, new stream failed.");
     error = primaryStream_->Setup();
     if (error != RT_ERROR_NONE) {
         DeleteStream(primaryStream_);
@@ -1029,8 +1057,9 @@ rtError_t RawDevice::Start()
         return error;
     }
 
-    RT_LOG(RT_LOG_INFO, "new primary Stream ok, Runtime_alloc_size %zu(bytes), stream_id=%d.",
-        sizeof(Stream), primaryStream_->Id_());
+    RT_LOG(
+        RT_LOG_INFO, "new primary Stream ok, Runtime_alloc_size %zu(bytes), stream_id=%d.", sizeof(Stream),
+        primaryStream_->Id_());
 
     error = TschStreamSetup();
     ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Setup tsch stream failed, retCode=%#x.", static_cast<uint32_t>(error));
@@ -1047,8 +1076,9 @@ rtError_t RawDevice::Start()
     ERROR_GOTO_MSG_INNER(error, ERROR_FREE, "Start runtime engine failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     error = SetSupportHcomcpuFlag();
-    ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "Set support hcom cpu flag failed, retCode=%#x.", static_cast<uint32_t>(error));
-    
+    ERROR_GOTO_MSG_INNER(
+        error, ERROR_STOP, "Set support hcom cpu flag failed, retCode=%#x.", static_cast<uint32_t>(error));
+
     error = InitCtrlSQ();
     ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "Ctrl SQ init failed, retCode=%#x.", static_cast<uint32_t>(error));
 
@@ -1068,17 +1098,18 @@ rtError_t RawDevice::Start()
     if (GetDevProperties().ringbufSize != 0) {
         deviceErrorProc_ = new (std::nothrow) DeviceErrorProc(this, GetDevProperties().ringbufSize);
         COND_PROC_GOTO_MSG_CALL(ERR_MODULE_SYSTEM, deviceErrorProc_ == nullptr, ERROR_STOP,
-                                error = RT_ERROR_MEMORY_ALLOCATION;,
-                                "Start raw device failed, new DeviceErrorProc failed.");
+                                error = RT_ERROR_MEMORY_ALLOCATION;
+                                , "Start raw device failed, new DeviceErrorProc failed.");
         error = deviceErrorProc_->CreateDeviceRingBufferAndSendTask();
-        COND_PROC_GOTO_MSG_INNER((error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_MEMORY), ERROR_STOP, ;,
-            "Failed to create ring buffer, error_code=%#x.", static_cast<uint32_t>(error));
+        COND_PROC_GOTO_MSG_INNER((error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_MEMORY), ERROR_STOP, ;
+                                 , "Failed to create ring buffer, error_code=%#x.", static_cast<uint32_t>(error));
         error = deviceErrorProc_->CreateFastRingbuffer();
-        COND_PROC_GOTO_MSG_INNER((error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_MEMORY), ERROR_STOP, ;,
-            "Failed to create fast ring buffer, error_code=%#x.", static_cast<uint32_t>(error));
+        COND_PROC_GOTO_MSG_INNER((error != RT_ERROR_NONE) && (error != RT_ERROR_DRV_MEMORY), ERROR_STOP, ;
+                                 , "Failed to create fast ring buffer, error_code=%#x.", static_cast<uint32_t>(error));
         if (NpuDriver::CheckIsSupportFeature(deviceId_, FEATURE_DMS_GET_QOS_MASTER_CONFIG)) {
             error = InitQosCfg();
-            ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "get acc qos cfg failed, retCode=%#x, drv deviceId=%u.",
+            ERROR_GOTO_MSG_INNER(
+                error, ERROR_STOP, "get acc qos cfg failed, retCode=%#x, drv deviceId=%u.",
                 static_cast<uint32_t>(error), deviceId_);
         } else {
             RT_LOG(RT_LOG_WARNING, "Driver does not support FEATURE_DMS_GET_QOS_MASTER_CONFIG.");
@@ -1086,14 +1117,15 @@ rtError_t RawDevice::Start()
     }
     if (!IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_AICPUSD_LATER_PROCEDURE)) {
         error = SendTopicMsgVersionToAicpu();
-        ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "send topic msg version to aicpu failed, retCode=%#x.", static_cast<uint32_t>(error));
+        ERROR_GOTO_MSG_INNER(
+            error, ERROR_STOP, "send topic msg version to aicpu failed, retCode=%#x.", static_cast<uint32_t>(error));
     }
 
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DFX_AICPU_ERROR_MESSAGE)) {
         errMsgObj_ = new (std::nothrow) AicpuErrMsg(this);
         COND_PROC_GOTO_MSG_CALL(ERR_MODULE_SYSTEM, errMsgObj_ == nullptr, ERROR_STOP,
-                                error = RT_ERROR_MEMORY_ALLOCATION;,
-                                "Start raw device failed, new errMsgObj_ failed.");
+                                error = RT_ERROR_MEMORY_ALLOCATION;
+                                , "Start raw device failed, new errMsgObj_ failed.");
         errMsgObj_->SetErrMsgBufAddr();
     }
     error = TschStreamAllocDsaAddr();
@@ -1106,7 +1138,8 @@ rtError_t RawDevice::Start()
 #endif
 
     error = AllocProfSwitchAddr();
-    ERROR_GOTO_MSG_INNER(error, ERROR_STOP, "alloc prof switch addr failed, retCode=%#x.", static_cast<uint32_t>(error));
+    ERROR_GOTO_MSG_INNER(
+        error, ERROR_STOP, "alloc prof switch addr failed, retCode=%#x.", static_cast<uint32_t>(error));
 
     return RT_ERROR_NONE;
 
@@ -1121,23 +1154,26 @@ ERROR_FREE:
     return error;
 }
 
-void *RawDevice::MallocBufferForSqIdMem(const size_t size, void * const para)
+void* RawDevice::MallocBufferForSqIdMem(const size_t size, void* const para)
 {
-    void *addr = nullptr;
-    Device * const dev = static_cast<Device *>(para);
+    void* addr = nullptr;
+    Device* const dev = static_cast<Device*>(para);
     rtError_t error = dev->Driver_()->DevMemAlloc(&addr, static_cast<uint64_t>(size), RT_MEMORY_HBM, dev->Id_());
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, nullptr, "alloc mem failed, "
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, nullptr,
+        "alloc mem failed, "
         "size=%u(bytes), kind=%d, device_id=%u, retCode=%#x",
         size, RT_MEMORY_HBM, dev->Id_(), static_cast<uint32_t>(error));
     return addr;
 }
 
-void RawDevice::FreeBufferForSqIdMem(void * const addr, void * const para)
+void RawDevice::FreeBufferForSqIdMem(void* const addr, void* const para)
 {
-    Device * const dev = static_cast<Device *>(para);
+    Device* const dev = static_cast<Device*>(para);
     rtError_t error = dev->Driver_()->DevMemFree(addr, dev->Id_());
-    COND_LOG(error != RT_ERROR_NONE, "mem free failed, device_id=%u, retCode=%#x!",
-        dev->Id_(), static_cast<uint32_t>(error));
+    COND_LOG(
+        error != RT_ERROR_NONE, "mem free failed, device_id=%u, retCode=%#x!", dev->Id_(),
+        static_cast<uint32_t>(error));
 }
 
 uint64_t RawDevice::AllocSqIdMemAddr(void)
@@ -1155,7 +1191,7 @@ uint64_t RawDevice::AllocSqIdMemAddr(void)
 void RawDevice::FreeSqIdMemAddr(const uint64_t sqIdAddr)
 {
     if (sqIdMemAddrPool_ != nullptr) {
-        sqIdMemAddrPool_->FreeByItem(RtValueToPtr<void *>(sqIdAddr));
+        sqIdMemAddrPool_->FreeByItem(RtValueToPtr<void*>(sqIdAddr));
     }
 
     return;
@@ -1167,24 +1203,28 @@ rtError_t RawDevice::AllocProfSwitchAddr(void)
         return RT_ERROR_NONE;
     }
 
-    void *addr = nullptr;
+    void* addr = nullptr;
     rtError_t error = Driver_()->DevMemAlloc(&addr, static_cast<uint64_t>(sizeof(uint64_t)), RT_MEMORY_HBM, deviceId_);
-    COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "alloc mem failed, "
-        "device_id=%u, retCode=%#x", deviceId_, static_cast<uint32_t>(error));
+    COND_RETURN_ERROR(
+        error != RT_ERROR_NONE, error,
+        "alloc mem failed, "
+        "device_id=%u, retCode=%#x",
+        deviceId_, static_cast<uint32_t>(error));
 
     profSwitchAddr_ = RtPtrToValue(addr);
 
     /* init value */
     uint64_t profSwitch = 0UL;
-    (void)driver_->MemCopySync(RtValueToPtr<void *>(profSwitchAddr_), sizeof(uint64_t), static_cast<const void *>(&profSwitch),
-        sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
+    (void)driver_->MemCopySync(
+        RtValueToPtr<void*>(profSwitchAddr_), sizeof(uint64_t), static_cast<const void*>(&profSwitch), sizeof(uint64_t),
+        RT_MEMCPY_HOST_TO_DEVICE);
     return RT_ERROR_NONE;
 }
 
 void RawDevice::FreeProfSwitchAddr(void)
 {
     if (profSwitchAddr_ != 0UL) {
-        (void)driver_->DevMemFree(RtValueToPtr<void *>(profSwitchAddr_), deviceId_);
+        (void)driver_->DevMemFree(RtValueToPtr<void*>(profSwitchAddr_), deviceId_);
         profSwitchAddr_ = 0UL;
     }
 
@@ -1198,8 +1238,9 @@ void RawDevice::ProfSwitchDisable()
     }
 
     uint64_t profSwitch = 0UL;
-    (void)driver_->MemCopySync(RtValueToPtr<void *>(profSwitchAddr_), sizeof(uint64_t), static_cast<const void *>(&profSwitch),
-                               sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
+    (void)driver_->MemCopySync(
+        RtValueToPtr<void*>(profSwitchAddr_), sizeof(uint64_t), static_cast<const void*>(&profSwitch), sizeof(uint64_t),
+        RT_MEMCPY_HOST_TO_DEVICE);
     RT_LOG(RT_LOG_INFO, "profling disable, device_id=%u", deviceId_);
     return;
 }
@@ -1211,8 +1252,9 @@ void RawDevice::ProfSwitchEnable()
     }
 
     uint64_t profSwitch = 1UL;
-    (void)driver_->MemCopySync(RtValueToPtr<void *>(profSwitchAddr_), sizeof(uint64_t), static_cast<const void *>(&profSwitch),
-                               sizeof(uint64_t), RT_MEMCPY_HOST_TO_DEVICE);
+    (void)driver_->MemCopySync(
+        RtValueToPtr<void*>(profSwitchAddr_), sizeof(uint64_t), static_cast<const void*>(&profSwitch), sizeof(uint64_t),
+        RT_MEMCPY_HOST_TO_DEVICE);
     RT_LOG(RT_LOG_INFO, "profling enable, device_id=%u", deviceId_);
     return;
 }
@@ -1222,7 +1264,7 @@ rtError_t RawDevice::Stop()
     bool isThreadAlive = false;
     const bool isDisableThread = Runtime::Instance()->GetDisableThread();
 
-    Runtime * const rt = Runtime::Instance();
+    Runtime* const rt = Runtime::Instance();
     if (rt->IsStreamSyncEsched()) {
         const rtError_t ret = NpuDriver::EschedDettachDevice(deviceId_);
         if (ret != RT_ERROR_NONE) {
@@ -1301,7 +1343,7 @@ rtError_t RawDevice::Stop()
     return engine_->Stop();
 }
 
-rtError_t RawDevice::ProcDeviceErrorInfo(TaskInfo * const taskPtr)
+rtError_t RawDevice::ProcDeviceErrorInfo(TaskInfo* const taskPtr)
 {
 #ifndef CFG_DEV_PLATFORM_PC
     if (deviceErrorProc_ != nullptr) {
@@ -1325,7 +1367,7 @@ bool RawDevice::IsPrintStreamTimeoutSnapshot()
     return true;
 }
 
-void RawDevice::GetErrorPcArr(const uint16_t devId, uint64_t **errorPc, uint32_t *cnt) const
+void RawDevice::GetErrorPcArr(const uint16_t devId, uint64_t** errorPc, uint32_t* cnt) const
 {
     deviceErrorProc_->GetErrorPcArr(devId, errorPc, cnt);
 }
@@ -1338,8 +1380,9 @@ void RawDevice::SetSupportFlipVersionSwitch()
             supportFlipTask_ = true;
         }
     }
-    RT_LOG(RT_LOG_DEBUG, "chipType=%u, tschVersion=%u, supportFlipTask_=%u",
-        chipType, tschVersion_, static_cast<uint32_t>(supportFlipTask_));
+    RT_LOG(
+        RT_LOG_DEBUG, "chipType=%u, tschVersion=%u, supportFlipTask_=%u", chipType, tschVersion_,
+        static_cast<uint32_t>(supportFlipTask_));
 }
 
 rtError_t RawDevice::PrintStreamTimeoutSnapshotInfo()
@@ -1350,7 +1393,7 @@ rtError_t RawDevice::PrintStreamTimeoutSnapshotInfo()
     return RT_ERROR_NONE;
 }
 
-void *RawDevice::GetSnapshotAddr()
+void* RawDevice::GetSnapshotAddr()
 {
     if (deviceErrorProc_ != nullptr) {
         return deviceErrorProc_->GetSnapshotAddr();
@@ -1368,8 +1411,8 @@ uint32_t RawDevice::GetSnapshotLen()
 
 rtError_t RawDevice::UpdateTimeoutConfig()
 {
-    Stream * const stm = GetCtrlStream(primaryStream_);
-    const RtTimeoutConfig &timeoutConfig = Runtime::Instance()->GetTimeoutConfig();
+    Stream* const stm = GetCtrlStream(primaryStream_);
+    const RtTimeoutConfig& timeoutConfig = Runtime::Instance()->GetTimeoutConfig();
 
     if ((!timeoutConfig.isCfgOpWaitTaskTimeout) && (!timeoutConfig.isCfgOpExcTaskTimeout)) {
         RT_LOG(RT_LOG_INFO, "No need to update timeout config.");
@@ -1378,7 +1421,8 @@ rtError_t RawDevice::UpdateTimeoutConfig()
     auto props = GetDevProperties();
     if (props.timeoutUpdateMethod == TimeoutUpdateMethod::TIMEOUT_SET_WITH_AICPU) {
         // set op exec time out depend on aicpu in AS31XM1X
-        ERROR_RETURN_MSG_INNER(Runtime::Instance()->StartAicpuSd(this),
+        ERROR_RETURN_MSG_INNER(
+            Runtime::Instance()->StartAicpuSd(this),
             "Update timeout config failed, check and start tsd open aicpu sd error.");
     }
     if (props.timeoutUpdateMethod == TimeoutUpdateMethod::TIMEOUT_WITHOUT_UPDATE) {
@@ -1388,7 +1432,7 @@ rtError_t RawDevice::UpdateTimeoutConfig()
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     TaskInfo submitTask = {};
     rtError_t errorReason;
-    TaskInfo *timeoutTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_TASK_TIMEOUT_SET, errorReason);
+    TaskInfo* timeoutTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_TASK_TIMEOUT_SET, errorReason);
     NULL_PTR_RETURN_MSG(timeoutTask, errorReason);
 
     // if config first then setdevice maybe error
@@ -1402,36 +1446,35 @@ rtError_t RawDevice::UpdateTimeoutConfig()
         if (props.timeoutUpdateMethod == TimeoutUpdateMethod::TIMEOUT_NEED_RESET) {
             opExcTaskTimeout = timeoutConfig.opExcTaskTimeout;
         }
-        TimeoutSetTaskUpdate(timeoutTask, RT_TIMEOUT_TYPE_OP_EXECUTE, 
-            opExcTaskTimeout / RT_TIMEOUT_S_TO_MS);
+        TimeoutSetTaskUpdate(timeoutTask, RT_TIMEOUT_TYPE_OP_EXECUTE, opExcTaskTimeout / RT_TIMEOUT_S_TO_MS);
     }
 
     rtError_t error = SubmitTask(timeoutTask);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Failed to submit TaskTimeoutSetTask, retCode=%#x",
-                         static_cast<uint32_t>(error));
+    ERROR_GOTO_MSG_INNER(
+        error, ERROR_RECYCLE, "Failed to submit TaskTimeoutSetTask, retCode=%#x", static_cast<uint32_t>(error));
 
     if (stm->IsCtrlStream()) {
         error = (dynamic_cast<CtrlStream*>(stm))->Synchronize();
     } else {
         error = stm->Synchronize();
     }
-    ERROR_RETURN_MSG_INNER(error, "Failed to synchronize stream[%d], retCode=%#x.", stm->Id_(),
-                           static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(
+        error, "Failed to synchronize stream[%d], retCode=%#x.", stm->Id_(), static_cast<uint32_t>(error));
 
     return error;
 
-    ERROR_RECYCLE:
+ERROR_RECYCLE:
     (void)GetTaskFactory()->Recycle(timeoutTask);
     return error;
 }
 
-Module *RawDevice::ModuleAlloc(Program * const prog)
+Module* RawDevice::ModuleAlloc(Program* const prog)
 {
     if (prog == nullptr) {
         return nullptr;
     }
 
-    RefObject<Module *> * const refObj = modulesAllocator_->GetDataToItem(prog->Id_());
+    RefObject<Module*>* const refObj = modulesAllocator_->GetDataToItem(prog->Id_());
     if (refObj == nullptr) {
         return nullptr;
     }
@@ -1439,7 +1482,7 @@ Module *RawDevice::ModuleAlloc(Program * const prog)
         return refObj->GetVal();
     }
 
-    Module *mdl = new (std::nothrow) Module(this);
+    Module* mdl = new (std::nothrow) Module(this);
     COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, mdl == nullptr, nullptr, "Alloc module failed, new module failed.");
     if (mdl->Load(prog) != RT_ERROR_NONE) {
         refObj->ResetValForAbort();
@@ -1453,18 +1496,18 @@ Module *RawDevice::ModuleAlloc(Program * const prog)
     return mdl;
 }
 
-bool RawDevice::ModuleRetain(Module * const mdl)
+bool RawDevice::ModuleRetain(Module* const mdl)
 {
     if (mdl == nullptr) {
         return false;
     }
 
-    Program *program = mdl->GetProgram();
+    Program* program = mdl->GetProgram();
     if (program == nullptr) {
         return false;
     }
 
-    RefObject<Module *> *const refObj = modulesAllocator_->GetDataToItem(program->Id_());
+    RefObject<Module*>* const refObj = modulesAllocator_->GetDataToItem(program->Id_());
     if (refObj == nullptr) {
         return false;
     }
@@ -1472,18 +1515,18 @@ bool RawDevice::ModuleRetain(Module * const mdl)
     return refObj->TryIncRef();
 }
 
-bool RawDevice::ModuleRelease(Module *mdl)
+bool RawDevice::ModuleRelease(Module* mdl)
 {
     if ((mdl == nullptr) || (mdl->GetProgram() == nullptr)) {
         return false;
     }
-    Program *program = mdl->GetProgram();
+    Program* program = mdl->GetProgram();
     if (!modulesAllocator_->CheckIdValid(program->Id_())) {
         return false;
     }
 
     bool needReset = false;
-    RefObject<Module *> * const refObj = modulesAllocator_->GetDataToItem(program->Id_());
+    RefObject<Module*>* const refObj = modulesAllocator_->GetDataToItem(program->Id_());
     if (refObj == nullptr) {
         return false;
     }
@@ -1529,20 +1572,11 @@ rtError_t RawDevice::DevSetOnlineProfStart(const bool profEnable)
     return RT_ERROR_NONE;
 }
 
-rtError_t  RawDevice::AicpuModelLoad(void * const modelInfo)
-{
-    return aicpuSdAgent_.AicpuModelLoad(modelInfo);
-}
+rtError_t RawDevice::AicpuModelLoad(void* const modelInfo) { return aicpuSdAgent_.AicpuModelLoad(modelInfo); }
 
-rtError_t RawDevice::AicpuModelDestroy(const uint32_t modelId)
-{
-    return aicpuSdAgent_.AicpuModelDestroy(modelId);
-}
+rtError_t RawDevice::AicpuModelDestroy(const uint32_t modelId) { return aicpuSdAgent_.AicpuModelDestroy(modelId); }
 
-rtError_t RawDevice::AicpuModelExecute(const uint32_t modelId)
-{
-    return aicpuSdAgent_.AicpuModelExecute(modelId);
-}
+rtError_t RawDevice::AicpuModelExecute(const uint32_t modelId) { return aicpuSdAgent_.AicpuModelExecute(modelId); }
 
 rtError_t RawDevice::AicpuModelAbort(const uint32_t modelId)
 {
@@ -1551,7 +1585,7 @@ rtError_t RawDevice::AicpuModelAbort(const uint32_t modelId)
     return RT_ERROR_NONE;
 }
 
-rtError_t RawDevice::DatadumpInfoLoad(const void * const dumpInfo, const uint32_t length)
+rtError_t RawDevice::DatadumpInfoLoad(const void* const dumpInfo, const uint32_t length)
 {
     return aicpuSdAgent_.DatadumpInfoLoad(dumpInfo, length);
 }
@@ -1560,15 +1594,18 @@ rtError_t RawDevice::AllocMemForSqVirtualArr()
 {
     const uint64_t allocSize = static_cast<uint64_t>(GetDevProperties().rtsqDepth * sizeof(uint64_t));
     rtError_t error = driver_->DevMemAlloc(&sqVirtualArrBaseAddr_, allocSize, RT_MEMORY_DDR, deviceId_);
-    ERROR_RETURN_MSG_INNER(error, "Device mem alloc for sq virtual addr failed, retCode=%#x, deviceId=%u, "
-                                  "size = %#" PRIx64 "(bytes).", static_cast<uint32_t>(error), deviceId_, allocSize);
+    ERROR_RETURN_MSG_INNER(
+        error,
+        "Device mem alloc for sq virtual addr failed, retCode=%#x, deviceId=%u, "
+        "size = %#" PRIx64 "(bytes).",
+        static_cast<uint32_t>(error), deviceId_, allocSize);
     error = driver_->MemSetSync(sqVirtualArrBaseAddr_, allocSize, 0U, allocSize);
-    ERROR_RETURN_MSG_INNER(error, "Memset value failed, size=%#" PRIx64 "(bytes), retCode=%#x!", allocSize,
-                           static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(
+        error, "Memset value failed, size=%#" PRIx64 "(bytes), retCode=%#x!", allocSize, static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
-void RawDevice::DelStreamFromMessageQueue(Stream * const stm)
+void RawDevice::DelStreamFromMessageQueue(Stream* const stm)
 {
     if (messageQueue_ == nullptr) {
         return;
@@ -1587,7 +1624,7 @@ void RawDevice::DelStreamFromMessageQueue(Stream * const stm)
     return;
 }
 
-bool RawDevice::AddStreamToMessageQueue(Stream *stm)
+bool RawDevice::AddStreamToMessageQueue(Stream* stm)
 {
     if (messageQueue_ == nullptr) {
         return false;
@@ -1615,7 +1652,7 @@ bool RawDevice::AddStreamToMessageQueue(Stream *stm)
     return true;
 }
 
-Stream *RawDevice::GetNextRecycleStream()
+Stream* RawDevice::GetNextRecycleStream()
 {
 #if !(defined(__arm__))
     if ((messageQueue_ == nullptr) || (messageQueueHead_ == messageQueueTail_)) {
@@ -1630,7 +1667,7 @@ Stream *RawDevice::GetNextRecycleStream()
     }
 
     /* update the queue head */
-    Stream *recycleStream = RtPtrToPtr<Stream *>(messageQueue_[messageQueueHead_]);
+    Stream* recycleStream = RtPtrToPtr<Stream*>(messageQueue_[messageQueueHead_]);
     messageQueue_[messageQueueHead_] = 0ULL;
     if (messageQueueHead_ != messageQueueTail_) {
         messageQueueHead_ = (messageQueueHead_ + 1U) % messageQueueSize_;
@@ -1673,13 +1710,12 @@ void RawDevice::CreateFreeEventQueue()
     (void)memset_s(freeEvent_, arraySize * sizeof(int32_t), 0x0, arraySize * sizeof(int32_t));
 }
 
-Stream* RawDevice::GetCtrlStream(Stream * const stream) const
+Stream* RawDevice::GetCtrlStream(Stream* const stream) const
 {
     // dc,cloud继续用ctrl stm,stars形态用ctrl sq
-    if ((Runtime::Instance()->GetDisableThread())   /* virtual situation, not enough sq for ctrlsq */
-        && (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_STREAM_CTRL))
-        && (GetTschVersion() >= static_cast<uint32_t>(TS_VERSION_CTRL_SQ))
-        && (CtrlStream_() != nullptr)) {
+    if ((Runtime::Instance()->GetDisableThread()) /* virtual situation, not enough sq for ctrlsq */
+        && (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_STREAM_CTRL)) &&
+        (GetTschVersion() >= static_cast<uint32_t>(TS_VERSION_CTRL_SQ)) && (CtrlStream_() != nullptr)) {
         return CtrlStream_();
     } else if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ) && (ctrlSQ_.get() != nullptr)) {
         return GetCtrlSQ().GetStream();
@@ -1688,7 +1724,7 @@ Stream* RawDevice::GetCtrlStream(Stream * const stream) const
     }
 }
 
-Stream* RawDevice::GetCtrlSQStream(Stream * const stream) const
+Stream* RawDevice::GetCtrlSQStream(Stream* const stream) const
 {
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ) && (ctrlSQ_.get() != nullptr)) {
         return GetCtrlSQ().GetStream();
@@ -1697,7 +1733,7 @@ Stream* RawDevice::GetCtrlSQStream(Stream * const stream) const
     }
 }
 
-bool RawDevice::AllocHcclIndex(uint16_t &hcclIndex, uint16_t stmid)
+bool RawDevice::AllocHcclIndex(uint16_t& hcclIndex, uint16_t stmid)
 {
     if (hcclStreamSize_ >= MAX_HCCL_STREAM_NUM) {
         noIndexHcclStmId = stmid;
@@ -1744,10 +1780,7 @@ bool RawDevice::PopNextPoolFreeEventId()
     return true;
 }
 
-bool RawDevice::IsNeedFreeEventId()
-{
-    return (freeEventQueueHead_ != freeEventQueueTail_);
-}
+bool RawDevice::IsNeedFreeEventId() { return (freeEventQueueHead_ != freeEventQueueTail_); }
 
 void RawDevice::PushNextPoolFreeEventId(int32_t eventId)
 {
@@ -1778,15 +1811,22 @@ rtError_t RawDevice::FreeEventIdFromDrv(const int32_t eventId, const uint32_t ev
     // for stars, no need to send task
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_NOTIFY_ONLY)) {
         const uint32_t flag = (eventFlag == RT_EVENT_MC2) ? RT_NOTIFY_MC2 : 0U;
-        error = Driver_()->NotifyIdFree(static_cast<int32_t>(Id_()), static_cast<uint32_t>(eventId), DevGetTsId(), flag);
-        ERROR_RETURN(error, "Event id tear down failed, device_id=%u, event_id=%d,"
-            "retCode=%#x", Id_(), eventId, static_cast<uint32_t>(error));
+        error =
+            Driver_()->NotifyIdFree(static_cast<int32_t>(Id_()), static_cast<uint32_t>(eventId), DevGetTsId(), flag);
+        ERROR_RETURN(
+            error,
+            "Event id tear down failed, device_id=%u, event_id=%d,"
+            "retCode=%#x",
+            Id_(), eventId, static_cast<uint32_t>(error));
         RT_LOG(RT_LOG_INFO, "device_id=%u, event_id=%d tear down.", Id_(), eventId);
         return error;
     } else if (IsStarsPlatform()) {
         error = Driver_()->EventIdFree(static_cast<int32_t>(eventId), Id_(), DevGetTsId(), eventFlag);
-        ERROR_RETURN(error, "Event id tear down failed, device_id=%u, event_id=%d,"
-            "retCode=%#x", Id_(), eventId, static_cast<uint32_t>(error));
+        ERROR_RETURN(
+            error,
+            "Event id tear down failed, device_id=%u, event_id=%d,"
+            "retCode=%#x",
+            Id_(), eventId, static_cast<uint32_t>(error));
         RT_LOG(RT_LOG_INFO, "device_id=%u, event_id=%d tear down.", Id_(), eventId);
         return error;
     } else {
@@ -1795,11 +1835,12 @@ rtError_t RawDevice::FreeEventIdFromDrv(const int32_t eventId, const uint32_t ev
 
     const auto tskFactory = GetTaskFactory();
     error = RT_ERROR_TASK_NEW;
-    TaskInfo *tsk = tskFactory->Alloc(PrimaryStream_(), TS_TASK_TYPE_MAINTENANCE, error);
+    TaskInfo* tsk = tskFactory->Alloc(PrimaryStream_(), TS_TASK_TYPE_MAINTENANCE, error);
     NULL_PTR_GOTO_MSG_INNER(tsk, ERROR_RETURN, error, error);
     error = MaintenanceTaskInit(tsk, MT_EVENT_DESTROY, static_cast<uint32_t>(eventId), false, eventFlag);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Event destroy task init failed, device_id=%u event_id=%d, retCode=%#x.",
-                         Id_(), eventId, static_cast<uint32_t>(error));
+    ERROR_GOTO_MSG_INNER(
+        error, ERROR_RECYCLE, "Event destroy task init failed, device_id=%u event_id=%d, retCode=%#x.", Id_(), eventId,
+        static_cast<uint32_t>(error));
     if (freeSyncFlag == true) {
         const std::lock_guard<std::mutex> lock(syncEventMapLock_);
         syncEventMap_.insert(static_cast<uint16_t>(eventId));
@@ -1807,8 +1848,11 @@ rtError_t RawDevice::FreeEventIdFromDrv(const int32_t eventId, const uint32_t ev
     }
 
     error = SubmitTask(tsk);
-    ERROR_GOTO_MSG_INNER(error, ERROR_RECYCLE, "Event destroy task submit failed, device_id=%u, event_id=%d, "
-                                               "retCode=%#x.", Id_(), eventId, static_cast<uint32_t>(error));
+    ERROR_GOTO_MSG_INNER(
+        error, ERROR_RECYCLE,
+        "Event destroy task submit failed, device_id=%u, event_id=%d, "
+        "retCode=%#x.",
+        Id_(), eventId, static_cast<uint32_t>(error));
     if (freeSyncFlag == true) {
         bool needWait = true;
         bool isExist = true;
@@ -1842,8 +1886,8 @@ rtError_t RawDevice::TschStreamSetup()
     COND_RETURN_INFO(tsFftsDsaStream_ != nullptr, RT_ERROR_NONE, "there has ffts dsa stream");
 
     tsFftsDsaStream_ = new (std::nothrow) TschStream(this, 0U, SQ_ALLOC_TYPE_TS_FFTS_DSA);
-    COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, tsFftsDsaStream_ == nullptr, RT_ERROR_STREAM_NEW,
-                               "New ffts dsa stream failed.");
+    COND_RETURN_ERROR_MSG_CALL(
+        ERR_MODULE_SYSTEM, tsFftsDsaStream_ == nullptr, RT_ERROR_STREAM_NEW, "New ffts dsa stream failed.");
 
     const rtError_t error = tsFftsDsaStream_->Setup();
     if (error != RT_ERROR_NONE) {
@@ -1889,8 +1933,8 @@ void RawDevice::TryFreeAllEventPoolId()
     mmTimespec endTime = mmGetTickCount();
     const uint64_t beginCnt = static_cast<uint64_t>(lastUsagePoolTimeStamp_.tv_sec) * RT_MS_PER_S +
                               static_cast<uint64_t>(lastUsagePoolTimeStamp_.tv_nsec) / RT_MS_TO_NS;
-    const uint64_t endCnt = static_cast<uint64_t>(endTime.tv_sec) * RT_MS_PER_S +
-                            static_cast<uint64_t>(endTime.tv_nsec) / RT_MS_TO_NS;
+    const uint64_t endCnt =
+        static_cast<uint64_t>(endTime.tv_sec) * RT_MS_PER_S + static_cast<uint64_t>(endTime.tv_nsec) / RT_MS_TO_NS;
     const uint64_t count = (endCnt > beginCnt) ? (endCnt - beginCnt) : 0ULL;
     if (count > 3000U) {
         (void)eventPool_->FreeAllEvent();
@@ -1916,24 +1960,19 @@ void RawDevice::CtrlStreamSetup()
     }
 
     ctrlStream_ = new (std::nothrow) CtrlStream(this);
-    COND_PROC((ctrlStream_ == nullptr),
-        DELETE_O(ctrlRes_);
-        return;)
+    COND_PROC((ctrlStream_ == nullptr), DELETE_O(ctrlRes_); return;)
 
     const rtError_t error = ctrlStream_->Setup();
-    COND_PROC((error != RT_ERROR_NONE),
-        DeleteStream(ctrlStream_);
-        DELETE_O(ctrlRes_);
-        return;)
-    RT_LOG(RT_LOG_INFO, "[ctrlsq]New ctrlStream ok, Runtime_alloc_size %zu(bytes), stream_id=%d.",
-        sizeof(Stream), ctrlStream_->Id_());
+    COND_PROC((error != RT_ERROR_NONE), DeleteStream(ctrlStream_); DELETE_O(ctrlRes_); return;)
+    RT_LOG(
+        RT_LOG_INFO, "[ctrlsq]New ctrlStream ok, Runtime_alloc_size %zu(bytes), stream_id=%d.", sizeof(Stream),
+        ctrlStream_->Id_());
     return;
 }
 
 void RawDevice::SetTschVersion(const uint32_t tschVersion)
 {
-    if ((tschVersion >= static_cast<uint32_t>(TS_VERSION_CTRL_SQ)) &&
-        (Runtime::Instance()->GetDisableThread()) &&
+    if ((tschVersion >= static_cast<uint32_t>(TS_VERSION_CTRL_SQ)) && (Runtime::Instance()->GetDisableThread()) &&
         (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_STREAM_CTRL))) {
         if (!ctrlStreamObj.IncRef()) {
             CtrlResEntrySetup();
@@ -1954,8 +1993,8 @@ void RawDevice::SetTschVersion(const uint32_t tschVersion)
     SetTschVersionForCmodel();
 #else
     if (tschVersion_ < static_cast<uint32_t>(TS_VERSION_EXPAND_STREAM_TASK)) {
-        RT_LOG(RT_LOG_ERROR, "current tsch version [%u] is old version, not match current runtime version.",
-            tschVersion_);
+        RT_LOG(
+            RT_LOG_ERROR, "current tsch version [%u] is old version, not match current runtime version.", tschVersion_);
     }
 #endif
 }
@@ -1965,7 +2004,7 @@ rtError_t RawDevice::GetStarsVersion()
 #ifndef CFG_DEV_PLATFORM_PC
     if (!IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_GET_STARS_VERSION)) {
         COND_PROC(IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_STREAM_DQS_INTER_CHIP),
-            SetTschVersion(static_cast<uint32_t>(TS_VERSION_LATEST)););
+                  SetTschVersion(static_cast<uint32_t>(TS_VERSION_LATEST)););
         return RT_ERROR_NONE;
     }
     Stream* stream = GetCtrlStream(PrimaryStream_());
@@ -1988,7 +2027,7 @@ rtError_t RawDevice::GetStarsVersion()
 #endif
 }
 
-rtError_t RawDevice::AddAddrKernelNameMapTable(rtAddrKernelName_t &mapInfo)
+rtError_t RawDevice::AddAddrKernelNameMapTable(rtAddrKernelName_t& mapInfo)
 {
     if (!IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_KERNEL_NAME_MAP_TABLE)) {
         RT_LOG(RT_LOG_DEBUG, "platform does not support.");
@@ -1998,11 +2037,13 @@ rtError_t RawDevice::AddAddrKernelNameMapTable(rtAddrKernelName_t &mapInfo)
     const std::unique_lock<std::mutex> lk(addrKernelNameMap_.mapMutex);
     const std::pair<std::map<uint64_t, std::string>::iterator, bool> ret =
         addrKernelNameMap_.mapInfo.insert(std::pair<uint64_t, std::string>(mapInfo.addr, mapInfo.kernelName));
-    COND_RETURN_INFO(!ret.second, RT_ERROR_KERNEL_OFFSET,
-        "Can not insert deviceId:%u, name:%s, addr:%#" PRIx64 ", retName:%s, retAddr:%#" PRIx64 ".",
-        deviceId_, mapInfo.kernelName.c_str(), mapInfo.addr, ret.first->second.c_str(), ret.first->first);
-    RT_LOG(RT_LOG_DEBUG, "insert deviceId:%u success, name:%s, addr:%#" PRIx64 ".",
-        deviceId_, mapInfo.kernelName.c_str(), mapInfo.addr);
+    COND_RETURN_INFO(
+        !ret.second, RT_ERROR_KERNEL_OFFSET,
+        "Can not insert deviceId:%u, name:%s, addr:%#" PRIx64 ", retName:%s, retAddr:%#" PRIx64 ".", deviceId_,
+        mapInfo.kernelName.c_str(), mapInfo.addr, ret.first->second.c_str(), ret.first->first);
+    RT_LOG(
+        RT_LOG_DEBUG, "insert deviceId:%u success, name:%s, addr:%#" PRIx64 ".", deviceId_, mapInfo.kernelName.c_str(),
+        mapInfo.addr);
     return RT_ERROR_NONE;
 }
 
@@ -2016,7 +2057,7 @@ std::string RawDevice::LookupKernelNameByAddr(const uint64_t addr)
     return "not found kernel name";
 }
 
-void RawDevice::AddAddrBinHandleMapTable(const uint64_t addr, void *const handle)
+void RawDevice::AddAddrBinHandleMapTable(const uint64_t addr, void* const handle)
 {
     COND_PROC(addr == 0U, return);
     const std::unique_lock<std::mutex> lk(addrBinHandleMap_.mtx);
@@ -2024,17 +2065,17 @@ void RawDevice::AddAddrBinHandleMapTable(const uint64_t addr, void *const handle
     RT_LOG(RT_LOG_DEBUG, "insert deviceid:%u success, addr:0x%llx, handle:0x%llx.", deviceId_, addr, handle);
 }
 
-void *RawDevice::LookupBinHandleByAddr(const uint64_t addr)
+void* RawDevice::LookupBinHandleByAddr(const uint64_t addr)
 {
     const std::unique_lock<std::mutex> lk(addrBinHandleMap_.mtx);
-    const auto &iter = addrBinHandleMap_.map.find(addr);
+    const auto& iter = addrBinHandleMap_.map.find(addr);
     if (iter != addrBinHandleMap_.map.end()) {
         return iter->second;
     }
     return nullptr;
 }
 
-rtError_t RawDevice::ReportRingBuffer(uint16_t *errorStreamId)
+rtError_t RawDevice::ReportRingBuffer(uint16_t* errorStreamId)
 {
     if (deviceErrorProc_ != nullptr) {
         return deviceErrorProc_->ReportRingBuffer(errorStreamId);
@@ -2079,8 +2120,7 @@ const std::map<uint32_t, uint32_t> RawDevice::tsFeatureMap_ = {
     {TS_FEATURE_TILING_KEY_SINK, RT_FEATURE_TILING_KEY_SINK},
     {TS_FEATURE_MC2_ENHANCE, RT_FEATURE_MC2_ENHANCE},
     {TS_FEATURE_TASK_SAME_FOR_ALL, RT_FEATURE_FFTSPLUS_TASKID_SAME_FOR_ALL},
-    {TS_FEATURE_TASK_ABORT, RT_FEATURE_TASK_ABORT}
-};
+    {TS_FEATURE_TASK_ABORT, RT_FEATURE_TASK_ABORT}};
 
 uint32_t RawDevice::ConvertTsFeature(const uint32_t tsFeature) const
 {
@@ -2137,49 +2177,48 @@ rtError_t RawDevice::EnableP2PWithOtherDevice(const uint32_t peerPhyDeviceId)
     return RT_ERROR_NONE;
 }
 
-rtError_t RawDevice::WriteDevString(void * const dest, const size_t max, const char_t * const str)
+rtError_t RawDevice::WriteDevString(void* const dest, const size_t max, const char_t* const str)
 {
     const size_t devStrLen = strnlen(str, max);
-    COND_RETURN_ERROR_MSG_INNER(devStrLen == 0UL, RT_ERROR_INVALID_VALUE,
-        "Device string failed, string length must be greater than 0.");
+    COND_RETURN_ERROR_MSG_INNER(
+        devStrLen == 0UL, RT_ERROR_INVALID_VALUE, "Device string failed, string length must be greater than 0.");
 
     const size_t devStrBufLen = devStrLen + 1UL;
     rtError_t error = driver_->MemSetSync(dest, devStrBufLen, 0U, devStrBufLen);
-    ERROR_RETURN_MSG_INNER(error, "Memset string failed, size=%zu, retCode=%#x!",
-        devStrBufLen, static_cast<uint32_t>(error));
-    error = driver_->MemCopySync(dest, static_cast<uint64_t>(devStrLen), str, static_cast<uint64_t>(devStrLen),
-        RT_MEMCPY_HOST_TO_DEVICE);
-    ERROR_RETURN_MSG_INNER(error,
-        "Memory copy string failed, size=%zu(bytes), kind=%d(RT_MEMCPY_HOST_TO_DEVICE), retCode=%#x!",
-        devStrLen, static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(
+        error, "Memset string failed, size=%zu, retCode=%#x!", devStrBufLen, static_cast<uint32_t>(error));
+    error = driver_->MemCopySync(
+        dest, static_cast<uint64_t>(devStrLen), str, static_cast<uint64_t>(devStrLen), RT_MEMCPY_HOST_TO_DEVICE);
+    ERROR_RETURN_MSG_INNER(
+        error, "Memory copy string failed, size=%zu(bytes), kind=%d(RT_MEMCPY_HOST_TO_DEVICE), retCode=%#x!", devStrLen,
+        static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
-rtError_t RawDevice::WriteDevValue(void * const dest, const size_t size, const void * const data)
+rtError_t RawDevice::WriteDevValue(void* const dest, const size_t size, const void* const data)
 {
-    COND_RETURN_ERROR_MSG_INNER(size == 0U, RT_ERROR_INVALID_VALUE,
-        "Device value failed, data size(%zu) must be greater than 0.", size);
+    COND_RETURN_ERROR_MSG_INNER(
+        size == 0U, RT_ERROR_INVALID_VALUE, "Device value failed, data size(%zu) must be greater than 0.", size);
 
     rtError_t error = driver_->MemSetSync(dest, static_cast<uint64_t>(size), 0U, static_cast<uint64_t>(size));
-    ERROR_RETURN_MSG_INNER(error, "Memset value failed, size=%zu, retCode=%#x!",
-        size, static_cast<uint32_t>(error));
-    error = driver_->MemCopySync(dest, static_cast<uint64_t>(size), data, static_cast<uint64_t>(size),
-        RT_MEMCPY_HOST_TO_DEVICE);
-    ERROR_RETURN_MSG_INNER(error,
-        "Memory copy value failed, size=%zu(bytes), kind=%d(RT_MEMCPY_HOST_TO_DEVICE), retCode=%#x!",
-        size, static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
+    ERROR_RETURN_MSG_INNER(error, "Memset value failed, size=%zu, retCode=%#x!", size, static_cast<uint32_t>(error));
+    error = driver_->MemCopySync(
+        dest, static_cast<uint64_t>(size), data, static_cast<uint64_t>(size), RT_MEMCPY_HOST_TO_DEVICE);
+    ERROR_RETURN_MSG_INNER(
+        error, "Memory copy value failed, size=%zu(bytes), kind=%d(RT_MEMCPY_HOST_TO_DEVICE), retCode=%#x!", size,
+        static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), static_cast<uint32_t>(error));
     return RT_ERROR_NONE;
 }
 
 rtError_t RawDevice::InitPrintInfo()
 {
-    Runtime *rt = Runtime::Instance();
+    Runtime* rt = Runtime::Instance();
     COND_RETURN_ERROR_MSG_INNER(rt == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null.");
     printblockLen_ = rt->GetSimdPrintFifoSize();
     auto props = GetDevProperties();
     const uint64_t totalCoreNum = static_cast<uint64_t>(props.aicNum + props.aivNum);
-    rtError_t ret = driver_->DevMemAlloc(&printfAddr_, printblockLen_ * totalCoreNum, RT_MEMORY_HBM, deviceId_,
-        DEFAULT_MODULEID);
+    rtError_t ret =
+        driver_->DevMemAlloc(&printfAddr_, printblockLen_ * totalCoreNum, RT_MEMORY_HBM, deviceId_, DEFAULT_MODULEID);
     COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Malloc mem failed, device_id=%u, ret=%u.", deviceId_, ret);
 
     // 如果初始化失败，需要free后返回
@@ -2190,18 +2229,19 @@ rtError_t RawDevice::InitPrintInfo()
         RT_LOG(RT_LOG_ERROR, "InitPrintf failed, device_id=%u, ret=%u.", deviceId_, ret);
         return ret;
     }
-    RT_LOG(RT_LOG_DEBUG, "InitPrintInfo succ, device_id=%u, printfAddr_=%p, printblockLen_=%u.", deviceId_, printfAddr_, printblockLen_);
+    RT_LOG(
+        RT_LOG_DEBUG, "InitPrintInfo succ, device_id=%u, printfAddr_=%p, printblockLen_=%u.", deviceId_, printfAddr_,
+        printblockLen_);
     return RT_ERROR_NONE;
 }
 
 rtError_t RawDevice::InitSimtPrintInfo()
 {
-    Runtime *rt = Runtime::Instance();
+    Runtime* rt = Runtime::Instance();
     COND_RETURN_ERROR_MSG_INNER(rt == nullptr, RT_ERROR_INSTANCE_NULL, "Runtime instance is null.");
     simtPrintLen_ = rt->GetSimtPrintFifoSize();
 
-    rtError_t ret = driver_->DevMemAlloc(&simtPrintfAddr_, simtPrintLen_, RT_MEMORY_HBM, deviceId_,
-        DEFAULT_MODULEID);
+    rtError_t ret = driver_->DevMemAlloc(&simtPrintfAddr_, simtPrintLen_, RT_MEMORY_HBM, deviceId_, DEFAULT_MODULEID);
     COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "Malloc mem failed, device_id=%u, ret=%u.", deviceId_, ret);
 
     // 如果初始化失败，需要free后返回
@@ -2212,7 +2252,9 @@ rtError_t RawDevice::InitSimtPrintInfo()
         RT_LOG(RT_LOG_ERROR, "InitSimtPrintf failed, device_id=%u, ret=%u.", deviceId_, ret);
         return ret;
     }
-    RT_LOG(RT_LOG_DEBUG, "InitSimtPrintf succ, device_id=%u, simtPrintfAddr_=%p, simtPrintLen_=%u.", deviceId_, simtPrintfAddr_, simtPrintLen_);
+    RT_LOG(
+        RT_LOG_DEBUG, "InitSimtPrintf succ, device_id=%u, simtPrintfAddr_=%p, simtPrintLen_=%u.", deviceId_,
+        simtPrintfAddr_, simtPrintLen_);
     return RT_ERROR_NONE;
 }
 
@@ -2225,7 +2267,8 @@ rtError_t RawDevice::ParseSimtPrintInfo()
     if (simtPrintfAddr_ == nullptr) {
         RT_LOG(RT_LOG_EVENT, "Printf addr is nullptr when parse simt print info, device_id=%u", deviceId_);
         ret = InitSimtPrintInfo();
-        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitSimtPrintInfo failed, device_id=%u, ret=%u.", deviceId_, ret);
+        COND_RETURN_ERROR(
+            (ret != RT_ERROR_NONE), ret, "InitSimtPrintInfo failed, device_id=%u, ret=%u.", deviceId_, ret);
     }
 
     ret = ParseSimtPrintf(simtPrintfAddr_, simtPrintLen_, driver_, this);
@@ -2267,10 +2310,7 @@ rtError_t RawDevice::ParsePrintInfo()
     return RT_ERROR_NONE;
 }
 
-void RawDevice::WakeUpPrintf()
-{
-    printfCv_.notify_one();
-}
+void RawDevice::WakeUpPrintf() { printfCv_.notify_one(); }
 
 void RawDevice::WaitForParsePrintf()
 {
@@ -2294,44 +2334,43 @@ void RawDevice::WaitForParsePrintf()
     RT_LOG(RT_LOG_DEBUG, "Wait for the last print thread, suss, print count=%llu!", curParseCounter);
 }
 
-rtError_t RawDevice::GetPrintSimdAddress(uint64_t *const addr)
+rtError_t RawDevice::GetPrintSimdAddress(uint64_t* const addr)
 {
     std::unique_lock<std::mutex> l(printfMtx_);
     rtError_t ret = RT_ERROR_NONE;
     if (printfAddr_ == nullptr) {
         ret = InitPrintInfo();
-        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device_id=%u, ret=%u.", 
-            deviceId_, ret);
+        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device_id=%u, ret=%u.", deviceId_, ret);
     }
     simdEnable_ = true;
     *addr = RtPtrToPtr<uint64_t>(printfAddr_);
     return ret;
 }
 
-rtError_t RawDevice::GetPrintFifoAddrAndCreateThread(uint64_t * const addr, const uint32_t model)
+rtError_t RawDevice::GetPrintFifoAddrAndCreateThread(uint64_t* const addr, const uint32_t model)
 {
     std::unique_lock<std::mutex> l(printfMtx_);
     rtError_t ret = RT_ERROR_NONE;
     if (model == PRINT_SIMD) {
         if (printfAddr_ == nullptr) {
             ret = InitPrintInfo();
-            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device_id=%u, ret=%u.", 
-                deviceId_, ret);
+            COND_RETURN_ERROR(
+                (ret != RT_ERROR_NONE), ret, "InitPrintInfo failed, device_id=%u, ret=%u.", deviceId_, ret);
         }
         // 内部会判空保证不重复创建线程
         ret = engine_->CreatePrintfThread();
-        COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "CreatePrintfThread failed, device_id=%y, ret=%u.", 
-            deviceId_, ret);
+        COND_RETURN_ERROR(
+            (ret != RT_ERROR_NONE), ret, "CreatePrintfThread failed, device_id=%y, ret=%u.", deviceId_, ret);
         simdEnable_ = true;
         *addr = RtPtrToPtr<uint64_t>(printfAddr_);
     } else if (model == PRINT_SIMT) {
         if (simtPrintfAddr_ == nullptr) {
             ret = InitSimtPrintInfo();
-            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "InitSimtPrintInfo failed, device_id=%u, ret=%u.", 
-                deviceId_, ret);
+            COND_RETURN_ERROR(
+                (ret != RT_ERROR_NONE), ret, "InitSimtPrintInfo failed, device_id=%u, ret=%u.", deviceId_, ret);
             ret = engine_->CreatePrintfThread();
-            COND_RETURN_ERROR((ret != RT_ERROR_NONE), ret, "CreatePrintfThread failed, device_id=%u, ret=%u.",
-                deviceId_, ret);
+            COND_RETURN_ERROR(
+                (ret != RT_ERROR_NONE), ret, "CreatePrintfThread failed, device_id=%u, ret=%u.", deviceId_, ret);
         }
         simtEnable_ = true;
         *addr = RtPtrToPtr<uint64_t>(simtPrintfAddr_);
@@ -2362,9 +2401,11 @@ rtError_t RawDevice::StoreEndGraphNotifyInfo(const uint32_t streamId, Model* cap
 
     captureModelExeInfoLock_.unlock();
 
-    RT_LOG(RT_LOG_INFO, "Store exeStreamId=%u captureModelId=%u endGraphNotifyPos=%u in captureModelExeInfoMap_, numOfPos=%u.", 
+    RT_LOG(
+        RT_LOG_INFO,
+        "Store exeStreamId=%u captureModelId=%u endGraphNotifyPos=%u in captureModelExeInfoMap_, numOfPos=%u.",
         streamId, captureModel->Id_(), endGraphNotifyPos, numOfPos);
-    return RT_ERROR_NONE;    
+    return RT_ERROR_NONE;
 }
 
 rtError_t RawDevice::DeleteEndGraphNotifyInfo(const uint32_t streamId, Model* captureModel, uint32_t endGraphNotifyPos)
@@ -2390,7 +2431,7 @@ rtError_t RawDevice::DeleteEndGraphNotifyInfo(const uint32_t streamId, Model* ca
             captureModelExeInfoMap_.erase(it);
         }
 
-        CaptureModel *captureModelTmp = static_cast<CaptureModel*>(captureModel);
+        CaptureModel* captureModelTmp = static_cast<CaptureModel*>(captureModel);
         if (captureModelTmp != nullptr) {
             (void)captureModelTmp->CaptureModelExecuteFinish();
         }
@@ -2398,7 +2439,9 @@ rtError_t RawDevice::DeleteEndGraphNotifyInfo(const uint32_t streamId, Model* ca
 
     captureModelExeInfoLock_.unlock();
 
-    RT_LOG(RT_LOG_INFO, "Delete exeStreamId=%u captureModelId=%u endGraphNotifyPos=%u in captureModelExeInfoMap_, numOfPos=%u.", 
+    RT_LOG(
+        RT_LOG_INFO,
+        "Delete exeStreamId=%u captureModelId=%u endGraphNotifyPos=%u in captureModelExeInfoMap_, numOfPos=%u.",
         streamId, captureModel->Id_(), endGraphNotifyPos, numOfPos);
     return RT_ERROR_NONE;
 }
@@ -2411,7 +2454,7 @@ rtError_t RawDevice::ClearEndGraphNotifyInfoByModel(Model* captureModel)
         uint32_t streamId = 0U;
         Model* model;
         std::tie(streamId, model) = it->first;
-        
+
         if (model == captureModel) {
             it = captureModelExeInfoMap_.erase(it);
         } else {
@@ -2445,29 +2488,29 @@ bool JudgeIsExecuted(const uint16_t sqHead, const uint16_t sqTail, const uint32_
         isExecuted = true;
     }
 
-    RT_LOG(RT_LOG_INFO, "JudgeIsExecuted: isExecuted=%d, head=%u, tail=%u, pos=%u",
-        isExecuted, sqHead, sqTail, pos);
+    RT_LOG(RT_LOG_INFO, "JudgeIsExecuted: isExecuted=%d, head=%u, tail=%u, pos=%u", isExecuted, sqHead, sqTail, pos);
 
     return isExecuted;
 }
 
-bool RawDevice::JudgeIsEndGraphNotifyWaitExecuted(const Stream* const exeStream, Model* captureModel,
-                                                  std::list<uint32_t>& sqePosList) const
+bool RawDevice::JudgeIsEndGraphNotifyWaitExecuted(
+    const Stream* const exeStream, Model* captureModel, std::list<uint32_t>& sqePosList) const
 {
     uint16_t sqHead = 0U;
     const uint32_t sqId = exeStream->GetSqId();
     const uint32_t tsId = DevGetTsId();
-    
+
     for (auto it = sqePosList.begin(); it != sqePosList.end();) {
         // update head and tail timingly
         const uint16_t sqTail = exeStream->GetTaskPosTail();
         const rtError_t error = this->Driver_()->GetSqHead(this->Id_(), tsId, sqId, sqHead);
-        COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, false, 
-            "Query sq head failed in JudgeIsEndGraphNotifyWaitExecuted, retCode=%#x", static_cast<uint32_t>(error));
+        COND_RETURN_ERROR_MSG_INNER(
+            error != RT_ERROR_NONE, false, "Query sq head failed in JudgeIsEndGraphNotifyWaitExecuted, retCode=%#x",
+            static_cast<uint32_t>(error));
 
         if (JudgeIsExecuted(sqHead, sqTail, *it)) {
             it = sqePosList.erase(it);
-            CaptureModel *captureModelTmp = static_cast<CaptureModel*>(captureModel);
+            CaptureModel* captureModelTmp = static_cast<CaptureModel*>(captureModel);
             if (captureModelTmp != nullptr) {
                 (void)captureModelTmp->CaptureModelExecuteFinish();
             }
@@ -2477,7 +2520,7 @@ bool RawDevice::JudgeIsEndGraphNotifyWaitExecuted(const Stream* const exeStream,
     }
 
     // if all sqePos in sqePosList have been executed, then it is considered as executed
-    return (sqePosList.size() == 0);    
+    return (sqePosList.size() == 0);
 }
 
 void RawDevice::PollEndGraphNotifyInfo()
@@ -2489,9 +2532,8 @@ void RawDevice::PollEndGraphNotifyInfo()
         Model* model;
         std::tie(streamId, model) = it->first;
         rtError_t ret = GetStreamSqCqManage()->GetStreamSharedPtrById(streamId, exeStream);
-        COND_PROC(((ret != RT_ERROR_NONE) || (exeStream == nullptr)),
-            it = captureModelExeInfoMap_.erase(it);
-            continue;);
+        COND_PROC(((ret != RT_ERROR_NONE) || (exeStream == nullptr)), it = captureModelExeInfoMap_.erase(it);
+                  continue;);
 
         std::list<uint32_t>& sqePosList = it->second;
         bool isAlreadyExecuted = JudgeIsEndGraphNotifyWaitExecuted(exeStream.get(), model, sqePosList);
@@ -2514,13 +2556,9 @@ void RawDevice::PollEndGraphNotifyInfoByModelId(const uint32_t modelId)
     for (auto it = captureModelExeInfoMap_.begin(); it != captureModelExeInfoMap_.end();) {
         Model* model;
         std::tie(streamId, model) = it->first;
-        COND_PROC((model->Id_() != modelId),
-            ++it;
-            continue;);
+        COND_PROC((model->Id_() != modelId), ++it; continue;);
         rtError_t ret = GetStreamSqCqManage()->GetStreamSharedPtrById(streamId, exeStream);
-        COND_PROC(((ret != RT_ERROR_NONE) || (exeStream == nullptr)),
-            it = captureModelExeInfoMap_.erase(it);
-            break;);
+        COND_PROC(((ret != RT_ERROR_NONE) || (exeStream == nullptr)), it = captureModelExeInfoMap_.erase(it); break;);
 
         std::list<uint32_t>& sqePosList = it->second;
         bool isAlreadyExecuted = JudgeIsEndGraphNotifyWaitExecuted(exeStream.get(), model, sqePosList);
@@ -2541,23 +2579,23 @@ rtError_t RawDevice::InitCtrlSQ()
     if (IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_CTRL_SQ)) {
         ctrlSQ_ = std::make_unique<CtrlSQ>(this);
         ret = ctrlSQ_->Setup();
-        if(ret != RT_ERROR_NONE) {
+        if (ret != RT_ERROR_NONE) {
             ctrlSQ_.reset();
         }
     }
     return ret;
 }
-void RawDevice::RegisterProgram(Program * prog) {
+void RawDevice::RegisterProgram(Program* prog)
+{
     programMtx_.lock();
     programSet_.insert(prog);
     programMtx_.unlock();
 }
-void RawDevice::UnRegisterProgram(Program * prog) {
-    programSet_.erase(prog);
-}
-void RawDevice::UnregisterAllProgram() {
+void RawDevice::UnRegisterProgram(Program* prog) { programSet_.erase(prog); }
+void RawDevice::UnregisterAllProgram()
+{
     programMtx_.lock();
-    for (auto &prog : programSet_) {
+    for (auto& prog : programSet_) {
         prog->SetDeviceSoAndNameInvalid(Id_());
     }
     programSet_.clear();
@@ -2565,22 +2603,22 @@ void RawDevice::UnregisterAllProgram() {
 }
 
 rtError_t RawDevice::SetSupportHcomcpuFlag()
-{   
+{
     if (!IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_TS_COMMON_CPU)) {
         return RT_ERROR_NONE;
     }
 
     int64_t hcomCpuNum = 0;
     rtError_t error = driver_->GetDevInfo(deviceId_, MODULE_TYPE_HCOM_CPU, INFO_TYPE_CORE_NUM, &hcomCpuNum);
-    ERROR_RETURN(error, "get hcom cpu num failed, deviceId=%d, retCode=%#x, hcomCpuNum=%lld", deviceId_, error, hcomCpuNum);
+    ERROR_RETURN(
+        error, "get hcom cpu num failed, deviceId=%d, retCode=%#x, hcomCpuNum=%lld", deviceId_, error, hcomCpuNum);
     isSupportHcomcpu_ = (hcomCpuNum == 0) ? 0U : 1U;
     return RT_ERROR_NONE;
 }
 
 rtError_t RawDevice::SetQosCfg(const QosMasterConfigType& qosCfg, uint32_t index)
 {
-    COND_RETURN_ERROR(index >= MAX_ACC_QOS_CFG_NUM, RT_ERROR_INVALID_VALUE,
-                    "index is invalid, index=%u.", index);
+    COND_RETURN_ERROR(index >= MAX_ACC_QOS_CFG_NUM, RT_ERROR_INVALID_VALUE, "index is invalid, index=%u.", index);
 
     aicoreQosCfgs_.aicoreQosCfg[index].type = qosCfg.type;
     aicoreQosCfgs_.aicoreQosCfg[index].mpamId = qosCfg.mpamId;
@@ -2601,11 +2639,12 @@ rtError_t RawDevice::RestoreSqCqPool()
     deviceSqCqPool_->FreeOccupyList();
     rtError_t err = deviceSqCqPool_->ReAllocSqCqForFreeList();
 
-    COND_RETURN_ERROR(err != RT_ERROR_NONE, err, "Realloc sqcq in deviceSqCqFreeList_ failed, deviceId=%u, retCode=%#x",
-        deviceId_, static_cast<uint32_t>(err));
+    COND_RETURN_ERROR(
+        err != RT_ERROR_NONE, err, "Realloc sqcq in deviceSqCqFreeList_ failed, deviceId=%u, retCode=%#x", deviceId_,
+        static_cast<uint32_t>(err));
 
     return RT_ERROR_NONE;
 }
 
-}  // namespace runtime
-}
+} // namespace runtime
+} // namespace cce

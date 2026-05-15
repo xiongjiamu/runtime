@@ -17,17 +17,18 @@
 #include "kernel_func/kernel_ops.h"
 #include "utils.h"
 
-int32_t GetReslimit(int32_t deviceId, void *stream) {
+int32_t GetReslimit(int32_t deviceId, void* stream)
+{
     aclrtDevResLimitType type = ACL_RT_DEV_RES_CUBE_CORE;
     uint32_t coreDim = 0;
 
-    // Retrieve the device resource limits 
+    // Retrieve the device resource limits
     CHECK_ERROR(aclrtGetDeviceResLimit(deviceId, type, &coreDim));
     PrintDo(coreDim, stream);
     return 0;
 }
 
-int32_t main(int32_t argc, char *argv[])
+int32_t main(int32_t argc, char* argv[])
 {
     CHECK_ERROR(aclInit(nullptr));
     int32_t deviceId = 0;

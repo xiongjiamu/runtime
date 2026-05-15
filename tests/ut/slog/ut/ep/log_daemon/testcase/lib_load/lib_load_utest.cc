@@ -22,35 +22,23 @@ using namespace testing;
 
 int32_t g_libLoadHandle = 0;
 
-int32_t HbmDetectServerInit()
-{
-    return 0;
-}
+int32_t HbmDetectServerInit() { return 0; }
 
-int32_t CpuDetectServerInit()
-{
-    return 0;
-}
+int32_t CpuDetectServerInit() { return 0; }
 
-void CpuDetectServerExit()
-{
-
-}
+void CpuDetectServerExit() {}
 
 #define MAP_SIZE 3
 static SymbolInfo g_dlMap[MAP_SIZE] = {
-    { "HbmDetectServerInit", (void *)HbmDetectServerInit },
-    { "CpuDetectServerInit", (void *)CpuDetectServerInit },
-    { "CpuDetectServerExit", (void *)CpuDetectServerExit },
+    {"HbmDetectServerInit", (void*)HbmDetectServerInit},
+    {"CpuDetectServerInit", (void*)CpuDetectServerInit},
+    {"CpuDetectServerExit", (void*)CpuDetectServerExit},
 };
 
-static void *DlopenStub(const char *fileName, int mode)
-{
-    return &g_libLoadHandle;
-}
+static void* DlopenStub(const char* fileName, int mode) { return &g_libLoadHandle; }
 
 static int32_t g_dlcloseFlag = 100;
-static int DlcloseStub(void *handle)
+static int DlcloseStub(void* handle)
 {
     if (g_dlcloseFlag-- <= 0) {
         return -1;
@@ -59,21 +47,20 @@ static int DlcloseStub(void *handle)
 }
 
 static int32_t g_dlsymFlag = 100;
-static void *DlsymStub(void *handle, const char* funcName)
+static void* DlsymStub(void* handle, const char* funcName)
 {
     if (g_dlsymFlag-- <= 0) {
-        return (void *)NULL;
+        return (void*)NULL;
     }
     for (int32_t i = 0; i < MAP_SIZE; i++) {
         if (strcmp(funcName, g_dlMap[i].symbol) == 0) {
             return g_dlMap[i].handle;
         }
     }
-    return (void *)NULL;
+    return (void*)NULL;
 }
 
-class LIB_LOAD_EXCP_UTEST : public testing::Test
-{
+class LIB_LOAD_EXCP_UTEST : public testing::Test {
 protected:
     virtual void SetUp()
     {
@@ -104,7 +91,6 @@ protected:
     }
 };
 
-
 TEST_F(LIB_LOAD_EXCP_UTEST, LibLoadHbmDetect)
 {
     MOCKER(ToolRealPath).stubs().will(returnValue(SYS_OK));
@@ -112,7 +98,7 @@ TEST_F(LIB_LOAD_EXCP_UTEST, LibLoadHbmDetect)
     CommHandle handle{COMM_HDC, (OptHandle)0x12345678};
     char name[] = {"libhbm_detect.so"};
     LibLoadInfo info{0x0F0F0F0FU, 0x1000U, strlen(name), "libhbm_detect.so"};
-    LogDataMsg *msg = (LogDataMsg *)malloc(sizeof(LogDataMsg) + sizeof(LibLoadInfo));
+    LogDataMsg* msg = (LogDataMsg*)malloc(sizeof(LogDataMsg) + sizeof(LibLoadInfo));
     (void)memcpy_s(msg->data, sizeof(LibLoadInfo), &info, sizeof(LibLoadInfo));
     MOCKER(ToolAccess).stubs().will(returnValue(SYS_OK));
     MOCKER(ToolStatGet).stubs().will(returnValue(SYS_OK));
@@ -131,7 +117,7 @@ TEST_F(LIB_LOAD_EXCP_UTEST, LibLoadCpuDlsymFailed)
     CommHandle handle{COMM_HDC, (OptHandle)0x12345678};
     char name[] = {"libcpu_detect_server.so"};
     LibLoadInfo info{0x0F0F0F0FU, 0x1000U, strlen(name), "libcpu_detect_server.so"};
-    LogDataMsg *msg = (LogDataMsg *)malloc(sizeof(LogDataMsg) + sizeof(LibLoadInfo));
+    LogDataMsg* msg = (LogDataMsg*)malloc(sizeof(LogDataMsg) + sizeof(LibLoadInfo));
     (void)memcpy_s(msg->data, sizeof(LibLoadInfo), &info, sizeof(LibLoadInfo));
     MOCKER(ToolAccess).stubs().will(returnValue(SYS_OK));
     MOCKER(ToolStatGet).stubs().will(returnValue(SYS_OK));
@@ -153,7 +139,7 @@ TEST_F(LIB_LOAD_EXCP_UTEST, LibLoadHbmDlsymFailed)
     CommHandle handle{COMM_HDC, (OptHandle)0x12345678};
     char name[] = {"libhbm_detect.so"};
     LibLoadInfo info{0x0F0F0F0FU, 0x1000U, strlen(name), "libhbm_detect.so"};
-    LogDataMsg *msg = (LogDataMsg *)malloc(sizeof(LogDataMsg) + sizeof(LibLoadInfo));
+    LogDataMsg* msg = (LogDataMsg*)malloc(sizeof(LogDataMsg) + sizeof(LibLoadInfo));
     (void)memcpy_s(msg->data, sizeof(LibLoadInfo), &info, sizeof(LibLoadInfo));
     MOCKER(ToolAccess).stubs().will(returnValue(SYS_OK));
     MOCKER(ToolStatGet).stubs().will(returnValue(SYS_OK));
@@ -173,7 +159,7 @@ TEST_F(LIB_LOAD_EXCP_UTEST, LibLoadCpuDetect)
     CommHandle handle{COMM_HDC, (OptHandle)0x12345678};
     char name[] = {"libcpu_detect_server.so"};
     LibLoadInfo info{0x0F0F0F0FU, 0x1000U, strlen(name), "libcpu_detect_server.so"};
-    LogDataMsg *msg = (LogDataMsg *)malloc(sizeof(LogDataMsg) + sizeof(LibLoadInfo));
+    LogDataMsg* msg = (LogDataMsg*)malloc(sizeof(LogDataMsg) + sizeof(LibLoadInfo));
     (void)memcpy_s(msg->data, sizeof(LibLoadInfo), &info, sizeof(LibLoadInfo));
     MOCKER(ToolAccess).stubs().will(returnValue(SYS_OK));
     MOCKER(ToolStatGet).stubs().will(returnValue(SYS_OK));
@@ -191,7 +177,7 @@ TEST_F(LIB_LOAD_EXCP_UTEST, LibLoadException)
     CommHandle handle{COMM_HDC, (OptHandle)0x12345678};
     char name[] = {"libhbm_detect.so"};
     LibLoadInfo info{0x0F0F0F0FU, 0x1000U, strlen(name), "libhbm_detect.so"};
-    LogDataMsg *msg = (LogDataMsg *)malloc(sizeof(LogDataMsg) + sizeof(LibLoadInfo));
+    LogDataMsg* msg = (LogDataMsg*)malloc(sizeof(LogDataMsg) + sizeof(LibLoadInfo));
     (void)memcpy_s(msg->data, sizeof(LibLoadInfo), &info, sizeof(LibLoadInfo));
     EXPECT_EQ(LOG_FAILURE, LibLoadServerProcess(NULL, msg, sizeof(LibLoadInfo)));
     EXPECT_EQ(LOG_FAILURE, LibLoadServerProcess(&handle, NULL, sizeof(LibLoadInfo)));
@@ -227,7 +213,7 @@ TEST_F(LIB_LOAD_EXCP_UTEST, LibLoadSystemFunc)
     CommHandle handle{COMM_HDC, (OptHandle)0x12345678};
     char name[] = {"libhbm_detect.so"};
     LibLoadInfo info{0x0F0F0F0FU, 0x1000U, strlen(name), "libhbm_detect.so"};
-    LogDataMsg *msg = (LogDataMsg *)malloc(sizeof(LogDataMsg) + sizeof(LibLoadInfo));
+    LogDataMsg* msg = (LogDataMsg*)malloc(sizeof(LogDataMsg) + sizeof(LibLoadInfo));
     (void)memcpy_s(msg->data, sizeof(LibLoadInfo), &info, sizeof(LibLoadInfo));
 
     MOCKER(halHdcGetSessionAttr).stubs().will(returnValue(1)).then(returnValue(0));
@@ -250,12 +236,17 @@ TEST_F(LIB_LOAD_EXCP_UTEST, LibLoadInitFailed)
 
 TEST_F(LIB_LOAD_EXCP_UTEST, LibLoadProcessFailed)
 {
-    MOCKER(ToolRealPath).stubs().will(returnValue(SYS_OK)).then(returnValue(SYS_OK)).then(returnValue(SYS_ERROR)).then(returnValue(SYS_OK));
+    MOCKER(ToolRealPath)
+        .stubs()
+        .will(returnValue(SYS_OK))
+        .then(returnValue(SYS_OK))
+        .then(returnValue(SYS_ERROR))
+        .then(returnValue(SYS_OK));
     EXPECT_EQ(LOG_SUCCESS, LibLoadServerInit());
     CommHandle handle{COMM_HDC, (OptHandle)0x12345678};
     char name[] = {"libhbm_detect.so"};
     LibLoadInfo info{0x0F0F0F0FU, 0x1000U, strlen(name), "libhbm_detect.so"};
-    LogDataMsg *msg = (LogDataMsg *)malloc(sizeof(LogDataMsg) + sizeof(LibLoadInfo));
+    LogDataMsg* msg = (LogDataMsg*)malloc(sizeof(LogDataMsg) + sizeof(LibLoadInfo));
     (void)memcpy_s(msg->data, sizeof(LibLoadInfo), &info, sizeof(LibLoadInfo));
 
     MOCKER(ToolAccess).stubs().will(returnValue(SYS_OK));
@@ -266,7 +257,7 @@ TEST_F(LIB_LOAD_EXCP_UTEST, LibLoadProcessFailed)
     MOCKER(strncpy_s).stubs().will(returnValue(-1)).then(returnValue(0));
     EXPECT_EQ(LOG_FAILURE, LibLoadServerProcess(&handle, msg, sizeof(LibLoadInfo)));
     EXPECT_EQ(LOG_FAILURE, LibLoadServerProcess(&handle, msg, sizeof(LibLoadInfo)));
-    MOCKER(DlopenStub).stubs().will(returnValue((void *)NULL));
+    MOCKER(DlopenStub).stubs().will(returnValue((void*)NULL));
     EXPECT_EQ(LOG_FAILURE, LibLoadServerProcess(&handle, msg, sizeof(LibLoadInfo)));
     free(msg);
 }

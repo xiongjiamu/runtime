@@ -15,10 +15,11 @@
 
 namespace cce {
 namespace runtime {
-void ConstructDavidSqeForCcuLaunchTask(TaskInfo *taskInfo, rtDavidSqe_t * const command, uint64_t sqBaseAddr);
-rtError_t ConstructCcuSubSqe(const TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe, uint32_t &sqeIndex,
-    const uint32_t taskIdx, const uint64_t sqBaseAddr);
-}  // namespace runtime
-}  // namespace cce
+void ConstructDavidSqeForCcuLaunchTask(TaskInfo* taskInfo, rtDavidSqe_t* const command, uint64_t sqBaseAddr);
+rtError_t ConstructCcuSubSqe(
+    const TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint32_t& sqeIndex, const uint32_t taskIdx,
+    const uint64_t sqBaseAddr);
+} // namespace runtime
+} // namespace cce
 
 #endif

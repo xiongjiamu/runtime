@@ -15,10 +15,9 @@
 namespace cce {
 namespace runtime {
 
-DvppGrp::DvppGrp(Device *const dev, const uint32_t flag)
+DvppGrp::DvppGrp(Device* const dev, const uint32_t flag)
     : device_(dev), flag_(flag), logicCq_(UINT32_MAX), context_(nullptr)
-{
-}
+{}
 
 DvppGrp::~DvppGrp() noexcept
 {
@@ -35,8 +34,8 @@ DvppGrp::~DvppGrp() noexcept
 rtError_t DvppGrp::Setup()
 {
     uint32_t logicCqId;
-    rtError_t error = device_->Driver_()->LogicCqAllocateV2(device_->Id_(), device_->DevGetTsId(),
-        RT_MAX_STREAM_ID, logicCqId, true);
+    rtError_t error =
+        device_->Driver_()->LogicCqAllocateV2(device_->Id_(), device_->DevGetTsId(), RT_MAX_STREAM_ID, logicCqId, true);
 
     ERROR_RETURN_MSG_INNER(error, "Failed to alloc logic cq");
     logicCq_ = logicCqId;
@@ -44,5 +43,5 @@ rtError_t DvppGrp::Setup()
     return RT_ERROR_NONE;
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

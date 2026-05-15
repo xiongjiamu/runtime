@@ -11,12 +11,12 @@
 #define CCE_RUNTIME_TSCH_STREAM_HPP
 
 #include "stream.hpp"
- 
+
 namespace cce {
 namespace runtime {
 class TschStream : public Stream {
 public:
-    TschStream(Device * const dev, const uint32_t prio, const RtSqAllocType type);
+    TschStream(Device* const dev, const uint32_t prio, const RtSqAllocType type);
     ~TschStream() = default;
 
     rtError_t Setup() override;
@@ -27,15 +27,13 @@ public:
         return RT_ERROR_NONE;
     }
 
-    RtSqAllocType GetTsSqAllocType() const override
-    {
-        return type_;
-    }
+    RtSqAllocType GetTsSqAllocType() const override { return type_; }
     rtError_t AllocDsaSqAddr() const override;
+
 private:
     RtSqAllocType type_;
 };
-}  // namespace runtime
-}  // namespace cce
- 
-#endif  // CCE_RUNTIME_TSCH_STREAM_HPP
+} // namespace runtime
+} // namespace cce
+
+#endif // CCE_RUNTIME_TSCH_STREAM_HPP

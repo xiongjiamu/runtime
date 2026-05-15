@@ -18,7 +18,8 @@
 #include "platform_interface.h"
 
 #ifndef RC_MODE
-int __attribute__((weak)) halProfQueryAvailBufLen(unsigned int dev_id, unsigned int chan_id, unsigned int *buff_avail_len);
+int __attribute__((weak))
+halProfQueryAvailBufLen(unsigned int dev_id, unsigned int chan_id, unsigned int* buff_avail_len);
 #endif
 
 using namespace analysis::dvvp::common::error;
@@ -26,12 +27,12 @@ using namespace analysis::dvvp::common::config;
 using namespace analysis::dvvp::driver;
 using namespace Devprof;
 
-constexpr uint64_t START_SWITCH = 1U;       // define by runtime
-constexpr uint32_t AICPU_SWITCH = 2U;       // define by runtime
+constexpr uint64_t START_SWITCH = 1U;            // define by runtime
+constexpr uint32_t AICPU_SWITCH = 2U;            // define by runtime
 constexpr uint32_t MAX_ADD_REPORT_SIZE = 131072; // 512 * sizeof(MsprofAdditionalInfo)
-const char * const AICPU_EVENT_GRP_NAME = "prof_aicpu_grp";
-const char * const AI_CUSTOM_CPU_EVENT_GRP_NAME = "prof_cus_grp";
-const char * const AICPU_PROFILING_REPORT_THREAD_NAME = "Prof_Reporter";
+const char* const AICPU_EVENT_GRP_NAME = "prof_aicpu_grp";
+const char* const AI_CUSTOM_CPU_EVENT_GRP_NAME = "prof_cus_grp";
+const char* const AICPU_PROFILING_REPORT_THREAD_NAME = "Prof_Reporter";
 
 size_t DevprofDrvAicpu::GetBatchReportMaxSize(uint32_t type) const
 {
@@ -53,7 +54,7 @@ int32_t DevprofDrvAicpu::ReportAdditionalInfo(uint32_t agingFlag, ConstVoidPtr d
         MSPROF_LOGE("Report additional info length [%u bytes] is invalid.", length);
         return PROFILING_FAILED;
     }
-    int32_t ret = aicpuAdditionalBuffer_.BatchPush(static_cast<const MsprofAdditionalInfo *>(data), length);
+    int32_t ret = aicpuAdditionalBuffer_.BatchPush(static_cast<const MsprofAdditionalInfo*>(data), length);
     if (ret != MSPROF_ERROR_NONE) {
         MSPROF_LOGE("Try push buff failed, size: %" PRIu64 " bytes, ret:%d.", length, ret);
         return PROFILING_FAILED;
@@ -61,20 +62,20 @@ int32_t DevprofDrvAicpu::ReportAdditionalInfo(uint32_t agingFlag, ConstVoidPtr d
     return PROFILING_SUCCESS;
 }
 
-STATIC int32_t ProfStartAicpu(ProfSampleStartPara *para)
+STATIC int32_t ProfStartAicpu(ProfSampleStartPara* para)
 {
     UNUSED(para);
     MSPROF_EVENT("drv start aicpu");
     return DevprofDrvAicpu::instance()->Start();
 }
 
-STATIC int32_t ProfSampleAicpu(ProfSamplePara *para)
+STATIC int32_t ProfSampleAicpu(ProfSamplePara* para)
 {
     UNUSED(para);
     return PROFILING_SUCCESS;
 }
 
-STATIC int32_t ProfStopAicpu(ProfSampleStopPara *para)
+STATIC int32_t ProfStopAicpu(ProfSampleStopPara* para)
 {
     UNUSED(para);
     MSPROF_EVENT("drv stop aicpu");
@@ -106,18 +107,19 @@ DevprofDrvAicpu::~DevprofDrvAicpu()
     moduleCallbacks_.clear();
 }
 
-int32_t DevprofDrvAicpu::Init(const struct AicpuStartPara *para)
+int32_t DevprofDrvAicpu::Init(const struct AicpuStartPara* para)
 {
     devId_ = para->devId;
     channelId_ = para->channelId;
-    const char *grpName;
+    const char* grpName;
     if (para->channelId == PROF_CHANNEL_AICPU) {
         grpName = AICPU_EVENT_GRP_NAME;
     } else if (para->channelId == PROF_CHANNEL_CUS_AICPU) {
         grpName = AI_CUSTOM_CPU_EVENT_GRP_NAME;
     } else {
-        MSPROF_LOGE("Get channel id %u is invalid, expect %d or %d",
-            para->channelId, PROF_CHANNEL_AICPU, PROF_CHANNEL_CUS_AICPU);
+        MSPROF_LOGE(
+            "Get channel id %u is invalid, expect %d or %d", para->channelId, PROF_CHANNEL_AICPU,
+            PROF_CHANNEL_CUS_AICPU);
         return PROFILING_FAILED;
     }
     int32_t ret = RegisterDrvChannel(para->devId, para->channelId);
@@ -144,7 +146,7 @@ int32_t DevprofDrvAicpu::Start()
 int32_t DevprofDrvAicpu::Stop()
 {
     stopped_ = true;
-    profConfig_ = 0;        // close all prof switch
+    profConfig_ = 0; // close all prof switch
     if (Thread::Stop() != PROFILING_SUCCESS) {
         MSPROF_LOGE("Failed to stop report %s thread", AICPU_PROFILING_REPORT_THREAD_NAME);
     }
@@ -152,10 +154,11 @@ int32_t DevprofDrvAicpu::Stop()
     return PROFILING_SUCCESS;
 }
 
-int32_t DevprofDrvAicpu::SendAddtionalInfo() {
+int32_t DevprofDrvAicpu::SendAddtionalInfo()
+{
     uint32_t times = 0;
     uint32_t waitTimes = 0;
-    while(aicpuAdditionalBuffer_.GetUsedSize() != 0) {
+    while (aicpuAdditionalBuffer_.GetUsedSize() != 0) {
         uint64_t allStartTime = analysis::dvvp::common::utils::Utils::GetClockMonotonicRaw();
         uint32_t bufLen = 0;
         int32_t ret = halProfQueryAvailBufLen(devId_, channelId_, &bufLen);
@@ -165,7 +168,7 @@ int32_t DevprofDrvAicpu::SendAddtionalInfo() {
         }
         size_t outSize = std::min(static_cast<size_t>(bufLen), analysis::dvvp::common::queue::MAX_DRV_REPORT_SIZE);
         outSize = (outSize / sizeof(MsprofAdditionalInfo)) * sizeof(MsprofAdditionalInfo);
-        void *outPtr = aicpuAdditionalBuffer_.BatchPop(outSize, stopped_);
+        void* outPtr = aicpuAdditionalBuffer_.BatchPop(outSize, stopped_);
         const uint32_t maxWaitTimes = 3;
         if (outPtr == nullptr) {
             OsalSleep(WAIT_DRV_TIME);
@@ -185,14 +188,16 @@ int32_t DevprofDrvAicpu::SendAddtionalInfo() {
         uint64_t reportEndTime = analysis::dvvp::common::utils::Utils::GetClockMonotonicRaw();
         aicpuAdditionalBuffer_.BatchPopBufferIndexShift(outPtr, outSize);
         uint64_t allEndTime = analysis::dvvp::common::utils::Utils::GetClockMonotonicRaw();
-        MSPROF_LOGI("#%u: report str2id data success, report cost: %llu ns, all cost: %llu ns, data size: %zu",
-            times, (reportEndTime - reportStartTime), (allEndTime - allStartTime), outSize);
+        MSPROF_LOGI(
+            "#%u: report str2id data success, report cost: %llu ns, all cost: %llu ns, data size: %zu", times,
+            (reportEndTime - reportStartTime), (allEndTime - allStartTime), outSize);
         times++;
     }
     return PROFILING_SUCCESS;
 }
 
-void DevprofDrvAicpu::AddStr2IdIntoBuffer(std::string& str) {
+void DevprofDrvAicpu::AddStr2IdIntoBuffer(std::string& str)
+{
     MsprofAdditionalInfo additionInfo;
     additionInfo.magicNumber = MSPROF_REPORT_DATA_MAGIC_NUM;
     additionInfo.level = 0;
@@ -202,7 +207,7 @@ void DevprofDrvAicpu::AddStr2IdIntoBuffer(std::string& str) {
     additionInfo.timeStamp = 0;
     (void)memset_s(additionInfo.data, MSPROF_ADDTIONAL_INFO_DATA_LENGTH, 0, MSPROF_ADDTIONAL_INFO_DATA_LENGTH);
     errno_t ret = memcpy_s(additionInfo.data, MSPROF_ADDTIONAL_INFO_DATA_LENGTH, str.c_str(), additionInfo.dataLen);
-    if(ret != EOK) {
+    if (ret != EOK) {
         MSPROF_LOGE("Memcpy data into additionInfo failed, size:%uB", additionInfo.dataLen);
         return;
     }
@@ -214,7 +219,8 @@ void DevprofDrvAicpu::AddStr2IdIntoBuffer(std::string& str) {
     MSPROF_LOGI("Add str2id into additional buffer, size:%uB", additionInfo.dataLen);
 }
 
-int32_t DevprofDrvAicpu::ReportStr2IdInfoToHost(std::string& dataStr) {
+int32_t DevprofDrvAicpu::ReportStr2IdInfoToHost(std::string& dataStr)
+{
     dataStr.insert(0, STR2ID_MARK);
     std::stringstream ss(dataStr);
     std::string item;
@@ -228,7 +234,7 @@ int32_t DevprofDrvAicpu::ReportStr2IdInfoToHost(std::string& dataStr) {
         }
         uint32_t addSize = currentSize > 0 ? itemSize + 1 : itemSize;
         if (currentSize + addSize > MSPROF_ADDTIONAL_INFO_DATA_LENGTH) {
-MSPROF_LOGD("AddStr2IdIntoBuffer str length:%uB str:%s", sendStr.length(), sendStr.c_str());
+            MSPROF_LOGD("AddStr2IdIntoBuffer str length:%uB str:%s", sendStr.length(), sendStr.c_str());
             AddStr2IdIntoBuffer(sendStr);
             sendStr = "";
             currentSize = 0;
@@ -246,7 +252,7 @@ MSPROF_LOGD("AddStr2IdIntoBuffer str length:%uB str:%s", sendStr.length(), sendS
         AddStr2IdIntoBuffer(sendStr);
     }
     int32_t ret = SendAddtionalInfo();
-    if(ret != PROFILING_SUCCESS) {
+    if (ret != PROFILING_SUCCESS) {
         MSPROF_LOGE("send str2id info failed");
         return ret;
     }
@@ -254,7 +260,7 @@ MSPROF_LOGD("AddStr2IdIntoBuffer str length:%uB str:%s", sendStr.length(), sendS
     return ret;
 }
 
-void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
+void DevprofDrvAicpu::Run(const struct error_message::Context& errorContext)
 {
     (void)errorContext;
     uint32_t bufLen = 0;
@@ -264,9 +270,9 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
         return;
     }
 
-    while(!stopped_ || (aicpuAdditionalBuffer_.GetUsedSize() != 0)) {
+    while (!stopped_ || (aicpuAdditionalBuffer_.GetUsedSize() != 0)) {
         if (aicpuAdditionalBuffer_.GetUsedSize() == 0) {
-            (void)OsalSleep(WAIT_DATA_TIME);    // sleep wait data
+            (void)OsalSleep(WAIT_DATA_TIME); // sleep wait data
             continue;
         }
         uint64_t allStartTime = analysis::dvvp::common::utils::Utils::GetClockMonotonicRaw();
@@ -277,7 +283,7 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
         }
         size_t outSize = std::min(static_cast<size_t>(bufLen), analysis::dvvp::common::queue::MAX_DRV_REPORT_SIZE);
         outSize = (outSize / sizeof(MsprofAdditionalInfo)) * sizeof(MsprofAdditionalInfo);
-        void *outPtr = aicpuAdditionalBuffer_.BatchPop(outSize, stopped_);
+        void* outPtr = aicpuAdditionalBuffer_.BatchPop(outSize, stopped_);
         if (outPtr == nullptr) {
             OsalSleep(WAIT_DRV_TIME);
             continue;
@@ -291,7 +297,8 @@ void DevprofDrvAicpu::Run(const struct error_message::Context &errorContext)
         uint64_t reportEndTime = analysis::dvvp::common::utils::Utils::GetClockMonotonicRaw();
         aicpuAdditionalBuffer_.BatchPopBufferIndexShift(outPtr, outSize);
         uint64_t allEndTime = analysis::dvvp::common::utils::Utils::GetClockMonotonicRaw();
-        MSPROF_LOGI("report data success, report cost: %llu ns, all cost: %llu ns, data size: %zu",
+        MSPROF_LOGI(
+            "report data success, report cost: %llu ns, all cost: %llu ns, data size: %zu",
             (reportEndTime - reportStartTime), (allEndTime - allStartTime), outSize);
     }
     // send str2id keys to host if not null
@@ -316,10 +323,7 @@ int32_t DevprofDrvAicpu::RegisterDrvChannel(uint32_t devId, uint32_t channelId)
     return PROFILING_SUCCESS;
 }
 
-bool DevprofDrvAicpu::IsRegister(void) const
-{
-    return isRegister_;
-}
+bool DevprofDrvAicpu::IsRegister(void) const { return isRegister_; }
 
 #ifdef __PROF_LLT
 void DevprofDrvAicpu::Reset(void)
@@ -361,13 +365,15 @@ bool DevprofDrvAicpu::CheckProfilingIsOn(uint64_t profConfig)
  */
 void DevprofDrvAicpu::CommandHandleLaunch()
 {
-    for (const auto &pair : moduleCallbacks_) {
-        MSPROF_LOGI("Execute %u callback function with type:%u, switch:%" PRIu64 ", switchHi:%" PRIu64 ", "
+    for (const auto& pair : moduleCallbacks_) {
+        MSPROF_LOGI(
+            "Execute %u callback function with type:%u, switch:%" PRIu64 ", switchHi:%" PRIu64 ", "
             "model:%u, devNums:%u, cache: %u.",
             pair.first, command_.type, command_.profSwitch, command_.profSwitchHi, command_.modelId, command_.devNums,
             command_.cacheFlag);
         for (auto& handle : pair.second) {
-            (void)handle(static_cast<uint32_t>(PROF_CTRL_SWITCH), Utils::ReinterpretCast<void>(&command_),
+            (void)handle(
+                static_cast<uint32_t>(PROF_CTRL_SWITCH), Utils::ReinterpretCast<void>(&command_),
                 static_cast<uint32_t>(sizeof(MsprofCommandHandle)));
         }
     }
@@ -393,15 +399,16 @@ void DevprofDrvAicpu::DoCallbackHandle(uint32_t moduleId, ProfCommandHandle comm
 {
     if (command_.type == static_cast<uint32_t>(PROF_COMMANDHANDLE_TYPE_START)) {
         MSPROF_LOGI("Call module %u callback, command type %u", moduleId, command_.type);
-        (void)commandHandle(static_cast<uint32_t>(PROF_CTRL_SWITCH),
-                            Utils::ReinterpretCast<void>(&command_), sizeof(command_));
+        (void)commandHandle(
+            static_cast<uint32_t>(PROF_CTRL_SWITCH), Utils::ReinterpretCast<void>(&command_), sizeof(command_));
     }
 }
 
 /**
  * @ingroup libascend_devprof
  * @name  ModuleRegisterCallback
- * @brief Store the incoming callback function; if it is already in the START state, the callback will be executed immediately.
+ * @brief Store the incoming callback function; if it is already in the START state, the callback will be executed
+ * immediately.
  * @param [in] moduleId: Report ID of the component
  * @param [in] commandHandle: Callback function for component registration
  * @return 0:SUCCESS, !0:FAILED
@@ -417,7 +424,7 @@ int32_t DevprofDrvAicpu::ModuleRegisterCallback(uint32_t moduleId, ProfCommandHa
     moduleCallbacks_[moduleId].insert(commandHandle);
     lock.unlock();
     MSPROF_LOGI("module %u register callback, current command type %u.", moduleId, command_.type);
-    // if command_.type is not TYPE_MAX, 
+    // if command_.type is not TYPE_MAX,
     if (command_.type != PROF_COMMANDHANDLE_TYPE_MAX) {
         DoCallbackHandle(moduleId, commandHandle);
         MSPROF_LOGD("Registration callback %u successfully, waiting for the next operation.", moduleId);
@@ -425,7 +432,7 @@ int32_t DevprofDrvAicpu::ModuleRegisterCallback(uint32_t moduleId, ProfCommandHa
     return PROFILING_SUCCESS;
 }
 
-int32_t DevprofDrvAicpu::AdprofInit(const AicpuStartPara *para)
+int32_t DevprofDrvAicpu::AdprofInit(const AicpuStartPara* para)
 {
     if (para == nullptr) {
         MSPROF_LOGE("Received para pointer is NULL.");
@@ -449,8 +456,9 @@ int32_t DevprofDrvAicpu::AdprofInit(const AicpuStartPara *para)
         CommandHandleLaunch();
         return PROFILING_SUCCESS;
     }
-    MSPROF_EVENT("Aicpu register, device id:%u, host pid:%u, channel id:%u, profConfig:0x%x",
-        para->devId, para->hostPid, para->channelId, para->profConfig);
+    MSPROF_EVENT(
+        "Aicpu register, device id:%u, host pid:%u, channel id:%u, profConfig:0x%x", para->devId, para->hostPid,
+        para->channelId, para->profConfig);
 
     if (Init(para) != PROFILING_SUCCESS) {
         return PROFILING_FAILED;
@@ -472,10 +480,7 @@ void DevprofDrvAicpu::SetProfConfig(uint64_t profConfig)
     MSPROF_LOGI("Set profConfig:0x%llx", profConfig);
 }
 
-uint64_t DevprofDrvAicpu::GetProfConfig() const
-{
-    return profConfig_;
-}
+uint64_t DevprofDrvAicpu::GetProfConfig() const { return profConfig_; }
 
 int32_t DevprofDrvAicpu::CheckFeatureIsOn(uint64_t feature) const
 {
@@ -493,15 +498,9 @@ int32_t AdprofRegisterCallback(uint32_t moduleId, ProfCommandHandle commandHandl
     return ret;
 }
 
-uint64_t AdprofGetProfConfig()
-{
-    return DevprofDrvAicpu::instance()->GetProfConfig();
-}
+uint64_t AdprofGetProfConfig() { return DevprofDrvAicpu::instance()->GetProfConfig(); }
 
-void AdprofSetProfConfig(uint64_t profConfig)
-{
-    DevprofDrvAicpu::instance()->SetProfConfig(profConfig);
-}
+void AdprofSetProfConfig(uint64_t profConfig) { DevprofDrvAicpu::instance()->SetProfConfig(profConfig); }
 
 void AdprofReportStop()
 {

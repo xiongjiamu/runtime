@@ -23,7 +23,6 @@
 
 using namespace AicpuSchedule;
 
-
 class OperatorKernelPrepareMemTest : public OperatorKernelTest {
 protected:
     OperatorKernelPrepareMem kernel_;
@@ -31,7 +30,7 @@ protected:
 
 TEST_F(OperatorKernelPrepareMemTest, ModelPrepareMemory_Success)
 {
-    Mbuf *mbufP = reinterpret_cast<Mbuf*>(1);
+    Mbuf* mbufP = reinterpret_cast<Mbuf*>(1);
     std::vector<uintptr_t> vec;
     vec.emplace_back(&mbufP);
     MOCKER_CPP(&MBufferPool::Allocate).stubs().with(outBoundP(&mbufP, sizeof(Mbuf**))).will(returnValue(0));
@@ -66,14 +65,10 @@ TEST_F(OperatorKernelPrepareMemTest, ModelPrepareMemory_fail_MissingParam)
 
 TEST_F(OperatorKernelPrepareMemTest, ModelPrepareMemory_fail_AllocateSomeOutput)
 {
-    Mbuf *mbufP = nullptr;
+    Mbuf* mbufP = nullptr;
     std::vector<uintptr_t> vec = {reinterpret_cast<uintptr_t>(&mbufP), reinterpret_cast<uintptr_t>(&mbufP)};
-    Mbuf *placeHolder = reinterpret_cast<Mbuf*>(1);
-    MOCKER_CPP(&MBufferPool::Allocate)
-        .stubs()
-        .with(outBoundP(&placeHolder))
-        .will(repeat(0, 2))
-        .then(returnValue(-1));
+    Mbuf* placeHolder = reinterpret_cast<Mbuf*>(1);
+    MOCKER_CPP(&MBufferPool::Allocate).stubs().with(outBoundP(&placeHolder)).will(repeat(0, 2)).then(returnValue(-1));
 
     AicpuModel aicpuModel;
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
@@ -89,17 +84,12 @@ TEST_F(OperatorKernelPrepareMemTest, ModelPrepareMemory_fail_AllocateSomeOutput)
     EXPECT_EQ(kernel_.Compute(taskT, runContextT), AICPU_SCHEDULE_OK);
 }
 
-
 TEST_F(OperatorKernelPrepareMemTest, ModelPrepareMemory_fail_AllocateSomeInput)
 {
-    Mbuf *mbufP = nullptr;
+    Mbuf* mbufP = nullptr;
     std::vector<uintptr_t> vec = {reinterpret_cast<uintptr_t>(&mbufP), reinterpret_cast<uintptr_t>(&mbufP)};
-    Mbuf *placeHolder = reinterpret_cast<Mbuf*>(1);
-    MOCKER_CPP(&MBufferPool::Allocate)
-        .stubs()
-        .with(outBoundP(&placeHolder))
-        .will(returnValue(0))
-        .then(returnValue(-1));
+    Mbuf* placeHolder = reinterpret_cast<Mbuf*>(1);
+    MOCKER_CPP(&MBufferPool::Allocate).stubs().with(outBoundP(&placeHolder)).will(returnValue(0)).then(returnValue(-1));
 
     AicpuModel aicpuModel;
     MOCKER_CPP(&AicpuModelManager::GetModel).stubs().will(returnValue(&aicpuModel));
@@ -119,5 +109,5 @@ TEST_F(OperatorKernelPrepareMemTest, PendPrepareMemoryTask_Success)
 {
     bool needWait = false;
     kernel_.PendPrepareMemoryTask(runContextT, needWait);
-    EXPECT_EQ(*(const_cast<bool *>(&runContextT.pending)), true);
+    EXPECT_EQ(*(const_cast<bool*>(&runContextT.pending)), true);
 }

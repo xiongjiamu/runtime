@@ -15,19 +15,18 @@
 #include "log_print.h"
 
 namespace {
-    ArgPtr g_dloglibHandle = nullptr;
-    SymbolInfo g_dlogFuncInfo[PLOG_FUNC_MAX] = {
-        {"DlogReportInitialize", nullptr},
-        {"DlogReportFinalize", nullptr},
-        {"DlogReportStart", nullptr},
-        {"DlogReportStop", nullptr}
-    };
+ArgPtr g_dloglibHandle = nullptr;
+SymbolInfo g_dlogFuncInfo[PLOG_FUNC_MAX] = {
+    {"DlogReportInitialize", nullptr},
+    {"DlogReportFinalize", nullptr},
+    {"DlogReportStart", nullptr},
+    {"DlogReportStop", nullptr}};
 
-    using DlogReportInitializeFunc = decltype(DlogReportInitialize)*;
-    using DlogReportFinalizeFunc = decltype(DlogReportFinalize)*;
-    using DlogReportStartFunc = decltype(DlogReportStart)*;
-    using DlogReportStopFunc = decltype(DlogReportStop)*;
-};
+using DlogReportInitializeFunc = decltype(DlogReportInitialize)*;
+using DlogReportFinalizeFunc = decltype(DlogReportFinalize)*;
+using DlogReportStartFunc = decltype(DlogReportStart)*;
+using DlogReportStopFunc = decltype(DlogReportStop)*;
+}; // namespace
 
 #ifdef __cplusplus
 extern "C" {
@@ -60,10 +59,7 @@ int32_t PlogTransferToUnifiedlog(void)
     return LOG_FAILURE;
 }
 
-int32_t PlogCloseUnifiedlog(void)
-{
-    return LOG_FAILURE;
-}
+int32_t PlogCloseUnifiedlog(void) { return LOG_FAILURE; }
 #endif
 
 #ifdef __cplusplus

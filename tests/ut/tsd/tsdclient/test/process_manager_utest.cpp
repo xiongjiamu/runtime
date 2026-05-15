@@ -27,17 +27,16 @@
 using namespace tsd;
 using namespace std;
 
-namespace
-{
+namespace {
 // clientManager is a singleton, so a deviceId can only point to one mode in all st
 // we define 0 to ProcessMode, and 1 to ThreadMode
 static const int deviceId = 0;
 constexpr int32_t PROCESS_MODE = 0;
 constexpr int32_t THREAD_MODE = 1;
 
-auto mockerOpen = reinterpret_cast<int(*)(const char*, int)>(open);
+auto mockerOpen = reinterpret_cast<int (*)(const char*, int)>(open);
 
-int32_t mmScandir2Stub(const char *path, mmDirent2 ***entryList, mmFilter2 filterFunc, mmSort2 sort)
+int32_t mmScandir2Stub(const char* path, mmDirent2*** entryList, mmFilter2 filterFunc, mmSort2 sort)
 {
     if ((path == nullptr) || (entryList == nullptr)) {
         return -1;
@@ -45,8 +44,9 @@ int32_t mmScandir2Stub(const char *path, mmDirent2 ***entryList, mmFilter2 filte
 
     const uint32_t fileCount = 1U;
 
-    mmDirent2 **list = (mmDirent2 **)malloc(fileCount * sizeof(mmDirent2 *));;
-    list[0] = (mmDirent2 *)malloc(sizeof(mmDirent2));
+    mmDirent2** list = (mmDirent2**)malloc(fileCount * sizeof(mmDirent2*));
+    ;
+    list[0] = (mmDirent2*)malloc(sizeof(mmDirent2));
     strcpy(list[0]->d_name, "Ascend910-aicpu_syskernels.tar.gz");
 
     *entryList = list;
@@ -54,7 +54,7 @@ int32_t mmScandir2Stub(const char *path, mmDirent2 ***entryList, mmFilter2 filte
     return fileCount;
 }
 
-int32_t mmScandir2Stub2(const char *path, mmDirent2 ***entryList, mmFilter2 filterFunc, mmSort2 sort)
+int32_t mmScandir2Stub2(const char* path, mmDirent2*** entryList, mmFilter2 filterFunc, mmSort2 sort)
 {
     if ((path == nullptr) || (entryList == nullptr)) {
         return -1;
@@ -62,8 +62,9 @@ int32_t mmScandir2Stub2(const char *path, mmDirent2 ***entryList, mmFilter2 filt
 
     const uint32_t fileCount = 1U;
 
-    mmDirent2 **list = (mmDirent2 **)malloc(fileCount * sizeof(mmDirent2 *));;
-    list[0] = (mmDirent2 *)malloc(sizeof(mmDirent2));
+    mmDirent2** list = (mmDirent2**)malloc(fileCount * sizeof(mmDirent2*));
+    ;
+    list[0] = (mmDirent2*)malloc(sizeof(mmDirent2));
     strcpy(list[0]->d_name, "Ascend910-driver.run");
 
     *entryList = list;
@@ -71,144 +72,134 @@ int32_t mmScandir2Stub2(const char *path, mmDirent2 ***entryList, mmFilter2 filt
     return fileCount;
 }
 
-std::string GetHostSoPathFake()
-{
-    return "test";
-}
+std::string GetHostSoPathFake() { return "test"; }
 
-int dladdrFake1 (const void *__address, Dl_info *__info)
+int dladdrFake1(const void* __address, Dl_info* __info)
 {
     __info->dli_fname = "test";
     return 1;
 }
 
-int dladdrFake2 (const void *__address, Dl_info *__info)
+int dladdrFake2(const void* __address, Dl_info* __info)
 {
     __info->dli_fname = "/home/test";
     return 1;
 }
 
-drvError_t halGetSocVersionStub(uint32_t devId, char *socVersion, uint32_t len) 
+drvError_t halGetSocVersionStub(uint32_t devId, char* socVersion, uint32_t len)
 {
-    const char* version = "Ascend910B1"; 
-    size_t required_len = strlen(version) + 1; 
-    strncpy_s(socVersion, len, version, required_len); 
-    return DRV_ERROR_NONE; 
+    const char* version = "Ascend910B1";
+    size_t required_len = strlen(version) + 1;
+    strncpy_s(socVersion, len, version, required_len);
+    return DRV_ERROR_NONE;
 }
-}
+} // namespace
 namespace {
-    int32_t g_Choice = 0;
-    int halQueryDevpidFake(struct halQueryDevpidInfo info, pid_t *dev_pid)
-    {
-        *dev_pid = 22222;
-        return 0;
-    }
+int32_t g_Choice = 0;
+int halQueryDevpidFake(struct halQueryDevpidInfo info, pid_t* dev_pid)
+{
+    *dev_pid = 22222;
+    return 0;
+}
 
-    struct queueInfoBuff {
-        QueQueryQuesOfProcInfo qInfo[2];
-    };
-    drvError_t halQueueQueryFake(unsigned int devId, QueueQueryCmdType cmd,
-                                     QueueQueryInputPara *inPut, QueueQueryOutputPara *outPut)
-    {
-        if (g_Choice == 1) {
-            queueInfoBuff *queueInfoList = reinterpret_cast<queueInfoBuff *>(outPut->outBuff);
-            outPut->outLen = sizeof(queueInfoBuff);
-            queueInfoList->qInfo[0].qid = 10;
-            queueInfoList->qInfo[0].attr =  {1, 1, 1, 0};
-            queueInfoList->qInfo[1].qid = 11;
-            queueInfoList->qInfo[1].attr =  {0, 0, 1, 0};
-            return DRV_ERROR_NONE;
-        }
-        if (g_Choice == 2) {
-            outPut->outLen = 1U;
-            return DRV_ERROR_NONE;
-        }
-        if (g_Choice == 3) {
-            queueInfoBuff *queueInfoList = reinterpret_cast<queueInfoBuff *>(outPut->outBuff);
-            outPut->outLen = sizeof(queueInfoBuff);
-            queueInfoList->qInfo[0].qid = 100000;
-            queueInfoList->qInfo[0].attr =  {1, 1, 1, 0};
-            queueInfoList->qInfo[1].qid = 1000000;
-            queueInfoList->qInfo[1].attr =  {0, 0, 1, 0};
-            return DRV_ERROR_NONE;
-        }
-        cout<<"Wrong choice"<<endl;
-        return DRV_ERROR_NOT_EXIST;
-    }
-
-    drvError_t halGetDeviceInfoFake2(uint32_t devId, int32_t moduleType, int32_t infoType, int64_t *value)
-    {
-        *value = 1024;
-        cout <<"enter halGetDeviceInfoFake2"<< endl;
+struct queueInfoBuff {
+    QueQueryQuesOfProcInfo qInfo[2];
+};
+drvError_t halQueueQueryFake(
+    unsigned int devId, QueueQueryCmdType cmd, QueueQueryInputPara* inPut, QueueQueryOutputPara* outPut)
+{
+    if (g_Choice == 1) {
+        queueInfoBuff* queueInfoList = reinterpret_cast<queueInfoBuff*>(outPut->outBuff);
+        outPut->outLen = sizeof(queueInfoBuff);
+        queueInfoList->qInfo[0].qid = 10;
+        queueInfoList->qInfo[0].attr = {1, 1, 1, 0};
+        queueInfoList->qInfo[1].qid = 11;
+        queueInfoList->qInfo[1].attr = {0, 0, 1, 0};
         return DRV_ERROR_NONE;
     }
-
-    drvError_t drvGetPlatformInfoFake(uint32_t *info)
-    {
-        cout <<"enter drvGetPlatformInfoFake"<< endl;
+    if (g_Choice == 2) {
+        outPut->outLen = 1U;
         return DRV_ERROR_NONE;
     }
+    if (g_Choice == 3) {
+        queueInfoBuff* queueInfoList = reinterpret_cast<queueInfoBuff*>(outPut->outBuff);
+        outPut->outLen = sizeof(queueInfoBuff);
+        queueInfoList->qInfo[0].qid = 100000;
+        queueInfoList->qInfo[0].attr = {1, 1, 1, 0};
+        queueInfoList->qInfo[1].qid = 1000000;
+        queueInfoList->qInfo[1].attr = {0, 0, 1, 0};
+        return DRV_ERROR_NONE;
+    }
+    cout << "Wrong choice" << endl;
+    return DRV_ERROR_NOT_EXIST;
 }
+
+drvError_t halGetDeviceInfoFake2(uint32_t devId, int32_t moduleType, int32_t infoType, int64_t* value)
+{
+    *value = 1024;
+    cout << "enter halGetDeviceInfoFake2" << endl;
+    return DRV_ERROR_NONE;
+}
+
+drvError_t drvGetPlatformInfoFake(uint32_t* info)
+{
+    cout << "enter drvGetPlatformInfoFake" << endl;
+    return DRV_ERROR_NONE;
+}
+} // namespace
 
 namespace {
-    // 测试用 DeviceComm 桩：覆盖所有虚接口，返回值可在用例中按需配置。
-    // 由于 mockcpp 的 JmpOnlyApiHookImpl 无法对虚成员函数的 PMF 进行打桩
-    // （PMF 实际为 vtable 偏移而非函数地址，会触发 SIGSEGV），
-    // 因此通过子类化 + 注入到 ProcessModeManager.devCommClient_ 的方式替代。
-    class StubDeviceComm : public tsd::DeviceComm {
-    public:
-        explicit StubDeviceComm(uint32_t devId)
-            : tsd::DeviceComm(devId, tsd::DeviceCommType::HDC),
-              inspector_(std::make_shared<tsd::VersionVerify>()) {}
+// 测试用 DeviceComm 桩：覆盖所有虚接口，返回值可在用例中按需配置。
+// 由于 mockcpp 的 JmpOnlyApiHookImpl 无法对虚成员函数的 PMF 进行打桩
+// （PMF 实际为 vtable 偏移而非函数地址，会触发 SIGSEGV），
+// 因此通过子类化 + 注入到 ProcessModeManager.devCommClient_ 的方式替代。
+class StubDeviceComm : public tsd::DeviceComm {
+public:
+    explicit StubDeviceComm(uint32_t devId)
+        : tsd::DeviceComm(devId, tsd::DeviceCommType::HDC), inspector_(std::make_shared<tsd::VersionVerify>())
+    {}
 
-        tsd::TSD_StatusT CommInit(const uint32_t, const bool) override { return commInitRet_; }
-        tsd::TSD_StatusT CommCreateSession(uint32_t& sid) override
-        {
-            sid = sessionIdStub_;
-            return commCreateSessionRet_;
-        }
-        void CommDestroy() override { ++destroyCount_; }
-        tsd::TSD_StatusT CommRecvData(const uint32_t, const bool, const uint32_t) override
-        {
-            return commRecvDataRet_;
-        }
-        tsd::TSD_StatusT CommGetConctStatus(int32_t& s) override
-        {
-            s = sessStat_;
-            return commGetConctStatusRet_;
-        }
-        tsd::TSD_StatusT CommSendMsg(const uint32_t, const HDCMessage&) override
-        {
-            return commSendMsgRet_;
-        }
-        tsd::TSD_StatusT CommGetVersionVerify(const uint32_t,
-                                              std::shared_ptr<tsd::VersionVerify>& v) override
-        {
-            v = inspector_;
-            return commGetVersionVerifyRet_;
-        }
-
-        tsd::TSD_StatusT commInitRet_ = tsd::TSD_OK;
-        tsd::TSD_StatusT commCreateSessionRet_ = tsd::TSD_OK;
-        tsd::TSD_StatusT commRecvDataRet_ = tsd::TSD_OK;
-        tsd::TSD_StatusT commGetConctStatusRet_ = tsd::TSD_OK;
-        tsd::TSD_StatusT commSendMsgRet_ = tsd::TSD_OK;
-        tsd::TSD_StatusT commGetVersionVerifyRet_ = tsd::TSD_OK;
-        uint32_t sessionIdStub_ = 1U;
-        int32_t sessStat_ = 0;
-        int destroyCount_ = 0;
-        std::shared_ptr<tsd::VersionVerify> inspector_;
-    };
-
-    inline std::shared_ptr<StubDeviceComm> InjectStubComm(tsd::ProcessModeManager& pm, uint32_t devId)
+    tsd::TSD_StatusT CommInit(const uint32_t, const bool) override { return commInitRet_; }
+    tsd::TSD_StatusT CommCreateSession(uint32_t& sid) override
     {
-        auto stub = std::make_shared<StubDeviceComm>(devId);
-        pm.devCommClient_ = stub;
-        return stub;
+        sid = sessionIdStub_;
+        return commCreateSessionRet_;
     }
-}
+    void CommDestroy() override { ++destroyCount_; }
+    tsd::TSD_StatusT CommRecvData(const uint32_t, const bool, const uint32_t) override { return commRecvDataRet_; }
+    tsd::TSD_StatusT CommGetConctStatus(int32_t& s) override
+    {
+        s = sessStat_;
+        return commGetConctStatusRet_;
+    }
+    tsd::TSD_StatusT CommSendMsg(const uint32_t, const HDCMessage&) override { return commSendMsgRet_; }
+    tsd::TSD_StatusT CommGetVersionVerify(const uint32_t, std::shared_ptr<tsd::VersionVerify>& v) override
+    {
+        v = inspector_;
+        return commGetVersionVerifyRet_;
+    }
 
-class ProcessManagerTest :public testing::Test {
+    tsd::TSD_StatusT commInitRet_ = tsd::TSD_OK;
+    tsd::TSD_StatusT commCreateSessionRet_ = tsd::TSD_OK;
+    tsd::TSD_StatusT commRecvDataRet_ = tsd::TSD_OK;
+    tsd::TSD_StatusT commGetConctStatusRet_ = tsd::TSD_OK;
+    tsd::TSD_StatusT commSendMsgRet_ = tsd::TSD_OK;
+    tsd::TSD_StatusT commGetVersionVerifyRet_ = tsd::TSD_OK;
+    uint32_t sessionIdStub_ = 1U;
+    int32_t sessStat_ = 0;
+    int destroyCount_ = 0;
+    std::shared_ptr<tsd::VersionVerify> inspector_;
+};
+
+inline std::shared_ptr<StubDeviceComm> InjectStubComm(tsd::ProcessModeManager& pm, uint32_t devId)
+{
+    auto stub = std::make_shared<StubDeviceComm>(devId);
+    pm.devCommClient_ = stub;
+    return stub;
+}
+} // namespace
+
+class ProcessManagerTest : public testing::Test {
 protected:
     virtual void SetUp()
     {
@@ -240,9 +231,7 @@ TEST_F(ProcessManagerTest, OpenFailed)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.tsdStartStatus_.startCp_ = true;
-        MOCKER_CPP(&ClientManager::IsAdcEnv)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&ClientManager::IsAdcEnv).stubs().will(returnValue(true));
     tsd::TSD_StatusT ret = processModeManager.Open(1);
     EXPECT_EQ(ret, tsd::TSD_OPEN_NOT_SUPPORT_FOR_ADC);
 }
@@ -251,33 +240,15 @@ TEST_F(ProcessManagerTest, OpenProcessFailed)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.tsdStartStatus_.startCp_ = true;
-    MOCKER_CPP(&ProcessModeManager::CheckNeedToOpen)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER_CPP(&ProcessModeManager::LoadPackageConfigInfoToDevice)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::LoadSysOpKernel)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendOpenMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::InitTsdClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::LoadPackageToDeviceByConfig)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ClientManager::IsAdcEnv)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER_CPP(&ProcessModeManager::WaitRsp)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::ProcessQueueForAdc)
-        .stubs()
-        .will(returnValue(1));
+    MOCKER_CPP(&ProcessModeManager::CheckNeedToOpen).stubs().will(returnValue(true));
+    MOCKER_CPP(&ProcessModeManager::LoadPackageConfigInfoToDevice).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::LoadSysOpKernel).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::SendOpenMsg).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::LoadPackageToDeviceByConfig).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ClientManager::IsAdcEnv).stubs().will(returnValue(true));
+    MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::ProcessQueueForAdc).stubs().will(returnValue(1));
     tsd::TSD_StatusT ret = processModeManager.OpenProcess(1);
     EXPECT_EQ(ret, 1);
 }
@@ -412,9 +383,7 @@ TEST_F(ProcessManagerTest, LoadSysOpKernelCheckCodeFail)
 TEST_F(ProcessManagerTest, LoadSysOpKernelIgnorePack1)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ClientManager::CheckPackageExists)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&ClientManager::CheckPackageExists).stubs().will(returnValue(true));
     MOCKER(mmSleep).stubs().will(returnValue(0));
     processModeManager.SetPlatInfoMode(0);
     MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCode).stubs().will(returnValue(TSD_OK));
@@ -425,16 +394,10 @@ TEST_F(ProcessManagerTest, LoadSysOpKernelIgnorePack1)
 TEST_F(ProcessManagerTest, LoadSysOpKernelFalse1)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ClientManager::CheckPackageExists)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&ClientManager::CheckPackageExists).stubs().will(returnValue(true));
     processModeManager.SetPlatInfoMode(1);
-    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCode)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER(drvHdcGetTrustedBasePath)
-        .stubs()
-        .will(returnValue(DRV_ERROR_NO_DEVICE));
+    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCode).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER(drvHdcGetTrustedBasePath).stubs().will(returnValue(DRV_ERROR_NO_DEVICE));
     MOCKER(mmSleep).stubs().will(returnValue(0));
     tsd::TSD_StatusT ret = processModeManager.LoadSysOpKernel();
     EXPECT_NE(ret, tsd::TSD_OK);
@@ -443,13 +406,9 @@ TEST_F(ProcessManagerTest, LoadSysOpKernelFalse1)
 TEST_F(ProcessManagerTest, LoadSysOpKernelFalse2)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ClientManager::CheckPackageExists)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&ClientManager::CheckPackageExists).stubs().will(returnValue(true));
     processModeManager.SetPlatInfoMode(1);
-    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCode)
-        .stubs()
-        .will(returnValue(102U));
+    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCode).stubs().will(returnValue(102U));
     MOCKER(mmSleep).stubs().will(returnValue(0));
     tsd::TSD_StatusT ret = processModeManager.LoadSysOpKernel();
     EXPECT_NE(ret, tsd::TSD_OK);
@@ -458,12 +417,8 @@ TEST_F(ProcessManagerTest, LoadSysOpKernelFalse2)
 TEST_F(ProcessManagerTest, LoadSysOpKernelSuccess1)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ClientManager::CheckPackageExists)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCode)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ClientManager::CheckPackageExists).stubs().will(returnValue(true));
+    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCode).stubs().will(returnValue(tsd::TSD_OK));
     MOCKER(mmSleep).stubs().will(returnValue(0));
     MOCKER(CalFileSize).stubs().will(returnValue(0U));
     tsd::TSD_StatusT ret = processModeManager.LoadSysOpKernel();
@@ -473,12 +428,8 @@ TEST_F(ProcessManagerTest, LoadSysOpKernelSuccess1)
 TEST_F(ProcessManagerTest, LoadSysOpKernelSuccess2)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ClientManager::CheckPackageExists)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCode)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ClientManager::CheckPackageExists).stubs().will(returnValue(true));
+    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCode).stubs().will(returnValue(tsd::TSD_OK));
     MOCKER(CalFileSize).stubs().will(returnValue(1));
     MOCKER(mmSleep).stubs().will(returnValue(0));
     tsd::TSD_StatusT ret = processModeManager.LoadSysOpKernel();
@@ -488,9 +439,7 @@ TEST_F(ProcessManagerTest, LoadSysOpKernelSuccess2)
 TEST_F(ProcessManagerTest, LoadSysOpKernelSuccess3)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ClientManager::CheckPackageExists)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&ClientManager::CheckPackageExists).stubs().will(returnValue(true));
     MOCKER(mmSleep).stubs().will(returnValue(0));
     processModeManager.aicpuPackageExistInDevice_ = true;
     tsd::TSD_StatusT ret = processModeManager.LoadSysOpKernel();
@@ -512,7 +461,8 @@ TEST_F(ProcessManagerTest, ServerToClientMsgProc)
     msg.set_device_id(1);
     msg.set_tsd_rsp_code(1);
     ProcessModeManager::ServerToClientMsgProc(1, msg);
-    std::shared_ptr<ProcessModeManager> client = std::dynamic_pointer_cast<ProcessModeManager>(ClientManager::GetInstance(deviceId));
+    std::shared_ptr<ProcessModeManager> client =
+        std::dynamic_pointer_cast<ProcessModeManager>(ClientManager::GetInstance(deviceId));
     EXPECT_EQ(client->rspCode_, ResponseCode::FAIL);
 }
 
@@ -522,7 +472,8 @@ TEST_F(ProcessManagerTest, PackageInfoMsgProc)
     msg.set_real_device_id(deviceId);
     msg.set_check_code(1);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RSP);
-    std::shared_ptr<ProcessModeManager> client = std::dynamic_pointer_cast<ProcessModeManager>(ClientManager::GetInstance(deviceId));
+    std::shared_ptr<ProcessModeManager> client =
+        std::dynamic_pointer_cast<ProcessModeManager>(ClientManager::GetInstance(deviceId));
     client->packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 0;
     ProcessModeManager::PackageInfoMsgProc(1, msg);
     EXPECT_EQ(client->packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)], 1);
@@ -534,7 +485,8 @@ TEST_F(ProcessManagerTest, PackageInfoMsgProc2)
     msg.set_real_device_id(deviceId);
     msg.set_check_code(1);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RETRY_RSP);
-    std::shared_ptr<ProcessModeManager> client = std::dynamic_pointer_cast<ProcessModeManager>(ClientManager::GetInstance(deviceId));
+    std::shared_ptr<ProcessModeManager> client =
+        std::dynamic_pointer_cast<ProcessModeManager>(ClientManager::GetInstance(deviceId));
     client->packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 0;
     ProcessModeManager::PackageInfoMsgProc(1, msg);
     EXPECT_EQ(client->packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)], 1);
@@ -546,7 +498,8 @@ TEST_F(ProcessManagerTest, PackageInfoMsgProc3)
     msg.set_real_device_id(deviceId);
     msg.set_check_code(1);
     msg.set_type(HDCMessage::INIT);
-    std::shared_ptr<ProcessModeManager> client = std::dynamic_pointer_cast<ProcessModeManager>(ClientManager::GetInstance(deviceId));
+    std::shared_ptr<ProcessModeManager> client =
+        std::dynamic_pointer_cast<ProcessModeManager>(ClientManager::GetInstance(deviceId));
     client->packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 0;
     ProcessModeManager::PackageInfoMsgProc(1, msg);
     EXPECT_NE(client->packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)], 1);
@@ -654,24 +607,12 @@ TEST_F(ProcessManagerTest, OpenAicpuAdcQueueNotSupport)
 TEST_F(ProcessManagerTest, TsdOpenCallSyncSucc)
 {
     tsd::TSD_StatusT ret = tsd::TSD_OK;
-    MOCKER_CPP(&ProcessModeManager::CheckNeedToOpen)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER_CPP(&ProcessModeManager::LoadSysOpKernel)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::InitTsdClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendOpenMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::WaitRsp)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SetTsdStartInfo)
-        .stubs()
-        .will(ignoreReturnValue());
+    MOCKER_CPP(&ProcessModeManager::CheckNeedToOpen).stubs().will(returnValue(true));
+    MOCKER_CPP(&ProcessModeManager::LoadSysOpKernel).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::SendOpenMsg).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::SetTsdStartInfo).stubs().will(ignoreReturnValue());
     ProcessModeManager processModeManager(deviceId, 0);
     ret = processModeManager.Open(0);
     EXPECT_EQ(ret, TSD_OK);
@@ -685,7 +626,8 @@ TEST_F(ProcessManagerTest, CapabilityResMsgProc_01)
     msg.set_tsd_rsp_code(1);
     msg.set_pid_of_qos(100);
     ProcessModeManager::CapabilityResMsgProc(1, msg);
-    std::shared_ptr<ProcessModeManager> client = std::dynamic_pointer_cast<ProcessModeManager>(ClientManager::GetInstance(deviceId));
+    std::shared_ptr<ProcessModeManager> client =
+        std::dynamic_pointer_cast<ProcessModeManager>(ClientManager::GetInstance(deviceId));
     EXPECT_EQ(client->rspCode_, ResponseCode::FAIL);
     GlobalMockObject::verify();
 }
@@ -698,7 +640,8 @@ TEST_F(ProcessManagerTest, CapabilityResMsgProc_02)
     msg.set_tsd_rsp_code(0);
     msg.set_pid_of_qos(100);
     ProcessModeManager::CapabilityResMsgProc(1, msg);
-    std::shared_ptr<ProcessModeManager> client = std::dynamic_pointer_cast<ProcessModeManager>(ClientManager::GetInstance(deviceId));
+    std::shared_ptr<ProcessModeManager> client =
+        std::dynamic_pointer_cast<ProcessModeManager>(ClientManager::GetInstance(deviceId));
     EXPECT_EQ(client->pidQos_, 100);
     GlobalMockObject::verify();
 }
@@ -709,15 +652,9 @@ TEST_F(ProcessManagerTest, CapabilityGet_01)
     int32_t type = 1;
     uint64_t ptr = 0UL;
     auto stub = InjectStubComm(processModeManager, deviceId);
-    MOCKER_CPP(&ProcessModeManager::WaitRsp)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::InitTsdClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendOpenMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::SendOpenMsg).stubs().will(returnValue(tsd::TSD_OK));
     processModeManager.Open(2U);
     tsd::TSD_StatusT ret = processModeManager.CapabilityGet(type, ptr);
     EXPECT_EQ(ret, TSD_CLT_OPEN_FAILED);
@@ -729,22 +666,14 @@ TEST_F(ProcessManagerTest, CapabilityGet_02)
     ProcessModeManager processModeManager(deviceId, 0);
     int32_t type = 0;
     uint64_t result = 0;
-    uint64_t *ptr = &result;
+    uint64_t* ptr = &result;
     uint64_t ptrRes = static_cast<uint64_t>((reinterpret_cast<uintptr_t>(ptr)));
     auto stub = InjectStubComm(processModeManager, deviceId);
-    MOCKER_CPP(&ProcessModeManager::WaitRsp)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendCapabilityMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::SendCapabilityMsg).stubs().will(returnValue(tsd::TSD_OK));
     processModeManager.tsdStartStatus_.startCp_ = true;
-    MOCKER_CPP(&ProcessModeManager::InitTsdClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendOpenMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::SendOpenMsg).stubs().will(returnValue(tsd::TSD_OK));
     processModeManager.Open(2U);
     tsd::TSD_StatusT ret = processModeManager.CapabilityGet(type, ptrRes);
     EXPECT_EQ(ret, TSD_OK);
@@ -775,7 +704,6 @@ TEST_F(ProcessManagerTest, LoadSysOpKernel1951dc)
     GlobalMockObject::verify();
 }
 
-
 TEST_F(ProcessManagerTest, GetDeviceCheckCodeNoRspSuc)
 {
     ProcessModeManager processModeManager(deviceId, 0);
@@ -784,19 +712,12 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeNoRspSuc)
     processModeManager.devCommClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     HDC_SESSION session = nullptr;
     std::dynamic_pointer_cast<HdcClient>(processModeManager.devCommClient_)->hdcClientSessionMap_[0U] = session;
-    std::dynamic_pointer_cast<HdcClient>(processModeManager.devCommClient_)->hdcClientVerifyMap_[0U] = std::make_shared<VersionVerify>();
-    MOCKER_CPP(&ProcessModeManager::InitTsdClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::InitTsdClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&VersionVerify::SpecialFeatureCheck)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER_CPP(&HdcCommon::SendNormalMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
+    std::dynamic_pointer_cast<HdcClient>(processModeManager.devCommClient_)->hdcClientVerifyMap_[0U] =
+        std::make_shared<VersionVerify>();
+    MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&VersionVerify::SpecialFeatureCheck).stubs().will(returnValue(true));
+    MOCKER_CPP(&HdcCommon::SendNormalMsg).stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&HdcCommon::RecvMsg).stubs().will(returnValue(1U));
 
     tsd::TSD_StatusT ret = processModeManager.GetDeviceCheckCode();
@@ -811,21 +732,15 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeNoRspSuc2)
     processModeManager.devCommClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     HDC_SESSION session = nullptr;
     std::dynamic_pointer_cast<HdcClient>(processModeManager.devCommClient_)->hdcClientSessionMap_[0U] = session;
-    std::dynamic_pointer_cast<HdcClient>(processModeManager.devCommClient_)->hdcClientVerifyMap_[0U] = std::make_shared<VersionVerify>();
-    MOCKER_CPP(&ProcessModeManager::InitTsdClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::InitTsdClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&VersionVerify::SpecialFeatureCheck)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER_CPP(&HdcCommon::SendNormalMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
+    std::dynamic_pointer_cast<HdcClient>(processModeManager.devCommClient_)->hdcClientVerifyMap_[0U] =
+        std::make_shared<VersionVerify>();
+    MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&VersionVerify::SpecialFeatureCheck).stubs().will(returnValue(true));
+    MOCKER_CPP(&HdcCommon::SendNormalMsg).stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&HdcCommon::RecvMsg).stubs().will(returnValue(1U));
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 456U;
+    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        456U;
     tsd::TSD_StatusT ret = processModeManager.GetDeviceCheckCode();
     EXPECT_EQ(ret, tsd::TSD_OK);
 }
@@ -838,21 +753,15 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeFail002)
     processModeManager.devCommClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     HDC_SESSION session = nullptr;
     std::dynamic_pointer_cast<HdcClient>(processModeManager.devCommClient_)->hdcClientSessionMap_[0U] = session;
-    std::dynamic_pointer_cast<HdcClient>(processModeManager.devCommClient_)->hdcClientVerifyMap_[0U] = std::make_shared<VersionVerify>();
-    MOCKER_CPP(&ProcessModeManager::InitTsdClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::InitTsdClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&VersionVerify::SpecialFeatureCheck)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeOnce)
-        .stubs()
-        .will(returnValue(1U));
+    std::dynamic_pointer_cast<HdcClient>(processModeManager.devCommClient_)->hdcClientVerifyMap_[0U] =
+        std::make_shared<VersionVerify>();
+    MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&VersionVerify::SpecialFeatureCheck).stubs().will(returnValue(true));
+    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeOnce).stubs().will(returnValue(1U));
     MOCKER_CPP(&HdcCommon::RecvMsg).stubs().will(returnValue(1U));
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 456U;
+    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        456U;
     tsd::TSD_StatusT ret = processModeManager.GetDeviceCheckCode();
     EXPECT_EQ(ret, TSD_INTERNAL_ERROR);
 }
@@ -916,16 +825,10 @@ TEST_F(ProcessManagerTest, ConstructCloseMsg_test)
 
 TEST_F(ProcessManagerTest, ProcessQueueForAdc_001)
 {
-    MOCKER_CPP(&ClientManager::IsAdcEnv)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER_CPP(&ClientManager::GetPlatInfoMode)
-        .stubs()
-        .will(returnValue(static_cast<uint32_t>(ModeType::OFFLINE)));
+    MOCKER_CPP(&ClientManager::IsAdcEnv).stubs().will(returnValue(true));
+    MOCKER_CPP(&ClientManager::GetPlatInfoMode).stubs().will(returnValue(static_cast<uint32_t>(ModeType::OFFLINE)));
     ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ProcessModeManager::SyncQueueAuthority)
-        .stubs()
-        .will(returnValue(1));
+    MOCKER_CPP(&ProcessModeManager::SyncQueueAuthority).stubs().will(returnValue(1));
     auto ret = processModeManager.ProcessQueueForAdc();
     EXPECT_NE(ret, tsd::TSD_OK);
 }
@@ -1116,14 +1019,14 @@ TEST_F(ProcessManagerTest, LoadCannHsPkgToDeviceSuccess)
     ProcessModeManager processModeManager(deviceId, 0);
 
     PackConfDetail config = {};
-    config.decDstDir=DeviceInstallPath::RUNTIME_PATH;
-    config.findPath="compat";
-    config.hostTruePath="test/compat";
+    config.decDstDir = DeviceInstallPath::RUNTIME_PATH;
+    config.findPath = "compat";
+    config.hostTruePath = "test/compat";
     PackageProcessConfig::GetInstance()->configMap_.emplace("cann-udf-compat.tar.gz", config);
     PackConfDetail hccdConfig = {};
-    hccdConfig.decDstDir=DeviceInstallPath::RUNTIME_PATH;
-    hccdConfig.findPath="compat";
-    hccdConfig.hostTruePath="test/compat";
+    hccdConfig.decDstDir = DeviceInstallPath::RUNTIME_PATH;
+    hccdConfig.findPath = "compat";
+    hccdConfig.hostTruePath = "test/compat";
     PackageProcessConfig::GetInstance()->configMap_.emplace("cann-hccd-compat.tar.gz", hccdConfig);
 
     MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(true));
@@ -1138,7 +1041,7 @@ TEST_F(ProcessManagerTest, LoadCannHsPkgToDeviceSuccess)
     HDCMessage rspMsg = {};
     rspMsg.set_type(HDCMessage::TSD_GET_DEVICE_CANN_HS_CHECKCODE_RSP);
     rspMsg.set_tsd_rsp_code(0U);
-    SinkPackageHashCodeInfo *rspCon = rspMsg.add_package_hash_code_list();
+    SinkPackageHashCodeInfo* rspCon = rspMsg.add_package_hash_code_list();
     rspCon->set_package_name("cann-hccd-compat.tar.gz");
     rspCon->set_hash_code(hashVal);
     processModeManager.SaveDeviceCheckCode(rspMsg);
@@ -1151,9 +1054,9 @@ TEST_F(ProcessManagerTest, LoadCannHsPkgToDeviceGetDrvPathFailed)
     ProcessModeManager processModeManager(deviceId, 0);
 
     PackConfDetail config = {};
-    config.decDstDir=DeviceInstallPath::RUNTIME_PATH;
-    config.findPath="compat";
-    config.hostTruePath="test/compat";
+    config.decDstDir = DeviceInstallPath::RUNTIME_PATH;
+    config.findPath = "compat";
+    config.hostTruePath = "test/compat";
     PackageProcessConfig::GetInstance()->configMap_.emplace("cann-udf-compat.tar.gz", config);
 
     MOCKER(drvHdcGetTrustedBasePathV2).stubs().will(returnValue(1));
@@ -1172,9 +1075,9 @@ TEST_F(ProcessManagerTest, LoadCannHsPkgToDeviceSendFileFailed)
     ProcessModeManager processModeManager(deviceId, 0);
 
     PackConfDetail config = {};
-    config.decDstDir=DeviceInstallPath::RUNTIME_PATH;
-    config.findPath="compat";
-    config.hostTruePath="test/compat";
+    config.decDstDir = DeviceInstallPath::RUNTIME_PATH;
+    config.findPath = "compat";
+    config.hostTruePath = "test/compat";
     PackageProcessConfig::GetInstance()->configMap_.emplace("cann-udf-compat.tar.gz", config);
 
     MOCKER(drvHdcSendFileV2).stubs().will(returnValue(1));
@@ -1195,9 +1098,9 @@ TEST_F(ProcessManagerTest, LoadCannHsPkgToDeviceRspFail)
     ProcessModeManager processModeManager(deviceId, 0);
 
     PackConfDetail config = {};
-    config.decDstDir=DeviceInstallPath::RUNTIME_PATH;
-    config.findPath="compat";
-    config.hostTruePath="test/compat";
+    config.decDstDir = DeviceInstallPath::RUNTIME_PATH;
+    config.findPath = "compat";
+    config.hostTruePath = "test/compat";
     PackageProcessConfig::GetInstance()->configMap_.emplace("cann-udf-compat.tar.gz", config);
 
     MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(true));
@@ -1217,9 +1120,9 @@ TEST_F(ProcessManagerTest, LoadCannHsPkgToDeviceInitClientFail)
     ProcessModeManager processModeManager(deviceId, 0);
 
     PackConfDetail config = {};
-    config.decDstDir=DeviceInstallPath::RUNTIME_PATH;
-    config.findPath="compat";
-    config.hostTruePath="test/compat";
+    config.decDstDir = DeviceInstallPath::RUNTIME_PATH;
+    config.findPath = "compat";
+    config.hostTruePath = "test/compat";
     PackageProcessConfig::GetInstance()->configMap_.emplace("cann-udf-compat.tar.gz", config);
 
     MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(1U));
@@ -1241,14 +1144,10 @@ TEST_F(ProcessManagerTest, CapabilityGet_capablity)
     (void)InjectStubComm(processModeManager, deviceId);
     int32_t type = 1;
     uint64_t result = 0;
-    uint64_t *ptr = &result;
+    uint64_t* ptr = &result;
     uint64_t ptrRes = static_cast<uint64_t>((reinterpret_cast<uintptr_t>(ptr)));
-    MOCKER_CPP(&ProcessModeManager::WaitRsp)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendCapabilityMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::SendCapabilityMsg).stubs().will(returnValue(tsd::TSD_OK));
     processModeManager.tsdStartStatus_.startCp_ = true;
     MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
     processModeManager.tsdSupportLevel_ = 1U;
@@ -1274,7 +1173,7 @@ TEST_F(ProcessManagerTest, DeviceMsgProc_helper)
     msg.set_type(HDCMessage::TSD_OPEN_SUB_PROC_RSP);
     processModeManager.DeviceMsgProcess(msg);
 
-    SubProcStatus *res = msg.add_sub_proc_status_list();
+    SubProcStatus* res = msg.add_sub_proc_status_list();
     res->set_proc_status(0);
     res->set_sub_proc_pid(0);
     msg.set_type(HDCMessage::TSD_GET_SUB_PROC_STATUS_RSP);
@@ -1299,7 +1198,7 @@ TEST_F(ProcessManagerTest, DeviceMsgProc_helper1)
     msg.set_real_device_id(0);
     msg.set_device_id(0);
     msg.set_capability_level(1);
-    ErrInfo * const errorInfo = msg.mutable_error_info();
+    ErrInfo* const errorInfo = msg.mutable_error_info();
     ASSERT_TRUE(errorInfo != nullptr);
 
     errorInfo->set_error_code("E30004");
@@ -1311,7 +1210,7 @@ TEST_F(ProcessManagerTest, DeviceMsgProc_helper1)
     processModeManager.startOrStopFailCode_ = "E30004";
     processModeManager.DeviceMsgProcess(msg);
 
-    SubProcStatus *res = msg.add_sub_proc_status_list();
+    SubProcStatus* res = msg.add_sub_proc_status_list();
     res->set_proc_status(0);
     res->set_sub_proc_pid(0);
     msg.set_type(HDCMessage::TSD_GET_SUB_PROC_STATUS_RSP);
@@ -1362,7 +1261,6 @@ TEST_F(ProcessManagerTest, LoadDShapePkgToDevice_Fail)
     GlobalMockObject::verify();
 }
 
-
 TEST_F(ProcessManagerTest, ConstructCommonOpenMsg_FAIL)
 {
     MOCKER_CPP(&ProcessModeManager::SetCommonOpenParamList).stubs().will(returnValue(false));
@@ -1387,7 +1285,7 @@ TEST_F(ProcessManagerTest, SetHeterogeneousOpenParamList_FAIL)
 
 TEST_F(ProcessManagerTest, IsOkToLoadFileToDevice001)
 {
-    const char_t *fileName = "";
+    const char_t* fileName = "";
     MOCKER_CPP(&ProcessModeManager::IsSupportHeterogeneousInterface).stubs().will(returnValue(false));
     ProcessModeManager processModeManager(deviceId, 0);
     auto ret = processModeManager.IsOkToLoadFileToDevice(fileName, 1U);
@@ -1511,8 +1409,7 @@ TEST_F(ProcessManagerTest, ProcessOpenSubProc007)
     MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&ProcessModeManager::SendCommonOpenMsg).stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::ExecuteClosePidList).stubs().
-        will(returnValue(tsd::TSD_OK)).then(returnValue(1U));
+    MOCKER_CPP(&ProcessModeManager::ExecuteClosePidList).stubs().will(returnValue(tsd::TSD_OK)).then(returnValue(1U));
     ProcessModeManager processModeManager(deviceId, 0);
     pid_t pid[1] = {10};
     openArg.subPid = pid;
@@ -1551,7 +1448,7 @@ TEST_F(ProcessManagerTest, GetSubProcStatus001)
 
 TEST_F(ProcessManagerTest, RemoveFileOnDevice001)
 {
-    const char_t *filePath = "";
+    const char_t* filePath = "";
     MOCKER(tsd::CheckValidatePath).stubs().will(returnValue(true));
     MOCKER_CPP(&ProcessModeManager::IsSupportHeterogeneousInterface).stubs().will(returnValue(false));
     ProcessModeManager processModeManager(deviceId, 0);
@@ -1562,7 +1459,7 @@ TEST_F(ProcessManagerTest, RemoveFileOnDevice001)
 TEST_F(ProcessManagerTest, SaveCapabilityResultOmInner)
 {
     uint64_t result = 0;
-    uint64_t *ptr = &result;
+    uint64_t* ptr = &result;
     uint64_t ptrRes = static_cast<uint64_t>((reinterpret_cast<uintptr_t>(ptr)));
     ProcessModeManager processModeManager(deviceId, 0);
     EXPECT_EQ(processModeManager.SaveCapabilityResult(TSD_CAPABILITY_OM_INNER_DEC, ptrRes), tsd::TSD_OK);
@@ -1578,7 +1475,7 @@ TEST_F(ProcessManagerTest, SaveCapabilityResultOmInner)
 TEST_F(ProcessManagerTest, SaveCapabilityResultBuiltInUdf)
 {
     uint64_t result = 0;
-    uint64_t *ptr = &result;
+    uint64_t* ptr = &result;
     uint64_t ptrRes = static_cast<uint64_t>((reinterpret_cast<uintptr_t>(ptr)));
     ProcessModeManager processModeManager(deviceId, 0);
     EXPECT_EQ(processModeManager.SaveCapabilityResult(TSD_CAPABILITY_BUILTIN_UDF, ptrRes), tsd::TSD_OK);
@@ -1633,8 +1530,10 @@ TEST_F(ProcessManagerTest, SendExtendPackage_02)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.tsdSupportLevel_ = 0xFFFFFFFF;
-     processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_EXTEND_KERNEL)] = 13U;
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_EXTEND_KERNEL)] = 123U;
+    processModeManager
+        .packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_EXTEND_KERNEL)] = 13U;
+    processModeManager
+        .packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_EXTEND_KERNEL)] = 123U;
     MOCKER(&drvHdcSendFile).stubs().will(returnValue(1));
     const std::string path = "";
     const uint32_t packageType = 1;
@@ -1649,8 +1548,10 @@ TEST_F(ProcessManagerTest, SendExtendPackage_03)
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.tsdSupportLevel_ = 0xFFFFFFFF;
     MOCKER(&drvHdcSendFile).stubs().will(returnValue(0));
-    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_EXTEND_KERNEL)] = 123U;
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_EXTEND_KERNEL)] = 123U;
+    processModeManager
+        .packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_EXTEND_KERNEL)] = 123U;
+    processModeManager
+        .packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_EXTEND_KERNEL)] = 123U;
     const std::string path = "";
     const uint32_t packageType = 1;
     auto ret = processModeManager.SendCommonPackage(0, path, packageType);
@@ -1663,8 +1564,10 @@ TEST_F(ProcessManagerTest, SendExtendPackage_04)
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.tsdSupportLevel_ = 0xFFFFFFFF;
     MOCKER(&drvHdcSendFile).stubs().will(returnValue(0));
-    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 123U;
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 456U;
+    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        123U;
+    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        456U;
     const std::string path = "";
     const uint32_t packageType = 1;
     auto ret = processModeManager.SendCommonPackage(0, path, packageType);
@@ -1677,8 +1580,10 @@ TEST_F(ProcessManagerTest, SendExtendAicpuPkg_05)
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.tsdSupportLevel_ = 0xFFFFFFFF;
     MOCKER(&drvHdcSendFile).stubs().will(returnValue(0));
-    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 123U;
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 123U;
+    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        123U;
+    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        123U;
     const std::string path = "";
     const uint32_t packageType = 1;
     auto ret = processModeManager.SendCommonPackage(0, path, packageType);
@@ -1694,8 +1599,10 @@ TEST_F(ProcessManagerTest, SendExtendAicpuPkg_06)
     processModeManager.getCheckCodeRetrySupport_ = true;
     processModeManager.tsdSupportLevel_ = 0xFFFFFFFF;
     MOCKER(&drvHdcSendFile).stubs().will(returnValue(0));
-    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 123U;
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 123U;
+    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        123U;
+    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        123U;
     const std::string path = "";
     auto ret = processModeManager.SendAICPUPackage(0, path);
     GlobalMockObject::verify();
@@ -1710,11 +1617,11 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_001)
         .stubs()
         .will(returnValue(tsd::TSD_OK))
         .then(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendAICPUPackageSimple)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 123U;
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 1234U;
+    MOCKER_CPP(&ProcessModeManager::SendAICPUPackageSimple).stubs().will(returnValue(tsd::TSD_OK));
+    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        123U;
+    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        1234U;
     const std::string srcFile = "Ascend-aicpu_kernels.tar.gz";
     const std::string dstFile = "123_Ascend-aicpu_kernels.tar.gz";
     MOCKER(flock).stubs().will(returnValue(0));
@@ -1722,11 +1629,8 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_001)
     msg.set_real_device_id(0);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RETRY);
     msg.set_check_code(0);
-    auto aicpuPkgCompareMethd = []() {
-        return true;
-    };
-    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg,
-        aicpuPkgCompareMethd, false);
+    auto aicpuPkgCompareMethd = []() { return true; };
+    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg, aicpuPkgCompareMethd, false);
     GlobalMockObject::verify();
     EXPECT_EQ(ret, TSD_OK);
 }
@@ -1735,22 +1639,19 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_002)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     MOCKER(mockerOpen).stubs().will(returnValue(-1));
-    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 123U;
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 1234U;
+    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        123U;
+    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        1234U;
     const std::string srcFile = "Ascend-aicpu_kernels.tar.gz";
     const std::string dstFile = "123_Ascend-aicpu_kernels.tar.gz";
     HDCMessage msg;
     msg.set_real_device_id(0);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RETRY);
     msg.set_check_code(0);
-    auto aicpuPkgCompareMethd = []() {
-        return true;
-    };
-    MOCKER_CPP(&ProcessModeManager::SendMsgAndHostPackage)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg,
-        aicpuPkgCompareMethd, false);
+    auto aicpuPkgCompareMethd = []() { return true; };
+    MOCKER_CPP(&ProcessModeManager::SendMsgAndHostPackage).stubs().will(returnValue(tsd::TSD_OK));
+    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg, aicpuPkgCompareMethd, false);
     GlobalMockObject::verify();
     EXPECT_EQ(ret, TSD_OK);
 }
@@ -1758,8 +1659,10 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_002)
 TEST_F(ProcessManagerTest, SendAICPUPackageComplex_003)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 123U;
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 1234U;
+    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        123U;
+    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        1234U;
     const std::string srcFile = "Ascend-aicpu_kernels.tar.gz";
     const std::string dstFile = "123_Ascend-aicpu_kernels.tar.gz";
     MOCKER(flock).stubs().will(returnValue(0));
@@ -1767,16 +1670,11 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_003)
     msg.set_real_device_id(0);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RETRY);
     msg.set_check_code(0);
-    auto aicpuPkgCompareMethd = []() {
-        return true;
-    };
+    auto aicpuPkgCompareMethd = []() { return true; };
     MOCKER(mockerOpen).stubs().will(returnValue(0));
     MOCKER(mmSleep).stubs().will(returnValue(0));
-    MOCKER_CPP(&ProcessModeManager::GetHostSoPath)
-        .stubs()
-        .will(invoke(GetHostSoPathFake));
-    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg,
-        aicpuPkgCompareMethd, false);
+    MOCKER_CPP(&ProcessModeManager::GetHostSoPath).stubs().will(invoke(GetHostSoPathFake));
+    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg, aicpuPkgCompareMethd, false);
     GlobalMockObject::verify();
     EXPECT_EQ(ret, 1U);
 }
@@ -1784,11 +1682,11 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_003)
 TEST_F(ProcessManagerTest, SendAICPUPackageComplex_004)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeRetry)
-        .stubs()
-        .will(returnValue(100U));
-    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 123U;
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 1234U;
+    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeRetry).stubs().will(returnValue(100U));
+    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        123U;
+    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        1234U;
     const std::string srcFile = "Ascend-aicpu_kernels.tar.gz";
     const std::string dstFile = "123_Ascend-aicpu_kernels.tar.gz";
     MOCKER(flock).stubs().will(returnValue(0));
@@ -1796,18 +1694,11 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_004)
     msg.set_real_device_id(0);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RETRY);
     msg.set_check_code(0);
-    auto aicpuPkgCompareMethd = []() {
-        return true;
-    };
+    auto aicpuPkgCompareMethd = []() { return true; };
     MOCKER(mockerOpen).stubs().will(returnValue(-1));
-    MOCKER_CPP(&ProcessModeManager::GetHostSoPath)
-        .stubs()
-        .will(invoke(GetHostSoPathFake));
-    MOCKER_CPP(&ProcessModeManager::SendMsgAndHostPackage)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg,
-        aicpuPkgCompareMethd, false);
+    MOCKER_CPP(&ProcessModeManager::GetHostSoPath).stubs().will(invoke(GetHostSoPathFake));
+    MOCKER_CPP(&ProcessModeManager::SendMsgAndHostPackage).stubs().will(returnValue(tsd::TSD_OK));
+    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg, aicpuPkgCompareMethd, false);
     GlobalMockObject::verify();
     EXPECT_EQ(ret, 0U);
 }
@@ -1816,11 +1707,11 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_005)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     MOCKER(mockerOpen).stubs().will(returnValue(0));
-    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeRetry)
-        .stubs()
-        .will(returnValue(1U));
-    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 123U;
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 1234U;
+    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeRetry).stubs().will(returnValue(1U));
+    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        123U;
+    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        1234U;
     const std::string srcFile = "Ascend-aicpu_kernels.tar.gz";
     const std::string dstFile = "123_Ascend-aicpu_kernels.tar.gz";
     MOCKER(flock).stubs().will(returnValue(0));
@@ -1828,14 +1719,9 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_005)
     msg.set_real_device_id(0);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RETRY);
     msg.set_check_code(0);
-    auto aicpuPkgCompareMethd = []() {
-        return true;
-    };
-    MOCKER_CPP(&ProcessModeManager::GetHostSoPath)
-        .stubs()
-        .will(invoke(GetHostSoPathFake));
-    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg,
-        aicpuPkgCompareMethd, false);
+    auto aicpuPkgCompareMethd = []() { return true; };
+    MOCKER_CPP(&ProcessModeManager::GetHostSoPath).stubs().will(invoke(GetHostSoPathFake));
+    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg, aicpuPkgCompareMethd, false);
     GlobalMockObject::verify();
     EXPECT_EQ(ret, 1U);
 }
@@ -1844,11 +1730,11 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_006)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     MOCKER(mockerOpen).stubs().will(returnValue(0));
-    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeRetry)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 123U;
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 123U;
+    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeRetry).stubs().will(returnValue(tsd::TSD_OK));
+    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        123U;
+    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        123U;
     const std::string srcFile = "Ascend-aicpu_kernels.tar.gz";
     const std::string dstFile = "123_Ascend-aicpu_kernels.tar.gz";
     MOCKER(flock).stubs().will(returnValue(0));
@@ -1856,14 +1742,9 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_006)
     msg.set_real_device_id(0);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RETRY);
     msg.set_check_code(0);
-    auto aicpuPkgCompareMethd = []() {
-        return true;
-    };
-    MOCKER_CPP(&ProcessModeManager::GetHostSoPath)
-        .stubs()
-        .will(invoke(GetHostSoPathFake));
-    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg,
-        aicpuPkgCompareMethd, false);
+    auto aicpuPkgCompareMethd = []() { return true; };
+    MOCKER_CPP(&ProcessModeManager::GetHostSoPath).stubs().will(invoke(GetHostSoPathFake));
+    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg, aicpuPkgCompareMethd, false);
     GlobalMockObject::verify();
     EXPECT_EQ(ret, TSD_OK);
 }
@@ -1876,11 +1757,11 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_007)
         .stubs()
         .will(returnValue(tsd::TSD_OK))
         .then(returnValue(100U));
-    MOCKER_CPP(&ProcessModeManager::SendAICPUPackageSimple)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 123U;
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 1234U;
+    MOCKER_CPP(&ProcessModeManager::SendAICPUPackageSimple).stubs().will(returnValue(tsd::TSD_OK));
+    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        123U;
+    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        1234U;
     const std::string srcFile = "Ascend-aicpu_kernels.tar.gz";
     const std::string dstFile = "123_Ascend-aicpu_kernels.tar.gz";
     MOCKER(flock).stubs().will(returnValue(0));
@@ -1888,14 +1769,9 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_007)
     msg.set_real_device_id(0);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RETRY);
     msg.set_check_code(0);
-    auto aicpuPkgCompareMethd = []() {
-        return false;
-    };
-    MOCKER_CPP(&ProcessModeManager::GetHostSoPath)
-        .stubs()
-        .will(invoke(GetHostSoPathFake));
-    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg,
-        aicpuPkgCompareMethd, false);
+    auto aicpuPkgCompareMethd = []() { return false; };
+    MOCKER_CPP(&ProcessModeManager::GetHostSoPath).stubs().will(invoke(GetHostSoPathFake));
+    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg, aicpuPkgCompareMethd, false);
     GlobalMockObject::verify();
     EXPECT_EQ(ret, 100U);
 }
@@ -1908,11 +1784,11 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_008)
         .stubs()
         .will(returnValue(tsd::TSD_OK))
         .then(returnValue(1U));
-    MOCKER_CPP(&ProcessModeManager::SendAICPUPackageSimple)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 123U;
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 1234U;
+    MOCKER_CPP(&ProcessModeManager::SendAICPUPackageSimple).stubs().will(returnValue(tsd::TSD_OK));
+    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        123U;
+    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        1234U;
     const std::string srcFile = "Ascend-aicpu_kernels.tar.gz";
     const std::string dstFile = "123_Ascend-aicpu_kernels.tar.gz";
     MOCKER(flock).stubs().will(returnValue(0));
@@ -1920,14 +1796,9 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_008)
     msg.set_real_device_id(0);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RETRY);
     msg.set_check_code(0);
-    auto aicpuPkgCompareMethd = []() {
-        return false;
-    };
-    MOCKER_CPP(&ProcessModeManager::GetHostSoPath)
-        .stubs()
-        .will(invoke(GetHostSoPathFake));
-    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg,
-        aicpuPkgCompareMethd, false);
+    auto aicpuPkgCompareMethd = []() { return false; };
+    MOCKER_CPP(&ProcessModeManager::GetHostSoPath).stubs().will(invoke(GetHostSoPathFake));
+    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg, aicpuPkgCompareMethd, false);
     GlobalMockObject::verify();
     EXPECT_EQ(ret, 1U);
 }
@@ -1936,14 +1807,12 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_009)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     MOCKER(mockerOpen).stubs().will(returnValue(0));
-    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeRetry)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendAICPUPackageSimple)
-        .stubs()
-        .will(returnValue(1U));
-    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 123U;
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 1234U;
+    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeRetry).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::SendAICPUPackageSimple).stubs().will(returnValue(1U));
+    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        123U;
+    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        1234U;
     const std::string srcFile = "Ascend-aicpu_kernels.tar.gz";
     const std::string dstFile = "123_Ascend-aicpu_kernels.tar.gz";
     MOCKER(flock).stubs().will(returnValue(0));
@@ -1951,14 +1820,9 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_009)
     msg.set_real_device_id(0);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RETRY);
     msg.set_check_code(0);
-    auto aicpuPkgCompareMethd = []() {
-        return false;
-    };
-    MOCKER_CPP(&ProcessModeManager::GetHostSoPath)
-        .stubs()
-        .will(invoke(GetHostSoPathFake));
-    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg,
-        aicpuPkgCompareMethd, false);
+    auto aicpuPkgCompareMethd = []() { return false; };
+    MOCKER_CPP(&ProcessModeManager::GetHostSoPath).stubs().will(invoke(GetHostSoPathFake));
+    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg, aicpuPkgCompareMethd, false);
     GlobalMockObject::verify();
     EXPECT_EQ(ret, 1U);
 }
@@ -1967,14 +1831,12 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_010)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     MOCKER(mockerOpen).stubs().will(returnValue(0));
-    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeRetry)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendAICPUPackageSimple)
-        .stubs()
-        .will(returnValue(1U));
-    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 123U;
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 1234U;
+    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeRetry).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::SendAICPUPackageSimple).stubs().will(returnValue(1U));
+    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        123U;
+    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        1234U;
     const std::string srcFile = "Ascend-aicpu_kernels.tar.gz";
     const std::string dstFile = "123_Ascend-aicpu_kernels.tar.gz";
     MOCKER(flock).stubs().will(returnValue(-1));
@@ -1982,14 +1844,9 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_010)
     msg.set_real_device_id(0);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RETRY);
     msg.set_check_code(0);
-    auto aicpuPkgCompareMethd = []() {
-        return false;
-    };
-    MOCKER_CPP(&ProcessModeManager::GetHostSoPath)
-        .stubs()
-        .will(invoke(GetHostSoPathFake));
-    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg,
-        aicpuPkgCompareMethd, false);
+    auto aicpuPkgCompareMethd = []() { return false; };
+    MOCKER_CPP(&ProcessModeManager::GetHostSoPath).stubs().will(invoke(GetHostSoPathFake));
+    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg, aicpuPkgCompareMethd, false);
     GlobalMockObject::verify();
     EXPECT_EQ(ret, 1U);
 }
@@ -1997,11 +1854,11 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_010)
 TEST_F(ProcessManagerTest, SendAICPUPackageComplex_011)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeRetry)
-        .stubs()
-        .will(returnValue(100U));
-    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 123U;
-    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] = 1234U;
+    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeRetry).stubs().will(returnValue(100U));
+    processModeManager.packageHostCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        123U;
+    processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)] =
+        1234U;
     const std::string srcFile = "Ascend-aicpu_kernels.tar.gz";
     const std::string dstFile = "123_Ascend-aicpu_kernels.tar.gz";
     MOCKER(flock).stubs().will(returnValue(0));
@@ -2009,15 +1866,10 @@ TEST_F(ProcessManagerTest, SendAICPUPackageComplex_011)
     msg.set_real_device_id(0);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RETRY);
     msg.set_check_code(0);
-    auto aicpuPkgCompareMethd = []() {
-        return true;
-    };
+    auto aicpuPkgCompareMethd = []() { return true; };
     MOCKER(mockerOpen).stubs().will(returnValue(0));
-    MOCKER_CPP(&ProcessModeManager::GetHostSoPath)
-        .stubs()
-        .will(invoke(GetHostSoPathFake));
-    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg,
-        aicpuPkgCompareMethd, false);
+    MOCKER_CPP(&ProcessModeManager::GetHostSoPath).stubs().will(invoke(GetHostSoPathFake));
+    auto ret = processModeManager.SendHostPackageComplex(0, srcFile, dstFile, msg, aicpuPkgCompareMethd, false);
     GlobalMockObject::verify();
     EXPECT_EQ(ret, 100U);
 }
@@ -2077,12 +1929,8 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeRetry001)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.devCommClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
-    MOCKER_CPP(&ProcessModeManager::InitTsdClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeOnce)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeOnce).stubs().will(returnValue(tsd::TSD_OK));
     HDCMessage msg;
     msg.set_real_device_id(0);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RETRY);
@@ -2096,9 +1944,7 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeRetry001)
 TEST_F(ProcessManagerTest, GetDeviceCheckCodeRetry002)
 {
     ProcessModeManager processModeManager(deviceId, 0);
-    MOCKER_CPP(&ProcessModeManager::InitTsdClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
     HDCMessage msg;
     msg.set_real_device_id(0);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RETRY);
@@ -2113,12 +1959,8 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeRetry003)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.devCommClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
-    MOCKER_CPP(&ProcessModeManager::InitTsdClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeOnce)
-        .stubs()
-        .will(returnValue(1));
+    MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCodeOnce).stubs().will(returnValue(1));
     HDCMessage msg;
     msg.set_real_device_id(0);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RETRY);
@@ -2133,9 +1975,7 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeRetry004)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.devCommClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
-    MOCKER_CPP(&ProcessModeManager::InitTsdClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
     HDCMessage msg;
     msg.set_real_device_id(0);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RETRY);
@@ -2150,9 +1990,7 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeRetry005)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.devCommClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
-    MOCKER_CPP(&ProcessModeManager::InitTsdClient)
-        .stubs()
-        .will(returnValue(100U));
+    MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(100U));
     HDCMessage msg;
     msg.set_real_device_id(0);
     msg.set_type(HDCMessage::TSD_CHECK_PACKAGE_RETRY);
@@ -2171,26 +2009,18 @@ TEST_F(ProcessManagerTest, GetDeviceCheckCodeExtend_pkg)
     processModeManager.devCommClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     HDC_SESSION session = nullptr;
     std::dynamic_pointer_cast<HdcClient>(processModeManager.devCommClient_)->hdcClientSessionMap_[0U] = session;
-    std::dynamic_pointer_cast<HdcClient>(processModeManager.devCommClient_)->hdcClientVerifyMap_[0U] = std::make_shared<VersionVerify>();
+    std::dynamic_pointer_cast<HdcClient>(processModeManager.devCommClient_)->hdcClientVerifyMap_[0U] =
+        std::make_shared<VersionVerify>();
     processModeManager.packageName_[1] = "Ascend-aicpu_extend_syskernels.tar.gz";
-    MOCKER_CPP(&ProcessModeManager::InitTsdClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::InitTsdClient)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&VersionVerify::SpecialFeatureCheck)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER_CPP(&HdcCommon::SendNormalMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&VersionVerify::SpecialFeatureCheck).stubs().will(returnValue(true));
+    MOCKER_CPP(&HdcCommon::SendNormalMsg).stubs().will(returnValue(tsd::TSD_OK));
     MOCKER_CPP(&HdcCommon::RecvMsg).stubs().will(returnValue(1U));
 
     tsd::TSD_StatusT ret = processModeManager.GetDeviceCheckCode();
     EXPECT_EQ(ret, tsd::TSD_OK);
 }
-
 
 TEST_F(ProcessManagerTest, LoadSysOpKernel_Extend)
 {
@@ -2200,26 +2030,15 @@ TEST_F(ProcessManagerTest, LoadSysOpKernel_Extend)
     processModeManager.devCommClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     HDC_SESSION session = nullptr;
     std::dynamic_pointer_cast<HdcClient>(processModeManager.devCommClient_)->hdcClientSessionMap_[0U] = session;
-    std::dynamic_pointer_cast<HdcClient>(processModeManager.devCommClient_)->hdcClientVerifyMap_[0U] = std::make_shared<VersionVerify>();
+    std::dynamic_pointer_cast<HdcClient>(processModeManager.devCommClient_)->hdcClientVerifyMap_[0U] =
+        std::make_shared<VersionVerify>();
     processModeManager.packageName_[1] = "Ascend-aicpu_extend_syskernels.tar.gz";
-    MOCKER_CPP(&ProcessModeManager::CheckPackageExists)
-        .stubs()
-        .will(returnValue(true));
-    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCode)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ClientManager::GetPlatInfoMode)
-        .stubs()
-        .will(returnValue(1U));
-    MOCKER_CPP(&HdcCommon::SendNormalMsg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendAICPUPackage)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendCommonPackage)
-        .stubs()
-        .will(returnValue(1U));
+    MOCKER_CPP(&ProcessModeManager::CheckPackageExists).stubs().will(returnValue(true));
+    MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCode).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ClientManager::GetPlatInfoMode).stubs().will(returnValue(1U));
+    MOCKER_CPP(&HdcCommon::SendNormalMsg).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::SendAICPUPackage).stubs().will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::SendCommonPackage).stubs().will(returnValue(1U));
     MOCKER(mmSleep).stubs().will(returnValue(0));
     tsd::TSD_StatusT ret = processModeManager.LoadSysOpKernel();
     EXPECT_EQ(ret, TSD_INTERNAL_ERROR);
@@ -2234,8 +2053,13 @@ TEST_F(ProcessManagerTest, SaveDeviceCheckCode_extend)
     msg.set_capability_level(5U);
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.SaveDeviceCheckCode(msg);
-    EXPECT_EQ(processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)], 1U);
-    EXPECT_EQ(processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_EXTEND_KERNEL)], 2U);
+    EXPECT_EQ(
+        processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_KERNEL)],
+        1U);
+    EXPECT_EQ(
+        processModeManager
+            .packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_AICPU_EXTEND_KERNEL)],
+        2U);
     EXPECT_EQ(processModeManager.tsdSupportLevel_, 5U);
 }
 
@@ -2247,7 +2071,8 @@ TEST_F(ProcessManagerTest, SaveDeviceCheckCode_dshape)
     msg.set_tsd_rsp_code(0);
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.SaveDeviceCheckCode(msg);
-    EXPECT_EQ(processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_DSHAPE)], 1);
+    EXPECT_EQ(
+        processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_DSHAPE)], 1);
     EXPECT_EQ(static_cast<uint32_t>(processModeManager.rspCode_), 0);
 }
 
@@ -2259,7 +2084,8 @@ TEST_F(ProcessManagerTest, SaveDeviceCheckCode_runtime)
     msg.set_tsd_rsp_code(0);
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.SaveDeviceCheckCode(msg);
-    EXPECT_EQ(processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_RUNTIME)], 1);
+    EXPECT_EQ(
+        processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_RUNTIME)], 1);
     EXPECT_EQ(static_cast<uint32_t>(processModeManager.rspCode_), 0);
 }
 
@@ -2276,8 +2102,7 @@ TEST_F(ProcessManagerTest, SendUpdateProfilingMsgFail)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.devCommClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
-    MOCKER_CPP(&HdcCommon::SendNormalMsg).stubs()
-        .will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
+    MOCKER_CPP(&HdcCommon::SendNormalMsg).stubs().will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
     const auto ret = processModeManager.SendUpdateProfilingMsg(0);
     EXPECT_EQ(ret, TSD_CLT_UPDATE_PROFILING_FAILED);
 }
@@ -2329,7 +2154,8 @@ TEST_F(ProcessManagerTest, SendCloseMsgConstructFail)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.devCommClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
-    MOCKER_CPP(&ProcessModeManager::ConstructCloseMsg).stubs()
+    MOCKER_CPP(&ProcessModeManager::ConstructCloseMsg)
+        .stubs()
         .will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
     MOCKER_CPP(&HdcCommon::SendNormalMsg).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
     processModeManager.initFlag_ = true;
@@ -2351,8 +2177,7 @@ TEST_F(ProcessManagerTest, UpdateProfilingConfSuccess)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.devCommClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
-    MOCKER_CPP(&ProcessModeManager::SendUpdateProfilingMsg).stubs()
-        .will(returnValue(static_cast<uint32_t>(TSD_OK)));
+    MOCKER_CPP(&ProcessModeManager::SendUpdateProfilingMsg).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
     MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
     processModeManager.initFlag_ = true;
     const auto ret = processModeManager.UpdateProfilingConf(0);
@@ -2363,10 +2188,10 @@ TEST_F(ProcessManagerTest, UpdateProfilingConfSendFail)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.devCommClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
-    MOCKER_CPP(&ProcessModeManager::SendUpdateProfilingMsg).stubs()
+    MOCKER_CPP(&ProcessModeManager::SendUpdateProfilingMsg)
+        .stubs()
         .will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
-    MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs()
-        .will(returnValue(static_cast<uint32_t>(TSD_OK)));
+    MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
     processModeManager.initFlag_ = true;
     const auto ret = processModeManager.UpdateProfilingConf(0);
     EXPECT_EQ(ret, TSD_INTERNAL_ERROR);
@@ -2376,16 +2201,13 @@ TEST_F(ProcessManagerTest, UpdateProfilingConfWaitRspFail)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.devCommClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
-    MOCKER_CPP(&ProcessModeManager::SendUpdateProfilingMsg).stubs()
-        .will(returnValue(static_cast<uint32_t>(TSD_OK)));
-    MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs()
-        .will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
+    MOCKER_CPP(&ProcessModeManager::SendUpdateProfilingMsg).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
+    MOCKER_CPP(&ProcessModeManager::WaitRsp).stubs().will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
     processModeManager.initFlag_ = true;
     const auto ret = processModeManager.UpdateProfilingConf(0);
     EXPECT_EQ(ret, TSD_INTERNAL_ERROR);
     GlobalMockObject::verify();
 }
-
 
 TEST_F(ProcessManagerTest, LoadSysOpKernelFailed_001)
 {
@@ -2395,7 +2217,9 @@ TEST_F(ProcessManagerTest, LoadSysOpKernelFailed_001)
     MOCKER(&drvHdcGetTrustedBasePath).stubs().will(returnValue(0));
     MOCKER_CPP(&ClientManager::CheckPackageExists).stubs().will(returnValue(true));
     MOCKER_CPP(&ProcessModeManager::GetDeviceCheckCode).stubs().will(returnValue(TSD_OK));
-    MOCKER_CPP(&ProcessModeManager::SendAICPUPackage).stubs().will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
+    MOCKER_CPP(&ProcessModeManager::SendAICPUPackage)
+        .stubs()
+        .will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
     MOCKER(mmSleep).stubs().will(returnValue(0));
     tsd::TSD_StatusT ret = processModeManager.LoadSysOpKernel();
     EXPECT_EQ(ret, static_cast<uint32_t>(TSD_INTERNAL_ERROR));
@@ -2416,7 +2240,9 @@ TEST_F(ProcessManagerTest, IsSupportCommonInterfaceFail)
     processModeManager.devCommClient_ = DeviceComm::GetInstance(deviceId, DeviceCommType::HDC);
     processModeManager.tsdSupportLevel_ = 0;
     MOCKER_CPP(&ProcessModeManager::InitTsdClient).stubs().will(returnValue(static_cast<uint32_t>(TSD_OK)));
-    MOCKER_CPP(&ProcessModeManager::SendCapabilityMsg).stubs().will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
+    MOCKER_CPP(&ProcessModeManager::SendCapabilityMsg)
+        .stubs()
+        .will(returnValue(static_cast<uint32_t>(TSD_INTERNAL_ERROR)));
     const auto ret = processModeManager.IsSupportCommonInterface(0);
     EXPECT_EQ(ret, false);
 }
@@ -2462,7 +2288,7 @@ TEST_F(ProcessManagerTest, ParseModuleLogLevel)
     envModuleLogLevel = "CCECPU=1:AICPU=1";
     processModeManager.ParseModuleLogLevel(envModuleLogLevel);
     EXPECT_EQ(processModeManager.ccecpuLogLevel_, "1");
-    EXPECT_EQ(processModeManager.aicpuLogLevel_ , "1");
+    EXPECT_EQ(processModeManager.aicpuLogLevel_, "1");
     envModuleLogLevel = "CCECPU=a";
     processModeManager.ParseModuleLogLevel(envModuleLogLevel);
 }
@@ -2472,9 +2298,7 @@ TEST_F(ProcessManagerTest, GetHdcConctStatus_001)
     int32_t hdcSessStat;
     ProcessModeManager processModeManager(deviceId, PROCESS_MODE);
     processModeManager.devCommClient_ = nullptr;
-    MOCKER_CPP(&ClientManager::IsAdcEnv)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&ClientManager::IsAdcEnv).stubs().will(returnValue(true));
     processModeManager.GetHdcConctStatus(hdcSessStat);
     EXPECT_EQ(hdcSessStat, HDC_SESSION_STATUS_CONNECT);
 }
@@ -2484,9 +2308,7 @@ TEST_F(ProcessManagerTest, GetHdcConctStatus_002)
     int32_t hdcSessStat;
     ProcessModeManager processModeManager(deviceId, PROCESS_MODE);
     processModeManager.devCommClient_ = nullptr;
-    MOCKER_CPP(&ClientManager::IsAdcEnv)
-        .stubs()
-        .will(returnValue(false));
+    MOCKER_CPP(&ClientManager::IsAdcEnv).stubs().will(returnValue(false));
     processModeManager.GetHdcConctStatus(hdcSessStat);
     EXPECT_EQ(hdcSessStat, HDC_SESSION_STATUS_CLOSE);
 }
@@ -2501,7 +2323,9 @@ TEST_F(ProcessManagerTest, SaveDeviceCheckCode_normalpackage)
     msg.set_device_idle(true);
     ProcessModeManager processModeManager(deviceId, 0);
     processModeManager.SaveDeviceCheckCode(msg);
-    EXPECT_EQ(processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_DRIVER_EXTEND)], 1);
+    EXPECT_EQ(
+        processModeManager.packagePeerCheckCode_[static_cast<uint32_t>(TsdLoadPackageType::TSD_PKG_TYPE_DRIVER_EXTEND)],
+        1);
     EXPECT_EQ(static_cast<uint32_t>(processModeManager.rspCode_), 0);
     EXPECT_EQ(processModeManager.deviceIdle_, true);
 }
@@ -2567,7 +2391,7 @@ TEST_F(ProcessManagerTest, AddParamEnvTestUdf)
     procArgs.envParaList = &envParaList;
     procArgs.procType = SubProcType::TSD_SUB_PROC_UDF;
     auto ret = processModeManager.SetCommonOpenParamList(hdcMsg, &procArgs);
-    const HelperSubProcess &subProcessInfo = hdcMsg.helper_sub_proc();
+    const HelperSubProcess& subProcessInfo = hdcMsg.helper_sub_proc();
     EXPECT_EQ(subProcessInfo.process_type(), static_cast<uint32_t>(SubProcType::TSD_SUB_PROC_UDF));
     EXPECT_EQ(subProcessInfo.env_list_size(), 1UL);
     EXPECT_EQ(subProcessInfo.env_list(0).env_name(), testEnv);
@@ -2597,7 +2421,7 @@ TEST_F(ProcessManagerTest, AddParamEnvTestBuiltInUdf)
     procArgs.envParaList = &envParaList;
     procArgs.procType = SubProcType::TSD_SUB_PROC_BUILTIN_UDF;
     auto ret = processModeManager.SetCommonOpenParamList(hdcMsg, &procArgs);
-    const HelperSubProcess &subProcessInfo = hdcMsg.helper_sub_proc();
+    const HelperSubProcess& subProcessInfo = hdcMsg.helper_sub_proc();
     EXPECT_EQ(subProcessInfo.process_type(), static_cast<uint32_t>(SubProcType::TSD_SUB_PROC_BUILTIN_UDF));
     EXPECT_EQ(subProcessInfo.env_list_size(), 1UL);
     EXPECT_EQ(subProcessInfo.env_list(0).env_name(), testEnv);
@@ -2627,7 +2451,7 @@ TEST_F(ProcessManagerTest, AddParamEnvTestHccp)
     procArgs.envParaList = &envParaList;
     procArgs.procType = SubProcType::TSD_SUB_PROC_HCCP;
     auto ret = processModeManager.SetCommonOpenParamList(hdcMsg, &procArgs);
-    const HelperSubProcess &subProcessInfo = hdcMsg.helper_sub_proc();
+    const HelperSubProcess& subProcessInfo = hdcMsg.helper_sub_proc();
     EXPECT_EQ(subProcessInfo.process_type(), static_cast<uint32_t>(SubProcType::TSD_SUB_PROC_HCCP));
     EXPECT_EQ(subProcessInfo.env_list_size(), 0UL);
     EXPECT_EQ(ret, true);
@@ -2685,14 +2509,8 @@ TEST_F(ProcessManagerTest, CloseNetService_01)
 
 TEST_F(ProcessManagerTest, LoadDriverExtendPkg_success)
 {
-    MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface)
-        .stubs()
-        .will(returnValue(false))
-        .then(returnValue(true));
-    MOCKER_CPP(&ProcessModeManager::GetDriverExtendPkgName)
-        .stubs()
-        .will(returnValue(1))
-        .then(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(false)).then(returnValue(true));
+    MOCKER_CPP(&ProcessModeManager::GetDriverExtendPkgName).stubs().will(returnValue(1)).then(returnValue(tsd::TSD_OK));
     ProcessModeManager processModeManager(deviceId, 0);
     auto ret = processModeManager.LoadDriverExtendPkg();
     EXPECT_EQ(ret, tsd::TSD_OK);
@@ -2702,31 +2520,21 @@ TEST_F(ProcessManagerTest, LoadDriverExtendPkg_success)
 
 TEST_F(ProcessManagerTest, LoadPackageToDeviceByConfig_failed)
 {
-    MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(true));
     MOCKER(drvHdcGetTrustedBasePathV2).stubs().will(returnValue(0));
     MOCKER(drvHdcSendFileV2).stubs().will(returnValue(0));
-    MOCKER_CPP(&ClientManager::IsAdcEnv)
-        .stubs()
-        .will(returnValue(false));
+    MOCKER_CPP(&ClientManager::IsAdcEnv).stubs().will(returnValue(false));
     ProcessModeManager processModeManager(deviceId, 0);
-    PackageProcessConfig *pkgConInst = PackageProcessConfig::GetInstance();
+    PackageProcessConfig* pkgConInst = PackageProcessConfig::GetInstance();
     std::string pkgName = "LoadPackageToDeviceByConfig_failed_test";
     PackConfDetail packConfDetail;
     packConfDetail.hostTruePath = "tmp123";
     pkgConInst->configMap_[pkgName] = packConfDetail;
-    MOCKER_CPP(&ProcessModeManager::SupportLoadPkg)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&ProcessModeManager::SupportLoadPkg).stubs().will(returnValue(true));
     std::string hashcode = "12345666";
-    MOCKER(CalFileSha256HashValue)
-        .stubs()
-        .will(returnValue(hashcode));
+    MOCKER(CalFileSha256HashValue).stubs().will(returnValue(hashcode));
     MOCKER_CPP(&ProcessModeManager::IsCommonSinkHostAndDevicePkgSame).stubs().will(returnValue(false));
-    MOCKER_CPP(&ProcessModeManager::CompareAndSendCommonSinkPkg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::CompareAndSendCommonSinkPkg).stubs().will(returnValue(tsd::TSD_OK));
     processModeManager.rspCode_ = ResponseCode::FAIL;
     processModeManager.loadPackageErrorMsg_ = "test error";
     auto ret = processModeManager.LoadPackageToDeviceByConfig();
@@ -2737,8 +2545,8 @@ TEST_F(ProcessManagerTest, CompareAndSendCommonSinkPkg_Success)
 {
     ProcessModeManager processModeManager(deviceId, 0);
     MOCKER_CPP(&ProcessModeManager::SendHostPackageComplex).stubs().will(returnValue(TSD_OK));
-    EXPECT_EQ(processModeManager.CompareAndSendCommonSinkPkg("pkgPureName", "hostPkgHash", 0, "orgFile", "dstFile"),
-              TSD_OK);
+    EXPECT_EQ(
+        processModeManager.CompareAndSendCommonSinkPkg("pkgPureName", "hostPkgHash", 0, "orgFile", "dstFile"), TSD_OK);
 }
 
 TEST_F(ProcessManagerTest, SupportLoadPkg)
@@ -2862,34 +2670,22 @@ TEST_F(ProcessManagerTest, IsSupportCommonSink_Yes_With_hostSoPathEmpty)
 
 TEST_F(ProcessManagerTest, LoadPackageToDeviceByConfig_not_support_load)
 {
-    MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(true));
     MOCKER(drvHdcGetTrustedBasePathV2).stubs().will(returnValue(0));
     MOCKER(drvHdcSendFileV2).stubs().will(returnValue(0));
-    MOCKER_CPP(&ClientManager::IsAdcEnv)
-        .stubs()
-        .will(returnValue(false));
+    MOCKER_CPP(&ClientManager::IsAdcEnv).stubs().will(returnValue(false));
     ProcessModeManager processModeManager(deviceId, 0);
     PackageProcessConfig tempPkgConfig;
-    MOCKER_CPP(&PackageProcessConfig::GetInstance)
-        .stubs()
-        .will(returnValue(&tempPkgConfig));
+    MOCKER_CPP(&PackageProcessConfig::GetInstance).stubs().will(returnValue(&tempPkgConfig));
     std::string pkgName = "not_support_pkg.tar.gz";
     PackConfDetail packConfDetail;
     packConfDetail.hostTruePath = "tmp123";
     tempPkgConfig.configMap_[pkgName] = packConfDetail;
-    MOCKER_CPP(&ProcessModeManager::SupportLoadPkg)
-        .stubs()
-        .will(returnValue(false));
+    MOCKER_CPP(&ProcessModeManager::SupportLoadPkg).stubs().will(returnValue(false));
     std::string hashcode = "12345666";
-    MOCKER(CalFileSha256HashValue)
-        .stubs()
-        .will(returnValue(hashcode));
+    MOCKER(CalFileSha256HashValue).stubs().will(returnValue(hashcode));
     MOCKER_CPP(&ProcessModeManager::IsCommonSinkHostAndDevicePkgSame).stubs().will(returnValue(false));
-    MOCKER_CPP(&ProcessModeManager::CompareAndSendCommonSinkPkg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::CompareAndSendCommonSinkPkg).stubs().will(returnValue(tsd::TSD_OK));
     auto ret = processModeManager.LoadPackageToDeviceByConfig();
     EXPECT_EQ(ret, tsd::TSD_OK);
     GlobalMockObject::verify();
@@ -2897,34 +2693,22 @@ TEST_F(ProcessManagerTest, LoadPackageToDeviceByConfig_not_support_load)
 
 TEST_F(ProcessManagerTest, LoadPackageToDeviceByConfig_hash_code_same)
 {
-    MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(true));
     MOCKER(drvHdcGetTrustedBasePathV2).stubs().will(returnValue(0));
     MOCKER(drvHdcSendFileV2).stubs().will(returnValue(0));
-    MOCKER_CPP(&ClientManager::IsAdcEnv)
-        .stubs()
-        .will(returnValue(false));
+    MOCKER_CPP(&ClientManager::IsAdcEnv).stubs().will(returnValue(false));
     PackageProcessConfig tempPkgConfig;
-    MOCKER_CPP(&PackageProcessConfig::GetInstance)
-        .stubs()
-        .will(returnValue(&tempPkgConfig));
+    MOCKER_CPP(&PackageProcessConfig::GetInstance).stubs().will(returnValue(&tempPkgConfig));
     ProcessModeManager processModeManager(deviceId, 0);
     std::string pkgName = "not_support_pkg.tar.gz";
     PackConfDetail packConfDetail;
     packConfDetail.hostTruePath = "tmp123";
     tempPkgConfig.configMap_[pkgName] = packConfDetail;
-    MOCKER_CPP(&ProcessModeManager::SupportLoadPkg)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&ProcessModeManager::SupportLoadPkg).stubs().will(returnValue(true));
     std::string hashcode = "12345666";
-    MOCKER(CalFileSha256HashValue)
-        .stubs()
-        .will(returnValue(hashcode));
+    MOCKER(CalFileSha256HashValue).stubs().will(returnValue(hashcode));
     MOCKER_CPP(&ProcessModeManager::IsCommonSinkHostAndDevicePkgSame).stubs().will(returnValue(true));
-    MOCKER_CPP(&ProcessModeManager::CompareAndSendCommonSinkPkg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::CompareAndSendCommonSinkPkg).stubs().will(returnValue(tsd::TSD_OK));
     auto ret = processModeManager.LoadPackageToDeviceByConfig();
     EXPECT_EQ(ret, tsd::TSD_OK);
     GlobalMockObject::verify();
@@ -2932,68 +2716,56 @@ TEST_F(ProcessManagerTest, LoadPackageToDeviceByConfig_hash_code_same)
 
 TEST_F(ProcessManagerTest, LoadPackageToDeviceByConfig_load_finish)
 {
-    MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&ProcessModeManager::IsSupportCommonInterface).stubs().will(returnValue(true));
     MOCKER(drvHdcGetTrustedBasePathV2).stubs().will(returnValue(0));
     MOCKER(drvHdcSendFileV2).stubs().will(returnValue(0));
-    MOCKER_CPP(&ClientManager::IsAdcEnv)
-        .stubs()
-        .will(returnValue(false));
+    MOCKER_CPP(&ClientManager::IsAdcEnv).stubs().will(returnValue(false));
     PackageProcessConfig tempPkgConfig;
-    MOCKER_CPP(&PackageProcessConfig::GetInstance)
-        .stubs()
-        .will(returnValue(&tempPkgConfig));
+    MOCKER_CPP(&PackageProcessConfig::GetInstance).stubs().will(returnValue(&tempPkgConfig));
     ProcessModeManager processModeManager(deviceId, 0);
     std::string pkgName = "load_finish.tar.gz";
     PackConfDetail packConfDetail;
     packConfDetail.hostTruePath = "tmp123";
     tempPkgConfig.configMap_[pkgName] = packConfDetail;
-    MOCKER_CPP(&ProcessModeManager::SupportLoadPkg)
-        .stubs()
-        .will(returnValue(true));
+    MOCKER_CPP(&ProcessModeManager::SupportLoadPkg).stubs().will(returnValue(true));
     std::string hashcode = "12345666";
-    MOCKER(CalFileSha256HashValue)
-        .stubs()
-        .will(returnValue(hashcode));
+    MOCKER(CalFileSha256HashValue).stubs().will(returnValue(hashcode));
     MOCKER_CPP(&ProcessModeManager::IsCommonSinkHostAndDevicePkgSame).stubs().will(returnValue(false));
-    MOCKER_CPP(&ProcessModeManager::CompareAndSendCommonSinkPkg)
-        .stubs()
-        .will(returnValue(tsd::TSD_OK));
+    MOCKER_CPP(&ProcessModeManager::CompareAndSendCommonSinkPkg).stubs().will(returnValue(tsd::TSD_OK));
     processModeManager.rspCode_ = ResponseCode::SUCCESS;
     auto ret = processModeManager.LoadPackageToDeviceByConfig();
     EXPECT_EQ(ret, tsd::TSD_OK);
     GlobalMockObject::verify();
 }
 
-TEST_F(ProcessManagerTest, GetShortSocVersion_Success) 
-{ 
-    MOCKER(halGetSocVersion).stubs().will(invoke(halGetSocVersionStub)); 
+TEST_F(ProcessManagerTest, GetShortSocVersion_Success)
+{
+    MOCKER(halGetSocVersion).stubs().will(invoke(halGetSocVersionStub));
     using GetPlatformResFnT = bool (fe::PlatFormInfos::*)(const std::string&, const std::string&, std::string&);
-    MOCKER_CPP(static_cast<GetPlatformResFnT>(&fe::PlatFormInfos::GetPlatformRes))
-        .stubs()
-        .will(returnValue(true));
-    ProcessModeManager processModeManager(deviceId, 0); 
+    MOCKER_CPP(static_cast<GetPlatformResFnT>(&fe::PlatFormInfos::GetPlatformRes)).stubs().will(returnValue(true));
+    ProcessModeManager processModeManager(deviceId, 0);
     std::string shortSocVersion;
-    const auto ret = processModeManager.GetShortSocVersion(shortSocVersion); 
-    EXPECT_EQ(ret, true); 
+    const auto ret = processModeManager.GetShortSocVersion(shortSocVersion);
+    EXPECT_EQ(ret, true);
 }
 
-TEST_F(ProcessManagerTest, GetShortSocVersion_halGetSocVersionFailed_Failed) 
-{ 
-    MOCKER(halGetSocVersion).stubs().will(returnValue(1)); 
-    ProcessModeManager processModeManager(deviceId, 0); 
+TEST_F(ProcessManagerTest, GetShortSocVersion_halGetSocVersionFailed_Failed)
+{
+    MOCKER(halGetSocVersion).stubs().will(returnValue(1));
+    ProcessModeManager processModeManager(deviceId, 0);
     std::string shortSocVersion;
-    const auto ret = processModeManager.GetShortSocVersion(shortSocVersion); 
-    EXPECT_EQ(ret, false); 
+    const auto ret = processModeManager.GetShortSocVersion(shortSocVersion);
+    EXPECT_EQ(ret, false);
 }
 
 TEST_F(ProcessManagerTest, GetShortSocVersion_GetPlatformInfos_Failed)
 {
     MOCKER(halGetSocVersion).stubs().will(invoke(halGetSocVersionStub));
-    MOCKER_CPP(&fe::PlatFormInfos::GetPlatformRes,
-        bool (fe::PlatFormInfos::*)(const std::string& label, const std::string& key, std::string& val))
-        .stubs().will(returnValue(false));
+    MOCKER_CPP(
+        &fe::PlatFormInfos::GetPlatformRes,
+        bool(fe::PlatFormInfos::*)(const std::string& label, const std::string& key, std::string& val))
+        .stubs()
+        .will(returnValue(false));
     ProcessModeManager processModeManager(deviceId, 0);
     std::string shortSocVersion;
     const auto ret = processModeManager.GetShortSocVersion(shortSocVersion);
@@ -3003,7 +2775,7 @@ TEST_F(ProcessManagerTest, GetShortSocVersion_GetPlatformInfos_Failed)
 TEST_F(ProcessManagerTest, GetDriverVersion)
 {
     uint64_t result = 1UL;
-    uint64_t *ptr = &result;
+    uint64_t* ptr = &result;
     uint64_t ptrRes = static_cast<uint64_t>((reinterpret_cast<uintptr_t>(ptr)));
     ProcessModeManager processModeManager(deviceId, 0);
     EXPECT_TRUE(processModeManager.UseStoredCapabityInfo(TSD_CAPABILITY_DRIVER_VERSION, ptrRes));

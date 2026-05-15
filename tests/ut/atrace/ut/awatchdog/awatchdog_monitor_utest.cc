@@ -21,31 +21,31 @@
 #include "slog_stub.h"
 
 extern "C" {
-    typedef struct AwdWatchDog {
-        struct AdiagList runList;
-        struct AdiagList newList;
-    } AwdWatchDog;
-    void AwdMonitorInit(void);
-    void AwdMonitorExit(void);
-    struct AwdWatchDog* AwdGetWatchDog(enum AwdWatchdogType type);
-    AwdThreadWatchdog *AwdWatchdogCreate(uint32_t moduleId, uint32_t timeout, AwatchdogCallbackFunc callback,
-    enum AwdWatchdogType type);
-    void AwdWatchdogDestroy(AwdThreadWatchdog *node);
+typedef struct AwdWatchDog {
+    struct AdiagList runList;
+    struct AdiagList newList;
+} AwdWatchDog;
+void AwdMonitorInit(void);
+void AwdMonitorExit(void);
+struct AwdWatchDog* AwdGetWatchDog(enum AwdWatchdogType type);
+AwdThreadWatchdog* AwdWatchdogCreate(
+    uint32_t moduleId, uint32_t timeout, AwatchdogCallbackFunc callback, enum AwdWatchdogType type);
+void AwdWatchdogDestroy(AwdThreadWatchdog* node);
 }
 
-class AwatchdogMonitorUtest: public testing::Test {
+class AwatchdogMonitorUtest : public testing::Test {
 protected:
     virtual void SetUp()
     {
         Clear();
-        system("mkdir -p " LLT_TEST_DIR );
-        AwdWatchDog *awd = AwdGetWatchDog(AWD_WATCHDOG_TYPE_THREAD);
+        system("mkdir -p " LLT_TEST_DIR);
+        AwdWatchDog* awd = AwdGetWatchDog(AWD_WATCHDOG_TYPE_THREAD);
         AdiagListInit(&awd->runList);
         AdiagListInit(&awd->newList);
     }
     void Clear()
     {
-        AwdWatchDog *awd = AwdGetWatchDog(AWD_WATCHDOG_TYPE_THREAD);
+        AwdWatchDog* awd = AwdGetWatchDog(AWD_WATCHDOG_TYPE_THREAD);
         AdiagListDestroy(&awd->runList);
         AdiagListDestroy(&awd->newList);
         system("rm -rf " LLT_TEST_DIR "/*");
@@ -56,13 +56,9 @@ protected:
         Clear();
     }
 
-    static void SetUpTestCase()
-    {
-    }
+    static void SetUpTestCase() {}
 
-    static void TearDownTestCase()
-    {
-    }
+    static void TearDownTestCase() {}
 };
 
 // TEST_F(AwatchdogMonitorUtest, TestMonitorInitCreateThreadFailed)
@@ -80,10 +76,7 @@ protected:
 //     AwdMonitorExit();
 // }
 
-void AwatchdogCallback(void *args)
-{
-    sleep(1);
-}
+void AwatchdogCallback(void* args) { sleep(1); }
 
 // TEST_F(AwatchdogMonitorUtest, TestMonitorTimeoutWithoutStart)
 // {
@@ -157,7 +150,7 @@ void AwatchdogCallback(void *args)
 // {
 //     EXPECT_CheckNoErrorLog();
 //     AwdMonitorInit();
-//     std::vector<std::future<int>> thread; 
+//     std::vector<std::future<int>> thread;
 //     thread.push_back(std::move(std::async([]{
 //         int timeout = 1;
 //         auto dog = AwdWatchdogCreate(ASCENDCL, timeout, AwatchdogCallback, AWD_WATCHDOG_TYPE_THREAD);

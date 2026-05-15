@@ -9,7 +9,7 @@
  */
 #ifndef __CCE_RUNTIME_CAPTURE_MODEL_HPP__
 #define __CCE_RUNTIME_CAPTURE_MODEL_HPP__
- 
+
 #include "model.hpp"
 #include "task_info.hpp"
 #include "stream.hpp"
@@ -44,27 +44,21 @@ public:
     explicit CaptureModel(ModelType type = RT_MODEL_CAPTURE_MODEL);
 
     ~CaptureModel() noexcept override;
- 
-    rtError_t Execute(Stream * const stm, int32_t timeout = -1) override;
-    rtError_t ExecuteAsync(Stream * const stm) override;
+
+    rtError_t Execute(Stream* const stm, int32_t timeout = -1) override;
+    rtError_t ExecuteAsync(Stream* const stm) override;
     rtError_t TearDown() override;
-    rtError_t AddStreamToCaptureModel(Stream * const stm);
-    rtError_t SetNotifyBeforeExecute(Stream * const exeStm, CaptureModel* const captureMdl);
-    rtError_t SetNotifyAfterExecute(Stream * const exeStm, CaptureModel* const captureMdl);
-    bool IsAddStream(const Stream *stm) const;
+    rtError_t AddStreamToCaptureModel(Stream* const stm);
+    rtError_t SetNotifyBeforeExecute(Stream* const exeStm, CaptureModel* const captureMdl);
+    rtError_t SetNotifyAfterExecute(Stream* const exeStm, CaptureModel* const captureMdl);
+    bool IsAddStream(const Stream* stm) const;
 
     void EnterCaptureNotify(const int32_t singleOperStmId, const int32_t captureStmId);
     void ExitCaptureNotify();
 
-    void SetCaptureModelStatus(RtCaptureModelStatus status)
-    {
-        captureModelStatus_ = status;
-    }
+    void SetCaptureModelStatus(RtCaptureModelStatus status) { captureModelStatus_ = status; }
 
-    RtCaptureModelStatus GetCaptureModelStatus() const
-    {
-        return captureModelStatus_;
-    }
+    RtCaptureModelStatus GetCaptureModelStatus() const { return captureModelStatus_; }
 
     void TerminateCapture()
     {
@@ -73,37 +67,26 @@ public:
         }
     }
 
-    bool IsCaptureReady() const
-    {
-        return (captureModelStatus_ == RtCaptureModelStatus::READY);
-    }
+    bool IsCaptureReady() const { return (captureModelStatus_ == RtCaptureModelStatus::READY); }
 
-    bool IsCaptureFinish() const
-    {
-        return (captureModelStatus_ > RtCaptureModelStatus::CAPTURE_INVALIDATED);
-    }
+    bool IsCaptureFinish() const { return (captureModelStatus_ > RtCaptureModelStatus::CAPTURE_INVALIDATED); }
 
     bool IsCapturing() const
     {
-        return ((captureModelStatus_ == RtCaptureModelStatus::CAPTURE_ACTIVE) ||
-                (captureModelStatus_ == RtCaptureModelStatus::CAPTURE_INVALIDATED));
+        return (
+            (captureModelStatus_ == RtCaptureModelStatus::CAPTURE_ACTIVE) ||
+            (captureModelStatus_ == RtCaptureModelStatus::CAPTURE_INVALIDATED));
     }
 
-    bool IsCaptureInvalid() const
-    {
-        return (captureModelStatus_ == RtCaptureModelStatus::CAPTURE_INVALIDATED);
-    }
+    bool IsCaptureInvalid() const { return (captureModelStatus_ == RtCaptureModelStatus::CAPTURE_INVALIDATED); }
 
-    bool IsUpdating() const
-    {
-        return (captureModelStatus_ == RtCaptureModelStatus::UPDATING);
-    }
+    bool IsUpdating() const { return (captureModelStatus_ == RtCaptureModelStatus::UPDATING); }
 
     bool CanUpdate() const
     {
-        return ((!IsCaptureModelRunning()) && 
-                (captureModelStatus_ == RtCaptureModelStatus::READY ||
-                 captureModelStatus_ == RtCaptureModelStatus::UPDATING));
+        return (
+            (!IsCaptureModelRunning()) && (captureModelStatus_ == RtCaptureModelStatus::READY ||
+                                           captureModelStatus_ == RtCaptureModelStatus::UPDATING));
     }
 
     void InsertSingleOperStmIdAndCaptureStmId(const int32_t singleOperStmId, const int32_t captureStmId)
@@ -111,62 +94,29 @@ public:
         singleOperStmIdAndCaptureStmIdMap_[singleOperStmId].insert(captureStmId);
     }
 
-    void InsertCaptureEvent(Event * const event)
-    {
-        captureEvents_.insert(event);
-    }
+    void InsertCaptureEvent(Event* const event) { captureEvents_.insert(event); }
 
-    std::set<Event *> GetCaptureEvent() const
-    {
-        return captureEvents_;
-    }
+    std::set<Event*> GetCaptureEvent() const { return captureEvents_; }
 
-    void InsertSingleOperEvent(Event * const event)
-    {
-        singleOperEvents_.insert(event);
-    }
+    void InsertSingleOperEvent(Event* const event) { singleOperEvents_.insert(event); }
 
-    void DeleteSingleOperEvent(Event * const event)
-    {
-        (void)singleOperEvents_.erase(event);
-    }
+    void DeleteSingleOperEvent(Event* const event) { (void)singleOperEvents_.erase(event); }
 
-    rtError_t ResetCaptureEvents(Stream * const stm) const;
+    rtError_t ResetCaptureEvents(Stream* const stm) const;
 
-    void AddNotify(Notify *notify)
-    {
-        addStreamNotifyList_.push_back(notify);
-    }
+    void AddNotify(Notify* notify) { addStreamNotifyList_.push_back(notify); }
 
-    void AddExeNotify(Notify *notify)
-    {
-        executeNotifyList_.push_back(notify);
-    }
+    void AddExeNotify(Notify* notify) { executeNotifyList_.push_back(notify); }
 
-    const std::map<Stream *, std::vector<Stream *>> &GetAddStreamMap()
-    {
-        return addStreamMap_;
-    }
+    const std::map<Stream*, std::vector<Stream*>>& GetAddStreamMap() { return addStreamMap_; }
 
-    void SetAddStreamMap(Stream *stm1, Stream *stm2)
-    {
-        addStreamMap_[stm1].push_back(stm2);
-    }
+    void SetAddStreamMap(Stream* stm1, Stream* stm2) { addStreamMap_[stm1].push_back(stm2); }
 
-    void InsertTaskGroupStreamId(const uint16_t streamId)
-    {
-        (void)taskGroupStmIds_.insert(streamId);
-    }
+    void InsertTaskGroupStreamId(const uint16_t streamId) { (void)taskGroupStmIds_.insert(streamId); }
 
-    std::set<uint16_t> & GetTaskGroupStreamIds()
-    {
-        return taskGroupStmIds_;
-    }
+    std::set<uint16_t>& GetTaskGroupStreamIds() { return taskGroupStmIds_; }
 
-    void DeleteTaskGroupStreamId(const uint16_t streamId)
-    {
-        (void)taskGroupStmIds_.erase(streamId);
-    }
+    void DeleteTaskGroupStreamId(const uint16_t streamId) { (void)taskGroupStmIds_.erase(streamId); }
 
     void ReplaceTaskGroupStreamId(const uint16_t oldStmId, const uint16_t newStmId)
     {
@@ -177,38 +127,29 @@ public:
         }
     }
 
-    void AddTaskGroupList(std::unique_ptr<TaskGroup> &taskGrp)
+    void AddTaskGroupList(std::unique_ptr<TaskGroup>& taskGrp)
     {
         const std::unique_lock<std::mutex> lk(taskGroupListMutex_);
         taskGroupList_.push_back(std::move(taskGrp));
     }
 
-    void SetTaskGroupErrCode(const rtError_t errCode)
-    {
-        taskGroupErrCode_ = errCode;
-    }
+    void SetTaskGroupErrCode(const rtError_t errCode) { taskGroupErrCode_ = errCode; }
 
-    rtError_t GetTaskGroupErrCode(void) const
-    {
-        return taskGroupErrCode_;
-    }
+    rtError_t GetTaskGroupErrCode(void) const { return taskGroupErrCode_; }
 
     void DebugDotPrintTaskGroups(const uint32_t deviceId) const;
     void ReportedStreamInfoForProfiling() const;
     void EraseStreamInfoForProfiling() const;
-    rtError_t SetShapeInfo(const Stream* const stm, const uint32_t taskId, const void * const infoPtr,
-                           const size_t infoSize);
+    rtError_t SetShapeInfo(
+        const Stream* const stm, const uint32_t taskId, const void* const infoPtr, const size_t infoSize);
     void ClearShapeInfo(const int32_t streamId, const uint32_t taskId);
-    void* GetShapeInfo(const int32_t streamId, const uint32_t taskId, size_t &infoSize) const;
+    void* GetShapeInfo(const int32_t streamId, const uint32_t taskId, size_t& infoSize) const;
 
-    rtError_t CacheLastTaskOpInfo(const void * const infoPtr, const size_t infoSize, const Stream * const stm);
+    rtError_t CacheLastTaskOpInfo(const void* const infoPtr, const size_t infoSize, const Stream* const stm);
     void ReportShapeInfoForProfiling() const;
     void SetModelCacheOpInfoSwitch(const uint32_t status) const;
 
-    uint32_t GetModelCacheOpInfoSwitch() const
-    {
-        return cacheOpInfoSwitch_;
-    }
+    uint32_t GetModelCacheOpInfoSwitch() const { return cacheOpInfoSwitch_; }
 
     void InsertRdmaPiValueModifyInfo(int32_t streamId, uint16_t taskId)
     {
@@ -216,84 +157,63 @@ public:
         (void)rdmaPiValueModifyTaskInfoMap_[streamId].insert(taskId);
     }
 
-    const std::unordered_map<int32_t, std::unordered_set<uint16_t>> &GetRdmaPiValueModifyTaskInfoMap() const
+    const std::unordered_map<int32_t, std::unordered_set<uint16_t>>& GetRdmaPiValueModifyTaskInfoMap() const
     {
         // 目前只有模型执行完后的notify wait的后处理才会调用这个函数，所以不需要加锁
         return rdmaPiValueModifyTaskInfoMap_;
     }
 
-    bool IsSoftwareSqEnable(void) const
-    {
-        return isSoftwareSqEnable_;
-    }
+    bool IsSoftwareSqEnable(void) const { return isSoftwareSqEnable_; }
 
-    void SetSoftwareSqEnable(void)
-    {
-        isSoftwareSqEnable_ = true;
-    }
+    void SetSoftwareSqEnable(void) { isSoftwareSqEnable_ = true; }
 
-    bool IsCaptureModelRunning(void) const
-    {
-        return (refCount_ != 0U);
-    }
+    bool IsCaptureModelRunning(void) const { return (refCount_ != 0U); }
 
-    bool ModelSqOperTryLock(void)
-    {
-        return sqBindMutex_.try_lock();
-    }
+    bool ModelSqOperTryLock(void) { return sqBindMutex_.try_lock(); }
 
-    void ModelSqOperUnLock(void)
-    {
-        return sqBindMutex_.unlock();
-    }
+    void ModelSqOperUnLock(void) { return sqBindMutex_.unlock(); }
 
-    void ResetTrackDataReportFlag()
-    {
-        trackDataReportFlag_ = false;
-    }
+    void ResetTrackDataReportFlag() { trackDataReportFlag_ = false; }
 
-    uint32_t GenerateSeqId()
-    {
-        return seqId_++;
-    }
+    uint32_t GenerateSeqId() { return seqId_++; }
 
     const TaskGroup* GetTaskGroup(uint16_t streamId, uint16_t taskId);
     void BackupArgHandle(const uint16_t streamId, const uint16_t taskId);
     rtError_t Update(void);
 
     rtError_t ReleaseNotifyId(void);
-    rtError_t UpdateNotifyId(Stream * const exeStream);
+    rtError_t UpdateNotifyId(Stream* const exeStream);
     // endGraph + alloc sq cq + Send sqe + bind sq cq + load complete + update task
-    rtError_t BuildSqCq(Stream * const exeStream);
+    rtError_t BuildSqCq(Stream* const exeStream);
     void DeconstructSqCq(void);
-    rtError_t ReleaseSqCq(uint32_t &releaseNum);
+    rtError_t ReleaseSqCq(uint32_t& releaseNum);
     void CaptureModelExecuteFinish(void);
-    rtError_t MarkStreamActiveTask(TaskInfo *streamActiveTask); // the task of stream active is need updated
+    rtError_t MarkStreamActiveTask(TaskInfo* streamActiveTask); // the task of stream active is need updated
                                                                 // after sq cq is allocated
-    rtError_t RestoreForSoftwareSq(Device * const dev);
-    
+    rtError_t RestoreForSoftwareSq(Device* const dev);
+
 private:
-    rtError_t AllocSqAddr(void) const;  // alloc sq addr
+    rtError_t AllocSqAddr(void) const; // alloc sq addr
     rtError_t AllocSqCqProc(const uint32_t streamNum) const;
     rtError_t BindSqCq(void);
     rtError_t UnBindSqCq(void);
     rtError_t UpdateStreamActiveTaskFuncCallMem(void);
     void ClearStreamActiveTask(void);
     Stream* GetOriginalCaptureStream(void) const;
-    rtError_t ExecuteCommon(Stream * const stm, int32_t timeout, const uint8_t executeMode);
+    rtError_t ExecuteCommon(Stream* const stm, int32_t timeout, const uint8_t executeMode);
     rtError_t BindSqCqAndSendSqe(void);
     rtError_t BindStreamToModel(void);
     void ReportCacheTrackData();
 
     RtCaptureModelStatus captureModelStatus_{RtCaptureModelStatus::NONE};
     mutable uint32_t cacheOpInfoSwitch_{0U}; // aclgraph stream status: 0: false, 1:true
-    std::map<int32_t, std::map<uint32_t, std::unique_ptr<uint8_t []>>> shapeInfos_;
+    std::map<int32_t, std::map<uint32_t, std::unique_ptr<uint8_t[]>>> shapeInfos_;
     std::unordered_map<int32_t, std::unordered_set<int32_t>> singleOperStmIdAndCaptureStmIdMap_;
-    std::set<Event *> singleOperEvents_;
-    std::set<Event *> captureEvents_;
-    std::map<Stream *, std::vector<Stream *>> addStreamMap_; // key为add进来的stream，value为隐式创建的stream
-    std::vector<Notify *> addStreamNotifyList_;
-    std::vector<Notify *> executeNotifyList_;
+    std::set<Event*> singleOperEvents_;
+    std::set<Event*> captureEvents_;
+    std::map<Stream*, std::vector<Stream*>> addStreamMap_; // key为add进来的stream，value为隐式创建的stream
+    std::vector<Notify*> addStreamNotifyList_;
+    std::vector<Notify*> executeNotifyList_;
     std::mutex notifyMutex_;
     std::mutex taskGroupListMutex_;
     std::set<uint16_t> taskGroupStmIds_;
@@ -301,20 +221,20 @@ private:
     rtError_t taskGroupErrCode_{RT_ERROR_NONE};
     std::unordered_map<int32_t, std::unordered_set<uint16_t>> rdmaPiValueModifyTaskInfoMap_;
     bool isSoftwareSqEnable_{false};
-    rtDeviceSqCqInfo_t *sqCqArray_{nullptr};
-    struct sq_switch_stream_info *switchInfo_{nullptr};
+    rtDeviceSqCqInfo_t* sqCqArray_{nullptr};
+    struct sq_switch_stream_info* switchInfo_{nullptr};
     uint32_t sqCqNum_{0U};
     std::mutex streamActiveTaskListMutex_;
-    std::vector<TaskInfo *> streamActiveTaskList_;
+    std::vector<TaskInfo*> streamActiveTaskList_;
     std::mutex sqBindMutex_;
     uint32_t refCount_{0U};
     bool isNeedUpdateEndGraph_{false};
     uint64_t beginCaptureTimeStamp_{0UL};
     bool trackDataReportFlag_{false};
     std::atomic<uint32_t> seqId_{0};
-    std::set<void *> argLoaderBackup_;
+    std::set<void*> argLoaderBackup_;
 };
-}
-}
- 
-#endif  // __CCE_RUNTIME_CAPTURE_MODEL_HPP__
+} // namespace runtime
+} // namespace cce
+
+#endif // __CCE_RUNTIME_CAPTURE_MODEL_HPP__

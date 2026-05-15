@@ -37,8 +37,8 @@ STATIC LogStatus SlogdServiceInit(int32_t devId, int32_t level, bool isDocker)
 
     // 3. start process monitor if not in docker
     ret = LogPmStart(SLOGD_MONITOR_FLAG, isDocker);
-    TWO_ACT_ERR_LOG(ret != LOG_SUCCESS, LogServiceExit(),
-        return LOG_FAILURE, "log monitor start failed and quit slogd process.");
+    TWO_ACT_ERR_LOG(
+        ret != LOG_SUCCESS, LogServiceExit(), return LOG_FAILURE, "log monitor start failed and quit slogd process.");
     return LOG_SUCCESS;
 }
 
@@ -63,11 +63,11 @@ STATIC void SlogdServiceExit(void)
  * @param [in]  : char *argv[]      cmdline param
  * @return      : ==0: sucess; !=0: failures
  */
-int32_t MAIN(int32_t argc, char **argv)
+int32_t MAIN(int32_t argc, char** argv)
 {
     SELF_LOG_INFO("slogd process init");
     // 1. init and parse args, -1 denotes pf, 32 to 63 denotes vf
-    struct SlogdOptions opt = { 0, 0, -1, false };
+    struct SlogdOptions opt = {0, 0, -1, false};
     LogStatus ret = SlogdInitArgs(argc, argv, &opt);
     ONE_ACT_NO_LOG(ret != LOG_SUCCESS, return LOG_FAILURE);
 
@@ -93,6 +93,6 @@ int32_t MAIN(int32_t argc, char **argv)
     SELF_LOG_ERROR("slogd process quit, signal=%d.", LogGetSigNo());
     LogTraceServiceExit();
     SlogdServiceExit();
-    
+
     return LOG_SUCCESS;
 }

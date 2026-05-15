@@ -18,13 +18,13 @@ namespace runtime {
 
 #if F_DESC("ModelTaskUpdate")
 
-void ConstructDavidSqeForModelUpdateTask(TaskInfo * const taskInfo, rtDavidSqe_t *const command, uint64_t sqBaseAddr)
+void ConstructDavidSqeForModelUpdateTask(TaskInfo* const taskInfo, rtDavidSqe_t* const command, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
-    MdlUpdateTaskInfo *mdlUpdateTaskInfo = &(taskInfo->u.mdlUpdateTask);
+    MdlUpdateTaskInfo* mdlUpdateTaskInfo = &(taskInfo->u.mdlUpdateTask);
     ConstructDavidSqeForHeadCommon(taskInfo, command);
-    RtDavidPlaceHolderSqe * const sqe = &(command->phSqe);
-    Stream * const stm = taskInfo->stream;
+    RtDavidPlaceHolderSqe* const sqe = &(command->phSqe);
+    Stream* const stm = taskInfo->stream;
     sqe->header.type = RT_DAVID_SQE_TYPE_PLACE_HOLDER;
     sqe->header.preP = 1U;
     sqe->taskType = TS_TASK_TYPE_MODEL_TASK_UPDATE;
@@ -37,18 +37,20 @@ void ConstructDavidSqeForModelUpdateTask(TaskInfo * const taskInfo, rtDavidSqe_t
     sqe->u.mdlTaskUpdateInfo.destaskId = mdlUpdateTaskInfo->destaskId;
     sqe->u.mdlTaskUpdateInfo.exeStreamId = mdlUpdateTaskInfo->exeStreamId;
 
-    RT_LOG(RT_LOG_INFO, "[tilingKey=%llu,blockDim=%llu,tilingTab=%llu,tilingTabLen=%u.",
-        mdlUpdateTaskInfo->tilingKeyOffset,
-        mdlUpdateTaskInfo->blockDimOffset,
-        mdlUpdateTaskInfo->tilingTabOffset, mdlUpdateTaskInfo->tilingTabLen);
+    RT_LOG(
+        RT_LOG_INFO, "[tilingKey=%llu,blockDim=%llu,tilingTab=%llu,tilingTabLen=%u.",
+        mdlUpdateTaskInfo->tilingKeyOffset, mdlUpdateTaskInfo->blockDimOffset, mdlUpdateTaskInfo->tilingTabOffset,
+        mdlUpdateTaskInfo->tilingTabLen);
 
     PrintDavidSqe(command, "ModelUpdateTask");
-    RT_LOG(RT_LOG_INFO, "Send TS_TASK_TYPE_MODEL_TASK_UPDATE succ,"
+    RT_LOG(
+        RT_LOG_INFO,
+        "Send TS_TASK_TYPE_MODEL_TASK_UPDATE succ,"
         "sqe_type=%u, pre_p=%u, stream_id=%u, task_id=%u, task_sn=%u, task_type=%u",
         sqe->header.type, sqe->header.preP, stm->Id_(), taskInfo->id, taskInfo->taskSn, sqe->taskType);
 }
 
 #endif
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

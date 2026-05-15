@@ -21,20 +21,19 @@ using namespace analysis::dvvp::common::error;
 using namespace ProfAPI;
 class PROF_TX_UTTEST : public testing::Test {
 protected:
-    virtual void SetUp() {
+    virtual void SetUp()
+    {
         MOCKER(dlopen).stubs().will(invoke(mmDlopen));
         MOCKER(dlsym).stubs().will(invoke(mmDlsym));
         MOCKER(dlclose).stubs().will(invoke(mmDlclose));
         MOCKER(dlerror).stubs().will(invoke(mmDlerror));
     }
-    virtual void TearDown() {
-        GlobalMockObject::verify();
-    }
+    virtual void TearDown() { GlobalMockObject::verify(); }
 };
 
 TEST_F(PROF_TX_UTTEST, PROF_ACLPOP)
 {
-    ProfTxPlugin::GetProftxInstance().ProftxApiInit((void*)0x1); 
+    ProfTxPlugin::GetProftxInstance().ProftxApiInit((void*)0x1);
     EXPECT_EQ(PROFILING_FAILED, ProfTxPlugin::GetProftxInstance().ProftxPop());
 }
 
@@ -52,7 +51,7 @@ TEST_F(PROF_TX_UTTEST, PROF_PROFACLRANGESTOP)
 
 TEST_F(PROF_TX_UTTEST, PROF_PROFACLSETSTAMPTRACEMESSAGE)
 {
-    const char *message = "hello";
+    const char* message = "hello";
     EXPECT_EQ(PROFILING_FAILED, ProfTxPlugin::GetProftxInstance().ProftxSetStampTraceMessage(nullptr, message, 6));
 }
 
@@ -87,16 +86,11 @@ TEST_F(PROF_TX_UTTEST, PROF_ACLPUSH)
     EXPECT_EQ(PROFILING_FAILED, ProfTxPlugin::GetProftxInstance().ProftxPush(nullptr));
 }
 
-void Fake_ProfAclDestroyStamp(void *)
-{
-    gFuncRunFlage = 2;
-}
+void Fake_ProfAclDestroyStamp(void*) { gFuncRunFlage = 2; }
 TEST_F(PROF_TX_UTTEST, PROF_ProfAclDestroyStamp)
 {
     GlobalMockObject::verify();
-    MOCKER(dlsym)
-    .stubs()
-    .will(returnValue((void *)&Fake_ProfAclDestroyStamp));
+    MOCKER(dlsym).stubs().will(returnValue((void*)&Fake_ProfAclDestroyStamp));
     ProfTxPlugin::GetProftxInstance().ProftxDestroyStamp(nullptr);
     EXPECT_EQ(2, gFuncRunFlage);
 }
@@ -117,9 +111,7 @@ TEST_F(PROF_TX_UTTEST, RuntimePluginBase)
     // Failed to get api stub[rtProfilerTraceEx] func
     EXPECT_EQ(PROFILING_SUCCESS, plugin->RuntimeApiInit());
     EXPECT_EQ(PROFILING_FAILED, plugin->ProfMarkEx(0, 0, 0, nullptr));
-    MOCKER(&ProfRuntimePlugin::GetPluginApiFunc)
-        .stubs()
-        .will(returnValue((void *)&rtProfilerTraceExStub2));
+    MOCKER(&ProfRuntimePlugin::GetPluginApiFunc).stubs().will(returnValue((void*)&rtProfilerTraceExStub2));
     EXPECT_EQ(PROFILING_FAILED, plugin->ProfMarkEx(0, 0, 0, nullptr));
     plugin->runtimeLibHandle_ = nullptr;
     plugin->runtimeApiInfoMap_.clear();
@@ -137,20 +129,20 @@ TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_Success)
             tensors[i].shape[j] = j + 1;
         }
     }
-    
+
     aclprofTensorInfo tensorInfo;
     tensorInfo.opNameId = 12345;
     tensorInfo.tensorNum = 5;
     tensorInfo.tensors = tensors;
-    
+
     uint64_t timeStampPush = 1000;
     uint64_t timeStampPop = 2000;
-    
-    MOCKER(MsprofReportAdditionalInfo)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
-    
-    EXPECT_EQ(PROFILING_SUCCESS, ProfTxPlugin::GetProftxInstance().ReportAdditionalInfo(&tensorInfo, timeStampPush, timeStampPop));
+
+    MOCKER(MsprofReportAdditionalInfo).stubs().will(returnValue(PROFILING_SUCCESS));
+
+    EXPECT_EQ(
+        PROFILING_SUCCESS,
+        ProfTxPlugin::GetProftxInstance().ReportAdditionalInfo(&tensorInfo, timeStampPush, timeStampPop));
 }
 
 TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_ZeroTensorNum)
@@ -159,15 +151,15 @@ TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_ZeroTensorNum)
     tensorInfo.opNameId = 12345;
     tensorInfo.tensorNum = 0;
     tensorInfo.tensors = nullptr;
-    
+
     uint64_t timeStampPush = 1000;
     uint64_t timeStampPop = 2000;
-    
-    MOCKER(MsprofReportAdditionalInfo)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
-    
-    EXPECT_EQ(PROFILING_SUCCESS, ProfTxPlugin::GetProftxInstance().ReportAdditionalInfo(&tensorInfo, timeStampPush, timeStampPop));
+
+    MOCKER(MsprofReportAdditionalInfo).stubs().will(returnValue(PROFILING_SUCCESS));
+
+    EXPECT_EQ(
+        PROFILING_SUCCESS,
+        ProfTxPlugin::GetProftxInstance().ReportAdditionalInfo(&tensorInfo, timeStampPush, timeStampPop));
 }
 
 TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_SingleTensor)
@@ -180,20 +172,20 @@ TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_SingleTensor)
     for (int j = 0; j < 3; j++) {
         tensor.shape[j] = j + 1;
     }
-    
+
     aclprofTensorInfo tensorInfo;
     tensorInfo.opNameId = 67890;
     tensorInfo.tensorNum = 1;
     tensorInfo.tensors = &tensor;
-    
+
     uint64_t timeStampPush = 500;
     uint64_t timeStampPop = 1500;
-    
-    MOCKER(MsprofReportAdditionalInfo)
-        .stubs()
-        .will(returnValue(PROFILING_SUCCESS));
-    
-    EXPECT_EQ(PROFILING_SUCCESS, ProfTxPlugin::GetProftxInstance().ReportAdditionalInfo(&tensorInfo, timeStampPush, timeStampPop));
+
+    MOCKER(MsprofReportAdditionalInfo).stubs().will(returnValue(PROFILING_SUCCESS));
+
+    EXPECT_EQ(
+        PROFILING_SUCCESS,
+        ProfTxPlugin::GetProftxInstance().ReportAdditionalInfo(&tensorInfo, timeStampPush, timeStampPop));
 }
 
 TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_ReportFailed)
@@ -205,18 +197,18 @@ TEST_F(PROF_TX_UTTEST, ReportAdditionalInfo_ReportFailed)
     tensor.shapeDim = 2;
     tensor.shape[0] = 10;
     tensor.shape[1] = 20;
-    
+
     aclprofTensorInfo tensorInfo;
     tensorInfo.opNameId = 11111;
     tensorInfo.tensorNum = 1;
     tensorInfo.tensors = &tensor;
-    
+
     uint64_t timeStampPush = 100;
     uint64_t timeStampPop = 200;
-    
-    MOCKER(MsprofReportAdditionalInfo)
-        .stubs()
-        .will(returnValue(PROFILING_FAILED));
-    
-    EXPECT_EQ(PROFILING_FAILED, ProfTxPlugin::GetProftxInstance().ReportAdditionalInfo(&tensorInfo, timeStampPush, timeStampPop));
+
+    MOCKER(MsprofReportAdditionalInfo).stubs().will(returnValue(PROFILING_FAILED));
+
+    EXPECT_EQ(
+        PROFILING_FAILED,
+        ProfTxPlugin::GetProftxInstance().ReportAdditionalInfo(&tensorInfo, timeStampPush, timeStampPop));
 }

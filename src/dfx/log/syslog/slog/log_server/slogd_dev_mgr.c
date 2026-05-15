@@ -36,10 +36,7 @@ void SlogdInitDeviceId(void)
     SELF_LOG_INFO("get device type=%ld", g_devType);
 }
 
-bool SlogdIsDevicePooling(void)
-{
-    return (g_devType == HAL_PRODUCT_TYPE_POD);
-}
+bool SlogdIsDevicePooling(void) { return (g_devType == HAL_PRODUCT_TYPE_POD); }
 
 uint32_t GetHostDeviceID(uint32_t deviceId)
 {
@@ -99,4 +96,3 @@ uint32_t GetDeviceSideDeviceId(uint32_t hostDevId)
     }
     return hostDevId;
 }
-

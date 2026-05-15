@@ -27,7 +27,8 @@ typedef enum {
     RT_KERNEL_DFX_INFO_INVALID = 0x7FFFFFFFU,
 } rtKernelDfxInfoType;
 
-typedef void (*rtKernelDfxInfoProFunc)(rtKernelDfxInfoType type, uint32_t coreType, uint32_t coreId, const uint8_t *buffer, size_t length);
+typedef void (*rtKernelDfxInfoProFunc)(
+    rtKernelDfxInfoType type, uint32_t coreType, uint32_t coreId, const uint8_t* buffer, size_t length);
 
 /**
  * @brief register dump function

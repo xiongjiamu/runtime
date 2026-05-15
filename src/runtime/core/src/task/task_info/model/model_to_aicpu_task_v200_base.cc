@@ -16,13 +16,12 @@
 namespace cce {
 namespace runtime {
 
-void ConstructDavidSqeForModelToAicpuTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe,
-    uint64_t sqBaseAddr)
+void ConstructDavidSqeForModelToAicpuTask(TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidStarsAicpuControlSqe *const sqe = &(davidSqe->aicpuControlSqe);
-    Stream * const stm = taskInfo->stream;
+    RtDavidStarsAicpuControlSqe* const sqe = &(davidSqe->aicpuControlSqe);
+    Stream* const stm = taskInfo->stream;
     sqe->header.type = RT_DAVID_SQE_TYPE_AICPU_D;
     sqe->header.blockDim = 1U;
 
@@ -56,10 +55,13 @@ void ConstructDavidSqeForModelToAicpuTask(TaskInfo * const taskInfo, rtDavidSqe_
 
     sqe->destPid = 0U;
     PrintDavidSqe(davidSqe, "ModelToAicpuTask");
-    RT_LOG(RT_LOG_INFO, "ModelToAicpuTask, topic_type=%u, cmd_type=%u, device_id=%u,"
-        "stream_id=%d, task_id=%hu, task_sn=%u.", static_cast<uint32_t>(sqe->topicType), taskInfo->u.modelToAicpuTask.cmdType,
-        taskInfo->stream->Device_()->Id_(), stm->Id_(), taskInfo->id, taskInfo->taskSn);
+    RT_LOG(
+        RT_LOG_INFO,
+        "ModelToAicpuTask, topic_type=%u, cmd_type=%u, device_id=%u,"
+        "stream_id=%d, task_id=%hu, task_sn=%u.",
+        static_cast<uint32_t>(sqe->topicType), taskInfo->u.modelToAicpuTask.cmdType, taskInfo->stream->Device_()->Id_(),
+        stm->Id_(), taskInfo->id, taskInfo->taskSn);
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

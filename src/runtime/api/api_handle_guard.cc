@@ -23,7 +23,7 @@ namespace cce {
 namespace runtime {
 namespace {
 
-rtError_t ReportApiHandleValidationError(const rtError_t errCode, const char_t *callerFuncName)
+rtError_t ReportApiHandleValidationError(const rtError_t errCode, const char_t* callerFuncName)
 {
     const std::string errorStr = RT_GET_ERRDESC(errCode);
     RT_LOG(RT_LOG_ERROR, "%s", errorStr.c_str());
@@ -34,7 +34,7 @@ rtError_t ReportApiHandleValidationError(const rtError_t errCode, const char_t *
 
 } // namespace
 
-rtError_t ValidateModelHandleForApi(rtModel_t handle, Model *&outRealObj, const char_t *callerFuncName)
+rtError_t ValidateModelHandleForApi(rtModel_t handle, Model*& outRealObj, const char_t* callerFuncName)
 {
     const rtError_t ret = GetValidatedObject<Model>(handle, outRealObj);
     if (ret == RT_ERROR_NONE) {
@@ -44,7 +44,7 @@ rtError_t ValidateModelHandleForApi(rtModel_t handle, Model *&outRealObj, const 
     }
 }
 
-rtError_t ValidateLabelHandleForApi(rtLabel_t handle, Label *&outRealObj, const char_t *callerFuncName)
+rtError_t ValidateLabelHandleForApi(rtLabel_t handle, Label*& outRealObj, const char_t* callerFuncName)
 {
     const rtError_t ret = GetValidatedObject<Label>(handle, outRealObj);
     if (ret == RT_ERROR_NONE) {
@@ -54,8 +54,8 @@ rtError_t ValidateLabelHandleForApi(rtLabel_t handle, Label *&outRealObj, const 
     }
 }
 
-rtError_t ValidateLabelHandleArrayForApi(rtLabel_t *handles, size_t count, std::vector<Label *> &outRealObjs,
-    const char_t *callerFuncName)
+rtError_t ValidateLabelHandleArrayForApi(
+    rtLabel_t* handles, size_t count, std::vector<Label*>& outRealObjs, const char_t* callerFuncName)
 {
     const rtError_t ret = GetValidatedObjectArray<Label>(handles, count, outRealObjs);
     if (ret == RT_ERROR_NONE) {
@@ -65,7 +65,7 @@ rtError_t ValidateLabelHandleArrayForApi(rtLabel_t *handles, size_t count, std::
     }
 }
 
-rtError_t ValidateStreamHandleForApi(rtStream_t handle, Stream *&outRealObj, const char_t *callerFuncName)
+rtError_t ValidateStreamHandleForApi(rtStream_t handle, Stream*& outRealObj, const char_t* callerFuncName)
 {
     const rtError_t ret = GetValidatedObject<Stream>(handle, outRealObj);
     if (ret == RT_ERROR_NONE) {
@@ -75,7 +75,7 @@ rtError_t ValidateStreamHandleForApi(rtStream_t handle, Stream *&outRealObj, con
     }
 }
 
-rtError_t ValidateEventHandleForApi(rtEvent_t handle, Event *&outRealObj, const char_t *callerFuncName)
+rtError_t ValidateEventHandleForApi(rtEvent_t handle, Event*& outRealObj, const char_t* callerFuncName)
 {
     const rtError_t ret = GetValidatedObject<Event>(handle, outRealObj);
     if (ret == RT_ERROR_NONE) {
@@ -85,7 +85,7 @@ rtError_t ValidateEventHandleForApi(rtEvent_t handle, Event *&outRealObj, const 
     }
 }
 
-rtError_t ValidateNotifyHandleForApi(rtNotify_t handle, Notify *&outRealObj, const char_t *callerFuncName)
+rtError_t ValidateNotifyHandleForApi(rtNotify_t handle, Notify*& outRealObj, const char_t* callerFuncName)
 {
     const rtError_t ret = GetValidatedObject<Notify>(handle, outRealObj);
     if (ret == RT_ERROR_NONE) {
@@ -95,7 +95,7 @@ rtError_t ValidateNotifyHandleForApi(rtNotify_t handle, Notify *&outRealObj, con
     }
 }
 
-rtError_t ValidateCountNotifyHandleForApi(rtCntNotify_t handle, CountNotify *&outRealObj, const char_t *callerFuncName)
+rtError_t ValidateCountNotifyHandleForApi(rtCntNotify_t handle, CountNotify*& outRealObj, const char_t* callerFuncName)
 {
     const rtError_t ret = GetValidatedObject<CountNotify>(handle, outRealObj);
     if (ret == RT_ERROR_NONE) {

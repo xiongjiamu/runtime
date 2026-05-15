@@ -26,7 +26,7 @@ extern "C" {
  * @param [in] stm      associated stream
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtStarsTaskLaunch(const void *taskSqe, uint32_t sqeLen, rtStream_t stm);
+RTS_API rtError_t rtStarsTaskLaunch(const void* taskSqe, uint32_t sqeLen, rtStream_t stm);
 
 /**
  * @ingroup rt_stars
@@ -38,7 +38,7 @@ RTS_API rtError_t rtStarsTaskLaunch(const void *taskSqe, uint32_t sqeLen, rtStre
  * @param [in] flag        dump flag
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtStarsTaskLaunchWithFlag(const void *taskSqe, uint32_t sqeLen, rtStream_t stm, uint32_t flag);
+RTS_API rtError_t rtStarsTaskLaunchWithFlag(const void* taskSqe, uint32_t sqeLen, rtStream_t stm, uint32_t flag);
 
 /**
  * @ingroup rt_stars
@@ -48,7 +48,7 @@ RTS_API rtError_t rtStarsTaskLaunchWithFlag(const void *taskSqe, uint32_t sqeLen
  * @param [in] flag         flag
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtCmoTaskLaunch(rtCmoTaskInfo_t *taskInfo, rtStream_t stm, uint32_t flag);
+RTS_API rtError_t rtCmoTaskLaunch(rtCmoTaskInfo_t* taskInfo, rtStream_t stm, uint32_t flag);
 
 /**
  * @ingroup dvrt_mem
@@ -60,19 +60,19 @@ RTS_API rtError_t rtCmoTaskLaunch(rtCmoTaskInfo_t *taskInfo, rtStream_t stm, uin
  * @param [in] flag             flag
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtCmoAddrTaskLaunch(void *cmoAddrInfo, uint64_t destMax, rtCmoOpCode_t cmoOpCode,
-    rtStream_t stm, uint32_t flag);
+RTS_API rtError_t
+rtCmoAddrTaskLaunch(void* cmoAddrInfo, uint64_t destMax, rtCmoOpCode_t cmoOpCode, rtStream_t stm, uint32_t flag);
 
 /**
  * @ingroup rt_stars
  * @brief launch common cmo task on the stream.
  * @param [in] srcAddrPtr     prefetch addrs
  * @param [in] srcLen         prefetch addrs load
- * @param [in] cmoType        opcode   
+ * @param [in] cmoType        opcode
  * @param [in] stm            stream
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtCmoAsync(void *srcAddrPtr, size_t srcLen, rtCmoOpCode_t cmoType, rtStream_t stm);
+RTS_API rtError_t rtCmoAsync(void* srcAddrPtr, size_t srcLen, rtCmoOpCode_t cmoType, rtStream_t stm);
 
 /**
  * @ingroup rt_stars
@@ -82,13 +82,13 @@ RTS_API rtError_t rtCmoAsync(void *srcAddrPtr, size_t srcLen, rtCmoOpCode_t cmoT
  * @param [in] flag         flag
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtBarrierTaskLaunch(rtBarrierTaskInfo_t *taskInfo, rtStream_t stm, uint32_t flag);
+RTS_API rtError_t rtBarrierTaskLaunch(rtBarrierTaskInfo_t* taskInfo, rtStream_t stm, uint32_t flag);
 
 /**
  * @ingroup rt_stars
  * @brief dvpp group handle.
  */
-typedef void *rtDvppGrp_t;
+typedef void* rtDvppGrp_t;
 
 typedef struct tagDvppGrpRptInfo {
     uint32_t deviceId;
@@ -100,7 +100,7 @@ typedef struct tagDvppGrpRptInfo {
     uint32_t accErrorCode;
 } rtDvppGrpRptInfo_t;
 
-typedef void (*rtDvppGrpCallback)(rtDvppGrpRptInfo_t *rptInfo);
+typedef void (*rtDvppGrpCallback)(rtDvppGrpRptInfo_t* rptInfo);
 
 /**
  * @ingroup rt_stars
@@ -109,7 +109,7 @@ typedef void (*rtDvppGrpCallback)(rtDvppGrpRptInfo_t *rptInfo);
  * @param [out] grp      group handle
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtDvppGroupCreate(rtDvppGrp_t *grp, uint32_t flags);
+RTS_API rtError_t rtDvppGroupCreate(rtDvppGrp_t* grp, uint32_t flags);
 
 /**
  * @ingroup rt_stars
@@ -130,7 +130,7 @@ RTS_API rtError_t rtDvppGroupDestory(rtDvppGrp_t grp);
  * @return RT_ERROR_INVALID_VALUE for error input
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtStreamCreateByGrp(rtStream_t *stm, int32_t priority, uint32_t flags, rtDvppGrp_t grp);
+RTS_API rtError_t rtStreamCreateByGrp(rtStream_t* stm, int32_t priority, uint32_t flags, rtDvppGrp_t grp);
 
 /**
  * @ingroup rt_stars
@@ -160,7 +160,7 @@ RTS_API rtError_t rtSetStreamTag(rtStream_t stm, uint32_t geOpTag);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtMultipleTaskInfoLaunch(const void *taskInfo, rtStream_t stm);
+RTS_API rtError_t rtMultipleTaskInfoLaunch(const void* taskInfo, rtStream_t stm);
 
 // general ctrl type
 typedef enum tagGeneralCtrlType {
@@ -189,7 +189,7 @@ typedef enum tagGeneralCtrlType {
  * @param [in] type             ctl type
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtGeneralCtrl(uintptr_t *ctrl, uint32_t num, uint32_t type);
+RTS_API rtError_t rtGeneralCtrl(uintptr_t* ctrl, uint32_t num, uint32_t type);
 
 /**
  * @ingroup rt_stars
@@ -197,15 +197,15 @@ RTS_API rtError_t rtGeneralCtrl(uintptr_t *ctrl, uint32_t num, uint32_t type);
  * @param [out] needTranslate
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtNeedDevVA2PA(bool *need);
- 
+RTS_API rtError_t rtNeedDevVA2PA(bool* need);
+
 /**
  * @ingroup rt_stars
  * @brief translate addr from va to pa
  * @param [in] devAddr translate addr
  * @param [in] len addr len
  * @param [in] stm stream
-* @param [in] isAsync async or sync
+ * @param [in] isAsync async or sync
  * @return RT_ERROR_NONE for ok, others failed
  */
 RTS_API rtError_t rtDevVA2PA(uint64_t devAddr, uint64_t len, rtStream_t stm, bool isAsync);
@@ -213,4 +213,4 @@ RTS_API rtError_t rtDevVA2PA(uint64_t devAddr, uint64_t len, rtStream_t stm, boo
 #if defined(__cplusplus)
 }
 #endif
-#endif  // CCE_RUNTIME_RT_STARS_H
+#endif // CCE_RUNTIME_RT_STARS_H

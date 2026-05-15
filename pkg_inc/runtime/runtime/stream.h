@@ -36,7 +36,7 @@ extern "C" {
 #define RT_STREAM_PRIMARY_FIRST_DEFAULT (0x80U)
 #define RT_STREAM_OVERFLOW (0x100U)
 #define RT_STREAM_FAST_LAUNCH (0x200U)
-#define RT_STREAM_FAST_SYNC   (0x400U)
+#define RT_STREAM_FAST_SYNC (0x400U)
 #define RT_STREAM_CP_PROCESS_USE (0x800U) // RT_STREAM_CP_PROCESS_USE does not support OR with other flags
 #define RT_STREAM_VECTOR_CORE_USE (0x1000U)
 #define RT_STREAM_ACSQ_LOCK (0x2000U)
@@ -48,7 +48,7 @@ extern "C" {
  * @brief stream config params
  */
 typedef struct TagStreamConfigHandle {
-    void *workPtr;
+    void* workPtr;
     size_t workSize;
     size_t flag;
     uint32_t priority;
@@ -64,9 +64,9 @@ typedef enum tagRtClearStep {
  * @brief stream capture mode
  */
 typedef enum tagRtStreamCaptureMode {
-    RT_STREAM_CAPTURE_MODE_GLOBAL       = 0,
+    RT_STREAM_CAPTURE_MODE_GLOBAL = 0,
     RT_STREAM_CAPTURE_MODE_THREAD_LOCAL = 1,
-    RT_STREAM_CAPTURE_MODE_RELAXED      = 2,
+    RT_STREAM_CAPTURE_MODE_RELAXED = 2,
 
     RT_STREAM_CAPTURE_MODE_MAX
 } rtStreamCaptureMode;
@@ -76,10 +76,11 @@ typedef enum tagRtStreamCaptureMode {
  * @brief stream capture status
  */
 typedef enum tagRtStreamCaptureStatus {
-    RT_STREAM_CAPTURE_STATUS_NONE        = 0, /* The stream is not capturing */
-    RT_STREAM_CAPTURE_STATUS_ACTIVE      = 1, /* The stream is capturing */
-    RT_STREAM_CAPTURE_STATUS_INVALIDATED = 2, /* The stream was capturing but an error has invalidated the capture sequence. 
-                                                 The capture sequence must be terminated with rtStreamEndCapture on the stream. */
+    RT_STREAM_CAPTURE_STATUS_NONE = 0,   /* The stream is not capturing */
+    RT_STREAM_CAPTURE_STATUS_ACTIVE = 1, /* The stream is capturing */
+    RT_STREAM_CAPTURE_STATUS_INVALIDATED =
+        2,                               /* The stream was capturing but an error has invalidated the capture sequence.
+                                            The capture sequence must be terminated with rtStreamEndCapture on the stream. */
 
     RT_STREAM_CAPTURE_STATUS_MAX
 } rtStreamCaptureStatus;
@@ -88,8 +89,8 @@ typedef enum tagRtStreamCaptureStatus {
  * @ingroup stream_type
  * @brief stream type
  */
-#define RT_NORMAL_STREAM    (0x00U)
-#define RT_HUGE_STREAM      (0x01U)
+#define RT_NORMAL_STREAM (0x00U)
+#define RT_HUGE_STREAM (0x01U)
 
 /**
  * priority level default value when create a stream
@@ -106,7 +107,7 @@ typedef enum tagRtStreamCaptureStatus {
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtStreamCreate(rtStream_t *stm, int32_t priority);
+RTS_API rtError_t rtStreamCreate(rtStream_t* stm, int32_t priority);
 
 /**
  * @ingroup dvrt_stream
@@ -117,7 +118,7 @@ RTS_API rtError_t rtStreamCreate(rtStream_t *stm, int32_t priority);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtStreamCreateWithFlagsExternal(rtStream_t *stm, int32_t priority, uint32_t flags);
+RTS_API rtError_t rtStreamCreateWithFlagsExternal(rtStream_t* stm, int32_t priority, uint32_t flags);
 
 /**
  * @ingroup dvrt_stream
@@ -128,7 +129,7 @@ RTS_API rtError_t rtStreamCreateWithFlagsExternal(rtStream_t *stm, int32_t prior
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtStreamCreateWithFlags(rtStream_t *stm, int32_t priority, uint32_t flags);
+RTS_API rtError_t rtStreamCreateWithFlags(rtStream_t* stm, int32_t priority, uint32_t flags);
 
 /**
  * @ingroup dvrt_stream
@@ -138,7 +139,7 @@ RTS_API rtError_t rtStreamCreateWithFlags(rtStream_t *stm, int32_t priority, uin
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtStreamCreateWithConfig(rtStream_t *stm, rtStreamConfigHandle *handle);
+RTS_API rtError_t rtStreamCreateWithConfig(rtStream_t* stm, rtStreamConfigHandle* handle);
 
 /**
  * @ingroup dvrt_stream
@@ -148,7 +149,7 @@ RTS_API rtError_t rtStreamCreateWithConfig(rtStream_t *stm, rtStreamConfigHandle
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtStreamGetPriority(const rtStream_t stm, uint32_t *priority);
+RTS_API rtError_t rtStreamGetPriority(const rtStream_t stm, uint32_t* priority);
 
 /**
  * @ingroup dvrt_stream
@@ -158,8 +159,7 @@ RTS_API rtError_t rtStreamGetPriority(const rtStream_t stm, uint32_t *priority);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtStreamGetFlags(const rtStream_t stm, uint32_t *flags);
-
+RTS_API rtError_t rtStreamGetFlags(const rtStream_t stm, uint32_t* flags);
 
 /**
  * @ingroup dvrt_stream
@@ -169,7 +169,7 @@ RTS_API rtError_t rtStreamGetFlags(const rtStream_t stm, uint32_t *flags);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtStreamGetSqid(const rtStream_t stm, uint32_t *sqId);
+RTS_API rtError_t rtStreamGetSqid(const rtStream_t stm, uint32_t* sqId);
 
 /**
  * @ingroup dvrt_stream
@@ -180,7 +180,7 @@ RTS_API rtError_t rtStreamGetSqid(const rtStream_t stm, uint32_t *sqId);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtStreamGetCqid(const rtStream_t stm, uint32_t *cqId, uint32_t *logicCqId);
+RTS_API rtError_t rtStreamGetCqid(const rtStream_t stm, uint32_t* cqId, uint32_t* logicCqId);
 
 /**
  * @ingroup dvrt_stream
@@ -191,7 +191,7 @@ RTS_API rtError_t rtStreamGetCqid(const rtStream_t stm, uint32_t *cqId, uint32_t
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtStreamGetWorkspace(const rtStream_t stm, void **workaddr, size_t *worksize);
+RTS_API rtError_t rtStreamGetWorkspace(const rtStream_t stm, void** workaddr, size_t* worksize);
 
 /**
  * @ingroup dvrt_stream
@@ -268,7 +268,7 @@ RTS_API rtError_t rtStreamQuery(rtStream_t stm);
  * @return RT_ERROR_NONE for complete
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetStreamId(rtStream_t stm, int32_t *streamId);
+RTS_API rtError_t rtGetStreamId(rtStream_t stm, int32_t* streamId);
 
 /**
  * @ingroup dvrt_stream
@@ -279,7 +279,7 @@ RTS_API rtError_t rtGetStreamId(rtStream_t stm, int32_t *streamId);
  * @return RT_ERROR_NONE for complete
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetMaxStreamAndTask(uint32_t streamType, uint32_t *maxStrCount, uint32_t *maxTaskCount);
+RTS_API rtError_t rtGetMaxStreamAndTask(uint32_t streamType, uint32_t* maxStrCount, uint32_t* maxTaskCount);
 
 /**
  * @ingroup dvrt_stream
@@ -289,7 +289,7 @@ RTS_API rtError_t rtGetMaxStreamAndTask(uint32_t streamType, uint32_t *maxStrCou
  * @return RT_ERROR_NONE for complete
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetAvailStreamNum(const uint32_t streamType, uint32_t * const streamCount);
+RTS_API rtError_t rtGetAvailStreamNum(const uint32_t streamType, uint32_t* const streamCount);
 
 /**
  * @ingroup dvrt_stream
@@ -298,7 +298,7 @@ RTS_API rtError_t rtGetAvailStreamNum(const uint32_t streamType, uint32_t * cons
  * @return RT_ERROR_NONE for complete
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-rtError_t rtGetAvailEventNum(uint32_t * const eventCount);
+rtError_t rtGetAvailEventNum(uint32_t* const eventCount);
 
 /**
  * @ingroup dvrt_stream
@@ -308,7 +308,7 @@ rtError_t rtGetAvailEventNum(uint32_t * const eventCount);
  * @return RT_ERROR_NONE for complete
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtNameStream(rtStream_t stm, const char_t *name);
+RTS_API rtError_t rtNameStream(rtStream_t stm, const char_t* name);
 
 /**
  * @brief execute extensible stream switch task
@@ -320,8 +320,9 @@ RTS_API rtError_t rtNameStream(rtStream_t stm, const char_t *name);
  * @param [in] dataType   data type of target value
  * @return RT_ERROR_NONE for complete
  */
-RTS_API rtError_t rtStreamSwitchEx(void *ptr, rtCondition_t condition, void *valuePtr, rtStream_t trueStream,
-                                   rtStream_t stm, rtSwitchDataType_t dataType);
+RTS_API rtError_t rtStreamSwitchEx(
+    void* ptr, rtCondition_t condition, void* valuePtr, rtStream_t trueStream, rtStream_t stm,
+    rtSwitchDataType_t dataType);
 
 /**
  * @ingroup dvrt_stream
@@ -344,8 +345,9 @@ RTS_API rtError_t rtStreamActive(rtStream_t activeStream, rtStream_t stm);
  * @param [in] dataType   data type of target value
  * @return RT_ERROR_NONE for complete
  */
-RTS_API rtError_t rtStreamSwitchN(void *ptr, uint32_t size, void *valuePtr, rtStream_t *trueStreamPtr,
-                                  uint32_t elementSize, rtStream_t stm, rtSwitchDataType_t dataType);
+RTS_API rtError_t rtStreamSwitchN(
+    void* ptr, uint32_t size, void* valuePtr, rtStream_t* trueStreamPtr, uint32_t elementSize, rtStream_t stm,
+    rtSwitchDataType_t dataType);
 
 /*
  * @ingroup dvrt_stream
@@ -356,8 +358,8 @@ RTS_API rtError_t rtStreamSwitchN(void *ptr, uint32_t size, void *valuePtr, rtSt
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtDebugRegisterForStream(rtStream_t stm, uint32_t flag, const void *addr,
-                                           uint32_t *streamId, uint32_t *taskId);
+RTS_API rtError_t
+rtDebugRegisterForStream(rtStream_t stm, uint32_t flag, const void* addr, uint32_t* streamId, uint32_t* taskId);
 
 /*
  * @ingroup rt_model
@@ -386,7 +388,7 @@ RTS_API rtError_t rtSetStreamOverflowSwitch(rtStream_t stm, uint32_t flags);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetStreamOverflowSwitch(rtStream_t stm, uint32_t *flags);
+RTS_API rtError_t rtGetStreamOverflowSwitch(rtStream_t stm, uint32_t* flags);
 
 /*
  * @ingroup dvrt_stream
@@ -396,7 +398,7 @@ RTS_API rtError_t rtGetStreamOverflowSwitch(rtStream_t stm, uint32_t *flags);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetStreamTag(rtStream_t stm, uint32_t *geOpTag);
+RTS_API rtError_t rtGetStreamTag(rtStream_t stm, uint32_t* geOpTag);
 
 /**
  * @ingroup dvrt_stream
@@ -423,7 +425,7 @@ RTS_API rtError_t rtStreamTaskClean(rtStream_t stm);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtCtxGetCurrentDefaultStream(rtStream_t *stm);
+RTS_API rtError_t rtCtxGetCurrentDefaultStream(rtStream_t* stm);
 
 /**
  * @ingroup dvrt_stream
@@ -433,7 +435,7 @@ RTS_API rtError_t rtCtxGetCurrentDefaultStream(rtStream_t *stm);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtRegStreamStateCallback(const char_t *regName, const rtStreamStateCallback callback);
+RTS_API rtError_t rtRegStreamStateCallback(const char_t* regName, const rtStreamStateCallback callback);
 
 /**
  * @ingroup dvrt_stream
@@ -462,7 +464,7 @@ RTS_API rtError_t rtStreamBeginCapture(rtStream_t stm, const rtStreamCaptureMode
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtStreamEndCapture(rtStream_t stm, rtModel_t *captureMdl);
+RTS_API rtError_t rtStreamEndCapture(rtStream_t stm, rtModel_t* captureMdl);
 
 /**
  * @ingroup dvrt_stream
@@ -473,8 +475,7 @@ RTS_API rtError_t rtStreamEndCapture(rtStream_t stm, rtModel_t *captureMdl);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtStreamGetCaptureInfo(rtStream_t stm, rtStreamCaptureStatus * const status,
-                                         rtModel_t *captureMdl);
+RTS_API rtError_t rtStreamGetCaptureInfo(rtStream_t stm, rtStreamCaptureStatus* const status, rtModel_t* captureMdl);
 
 /**
  * @ingroup dvrt_stream
@@ -484,10 +485,10 @@ RTS_API rtError_t rtStreamGetCaptureInfo(rtStream_t stm, rtStreamCaptureStatus *
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtThreadExchangeCaptureMode(rtStreamCaptureMode *mode);
+RTS_API rtError_t rtThreadExchangeCaptureMode(rtStreamCaptureMode* mode);
 
 #if defined(__cplusplus)
 }
 #endif
 
-#endif  // CCE_RUNTIME_STREAM_H
+#endif // CCE_RUNTIME_STREAM_H

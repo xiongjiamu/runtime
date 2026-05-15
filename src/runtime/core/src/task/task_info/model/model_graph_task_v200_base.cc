@@ -18,12 +18,12 @@ namespace runtime {
 
 #if F_DESC("AddEndGraphTask")
 
-void ConstructDavidSqeForAddEndGraphTask(TaskInfo * const taskInfo, rtDavidSqe_t *const davidSqe, uint64_t sqBaseAddr)
+void ConstructDavidSqeForAddEndGraphTask(TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidStarsAicpuKernelSqe * const sqe = &(davidSqe->aicpuSqe);
-    Stream * const stm = taskInfo->stream;
+    RtDavidStarsAicpuKernelSqe* const sqe = &(davidSqe->aicpuSqe);
+    Stream* const stm = taskInfo->stream;
 
     sqe->header.type = RT_DAVID_SQE_TYPE_AICPU_D;
     sqe->header.blockDim = 1U;
@@ -55,7 +55,7 @@ void ConstructDavidSqeForAddEndGraphTask(TaskInfo * const taskInfo, rtDavidSqe_t
     sqe->extraFieldHigh = 0U;
 
     sqe->subTopicId = 0U;
-    sqe->topicId = 3U; // EVENT_TS_HWTS_KERNEL
+    sqe->topicId = 3U;     // EVENT_TS_HWTS_KERNEL
     sqe->groupId = 0U;
     sqe->usrDataLen = 40U; // size: word4-13
     sqe->destPid = 0U;
@@ -63,12 +63,15 @@ void ConstructDavidSqeForAddEndGraphTask(TaskInfo * const taskInfo, rtDavidSqe_t
     sqe->res5 = 0xFFFFU;
 
     PrintDavidSqe(davidSqe, "AddEndGraphTask");
-    RT_LOG(RT_LOG_INFO, "AddEndGraphTask, topicType=%u, device_id=%u, stream_id=%d,"
-        "task_id=%hu, task_sn=%u.", static_cast<uint32_t>(sqe->topicType), taskInfo->stream->Device_()->Id_(),
-        stm->Id_(), taskInfo->id, taskInfo->taskSn);
+    RT_LOG(
+        RT_LOG_INFO,
+        "AddEndGraphTask, topicType=%u, device_id=%u, stream_id=%d,"
+        "task_id=%hu, task_sn=%u.",
+        static_cast<uint32_t>(sqe->topicType), taskInfo->stream->Device_()->Id_(), stm->Id_(), taskInfo->id,
+        taskInfo->taskSn);
 }
 
 #endif
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

@@ -19,20 +19,20 @@ namespace runtime {
 TIMESTAMP_EXTERN(rtReduceAsyncV2_part1);
 TIMESTAMP_EXTERN(rtReduceAsyncV2_part2);
 
-rtError_t ReduceAsyncV2(void * const dst, const void * const src, const uint64_t cpySize,
-    const rtRecudeKind_t kind, const rtDataType_t type, Stream * const stm, void * const overflowAddr)
+rtError_t ReduceAsyncV2(
+    void* const dst, const void* const src, const uint64_t cpySize, const rtRecudeKind_t kind, const rtDataType_t type,
+    Stream* const stm, void* const overflowAddr)
 {
     rtError_t error;
     TIMESTAMP_BEGIN(rtReduceAsyncV2_part1);
-    Device * const dev = stm->Device_();
-    Driver * const devDrv = dev->Driver_();
+    Device* const dev = stm->Device_();
+    Driver* const devDrv = dev->Driver_();
     const uint32_t deviceId = dev->Id_();
 
     if (devDrv != nullptr) {
         rtDevCapabilityInfo capabilityInfo = {};
         error = dev->GetDeviceCapabilities(capabilityInfo);
-        ERROR_RETURN_MSG_INNER(error, "Get chip capability failed, device_id=%u, retCode=%#x.",
-            deviceId, error);
+        ERROR_RETURN_MSG_INNER(error, "Get chip capability failed, device_id=%u, retCode=%#x.", deviceId, error);
 
         const uint32_t sdmaReduceSupport = capabilityInfo.sdma_reduce_support;
         const uint32_t offset = static_cast<uint32_t>(type);
@@ -47,7 +47,7 @@ rtError_t ReduceAsyncV2(void * const dst, const void * const src, const uint64_t
     TIMESTAMP_BEGIN(rtReduceAsyncV2_part2);
     TaskInfo submitTask = {};
     rtError_t errorReason;
-    TaskInfo *rtReduceAsyncV2Task = stm->AllocTask(&submitTask, TS_TASK_TYPE_REDUCE_ASYNC_V2, errorReason);
+    TaskInfo* rtReduceAsyncV2Task = stm->AllocTask(&submitTask, TS_TASK_TYPE_REDUCE_ASYNC_V2, errorReason);
     NULL_PTR_RETURN_MSG(rtReduceAsyncV2Task, errorReason);
 
     std::function<void()> const reduceAsyncV2TaskRecycle = [&, rtReduceAsyncV2Task]() {
@@ -55,9 +55,9 @@ rtError_t ReduceAsyncV2(void * const dst, const void * const src, const uint64_t
     };
     ScopeGuard taskGuarder(reduceAsyncV2TaskRecycle);
     rtReduceAsyncV2Task->u.reduceAsyncV2TaskInfo.overflowAddrOffset = INVALID_CONTEXT_OVERFLOW_OFFSET;
-    Context * const ctx = stm->Context_();
+    Context* const ctx = stm->Context_();
     if ((dev->GetTschVersion() >= static_cast<uint32_t>(TS_VERSION_REDUCV2_OPTIMIZE)) &&
-        (RtPtrToValue<void *>(overflowAddr) == RtPtrToValue<void *>(ctx->CtxGetOverflowAddr()))) {
+        (RtPtrToValue<void*>(overflowAddr) == RtPtrToValue<void*>(ctx->CtxGetOverflowAddr()))) {
         rtReduceAsyncV2Task->u.reduceAsyncV2TaskInfo.overflowAddrOffset = ctx->CtxGetOverflowAddrOffset();
     }
 

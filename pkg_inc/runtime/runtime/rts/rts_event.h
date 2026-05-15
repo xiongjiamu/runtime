@@ -28,18 +28,18 @@ typedef enum {
  * @ingroup event_flags
  * @brief event op bit flags
  */
-#define RT_EVENT_FLAG_DEFAULT         0x0U
-#define RT_EVENT_FLAG_SYNC            0x01U
-#define RT_EVENT_FLAG_TRACE_STREAM    0x02U
-#define RT_EVENT_FLAG_TIME_LINE       0x08U
-#define RT_EVENT_FLAG_EXTERNAL        0x20U
+#define RT_EVENT_FLAG_DEFAULT 0x0U
+#define RT_EVENT_FLAG_SYNC 0x01U
+#define RT_EVENT_FLAG_TRACE_STREAM 0x02U
+#define RT_EVENT_FLAG_TIME_LINE 0x08U
+#define RT_EVENT_FLAG_EXTERNAL 0x20U
 
 typedef enum {
-    NOTIFY_TABLE_SLICE  = 0U,
-    NOTIFY_CNT_ST_SLICE  = 1U,
-    NOTIFY_CNT_ADD_SLICE  = 2U,
-    NOTIFY_CNT_BIT_WR_SLICE  = 3U,
-    NOTIFY_CNT_BIT_CLR_SLICE  = 4U,
+    NOTIFY_TABLE_SLICE = 0U,
+    NOTIFY_CNT_ST_SLICE = 1U,
+    NOTIFY_CNT_ADD_SLICE = 2U,
+    NOTIFY_CNT_BIT_WR_SLICE = 3U,
+    NOTIFY_CNT_BIT_CLR_SLICE = 4U,
     NOTIFY_TYPE_MAX
 } rtNotifyType_t;
 
@@ -82,7 +82,7 @@ typedef struct {
  * @return ACL_RT_SUCCESS for ok
  * @return ACL_ERROR_RT_PARAM_INVALID for error input
  */
-RTS_API rtError_t rtsEventCreate(rtEvent_t *evt, uint64_t flag);
+RTS_API rtError_t rtsEventCreate(rtEvent_t* evt, uint64_t flag);
 
 /**
  * @ingroup dvrt_event
@@ -92,7 +92,7 @@ RTS_API rtError_t rtsEventCreate(rtEvent_t *evt, uint64_t flag);
  * @return ACL_RT_SUCCESS for ok
  * @return ACL_ERROR_RT_PARAM_INVALID for error input
  */
-RTS_API rtError_t rtsEventCreateEx(rtEvent_t *evt, uint64_t flag);
+RTS_API rtError_t rtsEventCreateEx(rtEvent_t* evt, uint64_t flag);
 
 /**
  * @ingroup dvrt_event
@@ -111,7 +111,7 @@ RTS_API rtError_t rtsEventDestroy(rtEvent_t evt);
  * @return ACL_RT_SUCCESS for ok
  * @return ACL_ERROR_RT_PARAM_INVALID for error input
  */
-RTS_API rtError_t rtsEventGetId(rtEvent_t evt, uint32_t *evtId);
+RTS_API rtError_t rtsEventGetId(rtEvent_t evt, uint32_t* evtId);
 
 /**
  * @ingroup dvrt_event
@@ -121,7 +121,7 @@ RTS_API rtError_t rtsEventGetId(rtEvent_t evt, uint32_t *evtId);
  * @return ACL_RT_SUCCESS  for ok
  * @return ACL_ERROR_RT_PARAM_INVALID for others
  */
-RTS_API rtError_t rtsEventQueryStatus(rtEvent_t evt, rtEventRecordStatus *status);
+RTS_API rtError_t rtsEventQueryStatus(rtEvent_t evt, rtEventRecordStatus* status);
 
 /**
  * @ingroup dvrt_event
@@ -162,7 +162,7 @@ RTS_API rtError_t rtsEventSynchronize(rtEvent_t evt, const int32_t timeout);
  * @param [in] evt  event handle
  * @return ACL_RT_SUCCESS for ok, errno for failed
  */
-RTS_API rtError_t rtsEventGetTimeStamp(uint64_t *timeStamp, rtEvent_t evt);
+RTS_API rtError_t rtsEventGetTimeStamp(uint64_t* timeStamp, rtEvent_t evt);
 
 /**
  * @ingroup dvrt_event
@@ -180,7 +180,7 @@ RTS_API rtError_t rtsEventReset(rtEvent_t evt, rtStream_t stm);
  * @return ACL_RT_SUCCESS for complete
  * @return ACL_ERROR_RT_PARAM_INVALID for error input
  */
-RTS_API rtError_t rtsEventGetAvailNum(uint32_t *eventCount);
+RTS_API rtError_t rtsEventGetAvailNum(uint32_t* eventCount);
 
 /**
  * @ingroup dvrt_event
@@ -190,7 +190,7 @@ RTS_API rtError_t rtsEventGetAvailNum(uint32_t *eventCount);
  * @param [in] endEvent  ending event
  * @return ACL_RT_SUCCESS for ok, errno for failed
  */
-RTS_API rtError_t rtsEventElapsedTime(float32_t *timeInterval, rtEvent_t startEvent, rtEvent_t endEvent);
+RTS_API rtError_t rtsEventElapsedTime(float32_t* timeInterval, rtEvent_t startEvent, rtEvent_t endEvent);
 
 /**
  * @ingroup dvrt_event
@@ -200,7 +200,7 @@ RTS_API rtError_t rtsEventElapsedTime(float32_t *timeInterval, rtEvent_t startEv
  * @return ACL_RT_SUCCESS for ok
  * @return ACL_ERROR_RT_PARAM_INVALID for error input
  */
-RTS_API rtError_t rtsNotifyCreate(rtNotify_t *notify, uint64_t flag);
+RTS_API rtError_t rtsNotifyCreate(rtNotify_t* notify, uint64_t flag);
 
 /**
  * @ingroup dvrt_event
@@ -240,7 +240,7 @@ RTS_API rtError_t rtsNotifyWaitAndReset(rtNotify_t notify, rtStream_t stm, uint3
  * @return ACL_RT_SUCCESS for ok
  * @return ACL_ERROR_RT_PARAM_INVALID for error input
  */
-RTS_API rtError_t rtsNotifyGetId(rtNotify_t notify, uint32_t *notifyId);
+RTS_API rtError_t rtsNotifyGetId(rtNotify_t notify, uint32_t* notifyId);
 
 /**
  * @ingroup dvrt_event
@@ -250,7 +250,7 @@ RTS_API rtError_t rtsNotifyGetId(rtNotify_t notify, uint32_t *notifyId);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsNotifyBatchReset(rtNotify_t *notifies, uint32_t num);
+RTS_API rtError_t rtsNotifyBatchReset(rtNotify_t* notifies, uint32_t num);
 
 /**
  * @ingroup dvrt_event
@@ -270,7 +270,7 @@ RTS_API rtError_t rtNotifyResetAll();
  *          RT_NOTIFY_EXPORT_FLAG_DISABLE_PID_VALIDATION : Remove the whitelist verification for PID.
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsNotifyGetExportKey(rtNotify_t notify, char_t *key,  uint32_t len, uint64_t flag);
+RTS_API rtError_t rtsNotifyGetExportKey(rtNotify_t notify, char_t* key, uint32_t len, uint64_t flag);
 
 /**
  * @ingroup dvrt_event
@@ -283,7 +283,7 @@ RTS_API rtError_t rtsNotifyGetExportKey(rtNotify_t notify, char_t *key,  uint32_
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtsNotifyImportByKey(rtNotify_t *notify, const char_t *key, uint64_t flag);
+RTS_API rtError_t rtsNotifyImportByKey(rtNotify_t* notify, const char_t* key, uint64_t flag);
 
 /**
  * @ingroup dvrt_event
@@ -307,7 +307,7 @@ RTS_API rtError_t rtsNotifySetImportPid(rtNotify_t notify, int32_t pid[], int nu
  * @return RT_ERROR_INVALID_VALUE for error input
  * @return RT_ERROR_DRV_ERR for driver error
  */
-RTS_API rtError_t rtNotifySetImportPidInterServer(rtNotify_t notify, const rtServerPid *serverPids, size_t num);
+RTS_API rtError_t rtNotifySetImportPidInterServer(rtNotify_t notify, const rtServerPid* serverPids, size_t num);
 
 /**
  * @ingroup rt_stars
@@ -316,17 +316,18 @@ RTS_API rtError_t rtNotifySetImportPidInterServer(rtNotify_t notify, const rtSer
  * @param [out] retCntNotify: count notify object
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtCntNotifyCreate(const int32_t deviceId, rtCntNotify_t * const cntNotify);
+RTS_API rtError_t rtCntNotifyCreate(const int32_t deviceId, rtCntNotify_t* const cntNotify);
 
 /**
  * @ingroup rt_stars
  * @brief create count notify
  * @param [in] deviceId
-* @param [in] flags: For details, see the definition of event.h
+ * @param [in] flags: For details, see the definition of event.h
  * @param [out] retCntNotify: count notify object
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtCntNotifyCreateWithFlag(const int32_t deviceId, rtCntNotify_t * const cntNotify, const uint32_t flags);
+RTS_API rtError_t
+rtCntNotifyCreateWithFlag(const int32_t deviceId, rtCntNotify_t* const cntNotify, const uint32_t flags);
 
 /**
  * @ingroup rt_stars
@@ -337,8 +338,8 @@ RTS_API rtError_t rtCntNotifyCreateWithFlag(const int32_t deviceId, rtCntNotify_
  * @param [in] mode record mode
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtCntNotifyRecord(rtCntNotify_t const inCntNotify, rtStream_t const stm,
-                                    const rtCntNtyRecordInfo_t * const info);
+RTS_API rtError_t
+rtCntNotifyRecord(rtCntNotify_t const inCntNotify, rtStream_t const stm, const rtCntNtyRecordInfo_t* const info);
 
 /**
  * @ingroup rt_stars
@@ -350,8 +351,8 @@ RTS_API rtError_t rtCntNotifyRecord(rtCntNotify_t const inCntNotify, rtStream_t 
  * @param [in] mode wait mode
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtCntNotifyWaitWithTimeout(rtCntNotify_t const inCntNotify, rtStream_t const stm,
-                                             const rtCntNtyWaitInfo_t * const info);
+RTS_API rtError_t
+rtCntNotifyWaitWithTimeout(rtCntNotify_t const inCntNotify, rtStream_t const stm, const rtCntNtyWaitInfo_t* const info);
 
 /**
  * @ingroup rt_stars
@@ -381,8 +382,8 @@ RTS_API rtError_t rtCntNotifyDestroy(rtCntNotify_t const inCntNotify);
  * @param [out] cntNotifyAddress count notify address
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtGetCntNotifyAddress(rtCntNotify_t const inCntNotify, uint64_t * const cntNotifyAddress,
-                                        rtNotifyType_t const regType);
+RTS_API rtError_t
+rtGetCntNotifyAddress(rtCntNotify_t const inCntNotify, uint64_t* const cntNotifyAddress, rtNotifyType_t const regType);
 
 /**
  * @ingroup rt_stars
@@ -391,7 +392,7 @@ RTS_API rtError_t rtGetCntNotifyAddress(rtCntNotify_t const inCntNotify, uint64_
  * @param [out] notifyId notifyId
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtGetCntNotifyId(rtCntNotify_t inCntNotify, uint32_t * const notifyId);
+RTS_API rtError_t rtGetCntNotifyId(rtCntNotify_t inCntNotify, uint32_t* const notifyId);
 
 /**
  * @ingroup rt_stars
@@ -399,7 +400,7 @@ RTS_API rtError_t rtGetCntNotifyId(rtCntNotify_t inCntNotify, uint32_t * const n
  * @param [out] retCntNotify: count notify object
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtCntNotifyCreateServer(rtCntNotify_t * const cntNotify, uint64_t flags);
+RTS_API rtError_t rtCntNotifyCreateServer(rtCntNotify_t* const cntNotify, uint64_t flags);
 
 typedef enum {
     RT_CNT_NOTIFY_RECORD_SET_VALUE_MODE = 0x0U,
@@ -423,8 +424,7 @@ typedef struct {
  * @param [in] info count notify info
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtsCntNotifyRecord(rtCntNotify_t cntNotify, rtStream_t stm,
-                                     rtCntNotifyRecordInfo_t *info);
+RTS_API rtError_t rtsCntNotifyRecord(rtCntNotify_t cntNotify, rtStream_t stm, rtCntNotifyRecordInfo_t* info);
 
 typedef enum {
     RT_CNT_NOTIFY_WAIT_LESS_MODE = 0x0U,
@@ -451,8 +451,7 @@ typedef struct {
  * @param [in] info count notify info
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtsCntNotifyWaitWithTimeout(rtCntNotify_t cntNotify, rtStream_t stm,
-                                              rtCntNotifyWaitInfo_t *info);
+RTS_API rtError_t rtsCntNotifyWaitWithTimeout(rtCntNotify_t cntNotify, rtStream_t stm, rtCntNotifyWaitInfo_t* info);
 
 /**
  * @ingroup rt_stars
@@ -471,10 +470,10 @@ RTS_API rtError_t rtsCntNotifyReset(rtCntNotify_t cntNotify, rtStream_t stm);
  * @param [out] notifyId notifyId
  * @return RT_ERROR_NONE for ok, others failed
  */
-RTS_API rtError_t rtsCntNotifyGetId(rtCntNotify_t cntNotify, uint32_t *notifyId);
+RTS_API rtError_t rtsCntNotifyGetId(rtCntNotify_t cntNotify, uint32_t* notifyId);
 
 #if defined(__cplusplus)
 }
 #endif
 
-#endif  // CCE_RUNTIME_RTS_EVENT_H
+#endif // CCE_RUNTIME_RTS_EVENT_H

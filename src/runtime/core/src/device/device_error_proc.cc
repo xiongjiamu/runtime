@@ -33,9 +33,8 @@ namespace runtime {
 const std::map<uint64_t, DeviceErrorProc::ErrorInfoProc> DeviceErrorProc::funcMap_ = {
     {AICORE_ERROR, &DeviceErrorProc::ProcessCoreErrorInfo},
     {AIVECTOR_ERROR, &DeviceErrorProc::ProcessCoreErrorInfo},
-    {SDMA_ERROR,   &DeviceErrorProc::ProcessSdmaErrorInfo},
-    {AICPU_ERROR,  &DeviceErrorProc::ProcessAicpuErrorInfo}
-};
+    {SDMA_ERROR, &DeviceErrorProc::ProcessSdmaErrorInfo},
+    {AICPU_ERROR, &DeviceErrorProc::ProcessAicpuErrorInfo}};
 AicErrorInfo DeviceErrorProc::error_pc[MAX_DEV_ID] = {{}};
 
 const std::map<uint64_t, std::string> DeviceErrorProc::errMsgCommMap_ = {
@@ -44,17 +43,17 @@ const std::map<uint64_t, std::string> DeviceErrorProc::errMsgCommMap_ = {
     {AICPU_ERROR, RT_AICPU_INNER_ERROR}};
 
 const std::map<uint64_t, std::string> DeviceErrorProc::cqeErrorMapInfo_ = {
-    {0,  "SUCCESS"},
-    {1,  "One of the following errors may occur: 1)Submission Descriptor read response error, "
-         "2)Invalid OPCODE in the SQE."},
-    {2,  "When the SQE translates a page table, the SMMU returns a Terminate error."},
-    {3,  "Reserved."},
-    {4,  "An error reported by the SDMA: can't access the DDR space."},
-    {5,  "An error is reported by the SDMA: the transfer address delivered by the SDMA is not mapped in the DAW."},
-    {6,  "An error is reported by the SDMA: the operation type is incorrect."},
-    {7,  "An error is reported by the SDMA: a DDRC error occurs during the SDMA transfer."},
-    {8,  "An error is reported by the SDMA: an ECC error occurs during the SDMA transfer."},
-    {9,  "An error is reported by the SDMA: a COMPERR error occurs during the SDMA transfer."},
+    {0, "SUCCESS"},
+    {1, "One of the following errors may occur: 1)Submission Descriptor read response error, "
+        "2)Invalid OPCODE in the SQE."},
+    {2, "When the SQE translates a page table, the SMMU returns a Terminate error."},
+    {3, "Reserved."},
+    {4, "An error reported by the SDMA: can't access the DDR space."},
+    {5, "An error is reported by the SDMA: the transfer address delivered by the SDMA is not mapped in the DAW."},
+    {6, "An error is reported by the SDMA: the operation type is incorrect."},
+    {7, "An error is reported by the SDMA: a DDRC error occurs during the SDMA transfer."},
+    {8, "An error is reported by the SDMA: an ECC error occurs during the SDMA transfer."},
+    {9, "An error is reported by the SDMA: a COMPERR error occurs during the SDMA transfer."},
     {10, "An error is reported by the SDMA: a COMPDATAERR error occurs during the SDMA transfer."},
     {11, "An error is reported by the SDMA: an overflow error occurs during the reduce operation."},
     {12, "An error is reported by the SDMA: an underflow error occurs during the reduce operation."},
@@ -72,8 +71,7 @@ const std::map<uint64_t, std::string> DeviceErrorProc::channelErrorMapInfo_ = {
     {SDMA_DMAA_ERR3, "Reserved"},
     {SDMA_AXIM_BERR, "AXIM Berr."},
     {SDMA_SQ_TABLE_ALL_ZERO, ""},
-    {SDMA_ERROR_TIMEOUT, "time out"}
-};
+    {SDMA_ERROR_TIMEOUT, "time out"}};
 
 namespace {
 enum RtCoreErrorType : std::uint8_t {
@@ -268,9 +266,9 @@ const std::map<uint64_t, std::string> DeviceErrorProc::errorMapInfo_ = {
     {CCU_DIV0, "Division by zero error."},
     {CCU_ILLEGAL_INSTR, "Illegal instruction, which is usually caused by unaligned UUB addresses."},
     {CCU_LOOP_CNT_ERR, "The loop count of the hardware loop instruction is 0."
-     " Possible cause: The compiler optimization is incorrect or the instruction is overwritten."},
+                       " Possible cause: The compiler optimization is incorrect or the instruction is overwritten."},
     {CCU_LOOP_ERR, "The loopend instruction is executed before executing loop instruction."
-     " Possible cause: The compiler optimization is incorrect or the instruction is overwritten."},
+                   " Possible cause: The compiler optimization is incorrect or the instruction is overwritten."},
     {CCU_NEG_SQRT, "The number of roots is negative. "},
     {CCU_UB_ECC, "A multi-bit ECC error occures when CCU reads/writes UB. See the RAS alarm handling."},
     {CUBE_INVLD_INPUT, "The data of L0a and L0b read back is the INF or NAN data."},
@@ -285,19 +283,20 @@ const std::map<uint64_t, std::string> DeviceErrorProc::errorMapInfo_ = {
     {CUBE_L0C_SELF_RDWR_CFLT, "The address for VEC to read L0C confilicts with that for CUBE to write L0C."},
     {CUBE_L0C_WRAP_AROUND, "The operation address of L0C exceeds the maximum range of L0C."},
     {IFU_BUS_ERR, "The address of instruction is illegal when the AIcore reads instructions from GM."
-     "Possible cause: The application unloads the operator binary in advance or stack corruption occurs."},
+                  "Possible cause: The application unloads the operator binary in advance or stack corruption occurs."},
     {MTE_AIPP_ILLEGAL_PARAM, "The configuration of AIPP is incorrect."},
     {MTE_BAS_RADDR_OBOUND, "The base address of the mte load3d instruction is out of bounds."},
     {MTE_BIU_RDWR_RESP, "MTE accesses an invalid GM address or the cross-device memory access times out."},
     {MTE_CIDX_OVERFLOW, "The C0 index of the mte load3d instruction overflows."},
     {MTE_DECOMP, "The number of load index entries is different from the number of data blocks "
-     "to be decompressed in the latest load decompressed data."},
+                 "to be decompressed in the latest load decompressed data."},
     {MTE_F1WPOS_LARGER_FSIZE, "The 1st filter window position of the mte load3d instruction is greater than "
-     "(Feature map size – Filter size)."},
+                              "(Feature map size – Filter size)."},
     {MTE_FMAP_LESS_KERNEL, "The feature map size of the mte load3d instruction is less than the kernel size."},
     {MTE_FMAPWH_LARGER_L1SIZE,
      "FeatureMapW * FeatureMapH * (CIndex + 1) of the mte load3d instruction is greater than L1 buffer size/32."},
-    {MTE_FPOS_LARGER_FSIZE, "The fetch position in filter of the mte load3d instruction is greater than the filter size."},
+    {MTE_FPOS_LARGER_FSIZE,
+     "The fetch position in filter of the mte load3d instruction is greater than the filter size."},
     {MTE_GDMA_ILLEGAL_BURST_LEN, "The burst length of the mte instruction is incorrect."},
     {MTE_GDMA_ILLEGAL_BURST_NUM, "The burst num of the mte command is incorrect."},
     {MTE_GDMA_READ_OVERFLOW, "The address for the MTE instruction to read on-chip buffer is out of bounds."},
@@ -310,13 +309,16 @@ const std::map<uint64_t, std::string> DeviceErrorProc::errorMapInfo_ = {
     {MTE_L0B_RDWR_CFLT, "L0B read/write conflict in the MTE (same address)."},
     {MTE_L1_ECC, "A multi-bit ECC error occurs when MTE reads/writes L1. See the RAS alarm handling."},
     {MTE_PADDING_CFG, "The error in mte load3d padding configuration."},
-    {MTE_READ_OVERFLOW, "The read address of the mte load2d instruction is greater than the maximum address of the source (L1)."},
-    {MTE_ROB_ECC, "A multi-bit ECC error occurs when MTE reads/writes the internal buffer. See the RAS alarm handling."},
+    {MTE_READ_OVERFLOW,
+     "The read address of the mte load2d instruction is greater than the maximum address of the source (L1)."},
+    {MTE_ROB_ECC,
+     "A multi-bit ECC error occurs when MTE reads/writes the internal buffer. See the RAS alarm handling."},
     {MTE_TLU_ECC, "An error occurred during the ECC check of the MTE TLU."},
     {MTE_UB_ECC, "A multi-bit ECC error occurs when MTE reads/writes UB. See the RAS alarm handling."},
     {MTE_UNZIP, "Decompression exception: length check or parity check or empty FIFO read or full FIFO write."},
     {MTE_WRITE_3D_OVERFLOW, "The write address of the mte load3d instruction is out of bounds."},
-    {MTE_WRITE_OVERFLOW, "The write address of the mte load2d instruction is greater than the maximum destination address."},
+    {MTE_WRITE_OVERFLOW,
+     "The write address of the mte load2d instruction is greater than the maximum destination address."},
     {VEC_DATA_EXCP_CCU, "Data from the CCU is abnormal."},
     {VEC_DATA_EXCP_MTE, "Data from the MTE is abnormal."},
     {VEC_DATA_EXCP_VEC, "Data from the VEC is abnormal."},
@@ -347,10 +349,10 @@ const std::map<uint64_t, std::string> DeviceErrorProc::errorMapInfo_ = {
     {VEC_INSTR_ADDR_MISALIGN, "The UB address accessed by the VEC instruction is not aligned."},
     {VEC_INSTR_ILLEGAL_CFG, "The VEC instruction parameter is invalid."},
     {VEC_INSTR_UNDEF, "The VEC instruction is abnormal. "
-     "Possible cause: The parameter violates the instruction constraints, the binary version does not match, or the instruction is overwritten."},
+                      "Possible cause: The parameter violates the instruction constraints, the binary version does not "
+                      "match, or the instruction is overwritten."},
     {CCU_ADDR_ERR, "The GM address accessed by scalar exceeds 48 bits."},
-    {CCU_BUS_ERR,
-     "The scalar instruction accesses an invalid GM address or the cross-device memory access times out."},
+    {CCU_BUS_ERR, "The scalar instruction accesses an invalid GM address or the cross-device memory access times out."},
     {MTE_ERR_ADDR_MISALIGN, "The access address of the MTE instruction is not aligned with the data type bit width."},
     {MTE_ERR_DW_PAD_CONF_ERR, "DEPTHWIS PADDING is incorrectly configured."},
     {MTE_ERR_DW_FMAP_H_ILLEGAL, "The value of H configured on the DEPTHWISE FMAP is less than 3."},
@@ -401,8 +403,7 @@ const std::map<uint64_t, std::string> DeviceErrorProc::errorMapInfo_ = {
     {CUBE_ILLEGAL_INSTR, "The CUBE instruction parameter is invalid."},
     {CCU_SAFETY_CRC_ERR, "MTE CRC error."},
     {MTE_TIMEOUT, "An exception is reported when the MTE instruction or data times out."},
-    {MTE_UB_RD_CFLT,
-     "When the MTE reads the ub, the ub read/write conflict occurs and an exception is reported."},
+    {MTE_UB_RD_CFLT, "When the MTE reads the ub, the ub read/write conflict occurs and an exception is reported."},
     {MTE_UB_WR_CFLT, "When the MTE writes to the UB, the UB read/write conflict is reported."},
     {MTE_KTABLE_WR_ADDR_OVERFLOW,
      "An exception is reported when a write address conflict occurs when the MTE is full."},
@@ -413,8 +414,10 @@ const std::map<uint64_t, std::string> DeviceErrorProc::errorMapInfo_ = {
     {CCU_UB_OVERFLOW_ERR, "The address for scalar to read/write UB is out of bounds."},
     {BIU_UNSPLIT_ERR, "An exception occurs on the BIU, for example, tag_id error or FIFO overflow."},
     {MTE_STB_ECC_ERR, "A multi-bit ECC error occurs when MTE read STB buffer. See the RAS alarm handling."},
-    {MTE_AIPP_ECC_ERR, "A multi-bit ECC error occurs when MTE read the internal buffer of AIPP. See the RAS alarm handling."},
-    {CCU_LSU_ATOMIC_ERR, "The scalar atomic instruction accesses the GM that is modified by scalar but is not written back."},
+    {MTE_AIPP_ECC_ERR,
+     "A multi-bit ECC error occurs when MTE read the internal buffer of AIPP. See the RAS alarm handling."},
+    {CCU_LSU_ATOMIC_ERR,
+     "The scalar atomic instruction accesses the GM that is modified by scalar but is not written back."},
     {CCU_CROSS_CORE_SET_OVFL_ERR,
      "The value of the flag counter for inter-core communication exceeds the maximum value 15."},
     {FIXP_ERR_OUT_WRITE_OVERFLOW, "The GM address accessed by FIXP exceeds 48 bits."},
@@ -463,7 +466,7 @@ static const std::map<uint64_t, std::string> g_aicpuErrorMapInfo = {
     {AE_STATUS_STRESS_DETECT_FAULT, "stress detect feature abnormal"},
     {AE_STATUS_STRESS_DETECT_FAULT_LOW, "The AICPU operator detects that the low-bit precision is abnormal"},
     {AE_STATUS_STRESS_DETECT_FAULT_LOW_OFFLINE,
-        "The AICPU operator detects that the low-bit precision is abnormal for offline scenarios "},
+     "The AICPU operator detects that the low-bit precision is abnormal for offline scenarios "},
     {AE_STATUS_STRESS_DETECT_FAULT_NORAS, "stress detect feature abnormal noras"},
     {AE_TASK_WAIT, "task wait for aicpu super task"},
     {AE_BAD_PARAM, "bad param"},
@@ -493,32 +496,37 @@ static const std::map<uint64_t, std::string> g_aicpuErrorMapInfo = {
     {AICPU_CUST_TASK_EXECUTE_TIMEOUT, "custom task execute timeout"},
     {AICPU_CUST_TASK_EXECUTE_PARAM_INVALID, "custom task execute param invalid"},
     {AICPU_CUST_INNER, "inner error"},
-    {AICPU_CUST_RESERVED, "reserved: inner error"}
-};
+    {AICPU_CUST_RESERVED, "reserved: inner error"}};
 
-DeviceErrorProc::DeviceErrorProc(Device *dev, uint32_t ringBufferSize)
-    : device_(dev), deviceRingBufferAddr_(nullptr), needProcNum_(0ULL), consumeNum_(0ULL),
-      ringBufferSize_(ringBufferSize), realFaultTaskPtr_(nullptr)
-{
-}
+DeviceErrorProc::DeviceErrorProc(Device* dev, uint32_t ringBufferSize)
+    : device_(dev),
+      deviceRingBufferAddr_(nullptr),
+      needProcNum_(0ULL),
+      consumeNum_(0ULL),
+      ringBufferSize_(ringBufferSize),
+      realFaultTaskPtr_(nullptr)
+{}
 
-DeviceErrorProc::DeviceErrorProc(Device *dev)
-    : device_(dev), deviceRingBufferAddr_(nullptr), needProcNum_(0ULL), consumeNum_(0ULL),
-      ringBufferSize_(DEVICE_RINGBUFFER_SIZE), realFaultTaskPtr_(nullptr)
-{
-}
+DeviceErrorProc::DeviceErrorProc(Device* dev)
+    : device_(dev),
+      deviceRingBufferAddr_(nullptr),
+      needProcNum_(0ULL),
+      consumeNum_(0ULL),
+      ringBufferSize_(DEVICE_RINGBUFFER_SIZE),
+      realFaultTaskPtr_(nullptr)
+{}
 
 DeviceErrorProc::~DeviceErrorProc() noexcept
 {
     const std::lock_guard<std::mutex> mutexLock(mutex_);
 
     if ((deviceRingBufferAddr_ != nullptr)) {
-        Driver * const devDrv = device_->Driver_();
+        Driver* const devDrv = device_->Driver_();
         (void)devDrv->DevMemFree(deviceRingBufferAddr_, device_->Id_());
         deviceRingBufferAddr_ = nullptr;
     }
     if ((fastRingBufferAddr_ != nullptr)) {
-        Driver * const devDrv = device_->Driver_();
+        Driver* const devDrv = device_->Driver_();
         devDrv->FreeFastRingBuffer(fastRingBufferAddr_, fastRingBufferSize_, device_->Id_());
         fastRingBufferAddr_ = nullptr;
     }
@@ -530,50 +538,54 @@ rtError_t DeviceErrorProc::GetQosInfoFromRingbuffer()
     NULL_PTR_RETURN(deviceRingBufferAddr_, RT_ERROR_DRV_MEMORY);
 
     constexpr uint32_t len = RTS_TIMEOUT_STREAM_SNAPSHOT_LEN + RUNTME_TSCH_CAPABILITY_LEN + QOS_INFO_LEN;
-    COND_RETURN_ERROR(len >= ringBufferSize_, RT_ERROR_INVALID_VALUE,
-        "ring buffer length invalid, ringBufferSize=%u(bytes), len=%u(bytes)",
-        ringBufferSize_, len);
+    COND_RETURN_ERROR(
+        len >= ringBufferSize_, RT_ERROR_INVALID_VALUE,
+        "ring buffer length invalid, ringBufferSize=%u(bytes), len=%u(bytes)", ringBufferSize_, len);
     const uint32_t qosOffset = ringBufferSize_ - len;
-    RtQos_t *devRtQos = RtValueToPtr<RtQos_t *>(RtPtrToValue<const void *>(deviceRingBufferAddr_) + qosOffset);
-    
+    RtQos_t* devRtQos = RtValueToPtr<RtQos_t*>(RtPtrToValue<const void*>(deviceRingBufferAddr_) + qosOffset);
+
     std::unique_ptr<char[]> hostAddr(new (std::nothrow) char[sizeof(RtQos_t)]);
     NULL_PTR_RETURN(hostAddr, RT_ERROR_MEMORY_ALLOCATION);
 
-    Driver * const devDrv = device_->Driver_();
-    rtError_t error = devDrv->MemCopySync(hostAddr.get(), sizeof(RtQos_t), devRtQos,
-        sizeof(RtQos_t), RT_MEMCPY_DEVICE_TO_HOST, false);
+    Driver* const devDrv = device_->Driver_();
+    rtError_t error = devDrv->MemCopySync(
+        hostAddr.get(), sizeof(RtQos_t), devRtQos, sizeof(RtQos_t), RT_MEMCPY_DEVICE_TO_HOST, false);
     ERROR_RETURN(error, "Failed to Memcpy from dev to host, len=%u(bytes)", sizeof(RtQos_t));
 
-    RtQos_t *hostRtQos = RtPtrToPtr<RtQos_t *, char_t *>(hostAddr.get());
-    if ((hostRtQos->header.magic != RINGBUFFER_QOS_MAGIC) ||
-        (hostRtQos->header.len != sizeof(hostRtQos->qos)) ||
+    RtQos_t* hostRtQos = RtPtrToPtr<RtQos_t*, char_t*>(hostAddr.get());
+    if ((hostRtQos->header.magic != RINGBUFFER_QOS_MAGIC) || (hostRtQos->header.len != sizeof(hostRtQos->qos)) ||
         ((hostRtQos->header.depth * sizeof(TsQosCfg_t)) > hostRtQos->header.len) ||
         (hostRtQos->header.depth <= (static_cast<uint32_t>(QosMasterType::MASTER_AIV_INS) -
-            static_cast<uint32_t>(QosMasterType::MASTER_AIC_DAT)))) {
+                                     static_cast<uint32_t>(QosMasterType::MASTER_AIC_DAT)))) {
         // 二包不兼容或者ringbuffer中的数据异常
         RT_LOG(RT_LOG_WARNING, "The qosinfo in ringbuffer is invalid, use ipc channel.");
         return RT_ERROR_INVALID_VALUE;
     }
 
     TsQosCfg_t tsQosCfgArray[hostRtQos->header.depth];
-    errno_t ret = memcpy_s(tsQosCfgArray, sizeof(tsQosCfgArray), hostRtQos->qos, hostRtQos->header.depth * sizeof(TsQosCfg_t));
-    COND_RETURN_WARN(ret != EOK, RT_ERROR_SEC_HANDLE, "Call memcpy_s failed, dst length=%zu, src length=%u, retCode=%d!",
+    errno_t ret =
+        memcpy_s(tsQosCfgArray, sizeof(tsQosCfgArray), hostRtQos->qos, hostRtQos->header.depth * sizeof(TsQosCfg_t));
+    COND_RETURN_WARN(
+        ret != EOK, RT_ERROR_SEC_HANDLE, "Call memcpy_s failed, dst length=%zu, src length=%u, retCode=%d!",
         sizeof(tsQosCfgArray), hostRtQos->header.depth * sizeof(TsQosCfg_t), ret);
     uint32_t index = 0;
     QosMasterConfigType_t aicoreQosCfg = {};
     for (size_t i = 0; i < hostRtQos->header.depth; i++) {
-        if (tsQosCfgArray[i].type >= static_cast<uint8_t>(QosMasterType::MASTER_AIC_DAT)
-            && tsQosCfgArray[i].type <= static_cast<uint8_t>(QosMasterType::MASTER_AIV_INS)) {
+        if (tsQosCfgArray[i].type >= static_cast<uint8_t>(QosMasterType::MASTER_AIC_DAT) &&
+            tsQosCfgArray[i].type <= static_cast<uint8_t>(QosMasterType::MASTER_AIV_INS)) {
             aicoreQosCfg.type = static_cast<QosMasterType>(tsQosCfgArray[i].type);
             aicoreQosCfg.mpamId = tsQosCfgArray[i].mpamId;
             aicoreQosCfg.qos = tsQosCfgArray[i].qos;
             aicoreQosCfg.pmg = tsQosCfgArray[i].pmg;
-            // replace_en、vf_en 和 mode 的映射关系维护在驱动中，这里值关注replace_en=1的场景，其他场景下mode继续保持非法值
+            // replace_en、vf_en 和 mode
+            // 的映射关系维护在驱动中，这里值关注replace_en=1的场景，其他场景下mode继续保持非法值
             if (tsQosCfgArray[i].replaceEn == 1) {
                 aicoreQosCfg.mode = 0;
             }
             index = static_cast<uint32_t>(tsQosCfgArray[i].type) - static_cast<uint32_t>(QosMasterType::MASTER_AIC_DAT);
-            RT_LOG(RT_LOG_INFO, "The QOS info from ringbuffer is: type=%u, mpamId=%u, qos=%u, pmg=%u, replaceEn=%u, index=%u.",
+            RT_LOG(
+                RT_LOG_INFO,
+                "The QOS info from ringbuffer is: type=%u, mpamId=%u, qos=%u, pmg=%u, replaceEn=%u, index=%u.",
                 static_cast<QosMasterType>(tsQosCfgArray[i].type), tsQosCfgArray[i].mpamId, tsQosCfgArray[i].qos,
                 tsQosCfgArray[i].pmg, tsQosCfgArray[i].replaceEn, index);
             device_->SetQosCfg(aicoreQosCfg, index);
@@ -583,29 +595,28 @@ rtError_t DeviceErrorProc::GetQosInfoFromRingbuffer()
     return RT_ERROR_NONE;
 }
 
-rtError_t DeviceErrorProc::GetTschCapability(const void *devMem) const
+rtError_t DeviceErrorProc::GetTschCapability(const void* devMem) const
 {
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_TSCH_PACAGE_COMPATABLE)) {
         return RT_ERROR_NONE;
     }
     constexpr uint32_t len = RTS_TIMEOUT_STREAM_SNAPSHOT_LEN + TSCH_CAPABILITY_LEN;
-    COND_RETURN_ERROR(len >= ringBufferSize_, RT_ERROR_INVALID_VALUE,
-        "ring buffer length invalid, ringBufferSize=%u(bytes), len=%u(bytes)",
-        ringBufferSize_, len);
+    COND_RETURN_ERROR(
+        len >= ringBufferSize_, RT_ERROR_INVALID_VALUE,
+        "ring buffer length invalid, ringBufferSize=%u(bytes), len=%u(bytes)", ringBufferSize_, len);
     const uint32_t tschOffset = ringBufferSize_ - len;
-    TschCapability *devTschCapa = RtValueToPtr<TschCapability *>(RtPtrToValue<const void *>(devMem) + tschOffset);
+    TschCapability* devTschCapa = RtValueToPtr<TschCapability*>(RtPtrToValue<const void*>(devMem) + tschOffset);
 
     std::unique_ptr<char[]> hostAddr(new (std::nothrow) char[sizeof(TschCapability)]);
     NULL_PTR_RETURN(hostAddr, RT_ERROR_MEMORY_ALLOCATION);
-    Driver * const devDrv = device_->Driver_();
-    const rtError_t error = devDrv->MemCopySync(hostAddr.get(), sizeof(TschCapability), devTschCapa,
-        sizeof(TschCapability), RT_MEMCPY_DEVICE_TO_HOST, false);
+    Driver* const devDrv = device_->Driver_();
+    const rtError_t error = devDrv->MemCopySync(
+        hostAddr.get(), sizeof(TschCapability), devTschCapa, sizeof(TschCapability), RT_MEMCPY_DEVICE_TO_HOST, false);
     ERROR_RETURN(error, "Failed to Memcpy from dev to host, len=%u(bytes)", ringBufferSize_);
 
-    TschCapability *tschCapa = RtPtrToPtr<TschCapability *, char_t *>(hostAddr.get());
+    TschCapability* tschCapa = RtPtrToPtr<TschCapability*, char_t*>(hostAddr.get());
     if ((tschCapa->header.magic != RINGBUFFER_CAPABILITY_MAGIC) ||
-        (tschCapa->header.depth != sizeof(tschCapa->capability)) ||
-        (tschCapa->header.head == tschCapa->header.tail)) {
+        (tschCapa->header.depth != sizeof(tschCapa->capability)) || (tschCapa->header.head == tschCapa->header.tail)) {
         RT_LOG(RT_LOG_EVENT, "Tsch not support capability feature, use old solution.");
         return RT_ERROR_NONE;
     }
@@ -616,11 +627,11 @@ rtError_t DeviceErrorProc::GetTschCapability(const void *devMem) const
     } else { // ring queue inversion
         capaLen = static_cast<uint32_t>(sizeof(tschCapa->capability));
     }
-    uint8_t *capa = new (std::nothrow) uint8_t[capaLen];
+    uint8_t* capa = new (std::nothrow) uint8_t[capaLen];
     NULL_PTR_RETURN(capa, RT_ERROR_MEMORY_ALLOCATION);
     const int ret = memcpy_s(capa, capaLen, tschCapa->capability, capaLen);
-    COND_PROC_RETURN_ERROR(ret != EOK, RT_ERROR_SEC_HANDLE, DELETE_A(capa),
-        "memcpy_s faild, ret=%d, len=%u", ret, capaLen);
+    COND_PROC_RETURN_ERROR(
+        ret != EOK, RT_ERROR_SEC_HANDLE, DELETE_A(capa), "memcpy_s faild, ret=%d, len=%u", ret, capaLen);
     device_->InitTschCapability(capa, capaLen, tschCapa->header.depth);
     device_->SetSupportFlipVersionSwitch();
     Runtime::Instance()->SetTilingkeyFlag(
@@ -628,23 +639,23 @@ rtError_t DeviceErrorProc::GetTschCapability(const void *devMem) const
     return RT_ERROR_NONE;
 }
 
-rtError_t DeviceErrorProc::WriteRuntimeCapability(const void *hostAddr) const
+rtError_t DeviceErrorProc::WriteRuntimeCapability(const void* hostAddr) const
 {
     if (!(device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_DEVICE_SET_RUNTIME_CAPABLITY))) {
         return RT_ERROR_NONE;
     }
     constexpr uint32_t len = RTS_TIMEOUT_STREAM_SNAPSHOT_LEN + RUNTME_TSCH_CAPABILITY_LEN;
-    COND_RETURN_ERROR(len >= ringBufferSize_, RT_ERROR_INVALID_VALUE,
-        "ring buffer length invalid, ringBufferSize=%u(bytes), len=%u(bytes)",
-        ringBufferSize_, len);
+    COND_RETURN_ERROR(
+        len >= ringBufferSize_, RT_ERROR_INVALID_VALUE,
+        "ring buffer length invalid, ringBufferSize=%u(bytes), len=%u(bytes)", ringBufferSize_, len);
     const uint32_t rtsOffset = ringBufferSize_ - len;
-    RuntimeCapability *hostRtCapa = RtValueToPtr<RuntimeCapability *>(RtPtrToValue<const void *>(hostAddr) + rtsOffset);
-    const uint32_t *capa = GetRtCapabilityTbl();
+    RuntimeCapability* hostRtCapa = RtValueToPtr<RuntimeCapability*>(RtPtrToValue<const void*>(hostAddr) + rtsOffset);
+    const uint32_t* capa = GetRtCapabilityTbl();
     const uint32_t capaLen = GetRtCapabilityTblLen();
     uint32_t posMax = 0;
     hostRtCapa->header.depth = sizeof(hostRtCapa->capability);
     for (uint32_t i = 0; i < capaLen; i++) {
-        const uint32_t pos = (capa[i] / ONE_BYTE_BITS ) % hostRtCapa->header.depth;
+        const uint32_t pos = (capa[i] / ONE_BYTE_BITS) % hostRtCapa->header.depth;
         hostRtCapa->capability[pos] |= 1U << (capa[i] % ONE_BYTE_BITS);
         posMax = pos > posMax ? pos : posMax;
     }
@@ -657,7 +668,7 @@ rtError_t DeviceErrorProc::WriteRuntimeCapability(const void *hostAddr) const
 
 rtError_t DeviceErrorProc::SendTaskToStopUseRingBuffer()
 {
-    void *devMem = nullptr;
+    void* devMem = nullptr;
     {
         const std::lock_guard<std::mutex> mutexLock(mutex_);
         if ((fastRingBufferAddr_ != nullptr)) {
@@ -695,11 +706,11 @@ rtError_t DeviceErrorProc::RingBufferRestore()
     ERROR_RETURN(error, "Failed to write runtime capability, errorcode=%u.", error);
 
     // 将结果拷贝的device侧
-    Driver * const devDrv = device_->Driver_();
-    error = devDrv->MemCopySync(deviceRingBufferAddr_, static_cast<uint64_t>(ringBufferSize_), hostdata.data(),
+    Driver* const devDrv = device_->Driver_();
+    error = devDrv->MemCopySync(
+        deviceRingBufferAddr_, static_cast<uint64_t>(ringBufferSize_), hostdata.data(),
         static_cast<uint64_t>(ringBufferSize_), RT_MEMCPY_HOST_TO_DEVICE, false);
-    ERROR_RETURN(error, "Failed to memcpy from host to dev, len=%u(bytes), errorcode=%u.",
-        ringBufferSize_, error);
+    ERROR_RETURN(error, "Failed to memcpy from host to dev, len=%u(bytes), errorcode=%u.", ringBufferSize_, error);
 
     // create task to transfer the addr to device.
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
@@ -710,7 +721,7 @@ rtError_t DeviceErrorProc::RingBufferRestore()
     ERROR_RETURN(error, "Failed to create ring buffer, errorcode=%u.", error);
 
     if (fastRingBufferAddr_ != nullptr) {
-        NpuDriver *npuDrv = dynamic_cast<NpuDriver*>(devDrv);
+        NpuDriver* npuDrv = dynamic_cast<NpuDriver*>(devDrv);
         if (npuDrv != nullptr) {
             error = npuDrv->SetMemSharing(fastRingBufferAddr_, fastRingBufferSize_, device_->Id_());
             ERROR_RETURN(error, "Failed to set fast ring buffer, errorcode=%u.", error);
@@ -726,14 +737,16 @@ rtError_t DeviceErrorProc::CreateDeviceRingBufferAndSendTask()
         const std::lock_guard<std::mutex> mutexLock(mutex_);
         COND_RETURN_WITH_NOLOG(deviceRingBufferAddr_ != nullptr, RT_ERROR_NONE)
     }
-    void *devMem = nullptr;
-    Driver * const devDrv = device_->Driver_();
-    Runtime * const rtInstance = Runtime::Instance();
+    void* devMem = nullptr;
+    Driver* const devDrv = device_->Driver_();
+    Runtime* const rtInstance = Runtime::Instance();
     const rtMemType_t memType = rtInstance->GetTsMemType(MEM_REQUEST_FEATURE_DEFAULT, ringBufferSize_);
     rtError_t error = devDrv->DevMemAlloc(&devMem, static_cast<uint64_t>(ringBufferSize_), memType, device_->Id_());
-    COND_RETURN_WARN(error != RT_ERROR_NONE, RT_ERROR_DRV_MEMORY,
-                     "Failed to alloc huge page device memory for ring buffer in device, size=%u(bytes)."
-                     " ring buffer feature can't work.", ringBufferSize_);
+    COND_RETURN_WARN(
+        error != RT_ERROR_NONE, RT_ERROR_DRV_MEMORY,
+        "Failed to alloc huge page device memory for ring buffer in device, size=%u(bytes)."
+        " ring buffer feature can't work.",
+        ringBufferSize_);
     NULL_PTR_RETURN(devMem, RT_ERROR_DRV_MEMORY);
 
     std::unique_ptr<char[]> hostAddr(new (std::nothrow) char[ringBufferSize_]);
@@ -742,10 +755,11 @@ rtError_t DeviceErrorProc::CreateDeviceRingBufferAndSendTask()
 
     error = WriteRuntimeCapability(hostAddr.get());
     ERROR_GOTO(error, ERROR_FREE, "Failed to write runtime capability, errorcode=%u.", error);
-    error = devDrv->MemCopySync(devMem, static_cast<uint64_t>(ringBufferSize_), hostAddr.get(),
-        static_cast<uint64_t>(ringBufferSize_), RT_MEMCPY_HOST_TO_DEVICE, false);
-    ERROR_GOTO(error, ERROR_FREE, "Failed to memcpy from host to dev, len=%u(bytes), errorcode=%u.",
-        ringBufferSize_, error);
+    error = devDrv->MemCopySync(
+        devMem, static_cast<uint64_t>(ringBufferSize_), hostAddr.get(), static_cast<uint64_t>(ringBufferSize_),
+        RT_MEMCPY_HOST_TO_DEVICE, false);
+    ERROR_GOTO(
+        error, ERROR_FREE, "Failed to memcpy from host to dev, len=%u(bytes), errorcode=%u.", ringBufferSize_, error);
 
     // create task to transfer the addr to device.
     if (device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_TASK_ALLOC_FROM_STREAM_POOL)) {
@@ -778,7 +792,7 @@ rtError_t DeviceErrorProc::DestroyDeviceRingBuffer()
         const std::unique_lock<std::mutex> mutexLock(mutex_);
         // if addr is nullptr ,it don`t need to relase, directly to return.
         NULL_PTR_RETURN(deviceRingBufferAddr_, RT_ERROR_NONE);
-        Driver * const devDrv = device_->Driver_();
+        Driver* const devDrv = device_->Driver_();
         const rtError_t error = devDrv->DevMemFree(deviceRingBufferAddr_, device_->Id_());
         ERROR_RETURN(error, "Failed to release device memory, device_id=%u.", device_->Id_());
         deviceRingBufferAddr_ = nullptr;
@@ -787,14 +801,14 @@ rtError_t DeviceErrorProc::DestroyDeviceRingBuffer()
     return RT_ERROR_NONE;
 }
 
-rtError_t DeviceErrorProc::ProcRingBufferTask(const void * const devMem, const bool delFlag, const uint32_t len)
+rtError_t DeviceErrorProc::ProcRingBufferTask(const void* const devMem, const bool delFlag, const uint32_t len)
 {
     /* ctrl stream  */
     NULL_PTR_RETURN(device_, RT_ERROR_DEVICE_NULL);
-    auto * const factory = device_->GetTaskFactory();
+    auto* const factory = device_->GetTaskFactory();
 
     TaskInfo taskSubmit = {};
-    TaskInfo *tsk = &taskSubmit;
+    TaskInfo* tsk = &taskSubmit;
     Stream* stm = device_->GetCtrlStream(device_->PrimaryStream_());
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     tsk->stream = stm;
@@ -822,9 +836,8 @@ ERROR_TASK:
     return error;
 }
 
-rtError_t DeviceErrorProc::ProcessSdmaErrorInfo(const DeviceErrorInfo * const info,
-                                                const uint64_t errorNumber,
-                                                const Device *const dev)
+rtError_t DeviceErrorProc::ProcessSdmaErrorInfo(
+    const DeviceErrorInfo* const info, const uint64_t errorNumber, const Device* const dev)
 {
     UNUSED(dev);
     std::string str = "the channel exist the following problems:";
@@ -857,22 +870,22 @@ rtError_t DeviceErrorProc::ProcessSdmaErrorInfo(const DeviceErrorInfo * const in
             str += it->second;
         }
     }
-    RT_LOG_CALL_MSG(ERR_MODULE_GE, "The error from device(%u), serial number is %" PRIu64 ". "
+    RT_LOG_CALL_MSG(
+        ERR_MODULE_GE,
+        "The error from device(%u), serial number is %" PRIu64 ". "
         "there is a sdma error, sdma channel is %#" PRIx64 ", "
         "%s"
         "it's config include: "
         "setting1=%#" PRIx64 ", setting2=%#" PRIx64 ", setting3=%#" PRIx64 ", sq base addr=%#" PRIx64,
-        info->u.sdmaErrorInfo.deviceId, errorNumber,
-        info->u.sdmaErrorInfo.channel, str.c_str(),
-        info->u.sdmaErrorInfo.setting1, info->u.sdmaErrorInfo.setting2,
-        info->u.sdmaErrorInfo.setting3, info->u.sdmaErrorInfo.sqBaseAddr);
+        info->u.sdmaErrorInfo.deviceId, errorNumber, info->u.sdmaErrorInfo.channel, str.c_str(),
+        info->u.sdmaErrorInfo.setting1, info->u.sdmaErrorInfo.setting2, info->u.sdmaErrorInfo.setting3,
+        info->u.sdmaErrorInfo.sqBaseAddr);
 
     return RT_ERROR_NONE;
 }
 
-rtError_t DeviceErrorProc::ProcessAicpuErrorInfo(const DeviceErrorInfo * const info,
-                                                 const uint64_t errorNumber,
-                                                 const Device *const dev)
+rtError_t DeviceErrorProc::ProcessAicpuErrorInfo(
+    const DeviceErrorInfo* const info, const uint64_t errorNumber, const Device* const dev)
 {
     UNUSED(dev);
     UNUSED(errorNumber);
@@ -882,33 +895,34 @@ rtError_t DeviceErrorProc::ProcessAicpuErrorInfo(const DeviceErrorInfo * const i
     if (it != g_aicpuErrorMapInfo.end()) {
         msg = (it->second).c_str();
     }
-    RT_LOG_CALL_MSG(ERR_MODULE_AICPU,
+    RT_LOG_CALL_MSG(
+        ERR_MODULE_AICPU,
         "An exception occurred during AICPU execution, stream_id:%u, task_id:%u, errcode:%" PRIu64 ", msg:%s",
-        info->u.aicpuErrorInfo.stream_id,
-        info->u.aicpuErrorInfo.task_id,
-        errcode, msg.c_str());
+        info->u.aicpuErrorInfo.stream_id, info->u.aicpuErrorInfo.task_id, errcode, msg.c_str());
     return RT_ERROR_NONE;
 }
 
-rtError_t DeviceErrorProc::ProcessOneElementInRingBuffer(const DevRingBufferCtlInfo * const ctlInfo,
-    uint32_t head, const uint32_t tail) const
+rtError_t DeviceErrorProc::ProcessOneElementInRingBuffer(
+    const DevRingBufferCtlInfo* const ctlInfo, uint32_t head, const uint32_t tail) const
 {
     const uint32_t tschVer = device_->GetTschVersion();
     size_t headSize = sizeof(DevRingBufferCtlInfo);
     size_t elementSize;
     if (tschVer < static_cast<uint32_t>(TS_VERSION_AIC_ERR_REG_EXT)) {
         headSize = sizeof(DevRingBufferCtlInfo) - sizeof(uint64_t); // old tsch version head is 8bytes small
-        elementSize = RINGBUFFER_ONE_ELEMENT_LENGTH;  // default is 4K, extern size should use tsch's size
+        elementSize = RINGBUFFER_ONE_ELEMENT_LENGTH;                // default is 4K, extern size should use tsch's size
     } else {
         elementSize = ctlInfo->elementSize;
     }
 
-    RT_LOG(RT_LOG_DEBUG, "it needs process %u errorMessages, tschVer=%u, headSize=%zu, elementSize=%zu.",
-           ((tail - head) + ctlInfo->ringBufferLen) % ctlInfo->ringBufferLen, tschVer, headSize, elementSize);
+    RT_LOG(
+        RT_LOG_DEBUG, "it needs process %u errorMessages, tschVer=%u, headSize=%zu, elementSize=%zu.",
+        ((tail - head) + ctlInfo->ringBufferLen) % ctlInfo->ringBufferLen, tschVer, headSize, elementSize);
 
     while (head != tail) {
-        const uint8_t * const infoAddr = RtPtrToPtr<const uint8_t *, const DevRingBufferCtlInfo *>(ctlInfo) + headSize + (head * elementSize);
-        const RingBufferElementInfo * const info = RtPtrToPtr<const RingBufferElementInfo *, const uint8_t *>(infoAddr);
+        const uint8_t* const infoAddr =
+            RtPtrToPtr<const uint8_t*, const DevRingBufferCtlInfo*>(ctlInfo) + headSize + (head * elementSize);
+        const RingBufferElementInfo* const info = RtPtrToPtr<const RingBufferElementInfo*, const uint8_t*>(infoAddr);
 
         RT_LOG(RT_LOG_INFO, "head info %u, tail info %u.", head, tail);
 
@@ -919,7 +933,8 @@ rtError_t DeviceErrorProc::ProcessOneElementInRingBuffer(const DevRingBufferCtlI
             continue;
         }
 
-        const DeviceErrorInfo * const errorInfo = RtPtrToPtr<const DeviceErrorInfo *, const RingBufferElementInfo *>(info + 1);
+        const DeviceErrorInfo* const errorInfo =
+            RtPtrToPtr<const DeviceErrorInfo*, const RingBufferElementInfo*>(info + 1);
         const auto it = funcMap_.find(info->errorType);
         if (it != funcMap_.end()) {
             ErrorInfoProc const func = it->second;
@@ -934,24 +949,20 @@ rtError_t DeviceErrorProc::ProcessOneElementInRingBuffer(const DevRingBufferCtlI
     return RT_ERROR_NONE;
 }
 
-rtError_t DeviceErrorProc::PrintRingbufferErrorInfo(const DevRingBufferCtlInfo *const ctrlInfo) const
+rtError_t DeviceErrorProc::PrintRingbufferErrorInfo(const DevRingBufferCtlInfo* const ctrlInfo) const
 {
-    RT_LOG(RT_LOG_ERROR, "The error from device(%u), tsId(%u)."
+    RT_LOG(
+        RT_LOG_ERROR,
+        "The error from device(%u), tsId(%u)."
         "the ringbuffer magic is %u, the ringBufferLen is %u, the head of ringbuffer is %u,"
         "the tail of ringbuffer is %u, the pid of ringbuffer is %u,"
         "the elementSize of ringbuffer is %u",
-        device_->Id_(),
-        device_->DevGetTsId(),
-        ctrlInfo->magic,
-        ctrlInfo->ringBufferLen,
-        ctrlInfo->head,
-        ctrlInfo->tail,
-        ctrlInfo->pid,
-        ctrlInfo->elementSize);
+        device_->Id_(), device_->DevGetTsId(), ctrlInfo->magic, ctrlInfo->ringBufferLen, ctrlInfo->head, ctrlInfo->tail,
+        ctrlInfo->pid, ctrlInfo->elementSize);
     return RT_ERROR_NONE;
 }
 
-rtError_t DeviceErrorProc::CheckValid(const DevRingBufferCtlInfo *const ctrlInfo)
+rtError_t DeviceErrorProc::CheckValid(const DevRingBufferCtlInfo* const ctrlInfo)
 {
     if (ctrlInfo->ringBufferLen == 0U) {
         RT_LOG(RT_LOG_ERROR, "The length of ringbuffer is invalid.");
@@ -973,10 +984,10 @@ rtError_t DeviceErrorProc::CheckValid(const DevRingBufferCtlInfo *const ctrlInfo
     return RT_ERROR_NONE;
 }
 
-rtError_t DeviceErrorProc::ProcErrorInfoWithoutLock(const TaskInfo * const taskPtr, const bool isPrintTaskInfo)
+rtError_t DeviceErrorProc::ProcErrorInfoWithoutLock(const TaskInfo* const taskPtr, const bool isPrintTaskInfo)
 {
     RT_LOG(RT_LOG_INFO, "Begin to process device abnormal info.");
-    std::unique_ptr<char[]> hostAddr(new (std::nothrow)  char[ringBufferSize_]);
+    std::unique_ptr<char[]> hostAddr(new (std::nothrow) char[ringBufferSize_]);
     NULL_PTR_RETURN(hostAddr, RT_ERROR_MEMORY_ALLOCATION);
     NULL_PTR_RETURN(device_, RT_ERROR_DEVICE_NULL);
 
@@ -984,14 +995,14 @@ rtError_t DeviceErrorProc::ProcErrorInfoWithoutLock(const TaskInfo * const taskP
     const uint64_t destMax = ringBufferSize_;
     const uint64_t copySize = ringBufferSize_;
     NULL_PTR_RETURN(deviceRingBufferAddr_, RT_ERROR_DEVICE_NULL);
-    void * const devMem = deviceRingBufferAddr_;
+    void* const devMem = deviceRingBufferAddr_;
     rtError_t error;
     uint32_t cycleTimes;
-    DevRingBufferCtlInfo *tmpCtrlInfo = RtPtrToPtr<DevRingBufferCtlInfo *, char_t *>(hostAddr.get());
-    Driver *devDrv = nullptr;
+    DevRingBufferCtlInfo* tmpCtrlInfo = RtPtrToPtr<DevRingBufferCtlInfo*, char_t*>(hostAddr.get());
+    Driver* devDrv = nullptr;
 
     if (Runtime::Instance()->ChipIsHaveStars() == true) {
-        cycleTimes = device_->IsAddrFlatDev() ? 25000U : 50000U;  // Number of cyclic waiting times for stars 6s
+        cycleTimes = device_->IsAddrFlatDev() ? 25000U : 50000U; // Number of cyclic waiting times for stars 6s
         if (taskPtr != nullptr && taskPtr->stream->isForceRecycle_) {
             cycleTimes = 1U;
         }
@@ -1003,9 +1014,9 @@ rtError_t DeviceErrorProc::ProcErrorInfoWithoutLock(const TaskInfo * const taskP
         devDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
         NULL_PTR_RETURN(devDrv, RT_ERROR_DEVICE_RINGBUFFER_NO_DATA);
         error = devDrv->MemCopySync(hostAddr.get(), destMax, devMem, copySize, RT_MEMCPY_DEVICE_TO_HOST, false);
-        ERROR_RETURN(error, "Failed to Memcpy from dev to host, destMax=%" PRIu64
-            ", copy size=%" PRIu64, destMax, copySize);
-        if ((tmpCtrlInfo->tail != tmpCtrlInfo->head) || (GetWallUs() - beginTime > 12000000ULL) ||  // 尝试12s后退出
+        ERROR_RETURN(
+            error, "Failed to Memcpy from dev to host, destMax=%" PRIu64 ", copy size=%" PRIu64, destMax, copySize);
+        if ((tmpCtrlInfo->tail != tmpCtrlInfo->head) || (GetWallUs() - beginTime > 12000000ULL) || // 尝试12s后退出
             (Runtime::Instance()->IsSupportOpTimeoutMs())) { // 算子ms超时时故障上报不等待
             break;
         }
@@ -1015,7 +1026,7 @@ rtError_t DeviceErrorProc::ProcErrorInfoWithoutLock(const TaskInfo * const taskP
         cycleTimes--;
     }
 
-    DevRingBufferCtlInfo * const ctrlInfo = tmpCtrlInfo;
+    DevRingBufferCtlInfo* const ctrlInfo = tmpCtrlInfo;
     error = DeviceErrorProc::CheckValid(ctrlInfo);
     ERROR_RETURN(error, "Find error in ringbuffer!");
 
@@ -1035,17 +1046,22 @@ rtError_t DeviceErrorProc::ProcErrorInfoWithoutLock(const TaskInfo * const taskP
 
     // 2. memset read pointer
     ctrlInfo->head = tail;
-    error = devDrv->MemCopySync(devMem, static_cast<uint64_t>(ringBufferSize_), hostAddr.get(),
-        sizeof(uint32_t) + sizeof(uint32_t), RT_MEMCPY_HOST_TO_DEVICE, false);
-    ERROR_RETURN(error, "Failed to Memcpy from host to device, max len=%u,"
-        " copy size=%zu.", ringBufferSize_, sizeof(uint32_t) + sizeof(uint32_t));
+    error = devDrv->MemCopySync(
+        devMem, static_cast<uint64_t>(ringBufferSize_), hostAddr.get(), sizeof(uint32_t) + sizeof(uint32_t),
+        RT_MEMCPY_HOST_TO_DEVICE, false);
+    ERROR_RETURN(
+        error,
+        "Failed to Memcpy from host to device, max len=%u,"
+        " copy size=%zu.",
+        ringBufferSize_, sizeof(uint32_t) + sizeof(uint32_t));
 
     const uint32_t procNum = ((tail - head) + ctrlInfo->ringBufferLen) % ctrlInfo->ringBufferLen;
     ConsumeProcNum(procNum);
 
     // 3. record device error info to log in host
     if (Runtime::Instance()->ChipIsHaveStars()) {
-        error = ProcessStarsOneElementInRingBuffer(ctrlInfo, head, tail, isPrintTaskInfo, taskPtr); // isPrintTaskInfo is true
+        error = ProcessStarsOneElementInRingBuffer(
+            ctrlInfo, head, tail, isPrintTaskInfo, taskPtr);         // isPrintTaskInfo is true
     } else {
         error = ProcessOneElementInRingBuffer(ctrlInfo, head, tail); // isPrintTaskInfo is false
     }
@@ -1054,14 +1070,15 @@ rtError_t DeviceErrorProc::ProcErrorInfoWithoutLock(const TaskInfo * const taskP
     return error;
 }
 
-rtError_t DeviceErrorProc::ProcTaskErrorWithoutLock(const TaskInfo * const taskPtr, const bool isPrintTaskInfo)
+rtError_t DeviceErrorProc::ProcTaskErrorWithoutLock(const TaskInfo* const taskPtr, const bool isPrintTaskInfo)
 {
     const uint64_t beginTime = GetWallUs();
     bool isTimeOut = false;
     rtError_t error = RT_ERROR_NONE;
     // stream 已经强制回收，就只读一次。
-    const bool needCheck = (taskPtr == nullptr) ? (false) :
-        ((taskPtr->type != TS_TASK_TYPE_KERNEL_AICPU) && !taskPtr->stream->isForceRecycle_);
+    const bool needCheck = (taskPtr == nullptr) ?
+                               (false) :
+                               ((taskPtr->type != TS_TASK_TYPE_KERNEL_AICPU) && !taskPtr->stream->isForceRecycle_);
     // 至少执行一次，返回失败、或尝试超时12s、或传入task为null，或为aicputask，或取到task的ringbuffer信息后，退出
     const bool isTimeoutMs = Runtime::Instance()->IsSupportOpTimeoutMs();
     do {
@@ -1071,7 +1088,7 @@ rtError_t DeviceErrorProc::ProcTaskErrorWithoutLock(const TaskInfo * const taskP
     return error;
 }
 
-rtError_t DeviceErrorProc::ProcErrorInfo(const TaskInfo * const taskPtr)
+rtError_t DeviceErrorProc::ProcErrorInfo(const TaskInfo* const taskPtr)
 {
     if (((taskPtr != nullptr) && (taskPtr->isNoRingbuffer == 1U))) {
         return RT_ERROR_NONE;
@@ -1080,8 +1097,8 @@ rtError_t DeviceErrorProc::ProcErrorInfo(const TaskInfo * const taskPtr)
     return ProcTaskErrorWithoutLock(taskPtr);
 }
 
-void GetStreamAndTaskIdFromErrorInfo(const uint32_t errorType, 
-    const StarsDeviceErrorInfo* const errorInfo, StreamTaskId &streamTaskId)
+void GetStreamAndTaskIdFromErrorInfo(
+    const uint32_t errorType, const StarsDeviceErrorInfo* const errorInfo, StreamTaskId& streamTaskId)
 {
     switch (errorType) {
         case AICORE_ERROR:
@@ -1137,17 +1154,16 @@ void GetStreamAndTaskIdFromErrorInfo(const uint32_t errorType,
     }
 }
 
-rtError_t DeviceErrorProc::ProcessReportRingBuffer(const DevRingBufferCtlInfo * const tmpCtrlInfo,
-    Driver * const devDrv, uint16_t *errorStreamId)
+rtError_t DeviceErrorProc::ProcessReportRingBuffer(
+    const DevRingBufferCtlInfo* const tmpCtrlInfo, Driver* const devDrv, uint16_t* errorStreamId)
 {
     // copy element
-    size_t copySize  = sizeof(RingBufferElementInfo) + sizeof(StarsDeviceErrorInfo);
+    size_t copySize = sizeof(RingBufferElementInfo) + sizeof(StarsDeviceErrorInfo);
     std::unique_ptr<char[]> elementHostAddr(new (std::nothrow) char[copySize]);
     NULL_PTR_RETURN(elementHostAddr, RT_ERROR_MEMORY_ALLOCATION);
 
-    const size_t elementSize = (device_->IsDavidPlatform()) ? \
-        static_cast<size_t>(tmpCtrlInfo->elementSize) : \
-        static_cast<size_t>(RINGBUFFER_EXT_ONE_ELEMENT_LENGTH);
+    const size_t elementSize = (device_->IsDavidPlatform()) ? static_cast<size_t>(tmpCtrlInfo->elementSize) :
+                                                              static_cast<size_t>(RINGBUFFER_EXT_ONE_ELEMENT_LENGTH);
     if (elementSize == 0U) {
         RT_LOG(RT_LOG_ERROR, "The element size in ringbuffer is invalid.");
         PrintRingbufferErrorInfo(tmpCtrlInfo);
@@ -1157,25 +1173,27 @@ rtError_t DeviceErrorProc::ProcessReportRingBuffer(const DevRingBufferCtlInfo * 
     uint32_t head = tmpCtrlInfo->head;
     const uint32_t tail = tmpCtrlInfo->tail;
     const uint32_t depth = tmpCtrlInfo->ringBufferLen;
-    RT_LOG(RT_LOG_INFO, "head=%u, tail=%u, depth=%u, elementSize=%zu, infoSize=%zu",
-        head, tail, depth, elementSize, copySize);
+    RT_LOG(
+        RT_LOG_INFO, "head=%u, tail=%u, depth=%u, elementSize=%zu, infoSize=%zu", head, tail, depth, elementSize,
+        copySize);
 
     copySize = (copySize < elementSize) ? copySize : elementSize;
     StreamTaskId sTaskId;
     std::shared_ptr<Stream> stm = nullptr;
-    RingBufferElementInfo *info = nullptr;
+    RingBufferElementInfo* info = nullptr;
     while (head != tail) {
-        const uint64_t elementOffset = static_cast<uint64_t>(sizeof(DevRingBufferCtlInfo)) +
-            static_cast<uint64_t>(head * elementSize);
-        void * const copyBase = RtPtrToPtr<void *, uint8_t *>(RtPtrToPtr<uint8_t *, void *>(deviceRingBufferAddr_) +
-            elementOffset);
-         rtError_t error = devDrv->MemCopySync(elementHostAddr.get(), copySize, copyBase, copySize,
-             RT_MEMCPY_DEVICE_TO_HOST, false);
-         ERROR_RETURN(error, "failed to Memcpy from, copy size=%" PRIu64 "(bytes), ret=%#x.", copySize, error);
+        const uint64_t elementOffset =
+            static_cast<uint64_t>(sizeof(DevRingBufferCtlInfo)) + static_cast<uint64_t>(head * elementSize);
+        void* const copyBase =
+            RtPtrToPtr<void*, uint8_t*>(RtPtrToPtr<uint8_t*, void*>(deviceRingBufferAddr_) + elementOffset);
+        rtError_t error =
+            devDrv->MemCopySync(elementHostAddr.get(), copySize, copyBase, copySize, RT_MEMCPY_DEVICE_TO_HOST, false);
+        ERROR_RETURN(error, "failed to Memcpy from, copy size=%" PRIu64 "(bytes), ret=%#x.", copySize, error);
 
         stm = nullptr;
-        info = RtPtrToPtr<RingBufferElementInfo *, char_t *>(elementHostAddr.get());
-        const StarsDeviceErrorInfo * const errorInfo = RtPtrToPtr<const StarsDeviceErrorInfo *, RingBufferElementInfo *>(info + 1);
+        info = RtPtrToPtr<RingBufferElementInfo*, char_t*>(elementHostAddr.get());
+        const StarsDeviceErrorInfo* const errorInfo =
+            RtPtrToPtr<const StarsDeviceErrorInfo*, RingBufferElementInfo*>(info + 1);
         NULL_PTR_RETURN(errorInfo, RT_ERROR_DEVICE_RINGBUFFER_NO_DATA);
         GetStreamAndTaskIdFromErrorInfo(info->errorType, errorInfo, sTaskId);
         error = device_->GetStreamSqCqManage()->GetStreamSharedPtrById(static_cast<uint32_t>(sTaskId.streamId), stm);
@@ -1203,13 +1221,14 @@ rtError_t DeviceErrorProc::ProcessReportRingBuffer(const DevRingBufferCtlInfo * 
         monitorFlag = stm->Device_()->GetMonitorExitFlag();
     }
 
-    RT_LOG(RT_LOG_INFO, "Monitor get stream_id=%hu, type=%u, device=%p, monitorflag=%u",
-        sTaskId.streamId, info->errorType, stm->Device_(), monitorFlag);
+    RT_LOG(
+        RT_LOG_INFO, "Monitor get stream_id=%hu, type=%u, device=%p, monitorflag=%u", sTaskId.streamId, info->errorType,
+        stm->Device_(), monitorFlag);
     stm.reset();
     return RT_ERROR_TASK_MONITOR;
 }
 
-rtError_t DeviceErrorProc::ReportRingBuffer(uint16_t *errorStreamId)
+rtError_t DeviceErrorProc::ReportRingBuffer(uint16_t* errorStreamId)
 {
     // read ringbuffer obtain the device status
     rtError_t error;
@@ -1217,22 +1236,22 @@ rtError_t DeviceErrorProc::ReportRingBuffer(uint16_t *errorStreamId)
     std::unique_ptr<char[]> hostAddr(new (std::nothrow) char[headSize]);
     NULL_PTR_RETURN(hostAddr, RT_ERROR_MEMORY_ALLOCATION);
     NULL_PTR_RETURN(device_, RT_ERROR_DEVICE_NULL);
-    Driver * const devDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
+    Driver* const devDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
     NULL_PTR_RETURN(devDrv, RT_ERROR_DRV_NULL);
 
     const std::lock_guard<std::mutex> mutexLock(mutex_);
     if (deviceRingBufferAddr_ == nullptr) {
         return RT_ERROR_NONE;
     }
-    void * const devMem = deviceRingBufferAddr_;
+    void* const devMem = deviceRingBufferAddr_;
     error = devDrv->MemCopySync(hostAddr.get(), headSize, devMem, headSize, RT_MEMCPY_DEVICE_TO_HOST, false);
     ERROR_RETURN(error, "failed to Memcpy, copy size=%" PRIu64 "(bytes), ret=%#x.", headSize, error);
-    
-    DevRingBufferCtlInfo *tmpCtrlInfo = RtPtrToPtr<DevRingBufferCtlInfo *, char_t *>(hostAddr.get());
+
+    DevRingBufferCtlInfo* tmpCtrlInfo = RtPtrToPtr<DevRingBufferCtlInfo*, char_t*>(hostAddr.get());
     if (tmpCtrlInfo->magic != RINGBUFFER_MAGIC) {
         return RT_ERROR_NONE;
     }
-    
+
     // 2. ringbuffer is not nullptr
     if (tmpCtrlInfo->tail == tmpCtrlInfo->head) {
         return RT_ERROR_NONE;
@@ -1266,7 +1285,7 @@ void ConvertErrorCodeForFastReport(StarsOpExceptionInfo* report)
 
 rtError_t DeviceErrorProc::ProcCleanRingbuffer()
 {
-    std::unique_ptr<char[]> hostAddr(new (std::nothrow)  char[ringBufferSize_]);
+    std::unique_ptr<char[]> hostAddr(new (std::nothrow) char[ringBufferSize_]);
     NULL_PTR_RETURN(hostAddr, RT_ERROR_MEMORY_ALLOCATION);
     NULL_PTR_RETURN(device_, RT_ERROR_DEVICE_NULL);
     (void)memset_s(hostAddr.get(), ringBufferSize_, 0U, ringBufferSize_);
@@ -1275,34 +1294,38 @@ rtError_t DeviceErrorProc::ProcCleanRingbuffer()
     const uint64_t destMax = ringBufferSize_;
     const std::lock_guard<std::mutex> mutexLock(mutex_);
     NULL_PTR_RETURN(deviceRingBufferAddr_, RT_ERROR_DEVICE_NULL);
-    void * const devMem = deviceRingBufferAddr_;
+    void* const devMem = deviceRingBufferAddr_;
     rtError_t error;
-    DevRingBufferCtlInfo *tmpCtrlInfo = RtPtrToPtr<DevRingBufferCtlInfo *, char_t *>(hostAddr.get());
-    Driver *devDrv = nullptr;
+    DevRingBufferCtlInfo* tmpCtrlInfo = RtPtrToPtr<DevRingBufferCtlInfo*, char_t*>(hostAddr.get());
+    Driver* devDrv = nullptr;
 
     devDrv = Runtime::Instance()->driverFactory_.GetDriver(NPU_DRIVER);
     NULL_PTR_RETURN(devDrv, RT_ERROR_DEVICE_RINGBUFFER_NO_DATA);
     error = devDrv->MemCopySync(hostAddr.get(), destMax, devMem, copySize, RT_MEMCPY_DEVICE_TO_HOST, false);
-    ERROR_RETURN(error, "Failed to Memcpy from dev to host, destMax=%" PRIu64
-        ", copy size=%" PRIu64, destMax, copySize);
-    
+    ERROR_RETURN(
+        error, "Failed to Memcpy from dev to host, destMax=%" PRIu64 ", copy size=%" PRIu64, destMax, copySize);
+
     if (tmpCtrlInfo->ringBufferLen == 0U) {
         RT_LOG(RT_LOG_EVENT, "The D2H copied data may be inconsistent. Try again.");
         error = devDrv->MemCopySync(hostAddr.get(), destMax, devMem, copySize, RT_MEMCPY_DEVICE_TO_HOST, false);
-        ERROR_RETURN(error, "Failed to Memcpy from dev to host, destMax=%" PRIu64
-            ", copy size=%" PRIu64, destMax, copySize);
+        ERROR_RETURN(
+            error, "Failed to Memcpy from dev to host, destMax=%" PRIu64 ", copy size=%" PRIu64, destMax, copySize);
     }
 
-    DevRingBufferCtlInfo * const ctrlInfo = tmpCtrlInfo;
+    DevRingBufferCtlInfo* const ctrlInfo = tmpCtrlInfo;
     error = DeviceErrorProc::CheckValid(ctrlInfo);
     ERROR_RETURN(error, "Find error in ringbuffer!");
 
     // 2. memset read pointer
     ctrlInfo->head = ctrlInfo->tail;
-    error = devDrv->MemCopySync(devMem, static_cast<uint64_t>(ringBufferSize_), hostAddr.get(),
-        sizeof(uint32_t) + sizeof(uint32_t), RT_MEMCPY_HOST_TO_DEVICE, false);
-    ERROR_RETURN(error, "Failed to Memcpy from host to device, max len=%u,"
-        " copy size=%zu.", ringBufferSize_, sizeof(uint32_t) + sizeof(uint32_t));
+    error = devDrv->MemCopySync(
+        devMem, static_cast<uint64_t>(ringBufferSize_), hostAddr.get(), sizeof(uint32_t) + sizeof(uint32_t),
+        RT_MEMCPY_HOST_TO_DEVICE, false);
+    ERROR_RETURN(
+        error,
+        "Failed to Memcpy from host to device, max len=%u,"
+        " copy size=%zu.",
+        ringBufferSize_, sizeof(uint32_t) + sizeof(uint32_t));
 
     RT_LOG(RT_LOG_INFO, "finished to clean ringbuffer.");
     return error;
@@ -1313,7 +1336,8 @@ static bool JudgeChipTypeforSnapshot(DevProperties properties, uint32_t tschVers
     bool snapshotFlag = false;
     if (properties.supportSnapshot == SupportSnapshot::SUPPORT) {
         snapshotFlag = true;
-    } else if (properties.supportSnapshot == SupportSnapshot::SUPPORT_ON_HIGH_TS_VERSION &&
+    } else if (
+        properties.supportSnapshot == SupportSnapshot::SUPPORT_ON_HIGH_TS_VERSION &&
         tschVersion >= TS_VERSION_STREAM_TIMEOUT_SNAPSHOT) {
         snapshotFlag = true;
     }
@@ -1330,62 +1354,64 @@ bool DeviceErrorProc::IsPrintStreamTimeoutSnapshot()
     const std::unique_lock<std::mutex> lk(device_->GetErrProLock());
     if (!JudgeChipTypeforSnapshot(device_->GetDevProperties(), device_->GetTschVersion()) ||
         !device_->GetSnapshotFlag()) {
-        RT_LOG(RT_LOG_INFO, "do not snapshot: chiptype=%d ts_version=%u snapshotflag=%d",
+        RT_LOG(
+            RT_LOG_INFO, "do not snapshot: chiptype=%d ts_version=%u snapshotflag=%d",
             Runtime::Instance()->GetChipType(), device_->GetTschVersion(), device_->GetSnapshotFlag());
         return false;
     }
-    RT_LOG(RT_LOG_DEBUG, "check snapshot para ok: chiptype=%d ts_version=%u snapshotflag=%d",
+    RT_LOG(
+        RT_LOG_DEBUG, "check snapshot para ok: chiptype=%d ts_version=%u snapshotflag=%d",
         Runtime::Instance()->GetChipType(), device_->GetTschVersion(), device_->GetSnapshotFlag());
     return true;
 }
 
-static void PrintSnapshotInfo(TaskInfo * const tsk, char_t * const errStr, int32_t countNum)
+static void PrintSnapshotInfo(TaskInfo* const tsk, char_t* const errStr, int32_t countNum)
 {
     int32_t ret = 0;
     switch (tsk->type) {
         case TS_TASK_TYPE_EVENT_RECORD: {
-            EventRecordTaskInfo * const recTask = &(tsk->u.eventRecordTaskInfo);
-            ret = sprintf_s(errStr + countNum,
-                (static_cast<size_t>(MSG_LENGTH) - static_cast<uint64_t>(countNum)),
-                ", EventId=%d", recTask->eventid);
+            EventRecordTaskInfo* const recTask = &(tsk->u.eventRecordTaskInfo);
+            ret = sprintf_s(
+                errStr + countNum, (static_cast<size_t>(MSG_LENGTH) - static_cast<uint64_t>(countNum)), ", EventId=%d",
+                recTask->eventid);
             break;
         }
         case TS_TASK_TYPE_STREAM_WAIT_EVENT: {
-            EventWaitTaskInfo * const eventWaitTask = &(tsk->u.eventWaitTaskInfo);
-            ret = sprintf_s(errStr + countNum,
-                (static_cast<size_t>(MSG_LENGTH) - static_cast<uint64_t>(countNum)),
-                ", EventId=%d", eventWaitTask->eventId);
+            EventWaitTaskInfo* const eventWaitTask = &(tsk->u.eventWaitTaskInfo);
+            ret = sprintf_s(
+                errStr + countNum, (static_cast<size_t>(MSG_LENGTH) - static_cast<uint64_t>(countNum)), ", EventId=%d",
+                eventWaitTask->eventId);
             break;
         }
         case TS_TASK_TYPE_NOTIFY_RECORD: {
-            NotifyRecordTaskInfo * const notifyRecordTask = &(tsk->u.notifyrecordTask);
-            ret = sprintf_s(errStr + countNum,
-                (static_cast<size_t>(MSG_LENGTH) - static_cast<uint64_t>(countNum)),
-                ", NotifyId=%d", notifyRecordTask->notifyId);
+            NotifyRecordTaskInfo* const notifyRecordTask = &(tsk->u.notifyrecordTask);
+            ret = sprintf_s(
+                errStr + countNum, (static_cast<size_t>(MSG_LENGTH) - static_cast<uint64_t>(countNum)), ", NotifyId=%d",
+                notifyRecordTask->notifyId);
             break;
         }
         case TS_TASK_TYPE_NOTIFY_WAIT: {
-            NotifyWaitTaskInfo * const notifyWaitTask = &(tsk->u.notifywaitTask);
-            ret = sprintf_s(errStr + countNum,
-                (static_cast<size_t>(MSG_LENGTH) - static_cast<uint64_t>(countNum)),
-                ", NotifyId=%u", notifyWaitTask->notifyId);
+            NotifyWaitTaskInfo* const notifyWaitTask = &(tsk->u.notifywaitTask);
+            ret = sprintf_s(
+                errStr + countNum, (static_cast<size_t>(MSG_LENGTH) - static_cast<uint64_t>(countNum)), ", NotifyId=%u",
+                notifyWaitTask->notifyId);
             break;
         }
         case TS_TASK_TYPE_KERNEL_AICORE: {
             std::string kernelNameStr;
-            AicTaskInfo * const aicTask = &(tsk->u.aicTaskInfo);
+            AicTaskInfo* const aicTask = &(tsk->u.aicTaskInfo);
             if ((aicTask != nullptr) && (aicTask->kernel != nullptr)) {
                 kernelNameStr = aicTask->kernel->Name_();
             }
-            ret = sprintf_s(errStr + countNum,
-                (static_cast<size_t>(MSG_LENGTH) - static_cast<uint64_t>(countNum)),
+            ret = sprintf_s(
+                errStr + countNum, (static_cast<size_t>(MSG_LENGTH) - static_cast<uint64_t>(countNum)),
                 ", kernel_name=%s", kernelNameStr.c_str());
             break;
         }
         case TS_TASK_TYPE_KERNEL_AICPU: {
-            ret = sprintf_s(errStr + countNum,
-                (static_cast<size_t>(MSG_LENGTH) - static_cast<uint64_t>(countNum)),
-                ", OpName=%s", tsk->stream->GetTaskTag(tsk->id).c_str());
+            ret = sprintf_s(
+                errStr + countNum, (static_cast<size_t>(MSG_LENGTH) - static_cast<uint64_t>(countNum)), ", OpName=%s",
+                tsk->stream->GetTaskTag(tsk->id).c_str());
             break;
         }
         default:
@@ -1398,11 +1424,11 @@ static void PrintSnapshotInfo(TaskInfo * const tsk, char_t * const errStr, int32
 rtError_t DeviceErrorProc::PrintStreamTimeoutSnapshotInfo()
 {
     char_t errMsg[MSG_LENGTH + 1U] = {0U};
-    char_t * const errStr = errMsg;
+    char_t* const errStr = errMsg;
     int32_t countNum;
     rtError_t error;
     NULL_PTR_RETURN(device_, RT_ERROR_DEVICE_NULL);
-    Driver * const devDrv = device_->Driver_();
+    Driver* const devDrv = device_->Driver_();
 
     if (!IsPrintStreamTimeoutSnapshot()) {
         return RT_ERROR_NONE;
@@ -1411,10 +1437,11 @@ rtError_t DeviceErrorProc::PrintStreamTimeoutSnapshotInfo()
     const std::unique_lock<std::mutex> lk(device_->GetErrProLock());
     std::unique_ptr<char[]> hostAddr(new (std::nothrow) char[sizeof(RtsTimeoutStreamSnapshot)]);
     NULL_PTR_RETURN(hostAddr, RT_ERROR_MEMORY_ALLOCATION);
-    error = devDrv->MemCopySync(hostAddr.get(), static_cast<uint64_t>(snapshotLen_),
-        device_->GetSnapshotAddr(), static_cast<uint64_t>(snapshotLen_), RT_MEMCPY_DEVICE_TO_HOST, false);
+    error = devDrv->MemCopySync(
+        hostAddr.get(), static_cast<uint64_t>(snapshotLen_), device_->GetSnapshotAddr(),
+        static_cast<uint64_t>(snapshotLen_), RT_MEMCPY_DEVICE_TO_HOST, false);
     ERROR_RETURN(error, "Failed to Memcpy snapshot from dev to host");
-    RtsTimeoutStreamSnapshot *streamTaskInfo = RtPtrToPtr<RtsTimeoutStreamSnapshot *,  char_t *>(hostAddr.get());
+    RtsTimeoutStreamSnapshot* streamTaskInfo = RtPtrToPtr<RtsTimeoutStreamSnapshot*, char_t*>(hostAddr.get());
     if ((streamTaskInfo->stream_num == 0U) || (streamTaskInfo->stream_num > MAX_STREAM_NUM_CLOUD)) {
         RT_LOG(RT_LOG_INFO, "get stream wait timeout snapshot stream_num:%hu", streamTaskInfo->stream_num);
         return RT_ERROR_NONE;
@@ -1424,14 +1451,14 @@ rtError_t DeviceErrorProc::PrintStreamTimeoutSnapshotInfo()
         (void)memset_s(errStr, sizeof(errMsg), 0U, sizeof(errMsg));
         const uint16_t streamId = streamTaskInfo->detailInfo[i].stream_id;
         const uint16_t taskId = streamTaskInfo->detailInfo[i].task_id;
-        TaskInfo *tsk = GetTaskInfo(device_, static_cast<uint32_t>(streamId), static_cast<uint32_t>(taskId), true);
+        TaskInfo* tsk = GetTaskInfo(device_, static_cast<uint32_t>(streamId), static_cast<uint32_t>(taskId), true);
         if (tsk == nullptr) {
             RT_LOG(RT_LOG_ERROR, "stream_id=%hu task_id=%hu can not find", streamId, taskId);
             continue;
         }
-        countNum = sprintf_s(errStr, static_cast<size_t>(MSG_LENGTH),
-            "stream_id=%hu, task_id=%hu, taskType=%d (%s)",
-            streamId, taskId, tsk->type, tsk->typeName);
+        countNum = sprintf_s(
+            errStr, static_cast<size_t>(MSG_LENGTH), "stream_id=%hu, task_id=%hu, taskType=%d (%s)", streamId, taskId,
+            tsk->type, tsk->typeName);
         if ((countNum < 0) || (countNum > MSG_LENGTH)) {
             RT_LOG(RT_LOG_ERROR, "cpy countNum=%d error", countNum);
             continue;
@@ -1445,10 +1472,7 @@ rtError_t DeviceErrorProc::PrintStreamTimeoutSnapshotInfo()
     return RT_ERROR_NONE;
 }
 
-void DeviceErrorProc::ProduceProcNum()
-{
-    (void)needProcNum_++;
-}
+void DeviceErrorProc::ProduceProcNum() { (void)needProcNum_++; }
 
 void DeviceErrorProc::ConsumeProcNum(const uint32_t procNum)
 {
@@ -1456,8 +1480,8 @@ void DeviceErrorProc::ConsumeProcNum(const uint32_t procNum)
     (void)consumeNum_.fetch_add(num);
 }
 
-void DeviceErrorProc::ProcessStarsCoreErrorOneMapInfo(uint32_t * const cnt, uint64_t err, std::string &errorString,
-    uint32_t offset)
+void DeviceErrorProc::ProcessStarsCoreErrorOneMapInfo(
+    uint32_t* const cnt, uint64_t err, std::string& errorString, uint32_t offset)
 {
     if (err == 0ULL) {
         return;
@@ -1482,7 +1506,7 @@ void DeviceErrorProc::ProcessStarsCoreErrorOneMapInfo(uint32_t * const cnt, uint
     return;
 }
 
-void DeviceErrorProc::ProcessStarsCoreErrorMapInfo(const StarsOneCoreErrorInfo * const info, std::string &errorString)
+void DeviceErrorProc::ProcessStarsCoreErrorMapInfo(const StarsOneCoreErrorInfo* const info, std::string& errorString)
 {
     uint32_t cnt = 0U;
 
@@ -1492,9 +1516,10 @@ void DeviceErrorProc::ProcessStarsCoreErrorMapInfo(const StarsOneCoreErrorInfo *
     DeviceErrorProc::ProcessStarsCoreErrorOneMapInfo(&cnt, info->aicError[1], errorString, RINGBUFFER_ERRCODE2_OFFSET);
     // aicError4 17 bits
     // aicError5 aicError 4
-    const uint64_t err = (static_cast<uint64_t>((info->aicError[2] >> 32ULL) << 17ULL) | (info->aicError[2] & 0x1FFFFULL));
+    const uint64_t err =
+        (static_cast<uint64_t>((info->aicError[2] >> 32ULL) << 17ULL) | (info->aicError[2] & 0x1FFFFULL));
     DeviceErrorProc::ProcessStarsCoreErrorOneMapInfo(&cnt, err, errorString, RINGBUFFER_ERRCODE4_OFFSET);
-    if (cnt != 0U) {  // at least one error bit exists.
+    if (cnt != 0U) { // at least one error bit exists.
         return;
     }
 
@@ -1502,18 +1527,17 @@ void DeviceErrorProc::ProcessStarsCoreErrorMapInfo(const StarsOneCoreErrorInfo *
     return;
 }
 
-rtError_t DeviceErrorProc::ProcessStarsWaitTimeoutErrorInfo(const StarsDeviceErrorInfo * const info,
-                                                            const uint64_t errorNumber,
-                                                            const Device * const dev,
-                                                            const DeviceErrorProc * const insPtr)
+rtError_t DeviceErrorProc::ProcessStarsWaitTimeoutErrorInfo(
+    const StarsDeviceErrorInfo* const info, const uint64_t errorNumber, const Device* const dev,
+    const DeviceErrorProc* const insPtr)
 {
     UNUSED(insPtr);
     if (info == nullptr) {
         return RT_ERROR_NONE;
     }
 
-    TaskInfo *errTaskPtr = dev->GetTaskFactory()->GetTask(static_cast<int32_t>(info->u.timeoutErrorInfo.streamId),
-        info->u.timeoutErrorInfo.taskId);
+    TaskInfo* errTaskPtr = dev->GetTaskFactory()->GetTask(
+        static_cast<int32_t>(info->u.timeoutErrorInfo.streamId), info->u.timeoutErrorInfo.taskId);
     if (errTaskPtr != nullptr) {
         errTaskPtr->isRingbufferGet = true;
     }
@@ -1521,19 +1545,26 @@ rtError_t DeviceErrorProc::ProcessStarsWaitTimeoutErrorInfo(const StarsDeviceErr
     uint8_t type = info->u.timeoutErrorInfo.waitType;
 
     if (type == RT_STARS_SQE_TYPE_NOTIFY_WAIT) {
-        RT_LOG_CALL_MSG(ERR_MODULE_SYSTEM, "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
+        RT_LOG_CALL_MSG(
+            ERR_MODULE_SYSTEM,
+            "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
             "notify wait timeout occurred during task execution, stream_id:%hu, sq_id:%hu, task_id:%hu, "
-            "notify_id=%u, timeout=%us.", info->u.timeoutErrorInfo.chipId, info->u.timeoutErrorInfo.dieId, errorNumber,
+            "notify_id=%u, timeout=%us.",
+            info->u.timeoutErrorInfo.chipId, info->u.timeoutErrorInfo.dieId, errorNumber,
             info->u.timeoutErrorInfo.streamId, info->u.timeoutErrorInfo.sqId, info->u.timeoutErrorInfo.taskId,
             info->u.timeoutErrorInfo.wait.notifyInfo.notifyId, info->u.timeoutErrorInfo.wait.notifyInfo.timeout);
     } else if (type == RT_STARS_SQE_TYPE_EVENT_WAIT) {
-        RT_LOG_CALL_MSG(ERR_MODULE_SYSTEM, "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
+        RT_LOG_CALL_MSG(
+            ERR_MODULE_SYSTEM,
+            "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
             "event wait timeout occurred during task execution, stream_id:%hu, sq_id:%hu, task_id:%hu, "
-            "event_id=%u, timeout=%us.", info->u.timeoutErrorInfo.chipId, info->u.timeoutErrorInfo.dieId, errorNumber,
+            "event_id=%u, timeout=%us.",
+            info->u.timeoutErrorInfo.chipId, info->u.timeoutErrorInfo.dieId, errorNumber,
             info->u.timeoutErrorInfo.streamId, info->u.timeoutErrorInfo.sqId, info->u.timeoutErrorInfo.taskId,
             info->u.timeoutErrorInfo.wait.eventInfo.eventId, info->u.timeoutErrorInfo.wait.eventInfo.timeout);
     } else {
-        RT_LOG_CALL_MSG(ERR_MODULE_SYSTEM,
+        RT_LOG_CALL_MSG(
+            ERR_MODULE_SYSTEM,
             "type = %hhu,The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
             "event wait timeout occurred during task execution, stream_id:%hu, sq_id:%hu, task_id:%hu.",
             type, info->u.timeoutErrorInfo.chipId, info->u.timeoutErrorInfo.dieId, errorNumber,
@@ -1545,10 +1576,9 @@ rtError_t DeviceErrorProc::ProcessStarsWaitTimeoutErrorInfo(const StarsDeviceErr
     return RT_ERROR_NONE;
 }
 
-
-rtError_t ProcessStarsAicpuErrorInfo(const StarsDeviceErrorInfo * const info,
-                                                      const uint64_t errorNumber,
-                                                      const Device * const dev, const DeviceErrorProc * const insPtr)
+rtError_t ProcessStarsAicpuErrorInfo(
+    const StarsDeviceErrorInfo* const info, const uint64_t errorNumber, const Device* const dev,
+    const DeviceErrorProc* const insPtr)
 {
     UNUSED(insPtr);
     if (info == nullptr) {
@@ -1562,11 +1592,12 @@ rtError_t ProcessStarsAicpuErrorInfo(const StarsDeviceErrorInfo * const info,
     bool isFftsPlusTask = false;
     rtFftsPlusTaskErrInfo_t fftsPlusErrInfo = rtFftsPlusTaskErrInfo_t();
     /* aicpu error by ffts+ */
-    TaskInfo *errTaskPtr = GetTaskInfo(dev, static_cast<uint32_t>(info->u.aicpuErrorInfo.comm.streamId),
-            static_cast<uint32_t>(info->u.aicpuErrorInfo.comm.taskId), true);
+    TaskInfo* errTaskPtr = GetTaskInfo(
+        dev, static_cast<uint32_t>(info->u.aicpuErrorInfo.comm.streamId),
+        static_cast<uint32_t>(info->u.aicpuErrorInfo.comm.taskId), true);
     if (errTaskPtr != nullptr) {
         errTaskPtr->isRingbufferGet = true;
-        if ((errTaskPtr->type ==  TS_TASK_TYPE_FFTS_PLUS) && (type == FFTS_PLUS_AICPU_ERROR)) {
+        if ((errTaskPtr->type == TS_TASK_TYPE_FFTS_PLUS) && (type == FFTS_PLUS_AICPU_ERROR)) {
             isFftsPlusTask = true;
         }
     }
@@ -1578,21 +1609,24 @@ rtError_t ProcessStarsAicpuErrorInfo(const StarsDeviceErrorInfo * const info,
         if (it != g_aicpuErrorMapInfo.end()) {
             msg = it->second;
         }
-        RT_LOG_CALL_MSG(ERR_MODULE_AICPU, "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
+        RT_LOG_CALL_MSG(
+            ERR_MODULE_AICPU,
+            "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
             "an exception occurred during AICPU execution, stream_id:%u, %s:%u, errcode:%" PRIu64 ", msg:%s.",
             info->u.aicpuErrorInfo.comm.chipId, info->u.aicpuErrorInfo.comm.dieId, errorNumber,
-            info->u.aicpuErrorInfo.aicpu.rspErrorInfo.streamId, TaskIdDesc(), info->u.aicpuErrorInfo.aicpu.rspErrorInfo.taskId,
-            errcode, msg.c_str());
+            info->u.aicpuErrorInfo.aicpu.rspErrorInfo.streamId, TaskIdDesc(),
+            info->u.aicpuErrorInfo.aicpu.rspErrorInfo.taskId, errcode, msg.c_str());
         return RT_ERROR_NONE;
     }
 
     for (uint32_t coreIdx = 0; coreIdx < static_cast<uint32_t>(info->u.aicpuErrorInfo.comm.coreNum); coreIdx++) {
-        RT_LOG_CALL_MSG(ERR_MODULE_AICPU, "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
+        RT_LOG_CALL_MSG(
+            ERR_MODULE_AICPU,
+            "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
             "an exception occurred during fftsplus AICPU execution, aicpuId:%hhu, "
             "aicpuState:%hhu, aicpuTslotid:%hhu, aicpuCxtid:%hu, aicpuThreadid:%hu.",
             info->u.aicpuErrorInfo.comm.chipId, info->u.aicpuErrorInfo.comm.dieId, errorNumber,
-            info->u.aicpuErrorInfo.aicpu.info[coreIdx].aicpuId,
-            info->u.aicpuErrorInfo.aicpu.info[coreIdx].aicpuState,
+            info->u.aicpuErrorInfo.aicpu.info[coreIdx].aicpuId, info->u.aicpuErrorInfo.aicpu.info[coreIdx].aicpuState,
             info->u.aicpuErrorInfo.aicpu.info[coreIdx].aicpuTslotid,
             info->u.aicpuErrorInfo.aicpu.info[coreIdx].aicpuCxtid,
             info->u.aicpuErrorInfo.aicpu.info[coreIdx].aicpuThreadid);
@@ -1600,18 +1634,22 @@ rtError_t ProcessStarsAicpuErrorInfo(const StarsDeviceErrorInfo * const info,
             fftsPlusErrInfo.contextId = info->u.aicpuErrorInfo.aicpu.info[coreIdx].aicpuCxtid;
             fftsPlusErrInfo.threadId = info->u.aicpuErrorInfo.aicpu.info[coreIdx].aicpuThreadid;
             fftsPlusErrInfo.errType = info->u.aicpuErrorInfo.comm.type;
-            PushBackErrInfo(errTaskPtr, static_cast<const void *>(&fftsPlusErrInfo),
-                            static_cast<uint32_t>(sizeof(rtFftsPlusTaskErrInfo_t)));
+            PushBackErrInfo(
+                errTaskPtr, static_cast<const void*>(&fftsPlusErrInfo),
+                static_cast<uint32_t>(sizeof(rtFftsPlusTaskErrInfo_t)));
         }
     }
     return RT_ERROR_NONE;
 }
 
-static void RecordSdmaErrorInfo(const Device * const dev, uint32_t coreNum, TaskInfo *errTaskPtr,
-    const StarsDeviceErrorInfo * const info, const uint64_t errorNumber)
+static void RecordSdmaErrorInfo(
+    const Device* const dev, uint32_t coreNum, TaskInfo* errTaskPtr, const StarsDeviceErrorInfo* const info,
+    const uint64_t errorNumber)
 {
     for (uint32_t coreIdx = 0U; coreIdx < coreNum; coreIdx++) {
-        RT_LOG_CALL_MSG(ERR_MODULE_GE, "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ". "
+        RT_LOG_CALL_MSG(
+            ERR_MODULE_GE,
+            "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ". "
             "there is a sdma error, sdma channel is %hhu, "
             "sdmaBlkFsmState=0x%x, dfxSdmaBlkFsmOstCnt=0x%x, sdmaChFree=0x%x, "
             "irqStatus=0x%x, cqeStatus=0x%x ",
@@ -1625,14 +1663,16 @@ static void RecordSdmaErrorInfo(const Device * const dev, uint32_t coreNum, Task
         if (errTaskPtr != nullptr) {
             const uint32_t cqeStatus = info->u.sdmaErrorInfo.sdma.starsInfo[coreIdx].cqeStatus;
             GetMteErrFromCqeStatus(errTaskPtr, dev, cqeStatus);
-            RT_LOG(RT_LOG_ERROR, "Get sdma mte error, stream_id=%hu, task_id=%hu, errorCode=%u.",
+            RT_LOG(
+                RT_LOG_ERROR, "Get sdma mte error, stream_id=%hu, task_id=%hu, errorCode=%u.",
                 info->u.coreErrorInfo.comm.streamId, info->u.coreErrorInfo.comm.taskId, errTaskPtr->mte_error);
         }
     }
 }
 
-static void ProcessCoreErrors(const StarsDeviceErrorInfo * const info, const uint64_t errorNumber,
-    const Device * const dev, TaskInfo *errTaskPtr, const uint32_t coreNum)
+static void ProcessCoreErrors(
+    const StarsDeviceErrorInfo* const info, const uint64_t errorNumber, const Device* const dev, TaskInfo* errTaskPtr,
+    const uint32_t coreNum)
 {
     bool isFftsPlusTask = false;
     rtFftsPlusTaskErrInfo_t fftsPlusErrInfo = rtFftsPlusTaskErrInfo_t();
@@ -1641,7 +1681,9 @@ static void ProcessCoreErrors(const StarsDeviceErrorInfo * const info, const uin
     }
     uint32_t fftsPluscqeStatus = 0;
     for (uint32_t coreIdx = 0U; coreIdx < coreNum; coreIdx++) {
-        RT_LOG_CALL_MSG(ERR_MODULE_GE, "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ". "
+        RT_LOG_CALL_MSG(
+            ERR_MODULE_GE,
+            "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ". "
             "there is a fftsplus sdma error, sdma channel is %hhu, "
             "sdmaState=0x%x, sdmaTslotid=0x%x, sdmaCxtid=0x%x, sdmaThreadid=0x%x, "
             "irqStatus=0x%x, cqeStatus=0x%x.",
@@ -1656,28 +1698,30 @@ static void ProcessCoreErrors(const StarsDeviceErrorInfo * const info, const uin
         fftsPluscqeStatus = ((info->u.sdmaErrorInfo.sdma.fftsPlusInfo[coreIdx].cqeStatus) >> 17U) & 0x1FU;
         if (errTaskPtr != nullptr) {
             GetMteErrFromCqeStatus(errTaskPtr, dev, fftsPluscqeStatus);
-            RT_LOG(RT_LOG_ERROR, "Get sdma mte error=0x%x, cqeStatus=0x%x.", errTaskPtr->mte_error,
-                    fftsPluscqeStatus);
+            RT_LOG(RT_LOG_ERROR, "Get sdma mte error=0x%x, cqeStatus=0x%x.", errTaskPtr->mte_error, fftsPluscqeStatus);
         }
         if (isFftsPlusTask) {
             fftsPlusErrInfo.contextId = info->u.sdmaErrorInfo.sdma.fftsPlusInfo[coreIdx].sdmaCxtid;
             fftsPlusErrInfo.threadId = info->u.sdmaErrorInfo.sdma.fftsPlusInfo[coreIdx].sdmaThreadid;
             fftsPlusErrInfo.errType = info->u.sdmaErrorInfo.comm.type;
-            PushBackErrInfo(errTaskPtr, static_cast<const void *>(&fftsPlusErrInfo),
-                            static_cast<uint32_t>(sizeof(rtFftsPlusTaskErrInfo_t)));
+            PushBackErrInfo(
+                errTaskPtr, static_cast<const void*>(&fftsPlusErrInfo),
+                static_cast<uint32_t>(sizeof(rtFftsPlusTaskErrInfo_t)));
         }
     }
 }
 
-rtError_t DeviceErrorProc::ProcessStarsSdmaErrorInfo(const StarsDeviceErrorInfo * const info,
-    const uint64_t errorNumber, const Device * const dev, const DeviceErrorProc *const insPtr)
+rtError_t DeviceErrorProc::ProcessStarsSdmaErrorInfo(
+    const StarsDeviceErrorInfo* const info, const uint64_t errorNumber, const Device* const dev,
+    const DeviceErrorProc* const insPtr)
 {
     UNUSED(insPtr);
     RUNTIME_NULL_NO_PROC_WITH_RET(info);
     RUNTIME_NULL_NO_PROC_WITH_RET(dev);
     const uint16_t type = info->u.sdmaErrorInfo.comm.type;
-    TaskInfo *errTaskPtr = GetTaskInfo(dev, static_cast<uint32_t>(info->u.sdmaErrorInfo.comm.streamId),
-            static_cast<uint32_t>(info->u.sdmaErrorInfo.comm.taskId));
+    TaskInfo* errTaskPtr = GetTaskInfo(
+        dev, static_cast<uint32_t>(info->u.sdmaErrorInfo.comm.streamId),
+        static_cast<uint32_t>(info->u.sdmaErrorInfo.comm.taskId));
     if (errTaskPtr != nullptr) {
         errTaskPtr->isRingbufferGet = true;
     }
@@ -1693,10 +1737,9 @@ rtError_t DeviceErrorProc::ProcessStarsSdmaErrorInfo(const StarsDeviceErrorInfo 
     return RT_ERROR_NONE;
 }
 
-rtError_t DeviceErrorProc::ProcessStarsHcclFftsPlusTimeoutErrorInfo(const StarsDeviceErrorInfo * const info,
-                                                                    const uint64_t errorNumber,
-                                                                    const Device * const dev,
-                                                                    const DeviceErrorProc * const insPtr)
+rtError_t DeviceErrorProc::ProcessStarsHcclFftsPlusTimeoutErrorInfo(
+    const StarsDeviceErrorInfo* const info, const uint64_t errorNumber, const Device* const dev,
+    const DeviceErrorProc* const insPtr)
 {
     UNUSED(insPtr);
     if (info == nullptr) {
@@ -1704,38 +1747,45 @@ rtError_t DeviceErrorProc::ProcessStarsHcclFftsPlusTimeoutErrorInfo(const StarsD
     }
 
     rtFftsPlusTaskErrInfo_t fftsPlusErrInfo = rtFftsPlusTaskErrInfo_t();
-    TaskInfo *errTask =
-        dev->GetTaskFactory()->GetTask(static_cast<int32_t>(info->u.hcclFftsplusTimeoutInfo.common.streamId),
+    TaskInfo* errTask = dev->GetTaskFactory()->GetTask(
+        static_cast<int32_t>(info->u.hcclFftsplusTimeoutInfo.common.streamId),
         info->u.hcclFftsplusTimeoutInfo.common.taskId);
     if (errTask != nullptr) {
         errTask->isRingbufferGet = true;
     }
 
     uint32_t ctxNum = info->u.hcclFftsplusTimeoutInfo.errConetxtNum < RINGBUFFER_HCCL_FFTSPLUS_MAX_CONTEXT_NUM ?
-        info->u.hcclFftsplusTimeoutInfo.errConetxtNum : RINGBUFFER_HCCL_FFTSPLUS_MAX_CONTEXT_NUM;
+                          info->u.hcclFftsplusTimeoutInfo.errConetxtNum :
+                          RINGBUFFER_HCCL_FFTSPLUS_MAX_CONTEXT_NUM;
     if (info->u.hcclFftsplusTimeoutInfo.common.timeout == RT_STARS_DEFAULT_HCCL_FFTSPLUS_TIMEOUT) {
-        RT_LOG_CALL_MSG(ERR_MODULE_HCCL, "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
+        RT_LOG_CALL_MSG(
+            ERR_MODULE_HCCL,
+            "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
             "hccl fftsplus task timeout occurred during task execution, stream_id:%hu, sq_id:%hu, "
-            "task_id:%hu, stuck notify num:%u, timeout=30min(default).", info->u.hcclFftsplusTimeoutInfo.common.chipId,
-            info->u.hcclFftsplusTimeoutInfo.common.dieId, errorNumber,
+            "task_id:%hu, stuck notify num:%u, timeout=30min(default).",
+            info->u.hcclFftsplusTimeoutInfo.common.chipId, info->u.hcclFftsplusTimeoutInfo.common.dieId, errorNumber,
             info->u.hcclFftsplusTimeoutInfo.common.streamId, info->u.hcclFftsplusTimeoutInfo.common.sqId,
             info->u.hcclFftsplusTimeoutInfo.common.taskId, ctxNum);
     } else {
-        RT_LOG_CALL_MSG(ERR_MODULE_HCCL, "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
+        RT_LOG_CALL_MSG(
+            ERR_MODULE_HCCL,
+            "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
             "hccl fftsplus task timeout occurred during task execution, stream_id:%hu, sq_id:%hu, "
-            "task_id:%hu, stuck notify num:%u, timeout=%us.", info->u.hcclFftsplusTimeoutInfo.common.chipId,
-            info->u.hcclFftsplusTimeoutInfo.common.dieId, errorNumber,
+            "task_id:%hu, stuck notify num:%u, timeout=%us.",
+            info->u.hcclFftsplusTimeoutInfo.common.chipId, info->u.hcclFftsplusTimeoutInfo.common.dieId, errorNumber,
             info->u.hcclFftsplusTimeoutInfo.common.streamId, info->u.hcclFftsplusTimeoutInfo.common.sqId,
             info->u.hcclFftsplusTimeoutInfo.common.taskId, ctxNum, info->u.hcclFftsplusTimeoutInfo.common.timeout);
     }
     for (uint32_t i = 0; i < ctxNum; i++) {
         fftsPlusErrInfo.errType = HCCL_FFTSPLUS_TIMEOUT_ERROR;
         fftsPlusErrInfo.contextId = info->u.hcclFftsplusTimeoutInfo.contextInfo.notifyInfo[i].contextId;
-        RT_LOG_CALL_MSG(ERR_MODULE_HCCL, "The %u stuck notify wait context info:(context_id=%u, notify_id=%u).", i,
+        RT_LOG_CALL_MSG(
+            ERR_MODULE_HCCL, "The %u stuck notify wait context info:(context_id=%u, notify_id=%u).", i,
             info->u.hcclFftsplusTimeoutInfo.contextInfo.notifyInfo[i].contextId,
             info->u.hcclFftsplusTimeoutInfo.contextInfo.notifyInfo[i].notifyId);
         if (errTask != nullptr) {
-            PushBackErrInfo(errTask, static_cast<const void *>(&fftsPlusErrInfo),
+            PushBackErrInfo(
+                errTask, static_cast<const void*>(&fftsPlusErrInfo),
                 static_cast<uint32_t>(sizeof(rtFftsPlusTaskErrInfo_t)));
         }
     }
@@ -1743,33 +1793,34 @@ rtError_t DeviceErrorProc::ProcessStarsHcclFftsPlusTimeoutErrorInfo(const StarsD
     return RT_ERROR_NONE;
 }
 
-rtError_t DeviceErrorProc::ProcessStarsDvppErrorInfo(const StarsDeviceErrorInfo * const info,
-                                                     const uint64_t errorNumber,
-                                                     const Device * const dev, const DeviceErrorProc *const insPtr)
+rtError_t DeviceErrorProc::ProcessStarsDvppErrorInfo(
+    const StarsDeviceErrorInfo* const info, const uint64_t errorNumber, const Device* const dev,
+    const DeviceErrorProc* const insPtr)
 {
     UNUSED(insPtr);
     if (info == nullptr) {
         return RT_ERROR_NONE;
     }
 
-    TaskInfo *errTaskPtr = GetTaskInfo(dev,
-        static_cast<uint32_t>(info->u.dvppErrorInfo.streamId),
-        static_cast<uint32_t>(info->u.dvppErrorInfo.taskId), true);
+    TaskInfo* errTaskPtr = GetTaskInfo(
+        dev, static_cast<uint32_t>(info->u.dvppErrorInfo.streamId), static_cast<uint32_t>(info->u.dvppErrorInfo.taskId),
+        true);
     if (errTaskPtr != nullptr) {
         errTaskPtr->isRingbufferGet = true;
     }
 
-    RT_LOG_CALL_MSG(ERR_MODULE_SYSTEM, "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
+    RT_LOG_CALL_MSG(
+        ERR_MODULE_SYSTEM,
+        "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
         "an exception occurred during DVPP task execution, stream_id:%u, %s:%u, errcode:%hu, sqe_type=%hu",
         info->u.dvppErrorInfo.chipId, info->u.dvppErrorInfo.dieId, errorNumber, info->u.dvppErrorInfo.streamId,
-        TaskIdDesc(), info->u.dvppErrorInfo.taskId, info->u.dvppErrorInfo.exceptionType,
-        info->u.dvppErrorInfo.sqeType);
+        TaskIdDesc(), info->u.dvppErrorInfo.taskId, info->u.dvppErrorInfo.exceptionType, info->u.dvppErrorInfo.sqeType);
     return RT_ERROR_NONE;
 }
 
-rtError_t DeviceErrorProc::ProcessStarsDsaErrorInfo(const StarsDeviceErrorInfo * const info,
-                                                    const uint64_t errorNumber,
-                                                    const Device * const dev, const DeviceErrorProc * const insPtr)
+rtError_t DeviceErrorProc::ProcessStarsDsaErrorInfo(
+    const StarsDeviceErrorInfo* const info, const uint64_t errorNumber, const Device* const dev,
+    const DeviceErrorProc* const insPtr)
 {
     UNUSED(insPtr);
     UNUSED(dev);
@@ -1779,49 +1830,53 @@ rtError_t DeviceErrorProc::ProcessStarsDsaErrorInfo(const StarsDeviceErrorInfo *
     }
     if (info->u.dsaErrorInfo.type == static_cast<uint16_t>(DSA_ERROR)) {
         for (uint32_t coreIdx = 0U; coreIdx < static_cast<uint32_t>(info->u.dsaErrorInfo.coreNum); coreIdx++) {
-            RT_LOG_CALL_MSG(ERR_MODULE_FE, "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ". "
+            RT_LOG_CALL_MSG(
+                ERR_MODULE_FE,
+                "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ". "
                 "there is a dsa error, dsa channel is %hhu, error intr status=0x%x.",
                 info->u.dsaErrorInfo.chipId, info->u.dsaErrorInfo.dieId, errorNumber,
-                info->u.dsaErrorInfo.info[coreIdx].chanId,
-                info->u.dsaErrorInfo.info[coreIdx].chanErr);
+                info->u.dsaErrorInfo.info[coreIdx].chanId, info->u.dsaErrorInfo.info[coreIdx].chanErr);
         }
-        TaskInfo *errTaskPtr = dev->GetTaskFactory()->GetTask(static_cast<int32_t>(info->u.dsaErrorInfo.sqe.sqeHeader.rt_stream_id),
-        info->u.dsaErrorInfo.sqe.sqeHeader.task_id);
+        TaskInfo* errTaskPtr = dev->GetTaskFactory()->GetTask(
+            static_cast<int32_t>(info->u.dsaErrorInfo.sqe.sqeHeader.rt_stream_id),
+            info->u.dsaErrorInfo.sqe.sqeHeader.task_id);
         if (errTaskPtr != nullptr) {
             errTaskPtr->isRingbufferGet = true;
         }
     } else {
-        TaskInfo *realFaultTaskPtr = insPtr->GetRealFaultTaskPtr(); // maybe not match ringbuffer task.
+        TaskInfo* realFaultTaskPtr = insPtr->GetRealFaultTaskPtr(); // maybe not match ringbuffer task.
         bool isNeedProFftsPlusErr = false;
         rtFftsPlusTaskErrInfo_t fftsPlusErr = {};
-        if ((realFaultTaskPtr != nullptr) && (realFaultTaskPtr->type ==  TS_TASK_TYPE_FFTS_PLUS)) {
+        if ((realFaultTaskPtr != nullptr) && (realFaultTaskPtr->type == TS_TASK_TYPE_FFTS_PLUS)) {
             isNeedProFftsPlusErr = true;
             realFaultTaskPtr->isRingbufferGet = true;
         }
         for (uint32_t coreIdx = 0U; coreIdx < static_cast<uint32_t>(info->u.dsaErrorInfo.coreNum); coreIdx++) {
-            RT_LOG_CALL_MSG(ERR_MODULE_FE, "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ". "
+            RT_LOG_CALL_MSG(
+                ERR_MODULE_FE,
+                "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ". "
                 "there is a fftsplus dsa error, dsa channel is %hhu, error intr status=0x%x, "
                 "dsaCtxid=0x%x, dsaThreadid=0x%x.",
                 info->u.dsaErrorInfo.chipId, info->u.dsaErrorInfo.dieId, errorNumber,
-                info->u.dsaErrorInfo.info[coreIdx].chanId,
-                info->u.dsaErrorInfo.info[coreIdx].chanErr,
-                info->u.dsaErrorInfo.info[coreIdx].ctxId,
-                info->u.dsaErrorInfo.info[coreIdx].threadId);
+                info->u.dsaErrorInfo.info[coreIdx].chanId, info->u.dsaErrorInfo.info[coreIdx].chanErr,
+                info->u.dsaErrorInfo.info[coreIdx].ctxId, info->u.dsaErrorInfo.info[coreIdx].threadId);
             if (isNeedProFftsPlusErr) {
                 fftsPlusErr.contextId = info->u.dsaErrorInfo.info[coreIdx].ctxId;
                 fftsPlusErr.threadId = info->u.dsaErrorInfo.info[coreIdx].threadId;
                 fftsPlusErr.errType = info->u.dsaErrorInfo.type;
                 fftsPlusErr.dsaSqe = info->u.dsaErrorInfo.sqe;
-                PushBackErrInfo(realFaultTaskPtr, static_cast<const void *>(&fftsPlusErr),
-                                static_cast<uint32_t>(sizeof(rtFftsPlusTaskErrInfo_t)));
+                PushBackErrInfo(
+                    realFaultTaskPtr, static_cast<const void*>(&fftsPlusErr),
+                    static_cast<uint32_t>(sizeof(rtFftsPlusTaskErrInfo_t)));
             }
         }
     }
     return RT_ERROR_NONE;
 }
 
-rtError_t DeviceErrorProc::ProcessStarsCoreTimeoutDfxInfo(const StarsDeviceErrorInfo *const info,
-    const uint64_t errorNumber, const Device *const dev, const DeviceErrorProc *const insPtr)
+rtError_t DeviceErrorProc::ProcessStarsCoreTimeoutDfxInfo(
+    const StarsDeviceErrorInfo* const info, const uint64_t errorNumber, const Device* const dev,
+    const DeviceErrorProc* const insPtr)
 {
     UNUSED(insPtr);
     if (info == nullptr) {
@@ -1829,16 +1884,12 @@ rtError_t DeviceErrorProc::ProcessStarsCoreTimeoutDfxInfo(const StarsDeviceError
         return RT_ERROR_NONE;
     }
     StarsErrorCommonInfo common = info->u.coreTimeoutDfxInfo.comm;
-    RT_LOG(RT_LOG_ERROR,
+    RT_LOG(
+        RT_LOG_ERROR,
         "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
         "aicore task timeout dfx, falut_stream_id=%u, falut_task_id=%u, falut_slot_id=%u, timeout and own_bitmap=0",
-        common.chipId,
-        common.dieId,
-        errorNumber,
-        common.streamId,
-        common.taskId,
-        common.exceptionSlotId);
-    TaskInfo *errTaskPtr = dev->GetTaskFactory()->GetTask(static_cast<int32_t>(common.streamId), common.taskId);
+        common.chipId, common.dieId, errorNumber, common.streamId, common.taskId, common.exceptionSlotId);
+    TaskInfo* errTaskPtr = dev->GetTaskFactory()->GetTask(static_cast<int32_t>(common.streamId), common.taskId);
     if (errTaskPtr != nullptr) {
         errTaskPtr->isRingbufferGet = true;
     }
@@ -1849,13 +1900,13 @@ rtError_t DeviceErrorProc::ProcessStarsCoreTimeoutDfxInfo(const StarsDeviceError
             ProcessStarsTimeoutDfxSlotInfo(info, dev, slotIdx);
             continue;
         }
-        TaskInfo *taskInfo = dev->GetTaskFactory()->GetTask(static_cast<int32_t>(slotInfo.streamId), slotInfo.taskId);
+        TaskInfo* taskInfo = dev->GetTaskFactory()->GetTask(static_cast<int32_t>(slotInfo.streamId), slotInfo.taskId);
         if (taskInfo == nullptr) {
             RT_LOG(RT_LOG_ERROR, "task info is null, stream_id=%hu, task_id=%hu", slotInfo.streamId, slotInfo.taskId);
             continue;
         }
 
-        AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
+        AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
         if (aicTaskInfo->kernel == nullptr) {
             RT_LOG(RT_LOG_ERROR, "task kernel is null, stream_id=%hu, task_id=%hu", slotInfo.streamId, slotInfo.taskId);
             continue;
@@ -1866,28 +1917,25 @@ rtError_t DeviceErrorProc::ProcessStarsCoreTimeoutDfxInfo(const StarsDeviceError
             ProcessStarsTimeoutDfxSlotInfo(info, dev, slotIdx);
         } else {
             // ffts+
-            ProcessStarsTimeoutDfxSlotInfo4FftsPlus(info, const_cast<Device *>(dev), slotIdx);
+            ProcessStarsTimeoutDfxSlotInfo4FftsPlus(info, const_cast<Device*>(dev), slotIdx);
         }
     }
     // core info, only print subError!=0
     for (uint16_t coreIdx = 0U; coreIdx < common.coreNum; coreIdx++) {
         StarsOneTimeoutCoreDfxInfo coreInfo = info->u.coreTimeoutDfxInfo.coreInfo[coreIdx];
         if (coreInfo.subError != 0) {
-            RT_LOG(RT_LOG_ERROR,
+            RT_LOG(
+                RT_LOG_ERROR,
                 "aicore task timeout dfx, show core info, core_id=%u, core_type=%u, sub_error=%u, "
                 "current_pc=%#" PRIx64 ", slot_id=%u.",
-                coreInfo.coreId,
-                coreInfo.coreType,
-                coreInfo.subError,
-                coreInfo.currentPc,
-                coreInfo.slotId);
+                coreInfo.coreId, coreInfo.coreType, coreInfo.subError, coreInfo.currentPc, coreInfo.slotId);
         }
     }
     return RT_ERROR_NONE;
 }
 
 void DeviceErrorProc::ProcessStarsTimeoutDfxSlotInfo(
-    const StarsDeviceErrorInfo *const info, const Device *const dev, uint16_t slotIdx)
+    const StarsDeviceErrorInfo* const info, const Device* const dev, uint16_t slotIdx)
 {
     if (info == nullptr || dev == nullptr) {
         RT_LOG(RT_LOG_WARNING, "info or device is null");
@@ -1897,13 +1945,14 @@ void DeviceErrorProc::ProcessStarsTimeoutDfxSlotInfo(
     const uint16_t streamId = slotInfo.streamId;
     const uint16_t taskId = slotInfo.taskId;
 
-    TaskInfo *taskInfo = dev->GetTaskFactory()->GetTask(static_cast<int32_t>(streamId), taskId);
+    TaskInfo* taskInfo = dev->GetTaskFactory()->GetTask(static_cast<int32_t>(streamId), taskId);
     if (taskInfo == nullptr) {
-        RT_LOG(RT_LOG_ERROR, "task info is null, device_id=%u, stream_id=%u, task_id=%u, slot_id=%u", 
-        dev->Id_(), streamId, taskId, slotInfo.slotId);
+        RT_LOG(
+            RT_LOG_ERROR, "task info is null, device_id=%u, stream_id=%u, task_id=%u, slot_id=%u", dev->Id_(), streamId,
+            taskId, slotInfo.slotId);
         return;
     }
-    AicTaskInfo *aicTaskInfo = &(taskInfo->u.aicTaskInfo);
+    AicTaskInfo* aicTaskInfo = &(taskInfo->u.aicTaskInfo);
     std::string kernelNameStr;
     std::string kernelInfoExt;
     if (aicTaskInfo->kernel == nullptr) {
@@ -1911,30 +1960,22 @@ void DeviceErrorProc::ProcessStarsTimeoutDfxSlotInfo(
         kernelInfoExt = "none";
     } else {
         kernelNameStr = aicTaskInfo->kernel->Name_().empty() ? "none" : aicTaskInfo->kernel->Name_();
-        kernelInfoExt = aicTaskInfo->kernel->KernelInfoExtString().empty() ? "none" :
-            aicTaskInfo->kernel->KernelInfoExtString();
+        kernelInfoExt =
+            aicTaskInfo->kernel->KernelInfoExtString().empty() ? "none" : aicTaskInfo->kernel->KernelInfoExtString();
     }
-    RT_LOG(RT_LOG_ERROR,
+    RT_LOG(
+        RT_LOG_ERROR,
         "aicore task timeout dfx, show slot info, slot_id=%u, device_id=%u, stream_id=%u, task_id=%u, "
         "sche_mode=%u, blockd_dim=%u, aic_own_bitmap=%#" PRIx64 ", aiv_own_bitmap0=%#" PRIx64
         " aiv_own_bitmap1=%#" PRIx64 ", "
         "kernel_name=%s, kernel_info_ext=%s, pc_start=%#" PRIx64 ".",
-        slotInfo.slotId,
-        dev->Id_(),
-        streamId,
-        taskId,
-        GetSchemMode(aicTaskInfo),
-        aicTaskInfo->comm.dim,
-        slotInfo.aicOwnBitmap,
-        slotInfo.aivOwnBitmap0,
-        slotInfo.aivOwnBitmap1,
-        kernelNameStr.c_str(),
-        kernelInfoExt.c_str(),
-        slotInfo.pcStart);
+        slotInfo.slotId, dev->Id_(), streamId, taskId, GetSchemMode(aicTaskInfo), aicTaskInfo->comm.dim,
+        slotInfo.aicOwnBitmap, slotInfo.aivOwnBitmap0, slotInfo.aivOwnBitmap1, kernelNameStr.c_str(),
+        kernelInfoExt.c_str(), slotInfo.pcStart);
 }
 
 void DeviceErrorProc::ProcessStarsTimeoutDfxSlotInfo4FftsPlus(
-    const StarsDeviceErrorInfo *const info, Device *dev, uint16_t slotIdx)
+    const StarsDeviceErrorInfo* const info, Device* dev, uint16_t slotIdx)
 {
     if (info == nullptr || dev == nullptr) {
         RT_LOG(RT_LOG_WARNING, "info or device is null");
@@ -1944,7 +1985,7 @@ void DeviceErrorProc::ProcessStarsTimeoutDfxSlotInfo4FftsPlus(
     const uint16_t streamId = slotInfo.streamId;
     const uint16_t taskId = slotInfo.taskId;
 
-    TaskInfo *taskInfo = dev->GetTaskFactory()->GetTask(static_cast<int32_t>(streamId), taskId);
+    TaskInfo* taskInfo = dev->GetTaskFactory()->GetTask(static_cast<int32_t>(streamId), taskId);
     if (taskInfo == nullptr) {
         RT_LOG(RT_LOG_ERROR, "task info is null, stream_id=%u, task_id=%u", streamId, taskId);
         return;
@@ -1952,24 +1993,19 @@ void DeviceErrorProc::ProcessStarsTimeoutDfxSlotInfo4FftsPlus(
 
     rtFftsPlusAicAivCtx_t contextInfo;
     const uint64_t offset = static_cast<uint64_t>(slotInfo.cxtId) * CONTEXT_LEN;
-    FftsPlusTaskInfo *fftsPlusTaskInfo = &(taskInfo->u.fftsPlusTask);
+    FftsPlusTaskInfo* fftsPlusTaskInfo = &(taskInfo->u.fftsPlusTask);
     if (((offset + CONTEXT_LEN) > fftsPlusTaskInfo->descBufLen) || (fftsPlusTaskInfo->descAlignBuf == nullptr)) {
-        RT_LOG(RT_LOG_ERROR,
+        RT_LOG(
+            RT_LOG_ERROR,
             "fftsplus task timeout dfx print failed, dev_id=%u, stream_id=%d, "
             "task_id=%u, context_id=%u, descBufLen=%u, descAlignBuf=%u, descAlignBuf is invalid.",
-            dev->Id_(),
-            streamId,
-            taskId,
-            slotInfo.cxtId,
-            fftsPlusTaskInfo->descBufLen,
-            fftsPlusTaskInfo->descAlignBuf);
+            dev->Id_(), streamId, taskId, slotInfo.cxtId, fftsPlusTaskInfo->descBufLen, fftsPlusTaskInfo->descAlignBuf);
         return;
     }
-    Driver *const devDrv = dev->Driver_();
-    const rtError_t ret = devDrv->MemCopySync(&contextInfo,
-        CONTEXT_LEN,
-        static_cast<void *>((RtPtrToPtr<uint8_t *, void *>(fftsPlusTaskInfo->descAlignBuf)) + offset),
-        CONTEXT_LEN,
+    Driver* const devDrv = dev->Driver_();
+    const rtError_t ret = devDrv->MemCopySync(
+        &contextInfo, CONTEXT_LEN,
+        static_cast<void*>((RtPtrToPtr<uint8_t*, void*>(fftsPlusTaskInfo->descAlignBuf)) + offset), CONTEXT_LEN,
         RT_MEMCPY_DEVICE_TO_HOST);
     if (ret != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "MemCopySync failed, retCode=%#x.", ret);
@@ -1981,19 +2017,25 @@ void DeviceErrorProc::ProcessStarsTimeoutDfxSlotInfo4FftsPlus(
     uint16_t blockdim = 0U;
     if ((contextInfo.contextType == RT_CTX_TYPE_AICORE) || (contextInfo.contextType == RT_CTX_TYPE_AIV)) {
         mapAddr.emplace_back(
-            static_cast<uint64_t>(contextInfo.nonTailTaskStartPcH) << 32U | static_cast<uint64_t>(contextInfo.nonTailTaskStartPcL));
+            static_cast<uint64_t>(contextInfo.nonTailTaskStartPcH) << 32U |
+            static_cast<uint64_t>(contextInfo.nonTailTaskStartPcL));
         mapAddr.emplace_back(static_cast<uint64_t>(contextInfo.tailTaskStartPcH) << 32U | contextInfo.tailTaskStartPcL);
         schemMode = contextInfo.schem;
         blockdim = contextInfo.tailBlockdim;
     } else if ((contextInfo.contextType == RT_CTX_TYPE_MIX_AIC) || (contextInfo.contextType == RT_CTX_TYPE_MIX_AIV)) {
-        rtFftsPlusMixAicAivCtx_t *mixCtx = nullptr;
-        mixCtx = RtPtrToPtr<rtFftsPlusMixAicAivCtx_t *, rtFftsPlusAicAivCtx_t *>(&contextInfo);
+        rtFftsPlusMixAicAivCtx_t* mixCtx = nullptr;
+        mixCtx = RtPtrToPtr<rtFftsPlusMixAicAivCtx_t*, rtFftsPlusAicAivCtx_t*>(&contextInfo);
         mapAddr.emplace_back(
-            static_cast<uint64_t>(mixCtx->nonTailAicTaskStartPcH) << 32U | static_cast<uint64_t>(mixCtx->nonTailAicTaskStartPcL));
-        mapAddr.emplace_back(static_cast<uint64_t>(mixCtx->tailAicTaskStartPcH) << 32U | static_cast<uint64_t>(mixCtx->tailAicTaskStartPcL));
+            static_cast<uint64_t>(mixCtx->nonTailAicTaskStartPcH) << 32U |
+            static_cast<uint64_t>(mixCtx->nonTailAicTaskStartPcL));
+        mapAddr.emplace_back(
+            static_cast<uint64_t>(mixCtx->tailAicTaskStartPcH) << 32U |
+            static_cast<uint64_t>(mixCtx->tailAicTaskStartPcL));
         mapAddr.emplace_back(
             static_cast<uint64_t>(mixCtx->nonTailAivTaskStartPcH) << 32U | mixCtx->nonTailAivTaskStartPcL);
-        mapAddr.emplace_back(static_cast<uint64_t>(mixCtx->tailAivTaskStartPcH) << 32U | static_cast<uint64_t>(mixCtx->tailAivTaskStartPcL));
+        mapAddr.emplace_back(
+            static_cast<uint64_t>(mixCtx->tailAivTaskStartPcH) << 32U |
+            static_cast<uint64_t>(mixCtx->tailAivTaskStartPcL));
         schemMode = mixCtx->schem;
         blockdim = mixCtx->tailBlockdim;
     } else {
@@ -2010,45 +2052,40 @@ void DeviceErrorProc::ProcessStarsTimeoutDfxSlotInfo4FftsPlus(
     }
     kernelName = (kernelName.empty()) ? "none" : kernelName;
 
-    RT_LOG(RT_LOG_ERROR,
+    RT_LOG(
+        RT_LOG_ERROR,
         "fftsplus aicore task timeout dfx, show slot info, slot_id=%u, device_id=%u, stream_id=%u, task_id=%u, "
         "sche_mode=%u, block_dim=%u, aic_own_bitmap=%#" PRIx64 ", aiv_own_bitmap0=%#" PRIx64
         ", aiv_own_bitmap1=%#" PRIx64 ", "
         "kernel_name=%s, pc_start=%#" PRIx64 ".",
-        slotInfo.slotId,
-        dev->Id_(),
-        streamId,
-        taskId,
-        schemMode,
-        blockdim,
-        slotInfo.aicOwnBitmap,
-        slotInfo.aivOwnBitmap0,
-        slotInfo.aivOwnBitmap1,
-        kernelName.c_str(),
-        slotInfo.pcStart);
+        slotInfo.slotId, dev->Id_(), streamId, taskId, schemMode, blockdim, slotInfo.aicOwnBitmap,
+        slotInfo.aivOwnBitmap0, slotInfo.aivOwnBitmap1, kernelName.c_str(), slotInfo.pcStart);
 }
 
-rtError_t DeviceErrorProc::ProcessStarsSqeErrorInfo(const StarsDeviceErrorInfo * const info,
-                                                    const uint64_t errorNumber,
-                                                    const Device * const dev, const DeviceErrorProc * const insPtr)
+rtError_t DeviceErrorProc::ProcessStarsSqeErrorInfo(
+    const StarsDeviceErrorInfo* const info, const uint64_t errorNumber, const Device* const dev,
+    const DeviceErrorProc* const insPtr)
 {
     UNUSED(insPtr);
     if (info == nullptr) {
         return RT_ERROR_NONE;
     }
 
-    TaskInfo *errTaskPtr = GetTaskInfo(
-        dev, static_cast<uint32_t>(info->u.sqeErrorInfo.streamId), static_cast<uint32_t>(info->u.sqeErrorInfo.taskId), true);
+    TaskInfo* errTaskPtr = GetTaskInfo(
+        dev, static_cast<uint32_t>(info->u.sqeErrorInfo.streamId), static_cast<uint32_t>(info->u.sqeErrorInfo.taskId),
+        true);
     if (errTaskPtr != nullptr) {
         errTaskPtr->isRingbufferGet = true;
     }
 
-    RT_LOG_CALL_MSG(ERR_MODULE_SYSTEM, "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
+    RT_LOG_CALL_MSG(
+        ERR_MODULE_SYSTEM,
+        "The error from device(chipId:%u, dieId:%u), serial number is %" PRIu64 ", "
         "sqe error occurred during task execution, stream_id:%hu, %s:%hu, sq_id:%hu, sq_head:%hu.",
         info->u.sqeErrorInfo.chipId, info->u.sqeErrorInfo.dieId, errorNumber, info->u.sqeErrorInfo.streamId,
         TaskIdDesc(), info->u.sqeErrorInfo.taskId, info->u.sqeErrorInfo.sqId, info->u.sqeErrorInfo.sqHead);
 
-    const uint32_t * const sqe = reinterpret_cast<const uint32_t *>(&(info->u.sqeErrorInfo.sqe));
+    const uint32_t* const sqe = reinterpret_cast<const uint32_t*>(&(info->u.sqeErrorInfo.sqe));
     for (size_t i = 0UL; i < (sizeof(rtStarsSqe_t) / sizeof(uint32_t)); i++) {
         RT_LOG(RT_LOG_ERROR, "sqe[%zu]=0x%08x.", i, *(sqe + i));
     }
@@ -2056,39 +2093,40 @@ rtError_t DeviceErrorProc::ProcessStarsSqeErrorInfo(const StarsDeviceErrorInfo *
     return RT_ERROR_NONE;
 }
 
-void DeviceErrorProc::PrintTaskErrorInfo(const uint32_t errorType,
-    const StarsDeviceErrorInfo * const errorInfo) const
+void DeviceErrorProc::PrintTaskErrorInfo(const uint32_t errorType, const StarsDeviceErrorInfo* const errorInfo) const
 {
     StreamTaskId sTaskId;
     GetStreamAndTaskIdFromErrorInfo(errorType, errorInfo, sTaskId);
-    TaskInfo *errTaskPtr = device_->GetTaskFactory()->GetTask(static_cast<int32_t>(sTaskId.streamId),
-        static_cast<uint16_t>(sTaskId.taskId));
+    TaskInfo* errTaskPtr = device_->GetTaskFactory()->GetTask(
+        static_cast<int32_t>(sTaskId.streamId), static_cast<uint16_t>(sTaskId.taskId));
     if (errTaskPtr != nullptr) {
         PrintErrorInfo(errTaskPtr, device_->Id_());
     }
 }
 
-rtError_t DeviceErrorProc::ProcessStarsOneElementInRingBuffer(const DevRingBufferCtlInfo * const ctlInfo,
-    uint32_t head, const uint32_t tail, const bool isPrintTaskInfo, const TaskInfo * const taskPtr) const
+rtError_t DeviceErrorProc::ProcessStarsOneElementInRingBuffer(
+    const DevRingBufferCtlInfo* const ctlInfo, uint32_t head, const uint32_t tail, const bool isPrintTaskInfo,
+    const TaskInfo* const taskPtr) const
 {
     constexpr size_t headSize = sizeof(DevRingBufferCtlInfo);
-    const size_t elementSize = (device_->IsDavidPlatform()) ? \
-        ctlInfo->elementSize : RINGBUFFER_EXT_ONE_ELEMENT_LENGTH;
+    const size_t elementSize = (device_->IsDavidPlatform()) ? ctlInfo->elementSize : RINGBUFFER_EXT_ONE_ELEMENT_LENGTH;
     if (elementSize == 0U) {
         RT_LOG(RT_LOG_ERROR, "The element size in ringbuffer is invalid.");
         PrintRingbufferErrorInfo(ctlInfo);
         return RT_ERROR_INVALID_VALUE;
     }
 
-    RT_LOG(RT_LOG_INFO, "it need to process %u errMessages, headSize=%zu, elementSize=%zu.",
+    RT_LOG(
+        RT_LOG_INFO, "it need to process %u errMessages, headSize=%zu, elementSize=%zu.",
         (tail + ctlInfo->ringBufferLen - head) % ctlInfo->ringBufferLen, headSize, elementSize);
 
     while (head != tail) {
-        const uint8_t * const infoAddr = RtPtrToPtr<const uint8_t *, const DevRingBufferCtlInfo *>(ctlInfo)
-            + headSize + (head * elementSize);
-        const RingBufferElementInfo * const info = RtPtrToPtr<const RingBufferElementInfo *, const uint8_t *>(infoAddr);
+        const uint8_t* const infoAddr =
+            RtPtrToPtr<const uint8_t*, const DevRingBufferCtlInfo*>(ctlInfo) + headSize + (head * elementSize);
+        const RingBufferElementInfo* const info = RtPtrToPtr<const RingBufferElementInfo*, const uint8_t*>(infoAddr);
 
-        RT_LOG(RT_LOG_INFO, "head info %u, tail info=%u, type=%u.", head, tail,
+        RT_LOG(
+            RT_LOG_INFO, "head info %u, tail info=%u, type=%u.", head, tail,
             (taskPtr == nullptr ? 0xFFU : static_cast<uint32_t>(taskPtr->type)));
 
         head = (head + 1U) % (ctlInfo->ringBufferLen);
@@ -2098,7 +2136,8 @@ rtError_t DeviceErrorProc::ProcessStarsOneElementInRingBuffer(const DevRingBuffe
             continue;
         }
 
-        const StarsDeviceErrorInfo * const errorInfo = RtPtrToPtr<const StarsDeviceErrorInfo *, const RingBufferElementInfo *>(info + 1);
+        const StarsDeviceErrorInfo* const errorInfo =
+            RtPtrToPtr<const StarsDeviceErrorInfo*, const RingBufferElementInfo*>(info + 1);
         std::map<uint64_t, DeviceErrorProc::StarsErrorInfoProc> funcMap;
         UpdateDeviceErrorProcFunc(funcMap);
         const auto it = funcMap.find(info->errorType);
@@ -2140,5 +2179,5 @@ rtError_t DeviceErrorProc::CreateFastRingbuffer()
     return RT_ERROR_NONE;
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

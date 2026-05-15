@@ -14,11 +14,11 @@
 #include <rt_preload_task.h>
 #include "task.hpp"
 
-namespace cce{
+namespace cce {
 namespace runtime {
 
 #pragma pack(push)
-#pragma pack (1)
+#pragma pack(1)
 /* preload sqe struct info */
 
 typedef struct {
@@ -85,11 +85,7 @@ inline uint32_t get_high_32_addr(uint64_t addr)
     return ((addr) >> 32) & 0xFFFFFFFF; // 取高32位
 }
 
-inline uint32_t get_low_32_addr(uint64_t addr)
-{
-    return (addr) & 0xFFFFFFFF;
-}
-
+inline uint32_t get_low_32_addr(uint64_t addr) { return (addr)&0xFFFFFFFF; }
 
 class SqeInfo {
 public:
@@ -101,24 +97,24 @@ class PreLoadStaticSqe : public SqeInfo {
 public:
     using SqeInfo::SqeInfo;
     ~PreLoadStaticSqe() override = default;
-    static rtError_t ConstructSqe(const rtHwtsStaticTaskDesc_t& hwtsTaskDesc, uint64_t argOffset,
-                                  rtStaticSqe_t* staticSqe, uint32_t* taskLen);
+    static rtError_t ConstructSqe(
+        const rtHwtsStaticTaskDesc_t& hwtsTaskDesc, uint64_t argOffset, rtStaticSqe_t* staticSqe, uint32_t* taskLen);
 };
 
 class PreLoadDynamicSqe : public SqeInfo {
 public:
     using SqeInfo::SqeInfo;
     ~PreLoadDynamicSqe() override = default;
-    static rtError_t ConstructSqe(const rtHwtsDynamicTaskDesc_t& hwtsDynamicTaskDesc,
-                                  rtDynamicSqe_t* dynamicSqe, uint32_t* taskLen);
+    static rtError_t ConstructSqe(
+        const rtHwtsDynamicTaskDesc_t& hwtsDynamicTaskDesc, rtDynamicSqe_t* dynamicSqe, uint32_t* taskLen);
 };
 
 class PreLoadPrefetchSqe : public SqeInfo {
 public:
     using SqeInfo::SqeInfo;
     ~PreLoadPrefetchSqe() override = default;
-    static rtError_t ConstructSqe(const rtParamBufDesc_t& paramBufDesc, rtPrefetchSqe_t* prefetchSqe,
-                                  uint32_t bufferLen, uint32_t* taskLen);
+    static rtError_t ConstructSqe(
+        const rtParamBufDesc_t& paramBufDesc, rtPrefetchSqe_t* prefetchSqe, uint32_t bufferLen, uint32_t* taskLen);
 };
 
 rtError_t ConstructAicoreStaticSqe(const rtTaskInput_t* const taskInput, uint32_t* taskLen);
@@ -128,6 +124,6 @@ rtError_t ConstructHostFuncDynamicSqe(const rtTaskInput_t* const taskInput, uint
 rtError_t ConstructAicoreParamSqe(const rtTaskInput_t* const taskInput, uint32_t* taskLen);
 rtError_t ConstructHostFuncParamSqe(const rtTaskInput_t* const taskInput, uint32_t* taskLen);
 rtError_t ConstructSqeByTaskInput(const rtTaskInput_t* const taskInput, uint32_t* taskLen);
-}
-}
+} // namespace runtime
+} // namespace cce
 #endif

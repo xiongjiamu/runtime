@@ -20,10 +20,9 @@
 
 class DumpPrintfPlatformUtest : public testing::Test {
 protected:
-    virtual void SetUp() {
-        setenv("ADX_LLT_SOC_VERSION", "Ascend910B", 1);
-    }
-    virtual void TearDown() {
+    virtual void SetUp() { setenv("ADX_LLT_SOC_VERSION", "Ascend910B", 1); }
+    virtual void TearDown()
+    {
         setenv("ADX_LLT_SOC_VERSION", "", 1);
         GlobalMockObject::verify();
     }

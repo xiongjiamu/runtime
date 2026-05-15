@@ -14,11 +14,11 @@
 namespace cce {
 namespace runtime {
 
-rtError_t GetPrefetchCnt(Kernel * const kernel)
+rtError_t GetPrefetchCnt(Kernel* const kernel)
 {
     UNUSED(kernel);
     return RT_ERROR_NONE;
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

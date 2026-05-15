@@ -13,12 +13,11 @@
 #include "context.hpp"
 #include "task_recycle.hpp"
 
- 
 namespace cce {
 namespace runtime {
 constexpr uint32_t FAST_RING_BUFFER_DEPTH = 2U;
 
-void UpdateDeviceErrorProcFunc(std::map<uint64_t, DeviceErrorProc::StarsErrorInfoProc> &funcMap)
+void UpdateDeviceErrorProcFunc(std::map<uint64_t, DeviceErrorProc::StarsErrorInfoProc>& funcMap)
 {
     static const std::map<uint64_t, DeviceErrorProc::StarsErrorInfoProc> davidFuncMap = {
         {AICORE_ERROR, &ProcessDavidStarsCoreErrorInfo},
@@ -30,16 +29,12 @@ void UpdateDeviceErrorProcFunc(std::map<uint64_t, DeviceErrorProc::StarsErrorInf
         {SQE_ERROR, &DeviceErrorProc::ProcessStarsSqeErrorInfo},
         {FUSION_KERNEL_ERROR, &ProcessDavidStarsFusionKernelErrorInfo},
         {CCU_ERROR, &ProcessDavidStarsCcuErrorInfo},
-        {AICORE_TIMEOUT_DFX, &ProcessStarsV2CoreTimeoutDfxInfo}
-    };
+        {AICORE_TIMEOUT_DFX, &ProcessStarsV2CoreTimeoutDfxInfo}};
     funcMap = davidFuncMap;
     return;
 }
 
-uint16_t GetMteErrWaitCount()
-{
-    return 20U;
-}
+uint16_t GetMteErrWaitCount() { return 20U; }
 
 // fast ringbuffer(4k): DevRingBufferCtlInfo + RingBufferElementInfo + StarsOpExceptionInfo
 void DeviceErrorProc::ProcessReportFastRingBuffer()
@@ -51,8 +46,8 @@ void DeviceErrorProc::ProcessReportFastRingBuffer()
 
     const std::lock_guard<std::mutex> lk(fastRingbufferMutex_);
     DevRingBufferCtlInfo* ctrlInfo = RtPtrToPtr<DevRingBufferCtlInfo*>(fastRingBufferAddr_);
-    COND_PROC((ctrlInfo->magic != RINGBUFFER_MAGIC), return ); // no error return
-    COND_PROC((ctrlInfo->head == ctrlInfo->tail), return );    // Empty Fast RingBuffer.no error return
+    COND_PROC((ctrlInfo->magic != RINGBUFFER_MAGIC), return); // no error return
+    COND_PROC((ctrlInfo->head == ctrlInfo->tail), return);    // Empty Fast RingBuffer.no error return
     uint32_t head = ctrlInfo->head;
     const uint32_t tail = ctrlInfo->tail;
     const uint32_t depth = ctrlInfo->ringBufferLen;
@@ -116,7 +111,7 @@ void DeviceErrorProc::ProcClearFastRingBuffer() const
     if (fastRingBufferAddr_ == nullptr) {
         return;
     }
-    DevRingBufferCtlInfo *ctrlInfo = RtPtrToPtr<DevRingBufferCtlInfo *>(fastRingBufferAddr_);
+    DevRingBufferCtlInfo* ctrlInfo = RtPtrToPtr<DevRingBufferCtlInfo*>(fastRingBufferAddr_);
     ctrlInfo->head = ctrlInfo->tail;
 }
 
@@ -133,5 +128,5 @@ void InitFastRingBuffer(void* fastRingBufferAddr)
     ctrlInfo->ringBufferLen = FAST_RING_BUFFER_DEPTH; // fast ring buffer circular queue: only one element can be used
 }
 
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

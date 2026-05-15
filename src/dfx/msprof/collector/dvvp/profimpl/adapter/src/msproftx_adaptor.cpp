@@ -39,7 +39,7 @@ extern "C" void ProfAclDestroyStamp(VOID_PTR stamp)
     Msprof::MsprofTx::MsprofTxManager::instance()->DestroyStamp(stampInstancePtr);
 }
 
-extern "C" int32_t ProfAclSetCategoryName(uint32_t category, const char *categoryName)
+extern "C" int32_t ProfAclSetCategoryName(uint32_t category, const char* categoryName)
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
@@ -68,7 +68,7 @@ extern "C" int32_t ProfAclSetStampPayload(VOID_PTR stamp, const int32_t type, CO
     return Msprof::MsprofTx::MsprofTxManager::instance()->SetStampPayload(stampInstancePtr, type, value);
 }
 
-extern "C" int32_t ProfAclSetStampTraceMessage(VOID_PTR stamp, const char *msg, uint32_t msgLen)
+extern "C" int32_t ProfAclSetStampTraceMessage(VOID_PTR stamp, const char* msg, uint32_t msgLen)
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
@@ -88,7 +88,7 @@ extern "C" int32_t ProfAclMark(VOID_PTR stamp)
     return Msprof::MsprofTx::MsprofTxManager::instance()->Mark(stampInstancePtr);
 }
 
-extern "C" int32_t ProfAclMarkEx(const char *msg, size_t msgLen, aclrtStream stream)
+extern "C" int32_t ProfAclMarkEx(const char* msg, size_t msgLen, aclrtStream stream)
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");
@@ -117,7 +117,7 @@ extern "C" int32_t ProfAclPop()
     return Msprof::MsprofTx::MsprofTxManager::instance()->Pop();
 }
 
-extern "C" int32_t ProfAclRangeStart(VOID_PTR stamp, uint32_t *rangeId)
+extern "C" int32_t ProfAclRangeStart(VOID_PTR stamp, uint32_t* rangeId)
 {
     if (Platform::instance()->PlatformIsHelperHostSide()) {
         MSPROF_LOGE("acl api not support in helper");

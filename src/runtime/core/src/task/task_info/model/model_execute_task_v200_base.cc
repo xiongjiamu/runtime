@@ -21,15 +21,14 @@ namespace runtime {
 
 #if F_DESC("ModelExecuteTask")
 
-void ConstructDavidSqeForModelExecuteTask(TaskInfo * const taskInfo, rtDavidSqe_t * const davidSqe,
-    uint64_t sqBaseAddr)
+void ConstructDavidSqeForModelExecuteTask(TaskInfo* const taskInfo, rtDavidSqe_t* const davidSqe, uint64_t sqBaseAddr)
 {
     UNUSED(sqBaseAddr);
-    ModelExecuteTaskInfo * const modelExecuteTaskInfo = &(taskInfo->u.modelExecuteTaskInfo);
-    Stream * const stream = taskInfo->stream;
+    ModelExecuteTaskInfo* const modelExecuteTaskInfo = &(taskInfo->u.modelExecuteTaskInfo);
+    Stream* const stream = taskInfo->stream;
 
     ConstructDavidSqeForHeadCommon(taskInfo, davidSqe);
-    RtDavidStarsFunctionCallSqe &sqe = davidSqe->fuctionCallSqe;
+    RtDavidStarsFunctionCallSqe& sqe = davidSqe->fuctionCallSqe;
     sqe.header.type = RT_DAVID_SQE_TYPE_COND;
     sqe.kernelCredit = RT_STARS_DEFAULT_KERNEL_CREDIT_DAVID;
     sqe.header.postP = RT_STARS_SQE_INT_DIR_TO_TSCPU;
@@ -46,10 +45,11 @@ void ConstructDavidSqeForModelExecuteTask(TaskInfo * const taskInfo, rtDavidSqe_
     ConstructFunctionCallInstr(funcAddr, (funcCallSize / 4UL), sqe);
 
     PrintDavidSqe(davidSqe, "ModelExecuteTask");
-    RT_LOG(RT_LOG_INFO, "ModelExecuteTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, model_id=%hu.",
+    RT_LOG(
+        RT_LOG_INFO, "ModelExecuteTask, device_id=%u, stream_id=%d, task_id=%hu, task_sn=%u, model_id=%hu.",
         taskInfo->stream->Device_()->Id_(), stream->Id_(), taskInfo->id, taskInfo->taskSn, sqe.reserved0);
 }
 
 #endif
-}  // namespace runtime
-}  // namespace cce
+} // namespace runtime
+} // namespace cce

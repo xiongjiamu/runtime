@@ -21,37 +21,25 @@ using namespace std;
 using namespace testing;
 int32_t g_cpuDetectHandle = 0;
 extern "C" {
-    void CpuDetectServerDestroyHandle(void);
-    int32_t CpuDetectServerStart(const ServerHandle handle);
-    void CpuDetectServerStop(void);
+void CpuDetectServerDestroyHandle(void);
+int32_t CpuDetectServerStart(const ServerHandle handle);
+void CpuDetectServerStop(void);
 }
-int32_t CpuDetectStart(uint32_t timeout)
-{
-    return 0;
-}
-void CpuDetectStop(void)
-{
-    return;
-}
+int32_t CpuDetectStart(uint32_t timeout) { return 0; }
+void CpuDetectStop(void) { return; }
 static int32_t ServerCreateCpuDetectStub(ComponentType type, ServerStart start, ServerStop stop, ServerAttr* attr)
 {
     return 0;
 }
 #define MAP_SIZE 2
 static SymbolInfo g_dlMap[MAP_SIZE] = {
-    { "CpuDetectStart", (void *)CpuDetectStart },
-    { "CpuDetectStop", (void *)CpuDetectStop },
+    {"CpuDetectStart", (void*)CpuDetectStart},
+    {"CpuDetectStop", (void*)CpuDetectStop},
 };
 
-void *DlopenStub(const char *fileName, int mode)
-{
-    return &g_cpuDetectHandle;
-}
-int DlcloseStub(void *handle)
-{
-    return 0;
-}
-void *DlsymStub(void *handle, const char* funcName)
+void* DlopenStub(const char* fileName, int mode) { return &g_cpuDetectHandle; }
+int DlcloseStub(void* handle) { return 0; }
+void* DlsymStub(void* handle, const char* funcName)
 {
     for (int32_t i = 0; i < MAP_SIZE; i++) {
         if (strcmp(funcName, g_dlMap[i].symbol) == 0) {
@@ -62,8 +50,7 @@ void *DlsymStub(void *handle, const char* funcName)
 }
 
 CpuDetectInfo g_cpuDetectInfo = {CPU_DETECT_MAGIC_NUM, 0, CPU_DETECT_CMD_START, 0, 0, 0};
-class CPU_DETECT_EXCP_UTEST : public testing::Test
-{
+class CPU_DETECT_EXCP_UTEST : public testing::Test {
 protected:
     virtual void SetUp()
     {
@@ -97,7 +84,6 @@ protected:
     }
 };
 
-
 TEST_F(CPU_DETECT_EXCP_UTEST, CpuDetectInit)
 {
     EXPECT_EQ(CpuDetectServerInit(ServerCreateCpuDetectStub), DETECT_SUCCESS);
@@ -129,9 +115,9 @@ TEST_F(CPU_DETECT_EXCP_UTEST, CpuDetectInitServerCreateFailed)
     CpuDetectServerExit();
 }
 
-int32_t ServerRecvMsgStub(ServerHandle handle, char **msg, uint32_t *msgLen, uint32_t timeout)
+int32_t ServerRecvMsgStub(ServerHandle handle, char** msg, uint32_t* msgLen, uint32_t timeout)
 {
-    CpuDetectInfo *info = *(CpuDetectInfo**)msg;
+    CpuDetectInfo* info = *(CpuDetectInfo**)msg;
     info->magic = g_cpuDetectInfo.magic;
     info->cmdType = g_cpuDetectInfo.cmdType;
     ONE_ACT_ERR_LOG(handle == NULL, return LOG_FAILURE, "receive message failed, handle is null");

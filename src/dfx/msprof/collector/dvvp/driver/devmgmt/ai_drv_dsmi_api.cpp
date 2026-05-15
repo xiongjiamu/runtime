@@ -17,14 +17,15 @@ namespace Driver {
 using namespace analysis::dvvp::common::error;
 using namespace Analysis::Dvvp::Common::Config;
 
-int32_t DrvGetAicoreInfo(int32_t deviceId, int64_t &freq)
+int32_t DrvGetAicoreInfo(int32_t deviceId, int64_t& freq)
 {
     if (deviceId < 0) {
         return PROFILING_FAILED;
     }
-    return static_cast<int32_t>(halGetDeviceInfo(static_cast<uint32_t>(deviceId),
-        static_cast<int32_t>(MODULE_TYPE_AICORE), static_cast<int32_t>(INFO_TYPE_FREQUE), &freq));
+    return static_cast<int32_t>(halGetDeviceInfo(
+        static_cast<uint32_t>(deviceId), static_cast<int32_t>(MODULE_TYPE_AICORE),
+        static_cast<int32_t>(INFO_TYPE_FREQUE), &freq));
 }
-}
-}
-}
+} // namespace Driver
+} // namespace Dvvp
+} // namespace Analysis

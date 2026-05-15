@@ -17,10 +17,7 @@ using namespace Adx;
 
 class DumpResourceSafeMapUtest : public testing::Test {
 protected:
-    virtual void SetUp()
-    {
-        DumpResourceSafeMap::Instance().clear();
-    }
+    virtual void SetUp() { DumpResourceSafeMap::Instance().clear(); }
     virtual void TearDown()
     {
         DumpResourceSafeMap::Instance().clear();
@@ -49,10 +46,7 @@ TEST_F(DumpResourceSafeMapUtest, Test_DumpStreamCreate_Fail_NullPtr)
     EXPECT_NE(ret, ADUMP_SUCCESS);
 }
 
-TEST_F(DumpResourceSafeMapUtest, Test_DumpStreamFree_NullPtr)
-{
-    DumpStreamFree(nullptr);
-}
+TEST_F(DumpResourceSafeMapUtest, Test_DumpStreamFree_NullPtr) { DumpStreamFree(nullptr); }
 
 TEST_F(DumpResourceSafeMapUtest, Test_DumpStreamFree_Normal)
 {

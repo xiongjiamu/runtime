@@ -18,7 +18,7 @@
 #include "common/error_codes_inner.h"
 #include "common/prof_reporter.h"
 
-aclError aclrtCreateNotifyImpl(aclrtNotify *notify, uint64_t flag)
+aclError aclrtCreateNotifyImpl(aclrtNotify* notify, uint64_t flag)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCreateNotify);
     ACL_LOG_INFO("start to execute aclrtCreateNotify, flag is [%lu]", flag);
@@ -69,8 +69,8 @@ aclError aclrtWaitAndResetNotifyImpl(aclrtNotify notify, aclrtStream stream, uin
     ACL_PROFILING_REG(acl::AclProfType::AclrtWaitAndResetNotify);
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(notify);
 
-    const rtError_t rtErr = rtsNotifyWaitAndReset(static_cast<rtNotify_t>(notify),
-        static_cast<rtStream_t>(stream), timeout);
+    const rtError_t rtErr =
+        rtsNotifyWaitAndReset(static_cast<rtNotify_t>(notify), static_cast<rtStream_t>(stream), timeout);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsNotifyWaitAndReset failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
@@ -79,7 +79,7 @@ aclError aclrtWaitAndResetNotifyImpl(aclrtNotify notify, aclrtStream stream, uin
     return ACL_SUCCESS;
 }
 
-aclError aclrtGetNotifyIdImpl(aclrtNotify notify, uint32_t *notifyId)
+aclError aclrtGetNotifyIdImpl(aclrtNotify notify, uint32_t* notifyId)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtGetNotifyId);
     ACL_LOG_INFO("start to execute aclrtGetNotifyId");
@@ -96,7 +96,7 @@ aclError aclrtGetNotifyIdImpl(aclrtNotify notify, uint32_t *notifyId)
     return ACL_SUCCESS;
 }
 
-aclError aclrtNotifyBatchResetImpl(aclrtNotify *notifies, size_t num)
+aclError aclrtNotifyBatchResetImpl(aclrtNotify* notifies, size_t num)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtNotifyBatchReset);
     ACL_LOG_INFO("start to execute aclrtNotifyBatchReset, num is [%zu]", num);
@@ -112,7 +112,7 @@ aclError aclrtNotifyBatchResetImpl(aclrtNotify *notifies, size_t num)
     return ACL_SUCCESS;
 }
 
-aclError aclrtNotifyGetExportKeyImpl(aclrtNotify notify, char *key, size_t len, uint64_t flags)
+aclError aclrtNotifyGetExportKeyImpl(aclrtNotify notify, char* key, size_t len, uint64_t flags)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtNotifyGetExportKey);
     ACL_LOG_INFO("start to execute aclrtNotifyGetExportKey, len is [%zu], flags is [%lu]", len, flags);
@@ -129,7 +129,7 @@ aclError aclrtNotifyGetExportKeyImpl(aclrtNotify notify, char *key, size_t len, 
     return ACL_SUCCESS;
 }
 
-aclError aclrtNotifyImportByKeyImpl(aclrtNotify *notify, const char *key, uint64_t flags)
+aclError aclrtNotifyImportByKeyImpl(aclrtNotify* notify, const char* key, uint64_t flags)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtNotifyImportByKey);
     ACL_LOG_INFO("start to execute aclrtNotifyImportByKey, flags is [%lu]", flags);
@@ -146,7 +146,7 @@ aclError aclrtNotifyImportByKeyImpl(aclrtNotify *notify, const char *key, uint64
     return ACL_SUCCESS;
 }
 
-aclError aclrtNotifySetImportPidImpl(aclrtNotify notify, int32_t *pid, size_t num)
+aclError aclrtNotifySetImportPidImpl(aclrtNotify notify, int32_t* pid, size_t num)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtNotifySetImportPid);
     ACL_LOG_INFO("start to execute aclrtNotifySetImportPid, num is [%zu]", num);
@@ -163,12 +163,13 @@ aclError aclrtNotifySetImportPidImpl(aclrtNotify notify, int32_t *pid, size_t nu
     return ACL_SUCCESS;
 }
 
-aclError aclrtNotifySetImportPidInterServerImpl(aclrtNotify notify, aclrtServerPid *serverPids, size_t num)
+aclError aclrtNotifySetImportPidInterServerImpl(aclrtNotify notify, aclrtServerPid* serverPids, size_t num)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtNotifySetImportPidInterServer);
     ACL_LOG_INFO("start to execute aclrtNotifySetImportPidInterServer, num is [%zu]", num);
 
-    const rtError_t rtErr = rtNotifySetImportPidInterServer(notify, reinterpret_cast<const rtServerPid *>(serverPids), num);
+    const rtError_t rtErr =
+        rtNotifySetImportPidInterServer(notify, reinterpret_cast<const rtServerPid*>(serverPids), num);
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtNotifySetImportPidInterServer failed, runtime result = %d", rtErr);
         return ACL_GET_ERRCODE_RTS(rtErr);
@@ -178,7 +179,7 @@ aclError aclrtNotifySetImportPidInterServerImpl(aclrtNotify notify, aclrtServerP
     return ACL_SUCCESS;
 }
 
-aclError aclrtCntNotifyCreateImpl(aclrtCntNotify *cntNotify, uint64_t flag)
+aclError aclrtCntNotifyCreateImpl(aclrtCntNotify* cntNotify, uint64_t flag)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCntNotifyCreate);
     ACL_LOG_INFO("start to execute aclrtCntNotifyCreate, flag is [%lu]", flag);
@@ -208,13 +209,13 @@ aclError aclrtCntNotifyDestroyImpl(aclrtCntNotify cntNotify)
     return ACL_SUCCESS;
 }
 
-aclError aclrtCntNotifyRecordImpl(aclrtCntNotify cntNotify, aclrtStream stream, aclrtCntNotifyRecordInfo *info)
+aclError aclrtCntNotifyRecordImpl(aclrtCntNotify cntNotify, aclrtStream stream, aclrtCntNotifyRecordInfo* info)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCntNotifyRecord);
     ACL_LOG_INFO("start to execute aclrtCntNotifyRecord");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(info);
 
-    const rtError_t rtErr = rtsCntNotifyRecord(cntNotify, stream, reinterpret_cast<rtCntNotifyRecordInfo_t *>(info));
+    const rtError_t rtErr = rtsCntNotifyRecord(cntNotify, stream, reinterpret_cast<rtCntNotifyRecordInfo_t*>(info));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsCntNotifyRecord failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
@@ -224,13 +225,14 @@ aclError aclrtCntNotifyRecordImpl(aclrtCntNotify cntNotify, aclrtStream stream, 
     return ACL_SUCCESS;
 }
 
-aclError aclrtCntNotifyWaitWithTimeoutImpl(aclrtCntNotify cntNotify, aclrtStream stream, aclrtCntNotifyWaitInfo *info)
+aclError aclrtCntNotifyWaitWithTimeoutImpl(aclrtCntNotify cntNotify, aclrtStream stream, aclrtCntNotifyWaitInfo* info)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCntNotifyWaitWithTimeout);
     ACL_LOG_INFO("start to execute aclrtCntNotifyWaitWithTimeout");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(info);
 
-    const rtError_t rtErr = rtsCntNotifyWaitWithTimeout(cntNotify, stream, reinterpret_cast<rtCntNotifyWaitInfo_t *>(info));
+    const rtError_t rtErr =
+        rtsCntNotifyWaitWithTimeout(cntNotify, stream, reinterpret_cast<rtCntNotifyWaitInfo_t*>(info));
     if (rtErr != RT_ERROR_NONE) {
         ACL_LOG_CALL_ERROR("call rtsCntNotifyWaitWithTimeout failed, runtime result = %d", static_cast<int32_t>(rtErr));
         return ACL_GET_ERRCODE_RTS(rtErr);
@@ -255,7 +257,7 @@ aclError aclrtCntNotifyResetImpl(aclrtCntNotify cntNotify, aclrtStream stream)
     return ACL_SUCCESS;
 }
 
-aclError aclrtCntNotifyGetIdImpl(aclrtCntNotify cntNotify, uint32_t *notifyId)
+aclError aclrtCntNotifyGetIdImpl(aclrtCntNotify cntNotify, uint32_t* notifyId)
 {
     ACL_PROFILING_REG(acl::AclProfType::AclrtCntNotifyGetId);
     ACL_LOG_INFO("start to execute aclrCntNotifyGetId");

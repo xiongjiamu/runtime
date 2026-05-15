@@ -26,29 +26,18 @@
 #include "npu_driver.hpp"
 #include "context.hpp"
 #include <map>
-#include <utility>  // For std::pair and std::make_pair.
+#include <utility> // For std::pair and std::make_pair.
 
 using namespace testing;
 using namespace cce::runtime;
 
 class PoolTest : public testing::Test {
 protected:
-    static void SetUpTestCase()
-    {
-        std::cout<<"pool test start"<<std::endl;
+    static void SetUpTestCase() { std::cout << "pool test start" << std::endl; }
 
-    }
+    static void TearDownTestCase() { std::cout << "pool test start end" << std::endl; }
 
-    static void TearDownTestCase()
-    {
-        std::cout<<"pool test start end"<<std::endl;
-
-    }
-
-    virtual void SetUp()
-    {
-        rtSetDevice(0);
-    }
+    virtual void SetUp() { rtSetDevice(0); }
 
     virtual void TearDown()
     {

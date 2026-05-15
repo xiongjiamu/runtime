@@ -20,9 +20,9 @@ class Context;
 
 class ContextManage {
 public:
-    static bool CheckContextIsValid(Context * const curCtx, const bool inUseFlag);
-    static void InsertContext(Context * const insertCtx);
-    static rtError_t EraseContextFromSet(Context * const eraseCtx);
+    static bool CheckContextIsValid(Context* const curCtx, const bool inUseFlag);
+    static void InsertContext(Context* const insertCtx);
+    static rtError_t EraseContextFromSet(Context* const eraseCtx);
     static rtError_t DeviceAbort(const int32_t devId);
     static rtError_t Devicekill(const int32_t devId);
     static rtError_t DeviceQuery(const int32_t devId, const uint32_t step, const uint32_t timeout);
@@ -32,7 +32,7 @@ public:
     static rtError_t SnapShotProcessRestore();
     static rtError_t ModelBackup(const int32_t devId);
     static rtError_t ModelRestore(const int32_t devId);
-    static rtError_t AclGraphRestore(Device * const dev);
+    static rtError_t AclGraphRestore(Device* const dev);
     static rtError_t SinkTaskMemoryBackup(const int32_t devId);
     static bool IsSupportDeviceAbort(const int32_t devId);
     static void TryToRecycleCtxMdlPool();
@@ -40,14 +40,15 @@ public:
     static void SetGlobalErrToCtx(const rtError_t errCode);
     static void DeviceSetFaultType(const uint32_t devId, DeviceFaultType deviceFaultType);
     static bool DeviceSetFaultTypeIfNoError(const uint32_t devId, DeviceFaultType deviceFaultType);
-    static void DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, StreamList_t *stmList);
-    static void DeviceGetModelList(int32_t devId, ModelList_t *mdlList);
-    static bool CheckStreamPtrIsValid(Stream * const stm);
+    static void DeviceGetStreamlist(int32_t devId, rtStreamlistType_t type, StreamList_t* stmList);
+    static void DeviceGetModelList(int32_t devId, ModelList_t* mdlList);
+    static bool CheckStreamPtrIsValid(Stream* const stm);
     static rtError_t DeviceResourceClean(int32_t devId);
-    static void QueryContextInUse(const int32_t devId, bool &isInUse);
+    static void QueryContextInUse(const int32_t devId, bool& isInUse);
+
 private:
 };
-}
-}
+} // namespace runtime
+} // namespace cce
 
-#endif  // CCE_RUNTIME_CONTEXT_MANAGE_HPP
+#endif // CCE_RUNTIME_CONTEXT_MANAGE_HPP

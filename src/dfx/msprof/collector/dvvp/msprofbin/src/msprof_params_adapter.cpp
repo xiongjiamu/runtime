@@ -27,18 +27,11 @@ using namespace Analysis::Dvvp::Common::Config;
 using namespace analysis::dvvp::common::utils;
 using namespace Analysis::Dvvp::Common::Platform;
 
-MsprofParamsAdapter::MsprofParamsAdapter()
-{
-}
+MsprofParamsAdapter::MsprofParamsAdapter() {}
 
-MsprofParamsAdapter::~MsprofParamsAdapter()
-{
-}
+MsprofParamsAdapter::~MsprofParamsAdapter() {}
 
-int32_t MsprofParamsAdapter::Init() const
-{
-    return PROFILING_SUCCESS;
-}
+int32_t MsprofParamsAdapter::Init() const { return PROFILING_SUCCESS; }
 
 std::string MsprofParamsAdapter::GenerateCapacityEvents() const
 {
@@ -91,8 +84,8 @@ int32_t MsprofParamsAdapter::UpdateParams(SHARED_PTR_ALIA<analysis::dvvp::messag
     }
     if (params->hardware_mem.compare("on") == 0) {
         const int32_t periodUs = params->hardware_mem_sampling_interval;
-        const int32_t periodMs = (periodUs > DEFAULT_PROFILING_INTERVAL_10000US) ?
-            (periodUs / US_CONVERT_MS) : DEFAULT_PROFILING_INTERVAL_10MS;
+        const int32_t periodMs = (periodUs > DEFAULT_PROFILING_INTERVAL_10000US) ? (periodUs / US_CONVERT_MS) :
+                                                                                   DEFAULT_PROFILING_INTERVAL_10MS;
         params->msprof_llc_profiling = "on";
         params->llc_interval = periodMs;
         params->ddr_profiling = "on";
@@ -119,6 +112,6 @@ int32_t MsprofParamsAdapter::UpdateParams(SHARED_PTR_ALIA<analysis::dvvp::messag
 
     return PROFILING_SUCCESS;
 }
-}
-}
-}
+} // namespace Msprof
+} // namespace Dvvp
+} // namespace Analysis

@@ -25,7 +25,8 @@ extern void profOstreamStub(void);
 #endif
 class PROF_API_PLUGIN_UTTEST : public testing::Test {
 protected:
-    virtual void SetUp() {
+    virtual void SetUp()
+    {
         MOCKER(dlopen).stubs().will(invoke(mmDlopen));
         MOCKER(dlsym).stubs().will(invoke(mmDlsym));
         MOCKER(dlclose).stubs().will(invoke(mmDlclose));
@@ -46,7 +47,7 @@ TEST_F(PROF_API_PLUGIN_UTTEST, PROF_API_INIT)
     EXPECT_EQ(0, ProfApiInitStub());
 }
 
-static int32_t ProfStartFuncStub(uint32_t dataType, const void *data, uint32_t length)
+static int32_t ProfStartFuncStub(uint32_t dataType, const void* data, uint32_t length)
 {
     (void)dataType;
     (void)data;
@@ -54,7 +55,7 @@ static int32_t ProfStartFuncStub(uint32_t dataType, const void *data, uint32_t l
     return 0;
 }
 
-static int32_t ProfStopFuncStub(uint32_t dataType, const void *data, uint32_t length)
+static int32_t ProfStopFuncStub(uint32_t dataType, const void* data, uint32_t length)
 {
     (void)dataType;
     (void)data;
@@ -78,7 +79,7 @@ TEST_F(PROF_API_PLUGIN_UTTEST, PROF_INIT)
     EXPECT_EQ(0, ProfAPI::ProfCannPlugin::instance()->ProfInit(0, nullptr, 0));
 }
 
-int32_t fake_callback(uint32_t, void *, uint32_t) {return 0;};
+int32_t fake_callback(uint32_t, void*, uint32_t) { return 0; };
 TEST_F(PROF_API_PLUGIN_UTTEST, PROF_REGISTER_CALLBACK)
 {
     EXPECT_EQ(-1, ProfAPI::ProfCannPlugin::instance()->ProfRegisterCallback(0, nullptr));
@@ -126,13 +127,17 @@ TEST_F(PROF_API_PLUGIN_UTTEST, PROF_REPORT_EVENT)
 TEST_F(PROF_API_PLUGIN_UTTEST, PROF_REPORT_COMPACTINFO)
 {
     MsprofCompactInfo compact;
-    EXPECT_EQ(MSPROF_ERROR_UNINITIALIZE, ProfAPI::ProfCannPlugin::instance()->ProfReportCompactInfo(0, &compact, sizeof(compact)));
+    EXPECT_EQ(
+        MSPROF_ERROR_UNINITIALIZE,
+        ProfAPI::ProfCannPlugin::instance()->ProfReportCompactInfo(0, &compact, sizeof(compact)));
 }
 
 TEST_F(PROF_API_PLUGIN_UTTEST, PROF_REPORT_ADDINFO)
 {
     MsprofAdditionalInfo additional;
-    EXPECT_EQ(MSPROF_ERROR_UNINITIALIZE, ProfAPI::ProfCannPlugin::instance()->ProfReportAdditionalInfo(0, &additional, sizeof(additional)));
+    EXPECT_EQ(
+        MSPROF_ERROR_UNINITIALIZE,
+        ProfAPI::ProfCannPlugin::instance()->ProfReportAdditionalInfo(0, &additional, sizeof(additional)));
 }
 
 TEST_F(PROF_API_PLUGIN_UTTEST, PROF_GET_SYS_FREERAM)
@@ -142,29 +147,17 @@ TEST_F(PROF_API_PLUGIN_UTTEST, PROF_GET_SYS_FREERAM)
     EXPECT_NE(0, info.sysFreeRam);
 }
 
-static void ProfApiBufPopFuncStub(const ProfApiBufPopCallback func)
-{
-}
+static void ProfApiBufPopFuncStub(const ProfApiBufPopCallback func) {}
 
-static void ProfCompactBufPopFuncStub(const ProfCompactBufPopCallback func)
-{
-}
+static void ProfCompactBufPopFuncStub(const ProfCompactBufPopCallback func) {}
 
-static void ProfAdditionalBufPopFuncStub(const ProfAdditionalBufPopCallback func)
-{
-}
+static void ProfAdditionalBufPopFuncStub(const ProfAdditionalBufPopCallback func) {}
 
-static void ProfReportBufEmptyFuncStub(const ProfReportBufEmptyCallback func)
-{
-}
+static void ProfReportBufEmptyFuncStub(const ProfReportBufEmptyCallback func) {}
 
-static void ProfAdditionalBufPushFuncStub(const ProfAdditionalBufPushCallback func)
-{
-}
+static void ProfAdditionalBufPushFuncStub(const ProfAdditionalBufPushCallback func) {}
 
-static void ProfMarkExFuncStub(const ProfMarkExCallback func)
-{
-}
+static void ProfMarkExFuncStub(const ProfMarkExCallback func) {}
 
 TEST_F(PROF_API_PLUGIN_UTTEST, PROF_REPORT_BUF_SIMULATION)
 {
@@ -183,9 +176,11 @@ TEST_F(PROF_API_PLUGIN_UTTEST, PROF_REPORT_BUF_SIMULATION)
     EXPECT_EQ(true, ProfAPI::IsReportBufEmpty());
     ProfCannPlugin::instance()->ProfRegisterFunc(REPORT_API_POP, reinterpret_cast<VOID_PTR>(TryPopApiBuf));
     ProfCannPlugin::instance()->ProfRegisterFunc(REPORT_COMPACCT_POP, reinterpret_cast<VOID_PTR>(TryPopCompactBuf));
-    ProfCannPlugin::instance()->ProfRegisterFunc(REPORT_ADDITIONAL_POP, reinterpret_cast<VOID_PTR>(TryPopAdditionalBuf));
+    ProfCannPlugin::instance()->ProfRegisterFunc(
+        REPORT_ADDITIONAL_POP, reinterpret_cast<VOID_PTR>(TryPopAdditionalBuf));
     ProfCannPlugin::instance()->ProfRegisterFunc(REPORT_BUF_EMPTY, reinterpret_cast<VOID_PTR>(IsReportBufEmpty));
-    ProfCannPlugin::instance()->ProfRegisterFunc(REPORT_ADDITIONAL_PUSH, reinterpret_cast<VOID_PTR>(TryPushAdditionalBuf));
+    ProfCannPlugin::instance()->ProfRegisterFunc(
+        REPORT_ADDITIONAL_PUSH, reinterpret_cast<VOID_PTR>(TryPushAdditionalBuf));
     ProfCannPlugin::instance()->ProfRegisterFunc(PROF_MARK_EX, reinterpret_cast<VOID_PTR>(TryMarkEx));
     ProfCannPlugin::instance()->ProfReportApi(aging, &data1);
     ProfCannPlugin::instance()->ProfReportCompactInfo(aging, &data2, sizeof(data2));

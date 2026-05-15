@@ -44,14 +44,14 @@ typedef double float64_t;
 #endif
 
 #if defined(__GNUC__) && (__GNUC__ >= 6)
-    #define RT_DEPRECATED __attribute__((deprecated))
-    #define RT_DEPRECATED_MESSAGE(message) __attribute__((deprecated(message)))
+#define RT_DEPRECATED __attribute__((deprecated))
+#define RT_DEPRECATED_MESSAGE(message) __attribute__((deprecated(message)))
 #elif defined(_MSC_VER)
-    #define RT_DEPRECATED __declspec(deprecated)
-    #define RT_DEPRECATED_MESSAGE(message) __declspec(deprecated(message))
+#define RT_DEPRECATED __declspec(deprecated)
+#define RT_DEPRECATED_MESSAGE(message) __declspec(deprecated(message))
 #else
-    #define RT_DEPRECATED
-    #define RT_DEPRECATED_MESSAGE(message)
+#define RT_DEPRECATED
+#define RT_DEPRECATED_MESSAGE(message)
 #endif
 
 /**
@@ -100,35 +100,31 @@ typedef enum tagRtCondition {
     RT_LESS_OR_EQUAL
 } rtCondition_t;
 
-typedef enum schemModeType {
-    RT_SCHEM_MODE_NORMAL = 0,
-    RT_SCHEM_MODE_BATCH,
-    RT_SCHEM_MODE_END
-} rtschemModeType_t;
+typedef enum schemModeType { RT_SCHEM_MODE_NORMAL = 0, RT_SCHEM_MODE_BATCH, RT_SCHEM_MODE_END } rtschemModeType_t;
 
 typedef enum tagSysParamOpt {
-    SYS_OPT_DETERMINISTIC = 0,   // value: 0:non-DETERMINISTIC, 1:DETERMINISTIC
-    SYS_OPT_ENABLE_DEBUG_KERNEL = 1,   // value: 0:disable, 1:enable
-    SYS_OPT_STRONG_CONSISTENCY = 2,   // value: 0:non-STRONG_CONSISTENCY, 1:STRONG_CONSISTENCY
+    SYS_OPT_DETERMINISTIC = 0,       // value: 0:non-DETERMINISTIC, 1:DETERMINISTIC
+    SYS_OPT_ENABLE_DEBUG_KERNEL = 1, // value: 0:disable, 1:enable
+    SYS_OPT_STRONG_CONSISTENCY = 2,  // value: 0:non-STRONG_CONSISTENCY, 1:STRONG_CONSISTENCY
     SYS_OPT_RESERVED = 3,
 } rtSysParamOpt;
 
 typedef enum tagSysParamValue {
-    SYS_OPT_DISABLE = 0,   // sys param opt disable
-    SYS_OPT_ENABLE = 1,   // sys param opt enable
+    SYS_OPT_DISABLE = 0, // sys param opt disable
+    SYS_OPT_ENABLE = 1,  // sys param opt enable
     SYS_OPT_MAX = 2,
 } rtSysParamValue;
 
 typedef struct tagRtTaskCfgInfo {
     uint8_t qos;
     uint8_t partId;
-    uint8_t schemMode; // rtschemModeType_t 0:normal;1:batch;2:sync
-    bool d2dCrossFlag; // d2dCrossFlag true:D2D_CROSS flase:D2D_INNER
+    uint8_t schemMode;        // rtschemModeType_t 0:normal;1:batch;2:sync
+    bool d2dCrossFlag;        // d2dCrossFlag true:D2D_CROSS flase:D2D_INNER
     uint32_t blockDimOffset;
-    uint8_t dumpflag; // dumpflag 0:fault 2:RT_KERNEL_DUMPFLAG 4:RT_FUSION_KERNEL_DUMPFLAG
-    uint8_t neverTimeout; // 1: never timeout, 0: will timeout
+    uint8_t dumpflag;         // dumpflag 0:fault 2:RT_KERNEL_DUMPFLAG 4:RT_FUSION_KERNEL_DUMPFLAG
+    uint8_t neverTimeout;     // 1: never timeout, 0: will timeout
     uint8_t rev[2];
-    uint32_t localMemorySize;  // for simt ub_size
+    uint32_t localMemorySize; // for simt ub_size
 } rtTaskCfgInfo_t;
 
 typedef struct tagRtLaunchTaskCfgInfo {
@@ -141,7 +137,7 @@ typedef struct tagRtLaunchTaskCfgInfo {
     uint8_t qos;
     uint8_t partId;
     uint8_t schemMode; // rtschemModeType_t 0:normal;1:batch;2:sync
-    uint8_t dumpflag; // dumpflag 0:fault 2:RT_KERNEL_DUMPFLAG
+    uint8_t dumpflag;  // dumpflag 0:fault 2:RT_KERNEL_DUMPFLAG
     uint32_t blockDimOffset;
 } LaunchTaskCfgInfo_t;
 
@@ -155,22 +151,22 @@ typedef enum tagRtSwitchDataType {
 } rtSwitchDataType_t;
 
 typedef enum tagRtStreamFlagType {
-    RT_HEAD_STREAM = 0,  // first stream
+    RT_HEAD_STREAM = 0, // first stream
     RT_INVALID_FLAG = 0x7FFFFFFF,
 } rtStreamFlagType_t;
 
 typedef enum tagRtLimitType {
-    RT_LIMIT_TYPE_LOW_POWER_TIMEOUT = 0,  // timeout for power down , ms
+    RT_LIMIT_TYPE_LOW_POWER_TIMEOUT = 0, // timeout for power down , ms
     RT_LIMIT_TYPE_SIMT_STACK_SIZE = 1,
     RT_LIMIT_TYPE_SIMT_DVG_WARP_STACK_SIZE = 2,
-    RT_LIMIT_TYPE_STACK_SIZE = 3,  // max stack size for each core, bytes
+    RT_LIMIT_TYPE_STACK_SIZE = 3, // max stack size for each core, bytes
     RT_LIMIT_TYPE_SIMD_PRINTF_FIFO_SIZE_PER_CORE = 4,
     RT_LIMIT_TYPE_SIMT_PRINTF_FIFO_SIZE = 5,
     RT_LIMIT_TYPE_RESERVED,
 } rtLimitType_t;
 
 typedef enum tagRtStreamlistType {
-    RT_NOTSINKED_STREAM = 0,  // not sinked stream
+    RT_NOTSINKED_STREAM = 0, // not sinked stream
     RT_STREAM_TYPE_MAX
 } rtStreamlistType_t;
 
@@ -190,7 +186,7 @@ typedef enum tagRtExceptionExpandType {
 } rtExceptionExpandType_t;
 
 typedef struct rtArgsSizeInfo {
-    void *infoAddr; /* info : atomicIndex|input num input offset|size|size */
+    void* infoAddr; /* info : atomicIndex|input num input offset|size|size */
     uint32_t atomicIndex;
 } rtArgsSizeInfo_t;
 
@@ -199,17 +195,13 @@ typedef enum tagRtCoreType {
     RT_CORE_TYPE_AIV,
 } rtCoreType_t;
 
-typedef enum {
-    RT_DEV_RES_CUBE_CORE = 0,
-    RT_DEV_RES_VECTOR_CORE,
-    RT_DEV_RES_TYPE_MAX
-} rtDevResLimitType_t;
+typedef enum { RT_DEV_RES_CUBE_CORE = 0, RT_DEV_RES_VECTOR_CORE, RT_DEV_RES_TYPE_MAX } rtDevResLimitType_t;
 
 /**
  * @ingroup dvrt_base
  * @brief Program handle.
  */
-typedef void *rtBinHandle;
+typedef void* rtBinHandle;
 
 typedef enum ErrRegInfoIdxV100 {
     RT_V100_AIC_ERR_0 = 0,
@@ -234,7 +226,7 @@ typedef enum ErrRegInfoIdxV100 {
     RT_V100_FIXP_ERR_1
 } rtErrRegInfoIdxV100_t;
 
-#define RT_ERR_REG_NUMS  (64U)
+#define RT_ERR_REG_NUMS (64U)
 typedef struct rtExceptionErrRegInfo {
     uint32_t coreId;
     rtCoreType_t coreType;
@@ -247,8 +239,8 @@ typedef struct rtExceptionKernelInfo {
     uint32_t binSize;
     rtBinHandle bin; // binHandle
     uint32_t kernelNameSize;
-    const char *kernelName;
-    const void *dfxAddr;
+    const char* kernelName;
+    const void* dfxAddr;
     uint16_t dfxSize;
     uint8_t reserved[2]; // 填补空间以保持四字节对齐
     int32_t elfDataFlag;
@@ -256,7 +248,7 @@ typedef struct rtExceptionKernelInfo {
 
 typedef struct rtExceptionArgsInfo {
     uint32_t argsize;
-    void *argAddr;
+    void* argAddr;
     rtArgsSizeInfo_t sizeInfo;
     rtExceptionKernelInfo_t exceptionKernelInfo; // 新增结构体，注意兼容性问题
 } rtExceptionArgsInfo_t;
@@ -269,25 +261,19 @@ typedef struct rtFftsPlusExDetailInfo {
 
 #define UB_DB_SEND_MAX_NUM (4)
 #define FUSION_SUB_TASK_MAX_CCU_NUM (8U)
-#define RT_CCU_SQE_ARGS_LEN     (13U)
+#define RT_CCU_SQE_ARGS_LEN (13U)
 #define MAX_CCU_EXCEPTION_INFO_SIZE (128U)
 
-typedef enum rtFusionType {
-    RT_FUSION_AICORE_CCU,
-    RT_FUSION_AICORE_AICPU
-} rtFusionExType_t;
+typedef enum rtFusionType { RT_FUSION_AICORE_CCU, RT_FUSION_AICORE_AICPU } rtFusionExType_t;
 
 typedef struct rtUbInfo {
     uint8_t functionId;
     uint8_t dieId;
     uint16_t jettyId;
-    uint16_t piValue;  // directWqe类型下该字段无效
+    uint16_t piValue; // directWqe类型下该字段无效
 } rtUbInfo_t;
 
-typedef enum rtUbExType {
-    RT_UB_TYPE_DOORBELL,
-    RT_UB_TYPE_DIRECT_WQE
-} rtUbExType_t;
+typedef enum rtUbExType { RT_UB_TYPE_DOORBELL, RT_UB_TYPE_DIRECT_WQE } rtUbExType_t;
 
 typedef struct rtUbExDetailInfo {
     rtUbExType_t ubType;
@@ -297,18 +283,18 @@ typedef struct rtUbExDetailInfo {
 } rtUbExDetailInfo_t;
 
 typedef struct rtCCUExDetailInfo {
-	uint8_t dieId;
+    uint8_t dieId;
     uint8_t missionId;
     uint16_t instrId;
     uint64_t args[RT_CCU_SQE_ARGS_LEN];
     uint8_t status;
- 	uint8_t subStatus;
- 	uint8_t panicLog[MAX_CCU_EXCEPTION_INFO_SIZE];
+    uint8_t subStatus;
+    uint8_t panicLog[MAX_CCU_EXCEPTION_INFO_SIZE];
 } rtCcuMissionDetailInfo_t;
 
 typedef struct rtMultiCCUExDetailInfo {
     uint16_t ccuMissionNum;
- 	rtCcuMissionDetailInfo_t missionInfo[FUSION_SUB_TASK_MAX_CCU_NUM];
+    rtCcuMissionDetailInfo_t missionInfo[FUSION_SUB_TASK_MAX_CCU_NUM];
 } rtMultiCCUExDetailInfo_t;
 
 typedef struct rtAicoreExDetailInfo {
@@ -333,8 +319,8 @@ typedef struct rtExceptionExpandInfo {
         rtFftsPlusExDetailInfo_t fftsPlusInfo;
         rtAicoreExDetailInfo_t aicoreInfo; // 关注下影响
         rtUbExDetailInfo_t ubInfo;
-        rtMultiCCUExDetailInfo_t ccuInfo;       /* use for ccu task */
-        rtFusionExDetailInfo_t fusionInfo;      /* use for fusion task */
+        rtMultiCCUExDetailInfo_t ccuInfo;  /* use for ccu task */
+        rtFusionExDetailInfo_t fusionInfo; /* use for fusion task */
     } u;
 } rtExceptionExpandInfo_t;
 
@@ -351,27 +337,27 @@ typedef struct rtExceptionInfo {
  * @ingroup dvrt_base
  * @brief stream handle.
  */
-typedef void *rtStream_t;
+typedef void* rtStream_t;
 
 /**
  * @ingroup dvrt_base
  * @brief task handle.
  */
-typedef void *rtTask_t;
+typedef void* rtTask_t;
 
-typedef void *rtMemcpyDesc_t;
+typedef void* rtMemcpyDesc_t;
 
 typedef void (*rtErrorCallback)(rtExceptionType);
 
-typedef void (*rtTaskFailCallback)(rtExceptionInfo_t *exceptionInfo);
+typedef void (*rtTaskFailCallback)(rtExceptionInfo_t* exceptionInfo);
 
 typedef void (*rtDeviceStateCallback)(uint32_t devId, bool isOpen);
 
 typedef void (*rtStreamStateCallback)(rtStream_t stm, const bool isCreate);
 
-typedef void (*rtOpExceptionCallback)(rtExceptionInfo_t *exceptionInfo, void *userData);
+typedef void (*rtOpExceptionCallback)(rtExceptionInfo_t* exceptionInfo, void* userData);
 
-typedef void (*rtCallback_t)(void *fnData);
+typedef void (*rtCallback_t)(void* fnData);
 
 /**
  * @ingroup profiling_base
@@ -379,61 +365,61 @@ typedef void (*rtCallback_t)(void *fnData);
  * @brief data: data swtich or reporter function
  * @brief dataLen: length of data
  */
-typedef rtError_t (*rtProfCtrlHandle)(uint32_t dataType, void *data, uint32_t dataLen);
+typedef rtError_t (*rtProfCtrlHandle)(uint32_t dataType, void* data, uint32_t dataLen);
 
 /**
  * @ingroup dvrt_base
  * @brief Kernel handle.
  */
-typedef void *rtFuncHandle;
+typedef void* rtFuncHandle;
 
 /**
  * @ingroup dvrt_base
  * @brief launch args handle.
  */
-typedef void *rtLaunchArgsHandle;
+typedef void* rtLaunchArgsHandle;
 
 /**
  * @ingroup dvrt_base
  * @brief args handle.
  */
-typedef void *rtArgsHandle;
+typedef void* rtArgsHandle;
 
 /**
  * @ingroup dvrt_base
  * @brief para handle.
  */
-typedef void *rtParaHandle;
+typedef void* rtParaHandle;
 
 /**
  * @ingroup dvrt_base
  * @brief runtime event handle.
  */
-typedef void *rtEvent_t;
+typedef void* rtEvent_t;
 
 /**
  * @ingroup dvrt_base
  * @brief label handle.
  */
-typedef void *rtLabel_t;
+typedef void* rtLabel_t;
 
 /**
  * @ingroup dvrt_base
  * @brief model handle.
  */
-typedef void *rtModel_t;
+typedef void* rtModel_t;
 
 /**
  * @ingroup dvrt_base
  * @brief mem handle.
  */
-typedef void *rtMemHandle;
+typedef void* rtMemHandle;
 
 /**
  * @ingroup dvrt_base
  * @brief task group handle.
  */
-typedef void *rtTaskGrp_t;
+typedef void* rtTaskGrp_t;
 
 #define RT_PROF_MAX_DEV_NUM 64
 
@@ -441,18 +427,18 @@ typedef void *rtTaskGrp_t;
 #define PARAM_LEN_MAX 4095
 typedef struct rtCommandHandleParams {
     uint32_t pathLen;
-    uint32_t storageLimit;  // MB
+    uint32_t storageLimit; // MB
     uint32_t profDataLen;
     char_t path[PATH_LEN_MAX + 1];
     char_t profData[PARAM_LEN_MAX + 1];
 } rtCommandHandleParams_t;
 
 /**
- * @brief whitelisted ssid and pid 
+ * @brief whitelisted ssid and pid
  */
 typedef struct {
     uint32_t sdid; // whitelisted server device id
-    int32_t *pid;  // whitelisted pid array
+    int32_t* pid;  // whitelisted pid array
     size_t num;    // length of pid array
 } rtServerPid;
 
@@ -482,12 +468,7 @@ typedef enum {
     RT_PROF_CTRL_BUTT
 } rtProfCtrlType_t;
 
-typedef enum {
-    RT_UTIL_TYPE_AICORE = 0,
-    RT_UTIL_TYPE_AIVECTOR,
-    RT_UTIL_TYPE_AICPU,
-    RT_UTIL_TYPE_MAX
-} rtTypeUtil_t;
+typedef enum { RT_UTIL_TYPE_AICORE = 0, RT_UTIL_TYPE_AIVECTOR, RT_UTIL_TYPE_AICPU, RT_UTIL_TYPE_MAX } rtTypeUtil_t;
 
 typedef enum {
     RT_DEVICE_ABORT = 0,
@@ -497,19 +478,19 @@ typedef enum {
     RT_DEVICE_ABORT_POST,
 } rtTaskAbortStage_t;
 
-typedef int32_t (*rtTaskAbortCallBack)(uint32_t devId, rtTaskAbortStage_t stage, uint32_t timeout, void *args);
+typedef int32_t (*rtTaskAbortCallBack)(uint32_t devId, rtTaskAbortStage_t stage, uint32_t timeout, void* args);
 
 /**
  * @ingroup profiling_base
  * @brief runtime handle.
  */
-RTS_API rtError_t rtSetProfDirEx(const char_t *profDir, const char_t *address, const char_t *jobCtx);
+RTS_API rtError_t rtSetProfDirEx(const char_t* profDir, const char_t* address, const char_t* jobCtx);
 
 /**
  * @ingroup profiling_base
  * @brief init profiler object.
  */
-RTS_API rtError_t rtProfilerInit(const char_t *profDir, const char_t *address, const char_t *jobCtx);
+RTS_API rtError_t rtProfilerInit(const char_t* profDir, const char_t* address, const char_t* jobCtx);
 
 /**
  * @ingroup profiling_base
@@ -558,7 +539,7 @@ RTS_API rtError_t rtUnsetDeviceIdByGeModelIdx(uint32_t geModelIdx, uint32_t devi
  * @return ACL_ERROR_RT_PARAM_INVALID for error input
  * @return ACL_ERROR_RT_INTERNAL_ERROR for can't find deviceId by geModelIdx
  */
-RTS_API rtError_t rtGetDeviceIdByGeModelIdx(uint32_t geModelIdx, uint32_t *deviceId);
+RTS_API rtError_t rtGetDeviceIdByGeModelIdx(uint32_t geModelIdx, uint32_t* deviceId);
 
 /**
  * @ingroup profiling_base
@@ -568,7 +549,7 @@ RTS_API rtError_t rtGetDeviceIdByGeModelIdx(uint32_t geModelIdx, uint32_t *devic
  * @return RT_ERROR_NONE for ok
  * @return ACL_ERROR_RT_PARAM_INVALID for error input
  */
-RTS_API rtError_t rtProfSetProSwitch(void *data, uint32_t len);
+RTS_API rtError_t rtProfSetProSwitch(void* data, uint32_t len);
 
 /**
  * @ingroup profiling_base
@@ -588,7 +569,7 @@ RTS_API rtError_t rtProfRegisterCtrlCallback(uint32_t moduleId, rtProfCtrlHandle
  * @return RT_ERROR_NONE for ok
  * @return ACL_ERROR_RT_PARAM_INVALID for error input
  */
-RTS_API rtError_t rtProfilingCommandHandle(uint32_t type, void *data, uint32_t len);
+RTS_API rtError_t rtProfilingCommandHandle(uint32_t type, void* data, uint32_t len);
 
 /**
  * @ingroup dvrt_base
@@ -606,7 +587,7 @@ RTS_API rtError_t rtSetExceptCallback(rtErrorCallback callback);
  * @return RT_ERROR_NONE for ok
  * @return ACL_ERROR_RT_PARAM_INVALID for error input
  */
-RTS_API rtError_t rtGetBinaryDeviceBaseAddr(void *handle, void **deviceBase);
+RTS_API rtError_t rtGetBinaryDeviceBaseAddr(void* handle, void** deviceBase);
 
 /**
  * @ingroup dvrt_base
@@ -614,7 +595,7 @@ RTS_API rtError_t rtGetBinaryDeviceBaseAddr(void *handle, void **deviceBase);
  * @param [out] NA
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtSetTaskAbortCallBack(const char *moduleName, rtTaskAbortCallBack callback, void *args);
+RTS_API rtError_t rtSetTaskAbortCallBack(const char* moduleName, rtTaskAbortCallBack callback, void* args);
 
 /**
  * @ingroup dvrt_base
@@ -624,11 +605,7 @@ RTS_API rtError_t rtSetTaskAbortCallBack(const char *moduleName, rtTaskAbortCall
  */
 RTS_API rtError_t rtSetTaskFailCallback(rtTaskFailCallback callback);
 
-typedef enum DevCallBackDir {
-    DEV_CB_POS_FRONT = 1,
-    DEV_CB_POS_BACK = 2,
-    DEV_CB_POS_END
-} rtDevCallBackDir_t;
+typedef enum DevCallBackDir { DEV_CB_POS_FRONT = 1, DEV_CB_POS_BACK = 2, DEV_CB_POS_END } rtDevCallBackDir_t;
 
 /**
  * @ingroup dvrt_base
@@ -639,8 +616,8 @@ typedef enum DevCallBackDir {
  * @param [out] NA
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtRegDeviceStateCallbackEx(const char_t *regName, rtDeviceStateCallback callback,
-    const rtDevCallBackDir_t notifyPos);
+RTS_API rtError_t
+rtRegDeviceStateCallbackEx(const char_t* regName, rtDeviceStateCallback callback, const rtDevCallBackDir_t notifyPos);
 
 /**
  * @ingroup dvrt_base
@@ -650,7 +627,7 @@ RTS_API rtError_t rtRegDeviceStateCallbackEx(const char_t *regName, rtDeviceStat
  * @param [out] NA
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtRegTaskFailCallbackByModule(const char_t *moduleName, rtTaskFailCallback callback);
+RTS_API rtError_t rtRegTaskFailCallbackByModule(const char_t* moduleName, rtTaskFailCallback callback);
 
 /**
  * @ingroup dvrt_base
@@ -661,15 +638,15 @@ RTS_API rtError_t rtRegTaskFailCallbackByModule(const char_t *moduleName, rtTask
  * @return RT_ERROR_NONE for ok, errno for failed
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtGetExceptionRegInfo(const rtExceptionInfo_t * const exceptionInfo,
-    rtExceptionErrRegInfo_t **exceptionErrRegInfo, uint32_t *num);
+RTS_API rtError_t rtGetExceptionRegInfo(
+    const rtExceptionInfo_t* const exceptionInfo, rtExceptionErrRegInfo_t** exceptionErrRegInfo, uint32_t* num);
 
 /**
  * @ingroup dvrt_base
  * @brief notify handle.
  */
-typedef void *rtNotify_t;
-typedef void *rtCntNotify_t;
+typedef void* rtNotify_t;
+typedef void* rtCntNotify_t;
 
 /**
  * @ingroup dvrt_base
@@ -678,7 +655,7 @@ typedef void *rtCntNotify_t;
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtLabelCreate(rtLabel_t *lbl);
+RTS_API rtError_t rtLabelCreate(rtLabel_t* lbl);
 
 /**
  * @ingroup dvrt_base
@@ -688,7 +665,7 @@ RTS_API rtError_t rtLabelCreate(rtLabel_t *lbl);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtLabelCreateV2(rtLabel_t *lbl, rtModel_t mdl);
+RTS_API rtError_t rtLabelCreateV2(rtLabel_t* lbl, rtModel_t mdl);
 
 /**
  * @ingroup dvrt_base
@@ -729,7 +706,7 @@ RTS_API rtError_t rtLabelGoto(rtLabel_t lbl, rtStream_t stm);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtLabelSwitchByIndex(void *ptr, uint32_t maxValue, void *labelInfoPtr, rtStream_t stm);
+RTS_API rtError_t rtLabelSwitchByIndex(void* ptr, uint32_t maxValue, void* labelInfoPtr, rtStream_t stm);
 
 /**
  * @ingroup dvrt_base
@@ -751,7 +728,7 @@ RTS_API rtError_t rtLabelGotoEx(rtLabel_t lbl, rtStream_t stm);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtLabelListCpy(rtLabel_t *lbl, uint32_t labelNumber, void *dst, uint32_t dstMax);
+RTS_API rtError_t rtLabelListCpy(rtLabel_t* lbl, uint32_t labelNumber, void* dst, uint32_t dstMax);
 
 /**
  * @ingroup dvrt_base
@@ -761,7 +738,7 @@ RTS_API rtError_t rtLabelListCpy(rtLabel_t *lbl, uint32_t labelNumber, void *dst
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtLabelCreateEx(rtLabel_t *lbl, rtStream_t stm);
+RTS_API rtError_t rtLabelCreateEx(rtLabel_t* lbl, rtStream_t stm);
 
 /**
  * @ingroup dvrt_base
@@ -772,7 +749,7 @@ RTS_API rtError_t rtLabelCreateEx(rtLabel_t *lbl, rtStream_t stm);
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for error input
  */
-RTS_API rtError_t rtLabelCreateExV2(rtLabel_t *lbl, rtModel_t mdl, rtStream_t stm);
+RTS_API rtError_t rtLabelCreateExV2(rtLabel_t* lbl, rtModel_t mdl, rtStream_t stm);
 
 /**
  * @ingroup dvrt_base
@@ -782,7 +759,7 @@ RTS_API rtError_t rtLabelCreateExV2(rtLabel_t *lbl, rtModel_t mdl, rtStream_t st
  * @return RT_ERROR_NONE for ok
  * @return RT_ERROR_INVALID_VALUE for input null ptr
  */
-RTS_API rtError_t rtGetTaskIdAndStreamID(uint32_t *taskId, uint32_t *streamId);
+RTS_API rtError_t rtGetTaskIdAndStreamID(uint32_t* taskId, uint32_t* streamId);
 
 /**
  * @ingroup dvrt_base
@@ -800,17 +777,17 @@ RTS_API rtError_t rtStreamSetMode(rtStream_t stm, const uint64_t stmMode);
  * @param [out] stmMode mode pointer
  * @return RT_ERROR_NONE for ok
  */
-RTS_API rtError_t rtStreamGetMode(rtStream_t const stm, uint64_t * const stmMode);
+RTS_API rtError_t rtStreamGetMode(rtStream_t const stm, uint64_t* const stmMode);
 
 #define RT_PROCESS_SIGN_LENGTH (49)
 
 typedef enum tagRtDevDrvProcessType {
-    RT_DEVDRV_PROCESS_CP1 = 0,   /* aicpu_scheduler */
-    RT_DEVDRV_PROCESS_CP2,       /* custom_process */
-    RT_DEVDRV_PROCESS_DEV_ONLY,  /* TDT */
-    RT_DEVDRV_PROCESS_QS,        /* queue_scheduler */
-    RT_DEVDRV_PROCESS_HCCP,      /* hccp server */
-    RT_DEVDRV_PROCESS_USER,      /* user proc, can bind many on host or device */
+    RT_DEVDRV_PROCESS_CP1 = 0,  /* aicpu_scheduler */
+    RT_DEVDRV_PROCESS_CP2,      /* custom_process */
+    RT_DEVDRV_PROCESS_DEV_ONLY, /* TDT */
+    RT_DEVDRV_PROCESS_QS,       /* queue_scheduler */
+    RT_DEVDRV_PROCESS_HCCP,     /* hccp server */
+    RT_DEVDRV_PROCESS_USER,     /* user proc, can bind many on host or device */
     RT_DEVDRV_PROCESS_CPTYPE_MAX
 } rtDevDrvProcessType_t;
 
@@ -856,8 +833,8 @@ RTS_API rtError_t rtUnbindHostPid(rtBindHostpidInfo info);
  * @return RT_ERROR_INVALID_VALUE for error input
  * @return RT_ERROR_DRV_ERR for driver error
  */
-RTS_API rtError_t rtQueryProcessHostPid(int32_t pid, uint32_t *chipId, uint32_t *vfId, uint32_t *hostPid,
-    uint32_t *cpType);
+RTS_API rtError_t
+rtQueryProcessHostPid(int32_t pid, uint32_t* chipId, uint32_t* vfId, uint32_t* hostPid, uint32_t* cpType);
 /**
  * @ingroup dvrt_base
  * @brief Sets the SSID of the shinared notify.
@@ -868,7 +845,7 @@ RTS_API rtError_t rtQueryProcessHostPid(int32_t pid, uint32_t *chipId, uint32_t 
  * @return RT_ERROR_INVALID_VALUE for error input
  * @return RT_ERROR_DRV_ERR for driver error
  */
-RTS_API rtError_t rtSetIpcNotifySuperPodPid(const char *name, uint32_t sdid, int32_t pid);
+RTS_API rtError_t rtSetIpcNotifySuperPodPid(const char* name, uint32_t sdid, int32_t pid);
 
 /**
  * @ingroup dvrt_base
@@ -881,7 +858,7 @@ RTS_API rtError_t rtSetIpcNotifySuperPodPid(const char *name, uint32_t sdid, int
  * @return RT_ERROR_INVALID_VALUE for error input
  * @return RT_ERROR_DRV_ERR for driver error
  */
-RTS_API rtError_t rtSetIpcMemorySuperPodPid(const char *name, uint32_t sdid, int32_t pid[], int32_t num);
+RTS_API rtError_t rtSetIpcMemorySuperPodPid(const char* name, uint32_t sdid, int32_t pid[], int32_t num);
 
 /**
  * @ingroup dvrt_base
@@ -898,4 +875,4 @@ RTS_API rtError_t rtGetSocSpec(const char* label, const char* key, char* val, co
 }
 #endif
 
-#endif  // CCE_RUNTIME_BASE_H
+#endif // CCE_RUNTIME_BASE_H

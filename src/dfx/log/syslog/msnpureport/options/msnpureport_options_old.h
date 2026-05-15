@@ -18,7 +18,7 @@
 extern "C" {
 #endif
 
-int32_t MsnOptionsOld(int32_t argc, char **argv, ArgInfo *argInfo, bool *flag);
+int32_t MsnOptionsOld(int32_t argc, char** argv, ArgInfo* argInfo, bool* flag);
 
 #ifdef __cplusplus
 }

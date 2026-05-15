@@ -21,14 +21,15 @@
 namespace cce {
 namespace runtime {
 
-rtError_t PcieArgManage::MallocArgMem(void *&devAddr, void *&hostAddr)
+rtError_t PcieArgManage::MallocArgMem(void*& devAddr, void*& hostAddr)
 {
     UNUSED(hostAddr);
-    Device * const dev = stream_->Device_();
+    Device* const dev = stream_->Device_();
     devAddr = stream_->taskResMang_->MallocPcieBarBuffer(argPoolSize_, dev, false);
     if (devAddr == nullptr) {
-        RT_LOG(RT_LOG_WARNING, "Alloc stream args pool pcie bar mem failed, size=%u, device_id=%u.",
-            argPoolSize_, dev->Id_());
+        RT_LOG(
+            RT_LOG_WARNING, "Alloc stream args pool pcie bar mem failed, size=%u, device_id=%u.", argPoolSize_,
+            dev->Id_());
         return RT_ERROR_MEMORY_ALLOCATION;
     }
     return RT_ERROR_NONE;
@@ -36,7 +37,7 @@ rtError_t PcieArgManage::MallocArgMem(void *&devAddr, void *&hostAddr)
 
 void PcieArgManage::FreeArgMem()
 {
-    Device * const dev = stream_->Device_();
+    Device* const dev = stream_->Device_();
     const uint32_t devId = dev->Id_();
     (void)dev->Driver_()->PcieHostUnRegister(devArgResBaseAddr_, devId);
     (void)dev->Driver_()->DevMemFree(devArgResBaseAddr_, devId);
@@ -49,7 +50,7 @@ bool PcieArgManage::AllocStmPool(const uint32_t size, StarsArgLoaderResult* cons
     if (!AllocStmArgPos(size, startPos, endPos)) {
         return false;
     }
-    result->kerArgs = static_cast<void *>((RtPtrToPtr<uint8_t *, void *>(devArgResBaseAddr_) + startPos));
+    result->kerArgs = static_cast<void*>((RtPtrToPtr<uint8_t*, void*>(devArgResBaseAddr_) + startPos));
     result->stmArgPos = endPos;
     return true;
 }
@@ -90,7 +91,7 @@ rtError_t PcieArgManage::AllocNoCopyPtr(StarsArgLoaderResult* const result)
 rtError_t PcieArgManage::H2DArgCopy(const StarsArgLoaderResult* const result, void* const args, const uint32_t size)
 {
     rtError_t error = RT_ERROR_NONE;
-    Handle *handle = static_cast<Handle *>(result->handle);
+    Handle* handle = static_cast<Handle*>(result->handle);
     if (handle != nullptr) {
         // - stars:
         // 对齐现有行为需要，当allocator默认copy策略是COPY_POLICY_DEFAULT的，当不能走PCIe BAR时就可能走
@@ -103,24 +104,22 @@ rtError_t PcieArgManage::H2DArgCopy(const StarsArgLoaderResult* const result, vo
             dst = handle->kerArgs;
         }
         error = handle->argsAlloc->H2DMemCopy(dst, args, static_cast<uint64_t>(size));
-        ERROR_RETURN(error, "H2DMemCopy failed, kind=%d, retCode=%#x.",
-            static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), error);
+        ERROR_RETURN(
+            error, "H2DMemCopy failed, kind=%d, retCode=%#x.", static_cast<int32_t>(RT_MEMCPY_HOST_TO_DEVICE), error);
     } else {
         const errno_t ret = memcpy_s(result->kerArgs, static_cast<uint64_t>(size), args, static_cast<uint64_t>(size));
-        COND_RETURN_ERROR_MSG_CALL(ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_DRV_MEMORY,
+        COND_RETURN_ERROR_MSG_CALL(
+            ERR_MODULE_SYSTEM, ret != EOK, RT_ERROR_DRV_MEMORY,
             "Failed to call memcpy_s to copy args, dest=%p, dest_max=%lu, src=%p, count=%lu, retCode=%d.",
             result->kerArgs, static_cast<uint64_t>(size), args, static_cast<uint64_t>(size), ret);
     }
     return error;
 }
 
-void PcieArgManage::RecycleDevLoader(void * const handle)
-{
-    (void)stream_->Device_()->ArgLoader_()->Release(handle);
-}
+void PcieArgManage::RecycleDevLoader(void* const handle) { (void)stream_->Device_()->ArgLoader_()->Release(handle); }
 
-rtError_t PcieArgManage::LoadArgsFromArray(const bool useArgPool,
-    const Kernel *kernel, void **argsArray, StarsArgLoaderResult *result)
+rtError_t PcieArgManage::LoadArgsFromArray(
+    const bool useArgPool, const Kernel* kernel, void** argsArray, StarsArgLoaderResult* result)
 {
     uint64_t paramTotalSize = kernel->GetParamTotalSize();
     uint32_t argsSize = static_cast<uint32_t>(paramTotalSize);
@@ -131,12 +130,13 @@ rtError_t PcieArgManage::LoadArgsFromArray(const bool useArgPool,
 
     rtError_t error = AllocCopyPtr(argsSize, useArgPool, LoadPolicy::LP_GENERIC, result);
     if (error != RT_ERROR_NONE) {
-        RT_LOG(RT_LOG_ERROR, "Alloc args copy ptr failed, size=%u, device_id=%u, stream_id=%d.",
-            argsSize, stream_->Device_()->Id_(), stream_->Id_());
+        RT_LOG(
+            RT_LOG_ERROR, "Alloc args copy ptr failed, size=%u, device_id=%u, stream_id=%d.", argsSize,
+            stream_->Device_()->Id_(), stream_->Id_());
         return error;
     }
 
-    void *argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(static_cast<uint64_t>(argsSize));
+    void* argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(static_cast<uint64_t>(argsSize));
     if (argsBuffer == nullptr) {
         FreeFail(result);
         RT_LOG(RT_LOG_ERROR, "GetOrCreateArgsBuffer failed, size=%u.", argsSize);
@@ -152,5 +152,5 @@ rtError_t PcieArgManage::LoadArgsFromArray(const bool useArgPool,
     return H2DArgCopy(result, argsBuffer, argsSize);
 }
 
-}
-}
+} // namespace runtime
+} // namespace cce

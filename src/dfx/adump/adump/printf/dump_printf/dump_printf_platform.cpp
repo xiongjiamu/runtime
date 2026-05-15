@@ -49,7 +49,8 @@ size_t AdxGetCoreTypeIDOffset()
     return ADX_CORETYPE_ID_OFFSET;
 }
 
-size_t AdxGetBlockNum() {
+size_t AdxGetBlockNum()
+{
     if (AdxIsAscend950()) {
         return ADX_MAX_AICORE_ON_ASCEND950 * 3;
     }

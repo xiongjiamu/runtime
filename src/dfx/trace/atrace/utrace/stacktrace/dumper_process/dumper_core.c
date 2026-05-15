@@ -21,24 +21,25 @@
 #include "stacktrace_safe_recorder.h"
 #include "stacktrace_parse.h"
 
-#define SCD_RETRY_INTERVAL      (100 * 1000) // ms
-#define PTRACE_MAX_RETRY_TIME   10
-#define STACKTRACE_DUMP_MODE_1  0xAABB0001U
-#define STACKTRACE_DUMP_MODE_2  0xAABB0002U
-#define STACKTRACE_DUMP_MODE_3  0xAABB0003U
+#define SCD_RETRY_INTERVAL (100 * 1000) // ms
+#define PTRACE_MAX_RETRY_TIME 10
+#define STACKTRACE_DUMP_MODE_1 0xAABB0001U
+#define STACKTRACE_DUMP_MODE_2 0xAABB0002U
+#define STACKTRACE_DUMP_MODE_3 0xAABB0003U
 
 #define STACKTRACE_DUMP_EXE "asc_dumper"
 
-#define TRACE_UTIL_TEMP_FAILURE_RETRY(exp) ({      \
-            __typeof__(exp) rc;                    \
-            do {                                   \
-                errno = 0;                         \
-                rc = (exp);                        \
-            } while (rc == -1 && errno == EINTR);  \
-            rc; })
+#define TRACE_UTIL_TEMP_FAILURE_RETRY(exp)    \
+    ({                                        \
+        __typeof__(exp) rc;                   \
+        do {                                  \
+            errno = 0;                        \
+            rc = (exp);                       \
+        } while (rc == -1 && errno == EINTR); \
+        rc;                                   \
+    })
 
-
-STATIC TraStatus ScdCoreDumpAllThreads(const ThreadArgument *args)
+STATIC TraStatus ScdCoreDumpAllThreads(const ThreadArgument* args)
 {
     TraStatus ret = ScdProcessLoadAllThreads(args->pid, args->tid);
     if (ret != TRACE_SUCCESS) {
@@ -51,7 +52,7 @@ STATIC TraStatus ScdCoreDumpAllThreads(const ThreadArgument *args)
     return ret;
 }
 
-STATIC TraStatus ScdCoreDumpSingleThread(const ThreadArgument *args)
+STATIC TraStatus ScdCoreDumpSingleThread(const ThreadArgument* args)
 {
     ScdProcessLoadSingleThread(args->pid, args->tid);
 
@@ -61,7 +62,7 @@ STATIC TraStatus ScdCoreDumpSingleThread(const ThreadArgument *args)
     return ret;
 }
 
-STATIC TraStatus ScdCoreDumpData(const ThreadArgument *args)
+STATIC TraStatus ScdCoreDumpData(const ThreadArgument* args)
 {
     uint32_t mode = (uint32_t)args->siginfo.si_value.sival_int;
     int32_t signo = args->signo;
@@ -102,7 +103,7 @@ static void ScdCoreIgnSignal(int32_t sigNum)
         LOGW("ignoring signal %d failed, errno=%d.", sigNum, errno);
     }
 }
-STATIC int32_t ScdCoreEntry(void *args)
+STATIC int32_t ScdCoreEntry(void* args)
 {
     LOGR("dumper process start.");
     ScdCoreIgnSignal(SIGINT);
@@ -112,14 +113,14 @@ STATIC int32_t ScdCoreEntry(void *args)
         LOGE("args is null.");
         return 1;
     }
-    const ThreadArgument *info = (const ThreadArgument *)args;
+    const ThreadArgument* info = (const ThreadArgument*)args;
 
     long err = 0;
     int32_t count = 0;
     do {
         count++;
         if (count > PTRACE_MAX_RETRY_TIME) {
-            return 1; // attach failed
+            return 1;                     // attach failed
         }
         (void)usleep(SCD_RETRY_INTERVAL); // 100ms
         errno = 0;
@@ -127,7 +128,7 @@ STATIC int32_t ScdCoreEntry(void *args)
         if ((err != 0) && (errno != 0)) {
             LOGW("can not ptrace, retry time(%d), errno=%d.", count, errno);
         }
-    } while(err != 0);
+    } while (err != 0);
     (void)DumperThreadWaitTidStopped(info->pid);
 
     // dump data to file
@@ -141,15 +142,16 @@ STATIC int32_t ScdCoreEntry(void *args)
     return 0;
 }
 
-TraStatus ScdCoreStart(void *stack, ThreadArgument *args, pid_t *pid)
+TraStatus ScdCoreStart(void* stack, ThreadArgument* args, pid_t* pid)
 {
     int32_t err = prctl(PR_SET_DUMPABLE, 1, 0, 0, 0);
     if (err == -1) {
         LOGE("set dumpable failed, errno=%d", errno);
         return TRACE_FAILURE;
     }
-    const pid_t child = clone(ScdCoreEntry, stack, (uint32_t)CLONE_VM | (uint32_t)CLONE_FS | (uint32_t)CLONE_UNTRACED,
-        args, NULL, NULL, NULL);
+    const pid_t child = clone(
+        ScdCoreEntry, stack, (uint32_t)CLONE_VM | (uint32_t)CLONE_FS | (uint32_t)CLONE_UNTRACED, args, NULL, NULL,
+        NULL);
     if (child == -1) {
         LOGE("clone failed, errno=%d", errno);
         return TRACE_FAILURE;
@@ -173,7 +175,7 @@ TraStatus ScdCoreEnd(pid_t pid)
         return TRACE_FAILURE;
     }
 
-    //check child process state
+    // check child process state
     if (WIFEXITED(status)) {
         int32_t exitStatus = WEXITSTATUS(status);
         if (exitStatus == 0) {

@@ -17,23 +17,23 @@
 
 namespace AicpuSchedule {
 constexpr int32_t BUFF_POOL_DEVICE_ID = 0;
-constexpr uint32_t BUFF_POOL_ALIGN = 4096U;  // 4kb
+constexpr uint32_t BUFF_POOL_ALIGN = 4096U; // 4kb
 constexpr int32_t COUNT_ONE = 1;
 constexpr uint32_t INDEX_ZERO = 0U;
 
 using HcclInitCsCommFunc = HcclResult (*)(const char_t*, int32_t, const char_t*, const CalcParams*, HcclComm*);
 using HcclFinalizeCommFunc = HcclResult (*)(HcclComm);
-using HcclGetLookupRequestFunc = HcclResult (*)(void*, int32_t, HcclDataType, int32_t, ServiceHandle*, HcclComm,
-                                                ReqStatus*);
+using HcclGetLookupRequestFunc =
+    HcclResult (*)(void*, int32_t, HcclDataType, int32_t, ServiceHandle*, HcclComm, ReqStatus*);
 using HcclIsetLookupResponseFunc = HcclResult (*)(void*, int32_t, HcclDataType, ServiceHandle, HcclComm, HcclRequest*);
 using HcclWaitSomeFunc = HcclResult (*)(int32_t, HcclRequest[], int32_t*, int32_t[], HcclStatus[]);
 using HcclAbortSelfFunc = HcclResult (*)(HcclComm, int32_t);
 using HddsServiceCancelFunc = HcclResult (*)(ServiceHandle);
-using HddsCollRecvUpdateRequestFunc = HcclResult (*)(void*, int32_t, HcclDataType, void*, int32_t, HcclDataType,
-    int32_t, ServiceHandle*, HcclComm, UpdateReqStatus*);
+using HddsCollRecvUpdateRequestFunc = HcclResult (*)(
+    void*, int32_t, HcclDataType, void*, int32_t, HcclDataType, int32_t, ServiceHandle*, HcclComm, UpdateReqStatus*);
 using HddsIsendUpdateResponseFunc = HcclResult (*)(ServiceHandle, HcclComm, HcclRequest*);
-using HddsCollRecvLookupRequestFunc = HcclResult (*)(void*, int32_t, HcclDataType, int32_t, ServiceHandle*, HcclComm,
-    LookupReqStatus*);
+using HddsCollRecvLookupRequestFunc =
+    HcclResult (*)(void*, int32_t, HcclDataType, int32_t, ServiceHandle*, HcclComm, LookupReqStatus*);
 using HddsIsendLookupResponseFunc = HcclResult (*)(void*, int32_t, HcclDataType, ServiceHandle, HcclComm, HcclRequest*);
 using HcomPrepareStartFunc = HcclResult (*)(const HcomOpDesc*, HcomRequest*);
 using HcomPrepareQueryFunc = HcclResult (*)(HcomRequest, HcomStatus*);
@@ -41,18 +41,18 @@ using HcomSendByOSFunc = HcclResult (*)(void*, uint64_t, HcclDataType, uint32_t,
 using HcomReceiveByOSFunc = HcclResult (*)(void*, uint64_t, HcclDataType, uint32_t, uint32_t, const char_t*, uint64_t);
 using HcomInitByRankTableFunc = HcclResult (*)(const char_t*, uint32_t);
 using HcomDestroyFunc = HcclResult (*)();
-using HcomCreateGroupFunc = HcclResult (*)(const char_t *, uint32_t, uint32_t *);
-using HcomDestroyGroupFunc = HcclResult (*)(const char_t *);
-using HcomBroadcastByOSFunc = HcclResult (*)(void*, uint64_t, HcclDataType, uint32_t, const char *, uint64_t);
-using HcomGatherByOSFunc = HcclResult (*)(void*, uint64_t, HcclDataType, void*, uint64_t, HcclDataType, uint32_t,
-                                          const char *, uint64_t);
+using HcomCreateGroupFunc = HcclResult (*)(const char_t*, uint32_t, uint32_t*);
+using HcomDestroyGroupFunc = HcclResult (*)(const char_t*);
+using HcomBroadcastByOSFunc = HcclResult (*)(void*, uint64_t, HcclDataType, uint32_t, const char*, uint64_t);
+using HcomGatherByOSFunc =
+    HcclResult (*)(void*, uint64_t, HcclDataType, void*, uint64_t, HcclDataType, uint32_t, const char*, uint64_t);
 using HcclDestroyResouceFunc = HcclResult (*)(HcclComm, int32_t);
 using HcclRegisterGlobalMemoryFunc = HcclResult (*)(void*, uint64_t);
 using HcclUnregisterGlobalMemoryFunc = HcclResult (*)(void*);
 using HcclPsAssociateWorkersFunc = HcclResult (*)(HcclComm, int32_t, uint32_t[], uint64_t);
 using HcclCpuCommInitClusterInfoMemConfigFunc = HcclResult (*)(const char_t*, uint32_t, HcclCommConfig*);
 
-HcclSoManager *HcclSoManager::GetInstance()
+HcclSoManager* HcclSoManager::GetInstance()
 {
     static HcclSoManager hcclSoIns;
     return &hcclSoIns;
@@ -69,14 +69,24 @@ void HcclSoManager::LoadHccdSo()
         aicpusd_err("Failed to dlopen libhccd.so!");
         return;
     }
-    const std::string funcName[] = {"HcclInitCsComm", "HcclFinalizeCsComm",
-                                    "HcclGetLookupRequest", "HcclIsetLookupResponse", "HcclWaitSome", "HcclAbortSelf",
-                                    "HddsServiceCancel", "HddsCollRecvUpdateRequest", "HddsIsendUpdateResponse",
-                                    "HddsCollRecvLookupRequest", "HddsIsendLookupResponse", "HcclDestroyResouce",
-                                    "HcclRpcRegisterGlobalMemory", "HcclRpcUnregisterGlobalMemory",
-                                    "HcclPsAssociateWorkers"};
-    for (auto &name : funcName) {
-        void *func = dlsym(hccdSoHandle_, name.c_str());
+    const std::string funcName[] = {
+        "HcclInitCsComm",
+        "HcclFinalizeCsComm",
+        "HcclGetLookupRequest",
+        "HcclIsetLookupResponse",
+        "HcclWaitSome",
+        "HcclAbortSelf",
+        "HddsServiceCancel",
+        "HddsCollRecvUpdateRequest",
+        "HddsIsendUpdateResponse",
+        "HddsCollRecvLookupRequest",
+        "HddsIsendLookupResponse",
+        "HcclDestroyResouce",
+        "HcclRpcRegisterGlobalMemory",
+        "HcclRpcUnregisterGlobalMemory",
+        "HcclPsAssociateWorkers"};
+    for (auto& name : funcName) {
+        void* func = dlsym(hccdSoHandle_, name.c_str());
         if (func != nullptr) {
             funcMap_[name] = func;
         } else {
@@ -97,12 +107,20 @@ void HcclSoManager::LoadHcclSo()
         aicpusd_err("Failed to dlopen libhccl_heterog.so!");
         return;
     }
-    const std::string funcName[] = {"HcomPrepareStart", "HcomPrepareQuery", "HcomSendByOS", "HcomReceiveByOS",
-                                    "HcomInitByRankTable", "HcomDestroy", "HcomCreateGroup",
-                                    "HcomDestroyGroup", "HcomGatherByOs", "HcomBcastByOS",
-                                    "HcclCpuCommInitClusterInfoMemConfig"};
-    for (auto &name : funcName) {
-        void *func = dlsym(hcclSoHandle_, name.c_str());
+    const std::string funcName[] = {
+        "HcomPrepareStart",
+        "HcomPrepareQuery",
+        "HcomSendByOS",
+        "HcomReceiveByOS",
+        "HcomInitByRankTable",
+        "HcomDestroy",
+        "HcomCreateGroup",
+        "HcomDestroyGroup",
+        "HcomGatherByOs",
+        "HcomBcastByOS",
+        "HcclCpuCommInitClusterInfoMemConfig"};
+    for (auto& name : funcName) {
+        void* func = dlsym(hcclSoHandle_, name.c_str());
         if (func != nullptr) {
             funcMap_[name] = func;
         } else {
@@ -142,7 +160,7 @@ void HcclSoManager::UnloadSo()
     UnLoadHcclSo();
 }
 
-void *HcclSoManager::GetFunc(const std::string &name) const
+void* HcclSoManager::GetFunc(const std::string& name) const
 {
     const auto it = funcMap_.find(name);
     if (it != funcMap_.end()) {
@@ -152,17 +170,14 @@ void *HcclSoManager::GetFunc(const std::string &name) const
     return nullptr;
 }
 
-HcclSoManager::~HcclSoManager()
-{
-    UnloadSo();
-}
+HcclSoManager::~HcclSoManager() { UnloadSo(); }
 
 int32_t MBufferPool::Init(const uint32_t blockNum, const uint32_t blockSize, const bool registerMem)
 {
     mpAttr attr = {};
     attr.devid = BUFF_POOL_DEVICE_ID;
     attr.blkSize = blockSize;
-    attr.blkNum  = blockNum;
+    attr.blkNum = blockNum;
     attr.align = BUFF_POOL_ALIGN;
     const auto ret = halBuffCreatePool(&attr, &mp_);
     if (ret != RET_SUCCESS) {
@@ -177,8 +192,8 @@ int32_t MBufferPool::Init(const uint32_t blockNum, const uint32_t blockSize, con
 
     MemPoolInfo poolInfo = {};
     uint32_t outLen = static_cast<uint32_t>(sizeof(poolInfo));
-    const auto poolInfoRet = halBuffGetInfo(BUFF_GET_MEMPOOL_INFO, &mp_, static_cast<uint32_t>(sizeof(mp_)),
-        &poolInfo, &outLen);
+    const auto poolInfoRet =
+        halBuffGetInfo(BUFF_GET_MEMPOOL_INFO, &mp_, static_cast<uint32_t>(sizeof(mp_)), &poolInfo, &outLen);
     if (poolInfoRet == static_cast<int32_t>(DRV_ERROR_NONE)) {
         poolAddr_ = poolInfo.blk_start;
         poolSize_ = poolInfo.blk_total_len;
@@ -221,7 +236,7 @@ void MBufferPool::UnInit()
     aicpusd_info("delete bufferpool");
 }
 
-int32_t MBufferPool::Allocate(Mbuf **mbufPtr)
+int32_t MBufferPool::Allocate(Mbuf** mbufPtr)
 {
     if (mp_ == nullptr) {
         aicpusd_err("mbufferPool has not been initialized yet!");
@@ -237,7 +252,7 @@ int32_t MBufferPool::Allocate(Mbuf **mbufPtr)
     return ret;
 }
 
-int32_t MBufferPool::Free(Mbuf *mbuf)
+int32_t MBufferPool::Free(Mbuf* mbuf)
 {
     const auto ret = halMbufFree(mbuf);
     if (ret != RET_SUCCESS) {
@@ -251,8 +266,8 @@ int32_t MBufferPool::Free(Mbuf *mbuf)
 
 int32_t MBufferPool::FreeAll()
 {
-    std::set<Mbuf *> mbufsBack = mbufsAllocated_;
-    for (auto mbuf: mbufsBack) {
+    std::set<Mbuf*> mbufsBack = mbufsAllocated_;
+    for (auto mbuf : mbufsBack) {
         auto ret = Free(mbuf);
         if (ret != RET_SUCCESS) {
             return ret;
@@ -263,8 +278,8 @@ int32_t MBufferPool::FreeAll()
 
 // PS侧控制面接口:类似Helper1.0的通信域创建接口。内部根据rank_table和clusterConfig中描述的PS/worker信息直接建链,
 // 只建立一组通信连接，使用者需要防重入
-HcclResult StubHcclInitCsComm(const char_t *rankTableM, int32_t rankId, const char_t *roleTable,
-                              const CalcParams *calcParams, HcclComm *comm)
+HcclResult StubHcclInitCsComm(
+    const char_t* rankTableM, int32_t rankId, const char_t* roleTable, const CalcParams* calcParams, HcclComm* comm)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HcclInitCsComm");
     if (func == nullptr) {
@@ -282,8 +297,8 @@ HcclResult StubHcclFinalizeComm(HcclComm comm)
     return (reinterpret_cast<AicpuSchedule::HcclFinalizeCommFunc>(func))(comm);
 }
 
-HcclResult StubHcclGetLookupRequest(void *keys, int32_t count, HcclDataType type, int32_t tag, ServiceHandle *handle,
-                                    HcclComm comm, ReqStatus *status)
+HcclResult StubHcclGetLookupRequest(
+    void* keys, int32_t count, HcclDataType type, int32_t tag, ServiceHandle* handle, HcclComm comm, ReqStatus* status)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HcclGetLookupRequest");
     if (func == nullptr) {
@@ -293,8 +308,8 @@ HcclResult StubHcclGetLookupRequest(void *keys, int32_t count, HcclDataType type
         keys, count, type, tag, handle, comm, status);
 }
 
-HcclResult StubHcclIsetLookupResponse(void *values, int32_t count, HcclDataType type, ServiceHandle handle,
-    HcclComm comm, HcclRequest *request)
+HcclResult StubHcclIsetLookupResponse(
+    void* values, int32_t count, HcclDataType type, ServiceHandle handle, HcclComm comm, HcclRequest* request)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HcclIsetLookupResponse");
     if (func == nullptr) {
@@ -304,8 +319,8 @@ HcclResult StubHcclIsetLookupResponse(void *values, int32_t count, HcclDataType 
         values, count, type, handle, comm, request);
 }
 
-HcclResult StubHcclWaitSome(int32_t count, HcclRequest requestArray[], int32_t *compCount, int32_t compIndices[],
-                            HcclStatus compStatus[])
+HcclResult StubHcclWaitSome(
+    int32_t count, HcclRequest requestArray[], int32_t* compCount, int32_t compIndices[], HcclStatus compStatus[])
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HcclWaitSome");
     if (func == nullptr) {
@@ -353,27 +368,28 @@ int32_t SingleHcclWait(HcclRequest request)
     }
 
     if ((compCount != COUNT_ONE) || (compIndices[0U] != INDEX_ZERO) || (compStatus[0U].error != RET_SUCCESS)) {
-        aicpusd_err("Something returned by HcclWaitSome is illegal, compCount[%d], compIndices[%d], status_error[%d]",
-                    compCount, compIndices[0U], compStatus[0U].error);
+        aicpusd_err(
+            "Something returned by HcclWaitSome is illegal, compCount[%d], compIndices[%d], status_error[%d]",
+            compCount, compIndices[0U], compStatus[0U].error);
         return RET_FAILED;
     }
 
     return RET_SUCCESS;
 }
 
-HcclResult StubHddsCollRecvUpdateRequest(void *keys, int32_t keyCount, HcclDataType keyType, void *values,
-    int32_t valueCount, HcclDataType valueType, int32_t tag, ServiceHandle *handle, HcclComm comm,
-    UpdateReqStatus *status)
+HcclResult StubHddsCollRecvUpdateRequest(
+    void* keys, int32_t keyCount, HcclDataType keyType, void* values, int32_t valueCount, HcclDataType valueType,
+    int32_t tag, ServiceHandle* handle, HcclComm comm, UpdateReqStatus* status)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HddsCollRecvUpdateRequest");
     if (func == nullptr) {
         return HCCL_E_RESERVED;
     }
-    return (reinterpret_cast<AicpuSchedule::HddsCollRecvUpdateRequestFunc>(func))(keys, keyCount, keyType, values,
-        valueCount, valueType, tag, handle, comm, status);
+    return (reinterpret_cast<AicpuSchedule::HddsCollRecvUpdateRequestFunc>(func))(
+        keys, keyCount, keyType, values, valueCount, valueType, tag, handle, comm, status);
 }
 
-HcclResult StubHddsIsendUpdateResponse(ServiceHandle handle, HcclComm comm, HcclRequest *request)
+HcclResult StubHddsIsendUpdateResponse(ServiceHandle handle, HcclComm comm, HcclRequest* request)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HddsIsendUpdateResponse");
     if (func == nullptr) {
@@ -382,8 +398,9 @@ HcclResult StubHddsIsendUpdateResponse(ServiceHandle handle, HcclComm comm, Hccl
     return (reinterpret_cast<AicpuSchedule::HddsIsendUpdateResponseFunc>(func))(handle, comm, request);
 }
 
-HcclResult StubHddsCollRecvLookupRequest(void *keys, int32_t count, HcclDataType type, int32_t tag,
-    ServiceHandle *handle, HcclComm comm, LookupReqStatus *status)
+HcclResult StubHddsCollRecvLookupRequest(
+    void* keys, int32_t count, HcclDataType type, int32_t tag, ServiceHandle* handle, HcclComm comm,
+    LookupReqStatus* status)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HddsCollRecvLookupRequest");
     if (func == nullptr) {
@@ -393,8 +410,8 @@ HcclResult StubHddsCollRecvLookupRequest(void *keys, int32_t count, HcclDataType
         keys, count, type, tag, handle, comm, status);
 }
 
-HcclResult StubHddsIsendLookupResponse(void *values, int32_t count, HcclDataType type, ServiceHandle handle,
-    HcclComm comm, HcclRequest *request)
+HcclResult StubHddsIsendLookupResponse(
+    void* values, int32_t count, HcclDataType type, ServiceHandle handle, HcclComm comm, HcclRequest* request)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HddsIsendLookupResponse");
     if (func == nullptr) {
@@ -404,7 +421,7 @@ HcclResult StubHddsIsendLookupResponse(void *values, int32_t count, HcclDataType
         values, count, type, handle, comm, request);
 }
 
-HcclResult StubHcomPrepareStart(const HcomOpDesc *op, HcomRequest *request)
+HcclResult StubHcomPrepareStart(const HcomOpDesc* op, HcomRequest* request)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HcomPrepareStart");
     if (func == nullptr) {
@@ -413,7 +430,7 @@ HcclResult StubHcomPrepareStart(const HcomOpDesc *op, HcomRequest *request)
     return (reinterpret_cast<AicpuSchedule::HcomPrepareStartFunc>(func))(op, request);
 }
 
-HcclResult StubHcomPrepareQuery(HcomRequest request, HcomStatus *status)
+HcclResult StubHcomPrepareQuery(HcomRequest request, HcomStatus* status)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HcomPrepareQuery");
     if (func == nullptr) {
@@ -422,8 +439,9 @@ HcclResult StubHcomPrepareQuery(HcomRequest request, HcomStatus *status)
     return (reinterpret_cast<AicpuSchedule::HcomPrepareQueryFunc>(func))(request, status);
 }
 
-HcclResult StubHcomSendByOS(void *buf, uint64_t count, HcclDataType dataType, uint32_t peerRank, uint32_t tag,
-    const char_t *group, uint64_t flag)
+HcclResult StubHcomSendByOS(
+    void* buf, uint64_t count, HcclDataType dataType, uint32_t peerRank, uint32_t tag, const char_t* group,
+    uint64_t flag)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HcomSendByOS");
     if (func == nullptr) {
@@ -432,8 +450,9 @@ HcclResult StubHcomSendByOS(void *buf, uint64_t count, HcclDataType dataType, ui
     return (reinterpret_cast<AicpuSchedule::HcomSendByOSFunc>(func))(buf, count, dataType, peerRank, tag, group, flag);
 }
 
-HcclResult StubHcomReceiveByOS(void *buf, uint64_t count, HcclDataType dataType, uint32_t peerRank, uint32_t tag,
-    const char_t *group, uint64_t flag)
+HcclResult StubHcomReceiveByOS(
+    void* buf, uint64_t count, HcclDataType dataType, uint32_t peerRank, uint32_t tag, const char_t* group,
+    uint64_t flag)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HcomReceiveByOS");
     if (func == nullptr) {
@@ -443,7 +462,7 @@ HcclResult StubHcomReceiveByOS(void *buf, uint64_t count, HcclDataType dataType,
         buf, count, dataType, peerRank, tag, group, flag);
 }
 
-HcclResult StubHcomInitByRankTable(const char_t *rankTable, uint32_t rankId)
+HcclResult StubHcomInitByRankTable(const char_t* rankTable, uint32_t rankId)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HcomInitByRankTable");
     if (func == nullptr) {
@@ -461,7 +480,7 @@ HcclResult StubHcomDestroy()
     return (reinterpret_cast<AicpuSchedule::HcomDestroyFunc>(func))();
 }
 
-HcclResult StubHcomCreateGroup(const char_t *group, uint32_t rankNum, uint32_t *rankIds)
+HcclResult StubHcomCreateGroup(const char_t* group, uint32_t rankNum, uint32_t* rankIds)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HcomCreateGroup");
     if (func == nullptr) {
@@ -470,7 +489,7 @@ HcclResult StubHcomCreateGroup(const char_t *group, uint32_t rankNum, uint32_t *
     return (reinterpret_cast<AicpuSchedule::HcomCreateGroupFunc>(func))(group, rankNum, rankIds);
 }
 
-HcclResult StubHcomDestroyGroup(const char_t *group)
+HcclResult StubHcomDestroyGroup(const char_t* group)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HcomDestroyGroup");
     if (func == nullptr) {
@@ -479,8 +498,8 @@ HcclResult StubHcomDestroyGroup(const char_t *group)
     return (reinterpret_cast<AicpuSchedule::HcomDestroyGroupFunc>(func))(group);
 }
 
-HcclResult StubHcomBroadcastByOS(void* buf, uint64_t count, HcclDataType dataType, uint32_t root, const char *group,
-                                 uint64_t flag)
+HcclResult StubHcomBroadcastByOS(
+    void* buf, uint64_t count, HcclDataType dataType, uint32_t root, const char* group, uint64_t flag)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HcomBcastByOS");
     if (func == nullptr) {
@@ -489,16 +508,16 @@ HcclResult StubHcomBroadcastByOS(void* buf, uint64_t count, HcclDataType dataTyp
     return (reinterpret_cast<AicpuSchedule::HcomBroadcastByOSFunc>(func))(buf, count, dataType, root, group, flag);
 }
 
-HcclResult StubHcomGatherByOS(void* inputBuf, uint64_t inputCount, HcclDataType inputType, void* outputBuf,
-                              uint64_t outputCount, HcclDataType outputType, uint32_t root, const char *group,
-                              uint64_t flag)
+HcclResult StubHcomGatherByOS(
+    void* inputBuf, uint64_t inputCount, HcclDataType inputType, void* outputBuf, uint64_t outputCount,
+    HcclDataType outputType, uint32_t root, const char* group, uint64_t flag)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HcomGatherByOs");
     if (func == nullptr) {
         return HCCL_E_RESERVED;
     }
-    return (reinterpret_cast<AicpuSchedule::HcomGatherByOSFunc>(func))(inputBuf, inputCount, inputType, outputBuf,
-                                                                       outputCount, outputType, root, group, flag);
+    return (reinterpret_cast<AicpuSchedule::HcomGatherByOSFunc>(func))(
+        inputBuf, inputCount, inputType, outputBuf, outputCount, outputType, root, group, flag);
 }
 
 HcclResult StubHcclDestroyResouce(HcclComm comm, int32_t tag)
@@ -510,7 +529,7 @@ HcclResult StubHcclDestroyResouce(HcclComm comm, int32_t tag)
     return (reinterpret_cast<AicpuSchedule::HcclDestroyResouceFunc>(func))(comm, tag);
 }
 
-HcclResult StubHcclRegisterGlobalMemory(void *addr, uint64_t size)
+HcclResult StubHcclRegisterGlobalMemory(void* addr, uint64_t size)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HcclRpcRegisterGlobalMemory");
     if (func == nullptr) {
@@ -519,7 +538,7 @@ HcclResult StubHcclRegisterGlobalMemory(void *addr, uint64_t size)
     return (reinterpret_cast<AicpuSchedule::HcclRegisterGlobalMemoryFunc>(func))(addr, size);
 }
 
-HcclResult StubHcclUnregisterGlobalMemory(void *addr)
+HcclResult StubHcclUnregisterGlobalMemory(void* addr)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HcclRpcUnregisterGlobalMemory");
     if (func == nullptr) {
@@ -537,7 +556,7 @@ HcclResult StubHcclPsAssociateWorkers(HcclComm comm, int32_t tag, uint32_t worke
     return (reinterpret_cast<AicpuSchedule::HcclPsAssociateWorkersFunc>(func))(comm, tag, workerRanks, workerNum);
 }
 
-HcclResult StubHcclCpuCommInit(const char_t *rankTable, uint32_t rank, HcclCommConfig* config)
+HcclResult StubHcclCpuCommInit(const char_t* rankTable, uint32_t rank, HcclCommConfig* config)
 {
     auto func = AicpuSchedule::HcclSoManager::GetInstance()->GetFunc("HcclCpuCommInitClusterInfoMemConfig");
     if (func == nullptr) {

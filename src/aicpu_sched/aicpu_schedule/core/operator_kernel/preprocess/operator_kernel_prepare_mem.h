@@ -15,17 +15,18 @@
 #include "aicpusd_hccl_api.h"
 #include "operator_kernel.h"
 
-
 namespace AicpuSchedule {
 class OperatorKernelPrepareMem : public OperatorKernel {
 public:
     OperatorKernelPrepareMem() = default;
     ~OperatorKernelPrepareMem() = default;
-    int32_t Compute(const AicpuTaskInfo &kernelTaskInfo, const RunContext &taskContext) override;
+    int32_t Compute(const AicpuTaskInfo& kernelTaskInfo, const RunContext& taskContext) override;
+
 private:
-    int32_t AllocateMbufForPrepareMem(Mbuf **pPtr, MBufferPool &pool, const RunContext &taskContext,
-                                      std::unordered_map<uint32_t, Mbuf*> &allocatedMbufs, const uint32_t index) const;
-    void PendPrepareMemoryTask(const RunContext &taskContext, bool &needWait) const;
+    int32_t AllocateMbufForPrepareMem(
+        Mbuf** pPtr, MBufferPool& pool, const RunContext& taskContext,
+        std::unordered_map<uint32_t, Mbuf*>& allocatedMbufs, const uint32_t index) const;
+    void PendPrepareMemoryTask(const RunContext& taskContext, bool& needWait) const;
 };
-}  // namespace AicpuSchedule
-#endif  // OPERATOR_KERNEL_PREPARE_MEM_H
+} // namespace AicpuSchedule
+#endif // OPERATOR_KERNEL_PREPARE_MEM_H

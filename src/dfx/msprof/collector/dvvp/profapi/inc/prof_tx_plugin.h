@@ -28,16 +28,16 @@ struct CacheOpInfoBasic {
     MsrofTensorData tensorData[0];
 };
 
-using ProftxCreateStampFunc = VOID_PTR(*)(void);
+using ProftxCreateStampFunc = VOID_PTR (*)(void);
 using ProftxDestroyStampFunc = void (*)(VOID_PTR);
 using ProftxPushFunc = int32_t (*)(VOID_PTR);
 using ProftxPopFunc = int32_t (*)(void);
-using ProftxRangeStartFunc = int32_t (*)(VOID_PTR, uint32_t *);
+using ProftxRangeStartFunc = int32_t (*)(VOID_PTR, uint32_t*);
 using ProftxRangeStopFunc = int32_t (*)(uint32_t);
-using ProftxSetStampTraceMessageFunc = int32_t (*)(VOID_PTR, const char *, uint32_t);
+using ProftxSetStampTraceMessageFunc = int32_t (*)(VOID_PTR, const char*, uint32_t);
 using ProftxMarkFunc = int32_t (*)(VOID_PTR);
-using ProftxMarkExFunc = int32_t (*)(const char *, size_t, aclrtStream);
-using ProftxSetCategoryNameFunc = int32_t (*)(uint32_t, const char *);
+using ProftxMarkExFunc = int32_t (*)(const char*, size_t, aclrtStream);
+using ProftxSetCategoryNameFunc = int32_t (*)(uint32_t, const char*);
 using ProftxSetStampCategoryFunc = int32_t (*)(VOID_PTR, uint32_t);
 using ProftxSetStampPayloadFunc = int32_t (*)(VOID_PTR, const int32_t, VOID_PTR);
 
@@ -45,7 +45,7 @@ void LoadProftxApiInit(VOID_PTR handle);
 
 class ProfTxPlugin {
 public:
-    static ProfTxPlugin &GetProftxInstance()
+    static ProfTxPlugin& GetProftxInstance()
     {
         static ProfTxPlugin plugin;
         return plugin;
@@ -55,18 +55,19 @@ public:
     void ProftxDestroyStamp(VOID_PTR stamp);
     int32_t ProftxPush(VOID_PTR stamp);
     int32_t ProftxPop();
-    int32_t ProftxRangeStart(VOID_PTR stamp, uint32_t *rangeId);
+    int32_t ProftxRangeStart(VOID_PTR stamp, uint32_t* rangeId);
     int32_t ProftxRangeStop(uint32_t rangeId);
-    int32_t ProftxSetStampTraceMessage(VOID_PTR stamp, const char *msg, uint32_t msgLen);
+    int32_t ProftxSetStampTraceMessage(VOID_PTR stamp, const char* msg, uint32_t msgLen);
     int32_t ProftxMark(VOID_PTR stamp);
-    int32_t ProftxMarkEx(const char *msg, size_t msgLen, aclrtStream stream);
-    int32_t ProftxSetCategoryName(uint32_t category, const char *categoryName);
+    int32_t ProftxMarkEx(const char* msg, size_t msgLen, aclrtStream stream);
+    int32_t ProftxSetCategoryName(uint32_t category, const char* categoryName);
     int32_t ProftxSetStampCategory(VOID_PTR stamp, uint32_t category);
     int32_t ProftxSetStampPayload(VOID_PTR stamp, const int32_t type, VOID_PTR value);
     int32_t ProftxRangePushEx(ACLPROF_EVENT_ATTR_PTR attr);
     int32_t ProftxRangePop();
     int32_t ReportAdditionalInfo(const aclprofTensorInfo* tensorInfo, uint64_t timeStampPush, uint64_t timeStampPop);
     int32_t ReportCacheOpInfo2RT(const aclprofTensorInfo* tensorInfo);
+
 private:
     ACLPROF_EVENT_ATTR_PTR attr_;
     uint64_t timeStampPush_;
@@ -83,7 +84,8 @@ private:
     ProftxSetCategoryNameFunc proftxSetCategoryName_{nullptr};
     ProftxSetStampCategoryFunc proftxSetStampCategory_{nullptr};
     ProftxSetStampPayloadFunc proftxSetStampPayload_{nullptr};
-    int32_t CopyTensorData(const aclprofTensorInfo* tensorInfo, uint8_t* dest, uint64_t& destOffset, size_t maxCopySize);
+    int32_t CopyTensorData(
+        const aclprofTensorInfo* tensorInfo, uint8_t* dest, uint64_t& destOffset, size_t maxCopySize);
 };
-}
+} // namespace ProfAPI
 #endif
