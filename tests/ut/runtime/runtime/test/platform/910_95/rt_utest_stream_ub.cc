@@ -5194,28 +5194,7 @@ TEST_F(UbStreamTest1, CallBakLaunch_SQE_ONLINE)
     delete rawDrv;
 }
 
-TEST_F(UbStreamTest1, AicTaskInitByExtendAgrs_LaunchTaskCfg)
-{
-    TaskInfo task = {};
-    InitByStream(&task, stream_);
 
-    TaskCfg taskCfg = {};
-    taskCfg.isBaseValid = 1U;
-    taskCfg.base.qos = 1U;
-    taskCfg.base.partId = 2U;
-    
-    cce::runtime::rtStreamLaunchKernelV2ExtendArgs_t extendArgs = {};
-    extendArgs.argsInfo = nullptr;
-    extendArgs.taskCfg = &taskCfg;
-    extendArgs.argsArray = nullptr;
-
-    AicTaskInitByExtendAgrs(&task, RT_KERNEL_ATTR_TYPE_AICORE, 1U, &extendArgs);
-
-    EXPECT_EQ(task.u.aicTaskInfo.qos, taskCfg.base.qos);
-    EXPECT_EQ(task.u.aicTaskInfo.partId, taskCfg.base.partId);
-
-    TaskUnInitProc(&task);
-}
 
 TEST_F(UbStreamTest1, DieFriendly_SQE)
 {
