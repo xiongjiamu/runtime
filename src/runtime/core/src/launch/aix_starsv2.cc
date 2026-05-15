@@ -459,18 +459,7 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
     return RT_ERROR_NONE;
 }
 
-void AicTaskInitByExtendAgrs(TaskInfo *kernelTask, const rtKernelAttrType kernelAttrType, const uint32_t coreDim,
-    const rtStreamLaunchKernelV2ExtendArgs_t * const extendAgrs)
-{
-    TaskCfg defaultTaskCfg = {};  // 默认全0，isBaseValid=0，表示配置无效
-    
-    const TaskCfg *taskCfg = extendAgrs->taskCfg;
-    if (taskCfg == nullptr) {
-        taskCfg = &defaultTaskCfg;
-    }
-    
-    AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), 0, taskCfg, false);
-}
+
 
 rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *stm,
     const rtStreamLaunchKernelV2ExtendArgs_t *extendAgrs, const bool isLaunchVec)
@@ -522,7 +511,7 @@ rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *s
     } else {
         SaveTaskCommonInfo(kernelTask, dstStm, pos);
     }
-    AicTaskInitByExtendAgrs(kernelTask, kernelAttrType, coreDim, extendAgrs);
+    AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), 0, extendAgrs->taskCfg, false);
 
     error = CheckDynSizeValid(kernelTask, kernel);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to check SIMT shared memory size, stream_id=%d, kernel_name=%s, retCode=%#x.",
