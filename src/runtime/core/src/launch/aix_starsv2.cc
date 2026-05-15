@@ -498,7 +498,7 @@ rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *s
     } else {
         SaveTaskCommonInfo(kernelTask, dstStm, pos);
     }
-    AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), 0, extendAgrs->taskCfg, false);
+    AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), extendAgrs->taskCfg, false);
 
     error = CheckDynSizeValid(kernelTask, kernel);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to check SIMT shared memory size, stream_id=%d, kernel_name=%s, retCode=%#x.",
