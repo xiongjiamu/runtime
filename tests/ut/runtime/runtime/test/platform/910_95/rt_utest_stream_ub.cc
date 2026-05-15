@@ -4171,7 +4171,7 @@ TEST_F(UbStreamTest, LaunchKernelEx)
     stream_->flags_ = RT_STREAM_PERSISTENT;
 
     MOCKER(DavidSendTask).stubs().will(returnValue(RT_ERROR_DRV_ERR));
-    error = rtKernelLaunchEx(&argsInfo, sizeof(argsInfo), nullptr);
+    error = rtKernelLaunchEx(&argsInfo, sizeof(argsInfo), 2, nullptr);
     EXPECT_EQ(error, ACL_ERROR_RT_DRV_INTERNAL_ERROR);
 
     error = rtModelDestroy(model);
