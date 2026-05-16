@@ -13,9 +13,11 @@
 #include "para_convertor.hpp"
 #include "capture_model.hpp"
 #include "arg_loader.hpp"
+#include "arg_loader/arg_loader_ub.hpp"
 #include "stars_arg_manager.hpp"
 #include "error_message_manage.hpp"
 #include "task/task_info.hpp"
+#include "utils/osal.hpp"
 
 namespace cce {
 namespace runtime {

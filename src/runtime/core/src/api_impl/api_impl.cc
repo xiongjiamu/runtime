@@ -9011,6 +9011,15 @@ rtError_t ApiImpl::TaskGetParams(rtTask_t task, rtTaskParams* const params)
         case TS_TASK_TYPE_EVENT_RESET:
             error = GetEventResetTaskParams(taskInfo, params);
             break;
+        case TS_TASK_TYPE_DAVID_EVENT_RECORD:
+            error = GetDavidEventRecordTaskParams(taskInfo, params);
+            break;
+        case TS_TASK_TYPE_DAVID_EVENT_WAIT:
+            error = GetDavidEventWaitTaskParams(taskInfo, params);
+            break;
+        case TS_TASK_TYPE_DAVID_EVENT_RESET:
+            error = GetDavidEventResetTaskParams(taskInfo, params);
+            break;
         case TS_TASK_TYPE_CAPTURE_RECORD:
             error = GetCaptureRecordTaskParams(taskInfo, params);
             break;
