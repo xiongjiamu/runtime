@@ -3509,19 +3509,23 @@ TEST_F(MSPROF_ACL_CORE_UTEST, ProfParamsAdapterWillAcceptOnlyPipeUtilizationForN
 {
     auto params = std::make_shared<analysis::dvvp::message::ProfileParams>();
 
-    EXPECT_EQ(PROFILING_SUCCESS, ProfParamsAdapter::instance()->CheckApiConfigSupport(ACL_PROF_NTS_METRICS));
-    EXPECT_EQ(PROFILING_SUCCESS, ProfParamsAdapter::instance()->CheckApiConfigIsValid(params, ACL_PROF_NTS_METRICS,
-        "PipeUtilization"));
+    EXPECT_EQ(PROFILING_SUCCESS,
+        Analysis::Dvvp::Host::Adapter::ProfParamsAdapter::instance()->CheckApiConfigSupport(ACL_PROF_NTS_METRICS));
+    EXPECT_EQ(PROFILING_SUCCESS,
+        Analysis::Dvvp::Host::Adapter::ProfParamsAdapter::instance()->CheckApiConfigIsValid(params,
+            ACL_PROF_NTS_METRICS, "PipeUtilization"));
     EXPECT_EQ("PipeUtilization", params->ntsMetrics);
     EXPECT_TRUE(params->ntsPmuEvents.empty());
 
     params->ntsMetrics.clear();
-    EXPECT_EQ(PROFILING_FAILED, ProfParamsAdapter::instance()->CheckApiConfigIsValid(params, ACL_PROF_NTS_METRICS,
-        "TaskTime"));
+    EXPECT_EQ(PROFILING_FAILED,
+        Analysis::Dvvp::Host::Adapter::ProfParamsAdapter::instance()->CheckApiConfigIsValid(params,
+            ACL_PROF_NTS_METRICS, "TaskTime"));
     EXPECT_TRUE(params->ntsMetrics.empty());
 
-    EXPECT_EQ(PROFILING_FAILED, ProfParamsAdapter::instance()->CheckApiConfigIsValid(params, ACL_PROF_NTS_METRICS,
-        "Custom:0x301"));
+    EXPECT_EQ(PROFILING_FAILED,
+        Analysis::Dvvp::Host::Adapter::ProfParamsAdapter::instance()->CheckApiConfigIsValid(params,
+            ACL_PROF_NTS_METRICS, "Custom:0x301"));
     EXPECT_TRUE(params->ntsMetrics.empty());
 }
 
