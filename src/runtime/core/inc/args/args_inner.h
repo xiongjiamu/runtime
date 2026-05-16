@@ -110,7 +110,7 @@ struct RtArgsWithType {
 }
 #endif
 
-constexpr uint32_t SIMT_IMPLICIT_PARAM_COUNT = 6;
+constexpr uint32_t SIMT_IMPLICIT_PARAM_COUNT = 6U;
 constexpr uint32_t SIMT_IMPLICIT_PARAM_SIZE = SIMT_IMPLICIT_PARAM_COUNT * sizeof(uint32_t);
 
 #endif // CCE_RUNTIME_KERNEL_H

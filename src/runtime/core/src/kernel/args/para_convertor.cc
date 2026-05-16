@@ -237,9 +237,10 @@ rtError_t ConvertSimtHostArgsToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel, 
 {
     UNUSED(kernel);
 
-    const uint32_t paramOffsetNum = (simtArgs->placeHolderArray == nullptr) ? 0 : simtArgs->placeHolderNum;
+    const uint32_t paramOffsetNum = (simtArgs->placeHolderArray == nullptr) ? 0U : simtArgs->placeHolderNum;
     const uint64_t adjustedHostInputSize = sizeof(rtHostInputInfo_t) * static_cast<uint64_t>(paramOffsetNum);
-    const uint64_t combinedSize = static_cast<uint64_t>(SIMT_IMPLICIT_PARAM_SIZE) + simtArgs->argsSize + adjustedHostInputSize;
+    const uint64_t combinedSize = static_cast<uint64_t>(SIMT_IMPLICIT_PARAM_SIZE) + simtArgs->argsSize
+        + adjustedHostInputSize;
     const uint64_t adjustedArgsSize = static_cast<uint64_t>(SIMT_IMPLICIT_PARAM_SIZE) + simtArgs->argsSize;
 
     void *argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(combinedSize);
