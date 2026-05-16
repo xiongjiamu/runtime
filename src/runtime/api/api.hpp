@@ -171,7 +171,7 @@ public:
         const void * const stubFunc, const uint32_t flag, rtKernelDetailInfo_t * const kernelInfo) = 0;
     virtual rtError_t QueryFunctionRegistered(const char_t * const stubName) = 0;
     virtual rtError_t KernelLaunch(const void * const stubFunc, uint32_t coreDim,
-        const rtArgsEx_t * const argsInfo, Stream * const stm, uint32_t flag,
+        const rtArgsEx_t * const argsInfo, Stream * const stm,
         const rtTaskCfgInfo_t * const cfgInfo = nullptr, const bool isLaunchVec = false) = 0;
     virtual rtError_t KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey, const uint32_t coreDim,
         const rtArgsEx_t * const argsInfo, Stream * const stm,

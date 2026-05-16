@@ -723,12 +723,12 @@ rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreD
     registeredKernel->SetPrefetchCnt2_(prefetchCnt2);
 
     RT_LOG(RT_LOG_INFO, "device_id=%lu, stream_id=%d, task_id=%hu, kernelAttrType=%d, kernel_name=%s, arg_size=%u, "
-        "taskRation=%u, funcType=%u, coreDim=%u, mixType=%hhu, addr1=0x%llx, addr2=0x%llx, stubFunc=%p, flag=%lu, "
+        "taskRation=%u, funcType=%u, coreDim=%u, mixType=%hhu, addr1=0x%llx, addr2=0x%llx, stubFunc=%p, "
         "kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%lu, isNoNeedH2DCopy=%u, "
         "isUpdateSinkSqe=%u.",
         device->Id_(), stm->Id_(), kernTask->id, kernelAttrType, registeredKernel->Name_().c_str(), argsInfo->argsSize,
         registeredKernel->GetTaskRation(), registeredKernel->GetFuncType(), coreDim, mixType, addr1, addr2, stubFunc,
-        flag, aicTask->comm.kernelFlag, aicTask->qos, aicTask->partId, aicTask->schemMode,
+        aicTask->comm.kernelFlag, aicTask->qos, aicTask->partId, aicTask->schemMode,
         aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex, argsInfo->isNoNeedH2DCopy,
         kernTask->isUpdateSinkSqe);
 
@@ -858,12 +858,12 @@ rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t t
 
     RT_LOG(RT_LOG_INFO, "kernel info : device_id=%lu, stream_id=%d, task_id=%hu, kernelAttrType=%d, kernel_name=%s, "
            "arg_size=%u, coreDim=%u, mixType=%u, taskRation=%u, funcType=%u, addr1=0x%llx, addr2=0x%llx, "
-           "flag=%lu, kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%u, "
+           "kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%u, "
            "isNoNeedH2DCopy=%u, isUpdateSinkSqe=%u.",
            device->Id_(), stm->Id_(), kernTask->id, kernelAttrType,
            (tilingKey == DEFAULT_TILING_KEY) ? "" : registeredKernel->Name_().c_str(),
            argsInfo->argsSize, coreDim, mixType, taskRation, funcType, addr1, addr2,
-           flag, aicTask->comm.kernelFlag, aicTask->qos, aicTask->partId, aicTask->schemMode,
+           aicTask->comm.kernelFlag, aicTask->qos, aicTask->partId, aicTask->schemMode,
            aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex,
            argsInfo->isNoNeedH2DCopy, kernTask->isUpdateSinkSqe);
 

@@ -790,7 +790,7 @@ TEST_F(ProfilerTest, Stars_Launch)
     delete apiImpl_;
 }
 
-TEST_F(ProfilerTest, NextTest)
+class ProfilerLogTest : public testing::Test
 {
 protected:
     static void SetUpTestCase()

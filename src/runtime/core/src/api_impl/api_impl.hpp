@@ -79,7 +79,7 @@ public:
     rtError_t QueryFunctionRegistered(const char_t * const stubName) override;
     rtError_t KernelLaunch(const void * const stubFunc, const uint32_t coreDim,
         const rtArgsEx_t * const argsInfo, Stream * const stm,
-        const uint32_t flag, const rtTaskCfgInfo_t * const cfgInfo = nullptr, const bool isLaunchVec = false) override;
+        const rtTaskCfgInfo_t * const cfgInfo = nullptr, const bool isLaunchVec = false) override;
     rtError_t KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey, const uint32_t coreDim,
         const rtArgsEx_t * const argsInfo, Stream * const stm,
         const rtTaskCfgInfo_t * const cfgInfo = nullptr, const bool isLaunchVec = false) override;

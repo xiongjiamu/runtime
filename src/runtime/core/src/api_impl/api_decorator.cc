@@ -114,10 +114,10 @@ rtError_t ApiDecorator::QueryFunctionRegistered(const char_t * const stubName)
 }
 
 rtError_t ApiDecorator::KernelLaunch(const void * const stubFunc, const uint32_t coreDim,
-    const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
+    const rtArgsEx_t * const argsInfo, Stream * const stm,
     const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
 {
-    return impl_->KernelLaunch(stubFunc, coreDim, argsInfo, stm, flag, cfgInfo, isLaunchVec);
+    return impl_->KernelLaunch(stubFunc, coreDim, argsInfo, stm, cfgInfo, isLaunchVec);
 }
 
 rtError_t ApiDecorator::KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey,
