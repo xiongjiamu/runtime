@@ -1344,6 +1344,9 @@ void ProfAclMgr::ProfDataTypeConfigHandle(SHARED_PTR_ALIA<analysis::dvvp::messag
     if (params->geApi == MSVP_PROF_L1) {
         dataTypeConfig_ |= PROF_GE_API_L0 | PROF_GE_API_L1;
     }
+    if (!params->scaleType.empty()) {
+        dataTypeConfig_ |= PROF_OP_MASK;
+    }
     UpdateDataTypeConfigBySwitch(params->taskMemory, PROF_TASK_MEMORY);
     UpdateDataTypeConfigBySwitch(params->acl, PROF_ACL_API);
     UpdateDataTypeConfigBySwitch(params->stars_acsq_task, PROF_TASK_TIME);
