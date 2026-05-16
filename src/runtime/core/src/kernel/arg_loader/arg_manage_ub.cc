@@ -223,6 +223,18 @@ rtError_t UbArgManage::LoadSimtHostArgs(const bool useArgPool,
         }
     }
 
+    if (simtArgsHost->placeHolderNum > 0) {
+        rtHostInputInfo_t *adjustedInfo = static_cast<rtHostInputInfo_t *>(
+            ThreadLocalContainer::GetOrCreateArgsBuffer(
+                static_cast<uint64_t>(sizeof(rtHostInputInfo_t)) * simtArgsHost->placeHolderNum));
+        for (uint32_t i = 0; i < simtArgsHost->placeHolderNum; i++) {
+            adjustedInfo[i].addrOffset = simtArgsHost->placeHolderArray[i].addrOffset + SIMT_IMPLICIT_PARAM_SIZE;
+            adjustedInfo[i].dataOffset = simtArgsHost->placeHolderArray[i].dataOffset + SIMT_IMPLICIT_PARAM_SIZE;
+        }
+        UpdateAddrField(result->kerArgs, argsBuffer,
+            static_cast<uint16_t>(simtArgsHost->placeHolderNum), adjustedInfo);
+    }
+
     return ParseArgsCpyWqe(result, totalArgsSize);
 }
 

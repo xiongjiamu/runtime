@@ -1170,3 +1170,40 @@ profiling_manager.cpp:
 - [√] **David 路径（PCIe/UB）的 args 加载策略** → 新增 `LoadSimtHostArgs` 虚函数，各平台独立实现
 - [√] ACL 层 Doxygen 注释内容
 - [√] API 参考文档更新（docs/03_api_ref/14_Kernel加载与执行.md）
+
+### 11.13 代码检视修复记录
+
+#### 问题 1：`ConvertSimtHostArgsToArgsEx` 原地修改调用方 `placeHolderArray`
+
+- **文件**：`src/runtime/core/src/kernel/args/para_convertor.cc`
+- **问题**：循环中直接修改 `simtArgs->placeHolderArray[i]`，导致调用方传入的数组被加上偏移量，多次调用时偏移重复累加
+- **修复**：改为写入 buffer 尾部 `adjustedInfo`：
+  ```cpp
+  // 修复前（原地修改）：
+  simtArgs->placeHolderArray[i].addrOffset += SIMT_IMPLICIT_PARAM_SIZE;
+
+  // 修复后（写入目标 buffer）：
+  adjustedInfo[i].addrOffset = simtArgs->placeHolderArray[i].addrOffset + SIMT_IMPLICIT_PARAM_SIZE;
+  ```
+
+#### 问题 2：`ConvertSimtHostArgsToArgsEx` 残留 `paramTotalSize == 0` 提前返回
+
+- **文件**：`src/runtime/core/src/kernel/args/para_convertor.cc`
+- **问题**：`paramTotalSize == 0` 时返回 `RT_ERROR_NONE`，但 `argsEx` 未初始化（`args` 为 nullptr），下游 `StreamLaunchKernelV2` 使用未初始化数据
+- **修复**：删除 `paramTotalSize` 变量和提前返回逻辑，改用 `UNUSED(kernel)`；函数始终通过 `simtArgs->argsSize` 构建合法 buffer
+
+#### 问题 3：`rtLaunchSIMTKernelWithHostArgs` 缺少 `GLOBAL_STATE_WAIT_IF_LOCKED()`
+
+- **文件**：`src/runtime/api/api_c_standard_soc.cc`
+- **问题**：函数位于 `extern "C"` 块之外，导致 C++ 名称 mangling 与头文件 `extern "C"` 声明不匹配（链接错误），且缺少 `GLOBAL_STATE_WAIT_IF_LOCKED()`
+- **修复**：将函数定义移至 `extern "C"` 块内（与 `rtLaunchSIMTKernelWithArgsArray` 相邻），并在函数首行添加 `GLOBAL_STATE_WAIT_IF_LOCKED()`
+
+#### 问题 4：David 路径 `LoadSimtHostArgs` 未实现 placeholder 处理
+
+- **文件**：`src/runtime/core/src/kernel/arg_loader/arg_manage_pcie.cc`、`arg_manage_ub.cc`
+- **问题**：David 路径（`aix_starsv2.cc`）的 `LoadSimtHostArgs` 仅拷贝隐式参数 + hostArgs，未对 placeHolderArray 做偏移补偿和地址回填；Stars 路径（`ConvertSimtHostArgsToArgsEx`）已有完整处理
+- **修复**：在 `PcieArgManage::LoadSimtHostArgs` 和 `UbArgManage::LoadSimtHostArgs` 中新增 placeholder 处理：
+  - 在 argsBuffer 尾部附加 `rtHostInputInfo_t[]`
+  - 将 `addrOffset`/`dataOffset` 加上 `SIMT_IMPLICIT_PARAM_SIZE` 写入
+  - 调用 `UpdateAddrField` 将 device 地址回填到 host buffer
+  - 之后 `H2DArgCopy`/`ParseArgsCpyWqe` 将已回填的 buffer 拷贝到 device

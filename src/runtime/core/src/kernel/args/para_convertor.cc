@@ -234,10 +234,7 @@ rtError_t ConvertSimtArgsArrayToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel,
 
 rtError_t ConvertSimtHostArgsToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel, SimtArgsHost *simtArgs)
 {
-    const uint64_t paramTotalSize = kernel->GetParamTotalSize();
-    if (paramTotalSize == 0) {
-        return RT_ERROR_NONE;
-    }
+    UNUSED(kernel);
 
     const uint32_t paramOffsetNum = (simtArgs->placeHolderArray == nullptr) ? 0 : simtArgs->placeHolderNum;
     const uint64_t adjustedHostInputSize = sizeof(rtHostInputInfo_t) * static_cast<uint64_t>(paramOffsetNum);
@@ -266,24 +263,18 @@ rtError_t ConvertSimtHostArgsToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel, 
         return RT_ERROR_SEC_HANDLE;
     }
 
-    for (uint32_t i = 0; i < paramOffsetNum; i++) {
-        simtArgs->placeHolderArray[i].addrOffset += SIMT_IMPLICIT_PARAM_SIZE;
-        simtArgs->placeHolderArray[i].dataOffset += SIMT_IMPLICIT_PARAM_SIZE;
-    }
-
     argsEx.args = argsBuffer;
     argsEx.argsSize = static_cast<uint32_t>(adjustedArgsSize);
 
     if (paramOffsetNum > 0) {
         argsEx.hostInputInfoNum = paramOffsetNum;
         writePtr = static_cast<uint8_t *>(argsBuffer) + adjustedArgsSize;
-        ret = memcpy_s(writePtr, combinedSize - adjustedArgsSize, simtArgs->placeHolderArray,
-            adjustedHostInputSize);
-        if (ret != EOK) {
-            RT_LOG(RT_LOG_ERROR, "memcpy_s placeHolderArray failed, ret=%d.", ret);
-            return RT_ERROR_SEC_HANDLE;
+        rtHostInputInfo_t *adjustedInfo = reinterpret_cast<rtHostInputInfo_t *>(writePtr);
+        for (uint32_t i = 0; i < paramOffsetNum; i++) {
+            adjustedInfo[i].addrOffset = simtArgs->placeHolderArray[i].addrOffset + SIMT_IMPLICIT_PARAM_SIZE;
+            adjustedInfo[i].dataOffset = simtArgs->placeHolderArray[i].dataOffset + SIMT_IMPLICIT_PARAM_SIZE;
         }
-        argsEx.hostInputInfoPtr = reinterpret_cast<rtHostInputInfo_t *>(writePtr);
+        argsEx.hostInputInfoPtr = adjustedInfo;
     }
 
     return RT_ERROR_NONE;

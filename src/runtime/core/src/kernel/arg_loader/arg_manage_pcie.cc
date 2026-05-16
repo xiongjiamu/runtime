@@ -197,6 +197,7 @@ rtError_t PcieArgManage::LoadSimtHostArgs(const bool useArgPool,
 {
     UNUSED(kernel);
     uint32_t totalArgsSize = simtArgsHost->argsSize + SIMT_IMPLICIT_PARAM_SIZE;
+    const uint32_t infoSize = static_cast<uint32_t>(sizeof(rtHostInputInfo_t)) * simtArgsHost->placeHolderNum;
 
     rtError_t error = AllocCopyPtr(totalArgsSize, useArgPool, LoadPolicy::LP_GENERIC, result);
     if (error != RT_ERROR_NONE) {
@@ -205,7 +206,7 @@ rtError_t PcieArgManage::LoadSimtHostArgs(const bool useArgPool,
         return error;
     }
 
-    void *argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(static_cast<uint64_t>(totalArgsSize));
+    void *argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(static_cast<uint64_t>(totalArgsSize) + infoSize);
     if (argsBuffer == nullptr) {
         FreeFail(result);
         RT_LOG(RT_LOG_ERROR, "GetOrCreateArgsBuffer failed, size=%u.", totalArgsSize);
@@ -230,6 +231,17 @@ rtError_t PcieArgManage::LoadSimtHostArgs(const bool useArgPool,
             FreeFail(result);
             return RT_ERROR_SEC_HANDLE;
         }
+    }
+
+    if (simtArgsHost->placeHolderNum > 0) {
+        rtHostInputInfo_t *adjustedInfo = reinterpret_cast<rtHostInputInfo_t *>(
+            static_cast<char *>(argsBuffer) + totalArgsSize);
+        for (uint32_t i = 0; i < simtArgsHost->placeHolderNum; i++) {
+            adjustedInfo[i].addrOffset = simtArgsHost->placeHolderArray[i].addrOffset + SIMT_IMPLICIT_PARAM_SIZE;
+            adjustedInfo[i].dataOffset = simtArgsHost->placeHolderArray[i].dataOffset + SIMT_IMPLICIT_PARAM_SIZE;
+        }
+        UpdateAddrField(result->kerArgs, argsBuffer,
+            static_cast<uint16_t>(simtArgsHost->placeHolderNum), adjustedInfo);
     }
 
     return H2DArgCopy(result, argsBuffer, totalArgsSize);
