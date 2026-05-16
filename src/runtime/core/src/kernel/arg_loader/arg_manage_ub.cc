@@ -14,6 +14,7 @@
 #include "stars_arg_manager.hpp"
 #include "kernel.hpp"
 #include "kernel_utils.hpp"
+#include "thread_local_container.hpp"
 
 namespace cce {
 namespace runtime {
@@ -153,6 +154,83 @@ rtError_t UbArgManage::LoadArgsFromArray(const bool useArgPool,
     }
 
     return ParseArgsCpyWqe(result, argsSize);
+}
+
+rtError_t UbArgManage::LoadSimtArgsFromArray(const bool useArgPool,
+    const Kernel *kernel, SimtArgsArray *simtArgsArray, StarsArgLoaderResult *result)
+{
+    uint64_t paramTotalSize = kernel->GetParamTotalSize();
+    uint32_t totalArgsSize = static_cast<uint32_t>(paramTotalSize) + SIMT_IMPLICIT_PARAM_SIZE;
+
+    rtError_t error = AllocCopyPtr(totalArgsSize, useArgPool, LoadPolicy::LP_GENERIC, result);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Alloc args copy ptr failed, size=%u, device_id=%u, stream_id=%d.",
+            totalArgsSize, stream_->Device_()->Id_(), stream_->Id_());
+        return error;
+    }
+
+    void *argsBuffer = result->hostAddr;
+    uint32_t implicitData[SIMT_IMPLICIT_PARAM_COUNT] = {
+        simtArgsArray->blockDim.z, simtArgsArray->blockDim.y, simtArgsArray->blockDim.x,
+        simtArgsArray->gridDim.z,  simtArgsArray->gridDim.y,  simtArgsArray->gridDim.x};
+    errno_t ret = memcpy_s(argsBuffer, totalArgsSize, implicitData, SIMT_IMPLICIT_PARAM_SIZE);
+    if (ret != EOK) {
+        FreeFail(result);
+        return RT_ERROR_SEC_HANDLE;
+    }
+
+    void *kernelArgsStart = static_cast<char *>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE;
+    error = CopyKernelParamsToBuffer(kernel, simtArgsArray->argsArrayInfo, kernelArgsStart);
+    if (error != RT_ERROR_NONE) {
+        FreeFail(result);
+        return error;
+    }
+
+    return ParseArgsCpyWqe(result, totalArgsSize);
+}
+
+rtError_t UbArgManage::LoadSimtHostArgs(const bool useArgPool,
+    SimtArgsHost *simtArgsHost, StarsArgLoaderResult *result)
+{
+    uint32_t totalArgsSize = simtArgsHost->argsSize + SIMT_IMPLICIT_PARAM_SIZE;
+    rtError_t error = AllocCopyPtr(totalArgsSize, useArgPool, LoadPolicy::LP_GENERIC, result);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Alloc args copy ptr failed, size=%u, device_id=%u, stream_id=%d.",
+            totalArgsSize, stream_->Device_()->Id_(), stream_->Id_());
+        return error;
+    }
+
+    void *argsBuffer = result->hostAddr;
+    uint32_t implicitData[SIMT_IMPLICIT_PARAM_COUNT] = {
+        simtArgsHost->blockDim.z, simtArgsHost->blockDim.y, simtArgsHost->blockDim.x,
+        simtArgsHost->gridDim.z,  simtArgsHost->gridDim.y,  simtArgsHost->gridDim.x};
+    errno_t ret = memcpy_s(argsBuffer, totalArgsSize, implicitData, SIMT_IMPLICIT_PARAM_SIZE);
+    if (ret != EOK) {
+        FreeFail(result);
+        return RT_ERROR_SEC_HANDLE;
+    }
+
+    void *kernelArgsStart = static_cast<char *>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE;
+    ret = memcpy_s(kernelArgsStart, simtArgsHost->argsSize,
+                   simtArgsHost->hostArgs, simtArgsHost->argsSize);
+    if (ret != EOK) {
+        FreeFail(result);
+        return RT_ERROR_SEC_HANDLE;
+    }
+
+    if (simtArgsHost->placeHolderNum > 0) {
+        rtHostInputInfo_t *adjustedInfo = static_cast<rtHostInputInfo_t *>(
+            ThreadLocalContainer::GetOrCreateArgsBuffer(
+                static_cast<uint64_t>(sizeof(rtHostInputInfo_t)) * simtArgsHost->placeHolderNum));
+        for (uint32_t i = 0; i < simtArgsHost->placeHolderNum; i++) {
+            adjustedInfo[i].addrOffset = simtArgsHost->placeHolderArray[i].addrOffset + SIMT_IMPLICIT_PARAM_SIZE;
+            adjustedInfo[i].dataOffset = simtArgsHost->placeHolderArray[i].dataOffset + SIMT_IMPLICIT_PARAM_SIZE;
+        }
+        UpdateAddrField(result->kerArgs, argsBuffer,
+            static_cast<uint16_t>(simtArgsHost->placeHolderNum), adjustedInfo);
+    }
+
+    return ParseArgsCpyWqe(result, totalArgsSize);
 }
 
 }

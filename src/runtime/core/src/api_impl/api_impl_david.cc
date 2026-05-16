@@ -570,9 +570,29 @@ rtError_t ApiImplDavid::LaunchKernelByArgsWithType(Kernel * const kernel, const 
         }
         case RT_ARGS_ARRAY: {
             rtArgsEx_t nonCpuArgsInfo = {};
+            nonCpuArgsInfo.argsSize = static_cast<uint32_t>(kernel->GetParamTotalSize());
             rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
             ConstructStreamLaunchKernelV2ExtendArgs(&nonCpuArgsInfo, nullptr, nullptr, &taskCfg, &launchKernelExtendArgs);
             launchKernelExtendArgs.argsArray = argsWithType->args.argsArrayInfo;
+            error = StreamLaunchKernelV2(kernel, coreDim, stm, &launchKernelExtendArgs);
+            break;
+        }
+        case RT_SIMT_ARGS_ARRAY: {
+            rtArgsEx_t nonCpuArgsInfo = {};
+            nonCpuArgsInfo.argsSize = static_cast<uint32_t>(kernel->GetParamTotalSize()) + SIMT_IMPLICIT_PARAM_SIZE;
+            rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+            ConstructStreamLaunchKernelV2ExtendArgs(&nonCpuArgsInfo, nullptr, nullptr, &taskCfg, &launchKernelExtendArgs);
+            launchKernelExtendArgs.simtArgsArray = argsWithType->args.simtArgsArray;
+            error = StreamLaunchKernelV2(kernel, coreDim, stm, &launchKernelExtendArgs);
+            break;
+        }
+        case RT_SIMT_ARGS_HOST: {
+            const uint32_t combinedSize = argsWithType->args.simtArgsHost->argsSize + SIMT_IMPLICIT_PARAM_SIZE;
+            rtArgsEx_t nonCpuArgsInfo = {};
+            nonCpuArgsInfo.argsSize = combinedSize;
+            rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+            ConstructStreamLaunchKernelV2ExtendArgs(&nonCpuArgsInfo, nullptr, nullptr, &taskCfg, &launchKernelExtendArgs);
+            launchKernelExtendArgs.simtArgsHost = argsWithType->args.simtArgsHost;
             error = StreamLaunchKernelV2(kernel, coreDim, stm, &launchKernelExtendArgs);
             break;
         }

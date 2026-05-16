@@ -491,6 +491,26 @@ void AicTaskInitByExtendAgrs(TaskInfo *kernelTask, const rtKernelAttrType kernel
     AicTaskInit(kernelTask, kernelAttrType, static_cast<uint16_t>(coreDim), 0, &taskCfg_, false);
 }
 
+static rtError_t LoadArgsForStreamLaunchV2(
+    const rtStreamLaunchKernelV2ExtendArgs_t *extendAgrs, const Kernel *kernel,
+    Stream *dstStm, const rtArgsEx_t *argsInfo, bool useArgPool, StarsArgLoaderResult &result)
+{
+    rtError_t error = RT_ERROR_NONE;
+    if (extendAgrs->simtArgsArray != nullptr) {
+        error = static_cast<DavidStream *>(dstStm)->LoadSimtArgsFromArray(
+            useArgPool, kernel, extendAgrs->simtArgsArray, &result);
+    } else if (extendAgrs->simtArgsHost != nullptr) {
+        error = static_cast<DavidStream *>(dstStm)->LoadSimtHostArgs(
+            useArgPool, extendAgrs->simtArgsHost, &result);
+    } else if (extendAgrs->argsArray != nullptr) {
+        error = static_cast<DavidStream *>(dstStm)->LoadArgsFromArray(
+            useArgPool, kernel, extendAgrs->argsArray, &result);
+    } else {
+        error = static_cast<DavidStream *>(dstStm)->LoadArgsInfo(argsInfo, useArgPool, &result);
+    }
+    return error;
+}
+
 rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *stm,
     const rtStreamLaunchKernelV2ExtendArgs_t *extendAgrs, const bool isLaunchVec)
 {
@@ -546,14 +566,8 @@ rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *s
     error = CheckDynSizeValid(kernelTask, kernel);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to check SIMT shared memory size, stream_id=%d, kernel_name=%s, retCode=%#x.",
         stm->Id_(), kernel->Name_().c_str(), static_cast<uint32_t>(error));
-    if (extendAgrs->argsArray != nullptr) {
-        uint64_t paramTotalSize = kernel->GetParamTotalSize();
-        useArgPool = useArgPool && (paramTotalSize <= STM_ARG_POOL_COPY_SIZE);
-        error = static_cast<DavidStream *>(dstStm)->LoadArgsFromArray(
-            useArgPool, kernel, extendAgrs->argsArray, &result);
-    } else {
-        error = static_cast<DavidStream *>(dstStm)->LoadArgsInfo(argsInfo, useArgPool, &result);
-    }
+    useArgPool = useArgPool && (argsInfo->argsSize <= STM_ARG_POOL_COPY_SIZE);
+    error = LoadArgsForStreamLaunchV2(extendAgrs, kernel, dstStm, argsInfo, useArgPool, result);
     ERROR_RETURN_MSG_INNER(error, "Failed to load args, stream_id=%d, useArgPool=%u, retCode=%#x.",
         stm->Id_(), useArgPool, static_cast<uint32_t>(error));
     AicTaskInfo *aicTask = &(kernelTask->u.aicTaskInfo);
@@ -562,13 +576,16 @@ rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *s
     aicTask->funcAddr = kernelPc1;
     aicTask->funcAddr1 = kernelPc2;
     SetArgsAix(stm, argsInfo, kernelTask, &result);
-    aicTask->comm.argsSize = (extendAgrs->argsArray != nullptr) ? kernel->GetParamTotalSize() : argsInfo->argsSize;
+    aicTask->comm.argsSize = argsInfo->argsSize;
+    if (extendAgrs->simtArgsArray != nullptr || extendAgrs->simtArgsHost != nullptr) {
+        aicTask->simtParamOffset = SIMT_IMPLICIT_PARAM_SIZE;
+    }
     RT_LOG(RT_LOG_INFO, "stream_id=%d, kernel_name=%s, kernelAttrType=%d, funcType=%u, arg_size=%u, mixType=%hhu, "
         "coreDim=%u, taskRation=%u, kernelVfType=%u, dynamicSmSize=%u, addr1=0x%llx, addr2=0x%llx, "
         "kernelFlag=0x%x, qos=%u, partId=%u, schemMode=%u, infoAddr=%p, atomicIndex=%u, "
         "groupDim=%u, groupBlockDim=%u.",
         stm->Id_(), kernel->Name_().c_str(), kernelAttrType, kernel->GetFuncType(),
-        (extendAgrs->argsArray != nullptr) ? kernel->GetParamTotalSize() : argsInfo->argsSize, mixType,
+        argsInfo->argsSize, mixType,
         coreDim, kernel->GetTaskRation(), kernel->KernelVfType_(),
         aicTask->dynamicShareMemSize, kernelPc1, kernelPc2, aicTask->comm.kernelFlag, aicTask->qos,
         aicTask->partId, aicTask->schemMode, aicTask->inputArgsSize.infoAddr, aicTask->inputArgsSize.atomicIndex,

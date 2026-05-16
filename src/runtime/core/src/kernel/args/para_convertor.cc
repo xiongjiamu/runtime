@@ -14,6 +14,7 @@
 #include "kernel.hpp"
 #include "thread_local_container.hpp"
 #include "kernel_utils.hpp"
+#include "args/args_inner.h"
 
 using namespace cce::runtime;
 
@@ -194,6 +195,88 @@ rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg &taskCfg, const rtKernelLaunchCfg_t*
                     cfg->attrs[idx].id, RT_LAUNCH_KERNEL_ATTR_MAX);
                 return RT_ERROR_INVALID_VALUE;
         }
+    }
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t ConvertSimtArgsArrayToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel, SimtArgsArray *simtArgs)
+{
+    const uint64_t paramTotalSize = kernel->GetParamTotalSize();
+    const uint64_t combinedSize = static_cast<uint64_t>(SIMT_IMPLICIT_PARAM_SIZE) + paramTotalSize;
+
+    void *argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(combinedSize);
+    if (argsBuffer == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "GetOrCreateArgsBuffer failed, combinedSize=%lu.", combinedSize);
+        return RT_ERROR_MEMORY_ALLOCATION;
+    }
+
+    uint32_t implicitData[SIMT_IMPLICIT_PARAM_COUNT] = {simtArgs->blockDim.z, simtArgs->blockDim.y,
+        simtArgs->blockDim.x, simtArgs->gridDim.z, simtArgs->gridDim.y, simtArgs->gridDim.x};
+    errno_t ret = memcpy_s(argsBuffer, combinedSize, implicitData, SIMT_IMPLICIT_PARAM_SIZE);
+    if (ret != EOK) {
+        RT_LOG(RT_LOG_ERROR, "memcpy_s implicit params failed, ret=%d.", ret);
+        return RT_ERROR_SEC_HANDLE;
+    }
+
+    void * const argsStart = static_cast<uint8_t *>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE;
+    rtError_t error = CopyKernelParamsToBuffer(kernel, simtArgs->argsArrayInfo, argsStart);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "CopyKernelParamsToBuffer failed, error=%#x.",
+            static_cast<uint32_t>(error));
+        return error;
+    }
+
+    argsEx.args = argsBuffer;
+    argsEx.argsSize = static_cast<uint32_t>(combinedSize);
+    argsEx.isNoNeedH2DCopy = 0U;
+    return RT_ERROR_NONE;
+}
+
+rtError_t ConvertSimtHostArgsToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel, SimtArgsHost *simtArgs)
+{
+    UNUSED(kernel);
+
+    const uint32_t paramOffsetNum = (simtArgs->placeHolderArray == nullptr) ? 0U : simtArgs->placeHolderNum;
+    const uint64_t adjustedHostInputSize = sizeof(rtHostInputInfo_t) * static_cast<uint64_t>(paramOffsetNum);
+    const uint64_t combinedSize = static_cast<uint64_t>(SIMT_IMPLICIT_PARAM_SIZE) + simtArgs->argsSize
+        + adjustedHostInputSize;
+    const uint64_t adjustedArgsSize = static_cast<uint64_t>(SIMT_IMPLICIT_PARAM_SIZE) + simtArgs->argsSize;
+
+    void *argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(combinedSize);
+    if (argsBuffer == nullptr) {
+        RT_LOG(RT_LOG_ERROR, "GetOrCreateArgsBuffer failed, combinedSize=%lu.", combinedSize);
+        return RT_ERROR_MEMORY_ALLOCATION;
+    }
+
+    uint32_t implicitData[SIMT_IMPLICIT_PARAM_COUNT] = {simtArgs->blockDim.z, simtArgs->blockDim.y,
+        simtArgs->blockDim.x, simtArgs->gridDim.z, simtArgs->gridDim.y, simtArgs->gridDim.x};
+    uint8_t *writePtr = static_cast<uint8_t *>(argsBuffer);
+    errno_t ret = memcpy_s(writePtr, combinedSize, implicitData, SIMT_IMPLICIT_PARAM_SIZE);
+    if (ret != EOK) {
+        RT_LOG(RT_LOG_ERROR, "memcpy_s implicit params failed, ret=%d.", ret);
+        return RT_ERROR_SEC_HANDLE;
+    }
+    writePtr += SIMT_IMPLICIT_PARAM_SIZE;
+
+    ret = memcpy_s(writePtr, combinedSize - SIMT_IMPLICIT_PARAM_SIZE, simtArgs->hostArgs, simtArgs->argsSize);
+    if (ret != EOK) {
+        RT_LOG(RT_LOG_ERROR, "memcpy_s hostArgs failed, ret=%d.", ret);
+        return RT_ERROR_SEC_HANDLE;
+    }
+
+    argsEx.args = argsBuffer;
+    argsEx.argsSize = static_cast<uint32_t>(adjustedArgsSize);
+
+    if (paramOffsetNum > 0) {
+        argsEx.hostInputInfoNum = paramOffsetNum;
+        writePtr = static_cast<uint8_t *>(argsBuffer) + adjustedArgsSize;
+        rtHostInputInfo_t *adjustedInfo = reinterpret_cast<rtHostInputInfo_t *>(writePtr);
+        for (uint32_t i = 0; i < paramOffsetNum; i++) {
+            adjustedInfo[i].addrOffset = simtArgs->placeHolderArray[i].addrOffset + SIMT_IMPLICIT_PARAM_SIZE;
+            adjustedInfo[i].dataOffset = simtArgs->placeHolderArray[i].dataOffset + SIMT_IMPLICIT_PARAM_SIZE;
+        }
+        argsEx.hostInputInfoPtr = adjustedInfo;
     }
 
     return RT_ERROR_NONE;

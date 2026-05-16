@@ -309,7 +309,10 @@ namespace acl {
         AclrtMemMapSelectedLink,
         AclmdlRIGetId,
         AclrtLaunchKernelWithArgsArray,
+        AclrtLaunchSIMTKernelWithArgsArray,
         AclrtFunctionGetParamCount,
+        AclrtLaunchSIMTKernelWithHostArgs,
+
         AclrtFunctionGetParamInfo,
         AclrtMemsetD32,      
         AclrtMemsetD32Async, 

@@ -233,6 +233,49 @@ static rtError_t CheckCpuArgsInfo(const rtCpuKernelArgs_t * const argsInfo)
     return RT_ERROR_NONE;
 }
 
+static rtError_t CheckSimtArgsArray(const Kernel* kernel, const RtArgsWithType* const argsWithType)
+{
+    COND_RETURN_WARN(kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "aicpu kernel not support.");
+    COND_RETURN_AND_MSG_OUTER(!kernel->HasParamSummary(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
+        "kernel does not have param info.");
+    NULL_PTR_RETURN_MSG_OUTER(argsWithType->args.simtArgsArray, RT_ERROR_INVALID_VALUE);
+    if (kernel->GetParamCount() > 0U) {
+        NULL_PTR_RETURN_MSG_OUTER(argsWithType->args.simtArgsArray->argsArrayInfo, RT_ERROR_INVALID_VALUE);
+    }
+    return RT_ERROR_NONE;
+}
+
+static rtError_t CheckSimtArgsHost(const Kernel* kernel, const RtArgsWithType* const argsWithType)
+{
+    COND_RETURN_WARN(kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT,
+        "aicpu kernel not support.");
+    NULL_PTR_RETURN_MSG_OUTER(argsWithType->args.simtArgsHost, RT_ERROR_INVALID_VALUE);
+    NULL_PTR_RETURN_MSG_OUTER(argsWithType->args.simtArgsHost->hostArgs, RT_ERROR_INVALID_VALUE);
+    ZERO_RETURN_AND_MSG_OUTER(argsWithType->args.simtArgsHost->argsSize);
+    const uint32_t argsSize = argsWithType->args.simtArgsHost->argsSize;
+    const uint32_t placeHolderNum = argsWithType->args.simtArgsHost->placeHolderNum;
+    if (placeHolderNum > 0U) {
+        NULL_PTR_RETURN_MSG_OUTER(
+            argsWithType->args.simtArgsHost->placeHolderArray, RT_ERROR_INVALID_VALUE);
+        for (uint32_t i = 0U; i < placeHolderNum; i++) {
+            COND_RETURN_OUT_ERROR_MSG_CALL(
+                argsWithType->args.simtArgsHost->placeHolderArray[i].addrOffset >= argsSize,
+                RT_ERROR_INVALID_VALUE,
+                "Parameter placeHolderArray[%u].addrOffset should be less than parameter argsSize. "
+                "Parameter placeHolderArray[%u].addrOffset=%u, parameter argsSize=%u.",
+                i, i, argsWithType->args.simtArgsHost->placeHolderArray[i].addrOffset, argsSize);
+            COND_RETURN_OUT_ERROR_MSG_CALL(
+                argsWithType->args.simtArgsHost->placeHolderArray[i].dataOffset >= argsSize,
+                RT_ERROR_INVALID_VALUE,
+                "Parameter placeHolderArray[%u].dataOffset should be less than parameter argsSize. "
+                "Parameter placeHolderArray[%u].dataOffset=%u, parameter argsSize=%u.",
+                i, i, argsWithType->args.simtArgsHost->placeHolderArray[i].dataOffset, argsSize);
+        }
+    }
+    return RT_ERROR_NONE;
+}
+
 rtError_t ApiErrorDecorator::CheckArgsWithType(const Kernel *kernel, const RtArgsWithType * const argsWithType) const
 {
     NULL_PTR_RETURN_MSG_OUTER(argsWithType, RT_ERROR_INVALID_VALUE);
@@ -256,6 +299,14 @@ rtError_t ApiErrorDecorator::CheckArgsWithType(const Kernel *kernel, const RtArg
             if (kernel->GetParamCount() > 0U) {
                 NULL_PTR_RETURN_MSG_OUTER(argsWithType->args.argsArrayInfo, RT_ERROR_INVALID_VALUE);
             }
+            break;
+        }
+        case RT_SIMT_ARGS_ARRAY: {
+            error = CheckSimtArgsArray(kernel, argsWithType);
+            break;
+        }
+        case RT_SIMT_ARGS_HOST: {
+            error = CheckSimtArgsHost(kernel, argsWithType);
             break;
         }
         default:

@@ -7,10 +7,12 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
+
 #ifndef __CCE_RUNTIME_AIX_C_HPP__
 #define __CCE_RUNTIME_AIX_C_HPP__
 
 #include "task_info.hpp"
+#include "args/args_inner.h"
 
 namespace cce {
 namespace runtime {
@@ -22,6 +24,8 @@ namespace runtime {
         const LaunchTaskCfgInfo_t *launchTaskCfg;
         const TaskCfg *taskCfg;
         void **argsArray;
+        SimtArgsArray *simtArgsArray;
+        SimtArgsHost *simtArgsHost;
     };
 
     rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreDim,
