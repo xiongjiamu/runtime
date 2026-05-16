@@ -505,27 +505,21 @@ rtError_t rtLaunchSIMTKernelWithArgsArray(void *func, rtDim3 gridDim, rtDim3 blo
 
 ### 4.10 提取 args 加载分支为独立函数（`aix_starsv2.cc`）
 
-`StreamLaunchKernelV2` 中三个 args 加载分支（`simtArgs`/`argsArray`/`argsInfo`）加上公共错误处理，提取为独立函数 `LoadArgsForStreamLaunchV2`，降低函数复杂度：
+`StreamLaunchKernelV2` 中四个 args 加载分支（`simtArgsArray`/`simtArgsHost`/`argsArray`/`argsInfo`）加上公共错误处理，提取为独立函数 `LoadArgsForStreamLaunchV2`，降低函数复杂度：
 
 ```cpp
 static rtError_t LoadArgsForStreamLaunchV2(
-    const rtStreamLaunchKernelV2ExtendArgs_t *extendAgrs,
-    const Kernel *kernel,
-    Stream *dstStm,
-    const rtArgsEx_t *argsInfo,
-    bool &useArgPool,
-    StarsArgLoaderResult &result,
-    Stream *stm)
+    const rtStreamLaunchKernelV2ExtendArgs_t *extendAgrs, const Kernel *kernel,
+    Stream *dstStm, const rtArgsEx_t *argsInfo, bool useArgPool, StarsArgLoaderResult &result)
 {
     rtError_t error = RT_ERROR_NONE;
     if (extendAgrs->simtArgsArray != nullptr) {
-        uint32_t totalArgsSize = argsInfo->argsSize;
-        useArgPool = useArgPool && (totalArgsSize <= STM_ARG_POOL_COPY_SIZE);
         error = static_cast<DavidStream *>(dstStm)->LoadSimtArgsFromArray(
             useArgPool, kernel, extendAgrs->simtArgsArray, &result);
+    } else if (extendAgrs->simtArgsHost != nullptr) {
+        error = static_cast<DavidStream *>(dstStm)->LoadSimtHostArgs(
+            useArgPool, extendAgrs->simtArgsHost, &result);
     } else if (extendAgrs->argsArray != nullptr) {
-        uint64_t paramTotalSize = kernel->GetParamTotalSize();
-        useArgPool = useArgPool && (paramTotalSize <= STM_ARG_POOL_COPY_SIZE);
         error = static_cast<DavidStream *>(dstStm)->LoadArgsFromArray(
             useArgPool, kernel, extendAgrs->argsArray, &result);
     } else {
@@ -538,7 +532,8 @@ static rtError_t LoadArgsForStreamLaunchV2(
 `StreamLaunchKernelV2` 中替换为：
 
 ```cpp
-    error = LoadArgsForStreamLaunchV2(extendAgrs, kernel, dstStm, argsInfo, useArgPool, result, stm);
+    useArgPool = useArgPool && (argsInfo->argsSize <= STM_ARG_POOL_COPY_SIZE);
+    error = LoadArgsForStreamLaunchV2(extendAgrs, kernel, dstStm, argsInfo, useArgPool, result);
     ERROR_RETURN_MSG_INNER(error, "Failed to load args, stream_id=%d, useArgPool=%u, retCode=%#x.",
         stm->Id_(), useArgPool, static_cast<uint32_t>(error));
 ```
@@ -921,15 +916,18 @@ if (extendAgrs->simtArgsArray != nullptr || extendAgrs->simtArgsHost != nullptr)
 #### aix_starsv2.cc (David 路径)
 
 ```cpp
-// args load 路径判断
+// args load 路径判断（实际实现在 LoadArgsForStreamLaunchV2 中，见 4.10）
 if (extendAgrs->simtArgsArray != nullptr) {
-    error = LoadSimtArgsFromArray(useArgPool, kernel, extendAgrs->simtArgsArray, &result);
+    error = static_cast<DavidStream *>(dstStm)->LoadSimtArgsFromArray(
+        useArgPool, kernel, extendAgrs->simtArgsArray, &result);
 } else if (extendAgrs->simtArgsHost != nullptr) {
-    error = LoadSimtHostArgs(useArgPool, kernel, extendAgrs->simtArgsHost, &result);
+    error = static_cast<DavidStream *>(dstStm)->LoadSimtHostArgs(
+        useArgPool, extendAgrs->simtArgsHost, &result);
 } else if (extendAgrs->argsArray != nullptr) {
-    error = LoadArgsFromArray(useArgPool, kernel, extendAgrs->argsArray, &result);
+    error = static_cast<DavidStream *>(dstStm)->LoadArgsFromArray(
+        useArgPool, kernel, extendAgrs->argsArray, &result);
 } else {
-    error = LoadArgsInfo(argsInfo, useArgPool, &result);
+    error = static_cast<DavidStream *>(dstStm)->LoadArgsInfo(argsInfo, useArgPool, &result);
 }
 
 // simtParamOffset 判断
@@ -944,16 +942,16 @@ if (extendAgrs->simtArgsArray != nullptr || extendAgrs->simtArgsHost != nullptr)
 
 ```cpp
 rtError_t PcieArgManage::LoadSimtHostArgs(const bool useArgPool,
-    const Kernel *kernel, SimtArgsHost *simtArgs, StarsArgLoaderResult *result)
+    SimtArgsHost *simtArgsHost, StarsArgLoaderResult *result)
 {
-    uint32_t totalArgsSize = SIMT_IMPLICIT_PARAM_SIZE + simtArgs->argsSize;
+    uint32_t totalArgsSize = simtArgsHost->argsSize + SIMT_IMPLICIT_PARAM_SIZE;
+    const uint32_t infoSize = static_cast<uint32_t>(sizeof(rtHostInputInfo_t)) * simtArgsHost->placeHolderNum;
 
     rtError_t error = AllocCopyPtr(totalArgsSize, useArgPool, LoadPolicy::LP_GENERIC, result);
     if (error != RT_ERROR_NONE) {
         return error;
     }
 
-    size_t infoSize = sizeof(rtHostInputInfo_t) * simtArgs->placeHolderNum;
     void *argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(
         static_cast<uint64_t>(totalArgsSize + infoSize));
     if (argsBuffer == nullptr) {
@@ -962,8 +960,8 @@ rtError_t PcieArgManage::LoadSimtHostArgs(const bool useArgPool,
     }
 
     uint32_t implicitData[SIMT_IMPLICIT_PARAM_COUNT] = {
-        simtArgs->blockDim.z, simtArgs->blockDim.y, simtArgs->blockDim.x,
-        simtArgs->gridDim.z,  simtArgs->gridDim.y,  simtArgs->gridDim.x
+        simtArgsHost->blockDim.z, simtArgsHost->blockDim.y, simtArgsHost->blockDim.x,
+        simtArgsHost->gridDim.z,  simtArgsHost->gridDim.y,  simtArgsHost->gridDim.x
     };
     errno_t ret = memcpy_s(argsBuffer, totalArgsSize, implicitData, SIMT_IMPLICIT_PARAM_SIZE);
     if (ret != EOK) {
@@ -971,23 +969,23 @@ rtError_t PcieArgManage::LoadSimtHostArgs(const bool useArgPool,
         return RT_ERROR_SEC_HANDLE;
     }
     ret = memcpy_s(static_cast<char *>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE,
-                   simtArgs->argsSize, simtArgs->hostArgs, simtArgs->argsSize);
+                   simtArgsHost->argsSize, simtArgsHost->hostArgs, simtArgsHost->argsSize);
     if (ret != EOK) {
         FreeFail(result);
         return RT_ERROR_SEC_HANDLE;
     }
 
-    if (simtArgs->placeHolderNum > 0) {
+    if (simtArgsHost->placeHolderNum > 0) {
         rtHostInputInfo_t *adjustedInfo = reinterpret_cast<rtHostInputInfo_t *>(
             static_cast<char *>(argsBuffer) + totalArgsSize);
-        for (uint32_t i = 0; i < simtArgs->placeHolderNum; i++) {
-            adjustedInfo[i].addrOffset = simtArgs->placeHolderArray[i].addrOffset
+        for (uint32_t i = 0; i < simtArgsHost->placeHolderNum; i++) {
+            adjustedInfo[i].addrOffset = simtArgsHost->placeHolderArray[i].addrOffset
                                          + SIMT_IMPLICIT_PARAM_SIZE;
-            adjustedInfo[i].dataOffset = simtArgs->placeHolderArray[i].dataOffset
+            adjustedInfo[i].dataOffset = simtArgsHost->placeHolderArray[i].dataOffset
                                          + SIMT_IMPLICIT_PARAM_SIZE;
         }
         UpdateAddrField(result->kerArgs, argsBuffer,
-                        simtArgs->placeHolderNum, adjustedInfo);
+                        simtArgsHost->placeHolderNum, adjustedInfo);
     }
 
     return H2DArgCopy(result, argsBuffer, totalArgsSize);
@@ -998,9 +996,9 @@ rtError_t PcieArgManage::LoadSimtHostArgs(const bool useArgPool,
 
 ```cpp
 rtError_t UbArgManage::LoadSimtHostArgs(const bool useArgPool,
-    const Kernel *kernel, SimtArgsHost *simtArgs, StarsArgLoaderResult *result)
+    SimtArgsHost *simtArgsHost, StarsArgLoaderResult *result)
 {
-    uint32_t totalArgsSize = SIMT_IMPLICIT_PARAM_SIZE + simtArgs->argsSize;
+    uint32_t totalArgsSize = simtArgsHost->argsSize + SIMT_IMPLICIT_PARAM_SIZE;
 
     rtError_t error = AllocCopyPtr(totalArgsSize, useArgPool, LoadPolicy::LP_GENERIC, result);
     if (error != RT_ERROR_NONE) {
@@ -1010,8 +1008,8 @@ rtError_t UbArgManage::LoadSimtHostArgs(const bool useArgPool,
     void *argsBuffer = result->hostAddr;
 
     uint32_t implicitData[SIMT_IMPLICIT_PARAM_COUNT] = {
-        simtArgs->blockDim.z, simtArgs->blockDim.y, simtArgs->blockDim.x,
-        simtArgs->gridDim.z,  simtArgs->gridDim.y,  simtArgs->gridDim.x
+        simtArgsHost->blockDim.z, simtArgsHost->blockDim.y, simtArgsHost->blockDim.x,
+        simtArgsHost->gridDim.z,  simtArgsHost->gridDim.y,  simtArgsHost->gridDim.x
     };
     errno_t ret = memcpy_s(argsBuffer, totalArgsSize, implicitData, SIMT_IMPLICIT_PARAM_SIZE);
     if (ret != EOK) {
@@ -1019,24 +1017,24 @@ rtError_t UbArgManage::LoadSimtHostArgs(const bool useArgPool,
         return RT_ERROR_SEC_HANDLE;
     }
     ret = memcpy_s(static_cast<char *>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE,
-                   simtArgs->argsSize, simtArgs->hostArgs, simtArgs->argsSize);
+                   simtArgsHost->argsSize, simtArgsHost->hostArgs, simtArgsHost->argsSize);
     if (ret != EOK) {
         FreeFail(result);
         return RT_ERROR_SEC_HANDLE;
     }
 
-    if (simtArgs->placeHolderNum > 0) {
-        size_t infoSize = sizeof(rtHostInputInfo_t) * simtArgs->placeHolderNum;
+    if (simtArgsHost->placeHolderNum > 0) {
+        size_t infoSize = sizeof(rtHostInputInfo_t) * simtArgsHost->placeHolderNum;
         rtHostInputInfo_t *adjustedInfo = static_cast<rtHostInputInfo_t *>(
             ThreadLocalContainer::GetOrCreateArgsBuffer(infoSize));
-        for (uint32_t i = 0; i < simtArgs->placeHolderNum; i++) {
-            adjustedInfo[i].addrOffset = simtArgs->placeHolderArray[i].addrOffset
+        for (uint32_t i = 0; i < simtArgsHost->placeHolderNum; i++) {
+            adjustedInfo[i].addrOffset = simtArgsHost->placeHolderArray[i].addrOffset
                                          + SIMT_IMPLICIT_PARAM_SIZE;
-            adjustedInfo[i].dataOffset = simtArgs->placeHolderArray[i].dataOffset
+            adjustedInfo[i].dataOffset = simtArgsHost->placeHolderArray[i].dataOffset
                                          + SIMT_IMPLICIT_PARAM_SIZE;
         }
         UpdateAddrField(result->kerArgs, argsBuffer,
-                        simtArgs->placeHolderNum, adjustedInfo);
+                        simtArgsHost->placeHolderNum, adjustedInfo);
     }
 
     return ParseArgsCpyWqe(result, totalArgsSize);
@@ -1047,9 +1045,9 @@ rtError_t UbArgManage::LoadSimtHostArgs(const bool useArgPool,
 
 ```cpp
 rtError_t XpuArgManage::LoadSimtHostArgs(const bool useArgPool,
-    const Kernel *kernel, SimtArgsHost *simtArgs, StarsArgLoaderResult *result)
+    SimtArgsHost *simtArgsHost, StarsArgLoaderResult *result)
 {
-    UNUSED(useArgPool); UNUSED(kernel); UNUSED(simtArgs); UNUSED(result);
+    UNUSED(useArgPool); UNUSED(simtArgsHost); UNUSED(result);
     return RT_ERROR_FEATURE_NOT_SUPPORT;
 }
 ```
@@ -1058,10 +1056,10 @@ rtError_t XpuArgManage::LoadSimtHostArgs(const bool useArgPool,
 
 ```cpp
 rtError_t LoadSimtHostArgs(const bool useArgPool,
-    const Kernel *kernel, SimtArgsHost *simtArgs, StarsArgLoaderResult *result)
+    SimtArgsHost *simtArgsHost, StarsArgLoaderResult *result)
 {
     if (argManage_ != nullptr) {
-        return argManage_->LoadSimtHostArgs(useArgPool, kernel, simtArgs, result);
+        return argManage_->LoadSimtHostArgs(useArgPool, simtArgsHost, result);
     }
     result->kerArgs = nullptr;
     return RT_ERROR_NONE;
@@ -1072,7 +1070,7 @@ rtError_t LoadSimtHostArgs(const bool useArgPool,
 
 ```cpp
 virtual rtError_t LoadSimtHostArgs(
-    const bool useArgPool, const Kernel* kernel, SimtArgsHost* simtArgs,
+    const bool useArgPool, SimtArgsHost* simtArgsHost,
     StarsArgLoaderResult* result) = 0;
 ```
 
