@@ -704,11 +704,12 @@ const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args) + aicTaskInfo->simtPa
 
 ### 10.1 新增接口文档
 
-在 `docs/03_api_ref/14_Kernel加载与执行.md` 中新增 `aclrtLaunchSIMTKernelWithArgsArray` 的 API 参考文档。
+在 `docs/03_api_ref/14_Kernel加载与执行.md` 中新增 `aclrtLaunchSIMTKernelWithArgsArray` 和 `aclrtLaunchSIMTKernelWithHostArgs` 的 API 参考文档。
 
 **操作内容**：
-- 在文件头部 TOC 的函数列表中添加新条目（位于 `aclrtLaunchKernelWithArgsArray` 之后）
-- 在文件末尾追加完整的 API 文档段落，包含：产品支持情况、功能说明、参数说明、返回值说明、约束说明
+- 在文件头部 TOC 的函数列表中添加 `aclrtLaunchSIMTKernelWithArgsArray` 条目（位于 `aclrtLaunchKernelWithArgsArray` 之后）
+- 在文件头部 TOC 的函数列表中添加 `aclrtLaunchSIMTKernelWithHostArgs` 条目（位于 `aclrtLaunchSIMTKernelWithArgsArray` 之后）
+- 在文件末尾追加 `aclrtLaunchSIMTKernelWithArgsArray` 和 `aclrtLaunchSIMTKernelWithHostArgs` 两个完整的 API 文档段落，包含：产品支持情况、功能说明、参数说明、返回值说明、约束说明
 
 ### 10.2 新增数据类型文档
 
@@ -724,6 +725,7 @@ const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args) + aicTaskInfo->simtPa
 |------|------|----------|
 | 26 | `docs/03_api_ref/14_Kernel加载与执行.md` | 新增 `aclrtLaunchSIMTKernelWithArgsArray` API 参考文档 |
 | 27 | `docs/03_api_ref/25_数据类型及其操作接口.md` | 新增 `dim3` 数据类型参考文档 |
+| 45 | `docs/03_api_ref/14_Kernel加载与执行.md` | 新增 `aclrtLaunchSIMTKernelWithHostArgs` API 参考文档 |
 
 ## 11. aclrtLaunchSIMTKernelWithHostArgs 接口设计
 
@@ -1166,5 +1168,5 @@ profiling_manager.cpp:
 
 - [x] `ConvertSimtHostArgsToArgsEx` 中临时 `rtHostInputInfo_t` 数组的内存管理方式 → 用 ThreadLocalContainer 连续分配
 - [x] **David 路径（PCIe/UB）的 args 加载策略** → 新增 `LoadSimtHostArgs` 虚函数，各平台独立实现
-- [ ] ACL 层 Doxygen 注释内容
-- [ ] API 参考文档更新（docs/03_api_ref/14_Kernel加载与执行.md）
+- [x] ACL 层 Doxygen 注释内容
+- [x] API 参考文档更新（docs/03_api_ref/14_Kernel加载与执行.md）
