@@ -710,6 +710,15 @@ MSVP_PROF_API int32_t MsprofUnsetDeviceIdByGeModelIdx(const uint32_t geModelIdx,
  */
 MSVP_PROF_API uint64_t MsprofSysCycleTime(void);
 
+/**
+ * @brief check if op profiling is enabled for specified opType
+ * @param type [IN] query type, 0 for opType
+ * @param op [IN] opType string to query
+ * @param len [IN] length of opType string
+ * @return true if opType is enabled, false otherwise
+ */
+MSVP_PROF_API bool MsprofCheckOpSwitch(uint32_t type, const char *op, size_t len);
+
 #ifdef __cplusplus
 }
 #endif

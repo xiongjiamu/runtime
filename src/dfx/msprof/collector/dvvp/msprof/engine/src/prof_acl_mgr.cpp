@@ -770,6 +770,15 @@ uint64_t ProfAclMgr::GetCmdModeDataTypeConfig()
     return dataTypeConfig_;
 }
 
+std::string ProfAclMgr::GetOpTypeConfig()
+{
+    std::lock_guard<std::mutex> lk(mtx_);
+    if (params_ == nullptr) {
+        return "";
+    }
+    return params_->scaleType;
+}
+
 std::string ProfAclMgr::GetParamJsonStr()
 {
     if (params_ == nullptr) {

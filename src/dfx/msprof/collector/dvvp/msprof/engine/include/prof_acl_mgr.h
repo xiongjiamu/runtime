@@ -212,6 +212,7 @@ public:
     void GetRunningDevices(std::vector<uint32_t> &devIds);
     uint64_t GetDeviceSubscribeCount(SHARED_PTR_ALIA<ProfSubscribeKey> subscribeKey, uint32_t &devId);
     uint64_t GetCmdModeDataTypeConfig();
+    std::string GetOpTypeConfig();
     std::string GetParamJsonStr();
     // task datatypeconfig add
     void AddAiCpuModelConf(uint64_t &dataTypeConfig) const;

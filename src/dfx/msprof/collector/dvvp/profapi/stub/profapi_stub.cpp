@@ -166,6 +166,11 @@ uint64_t MsprofSysCycleTime()
 {
     return 0;
 }
+
+bool MsprofCheckOpSwitch(uint32_t type, const char *op, size_t len)
+{
+    return false;
+}
 #else
 
 #include <string>

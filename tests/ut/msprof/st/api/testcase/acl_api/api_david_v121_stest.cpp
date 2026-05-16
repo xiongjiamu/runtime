@@ -95,8 +95,14 @@ TEST_F(AclApiDavidV121Stest, AclApiSetConfigError)
     EXPECT_EQ(ACL_ERROR_INVALID_PROFILING_CONFIG, ret);
 
     configType = ACL_PROF_OPTYPE;
-    std::string opType(256, 't'); // overflow
-    setConfig = opType;
+    std::string opTypeCritical(256, 't'); // critical (256 chars is max allowed)
+    setConfig = opTypeCritical;
+    ret = aclprofSetConfig(configType, setConfig.c_str(), setConfig.size());
+    EXPECT_EQ(ACL_ERROR_INVALID_PROFILING_CONFIG, ret);
+
+    configType = ACL_PROF_OPTYPE;
+    std::string opTypeOverflow(257, 't'); // overflow (>256 chars)
+    setConfig = opTypeOverflow;
     ret = aclprofSetConfig(configType, setConfig.c_str(), setConfig.size());
     EXPECT_EQ(ACL_ERROR_INVALID_PARAM, ret);
 
