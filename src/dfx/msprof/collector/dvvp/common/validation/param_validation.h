@@ -90,6 +90,7 @@ public:
     bool CheckScaleIsValid(const std::string &scaleInput, std::string &scaleType, std::string &scaleName,
         std::string &errInfo) const;
     bool CheckTaskBlockValid(const std::string &switchName, const std::string &config) const;
+    bool CheckNtsMetricsIsValid(SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> params) const;
 
 private:
     bool CheckControlSwitchProfiling(SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> params);
@@ -105,4 +106,3 @@ private:
 }
 }
 #endif
-

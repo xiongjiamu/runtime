@@ -38,6 +38,9 @@ const std::string SOC_PMU_SMMU = "SMMU:";
 const std::string SOC_PMU_NOC = "NOC:";
 const std::string SCALE_OP_TYPE = "opType:";
 const std::string SCALE_OP_NAME = "opName:";
+const std::string NTS_METRICS = "nts_metrics";
+const std::string NTS_PIPE_UTILIZATION = "PipeUtilization";
+const std::string NTS_CUSTOM_PREFIX = "Custom:";
 const std::map<std::string, ProfSocPmuType> SOC_PMU_MAP = {
     {SOC_PMU_HA, ProfSocPmuType::PMU_TYPE_HA},
     {SOC_PMU_MATA, ProfSocPmuType::PMU_TYPE_MATA},
@@ -869,7 +872,40 @@ bool ParamValidation::CheckProfilingParams(SHARED_PTR_ALIA<analysis::dvvp::messa
         MSPROF_LOGE("[CheckProfilingParams]profiling ai_core_metrics is illegal");
         return false;
     }
+    if (!CheckNtsMetricsIsValid(params)) {
+        MSPROF_LOGE("[CheckProfilingParams]nts_metrics is illegal");
+        return false;
+    }
     return true;
+}
+
+bool ParamValidation::CheckNtsMetricsIsValid(SHARED_PTR_ALIA<analysis::dvvp::message::ProfileParams> params) const
+{
+    if (params == nullptr || params->ntsMetrics.empty()) {
+        return true;
+    }
+    if (!Platform::instance()->CheckIfSupport(PLATFORM_TASK_NTS)) {
+        MSPROF_INPUT_ERROR("EK0005", std::vector<std::string>({"param"}),
+            std::vector<std::string>({NTS_METRICS}));
+        MSPROF_LOGE("Argument [%s] is not supported.", NTS_METRICS.c_str());
+        return false;
+    }
+    if (params->ntsMetrics == NTS_PIPE_UTILIZATION) {
+        params->ntsPmuEvents = Platform::instance()->GetNtsPipeUtilizationMetrics();
+        if (params->ntsPmuEvents.empty()) {
+            MSPROF_INPUT_ERROR("EK0005", std::vector<std::string>({"param"}),
+                std::vector<std::string>({NTS_METRICS}));
+            MSPROF_LOGE("Argument [%s] is not supported.", NTS_METRICS.c_str());
+            return false;
+        }
+        return true;
+    }
+    if (params->ntsMetrics.compare(0, NTS_CUSTOM_PREFIX.size(), NTS_CUSTOM_PREFIX) == 0 &&
+        !params->ntsPmuEvents.empty()) {
+        return true;
+    }
+    MSPROF_LOGE("Argument [%s] is invalid.", NTS_METRICS.c_str());
+    return false;
 }
 
 int32_t ParamValidation::CheckEventsSize(const std::string &events) const

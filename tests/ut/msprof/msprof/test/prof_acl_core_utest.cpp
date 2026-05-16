@@ -3344,6 +3344,19 @@ TEST_F(MSPROF_ACL_CORE_UTEST, aclprofSetConfig_not_support) {
     EXPECT_EQ(ACL_ERROR_INVALID_PARAM, aclprofSetConfig(configType, config2.c_str(), config2.size()));
 }
 
+TEST_F(MSPROF_ACL_CORE_UTEST, aclprofSetConfigNtsMetricsBasicValidation)
+{
+    EXPECT_EQ(static_cast<int32_t>(ACL_PROF_SCALE) + 1, static_cast<int32_t>(ACL_PROF_NTS_METRICS));
+    EXPECT_EQ(static_cast<int32_t>(ACL_PROF_NTS_METRICS) + 1, static_cast<int32_t>(ACL_PROF_ARGS_MAX));
+
+    std::string config("TaskTime");
+    EXPECT_EQ(ACL_ERROR_INVALID_PARAM, aclprofSetConfig(ACL_PROF_NTS_METRICS, config.c_str(), config.size()));
+
+    config = "PipeUtilization";
+    EXPECT_EQ(ACL_ERROR_INVALID_PARAM, aclprofSetConfig(static_cast<aclprofConfigType>(ACL_PROF_ARGS_MAX),
+        config.c_str(), config.size()));
+}
+
 TEST_F(MSPROF_ACL_CORE_UTEST, IsValidProfConfig) {
     uint32_t deviceIdList[2]={0, 0};
     uint32_t deviceNums = 2;
@@ -3490,6 +3503,30 @@ TEST_F(MSPROF_ACL_CORE_UTEST, ProfSetConfigWillCheckConfigWhenPlatformSupported)
     EXPECT_EQ(ACL_SUCCESS, Msprofiler::AclApi::ProfSetConfig(ACL_PROF_LOW_POWER_FREQ, config.c_str(), config.size()));
     configType = static_cast<aclprofConfigType>(2);
     EXPECT_EQ(expectRet, Msprofiler::AclApi::ProfSetConfig(configType, config.c_str(), config.size()));
+}
+
+TEST_F(MSPROF_ACL_CORE_UTEST, ProfParamsAdapterWillAcceptOnlyPipeUtilizationForNtsMetrics)
+{
+    auto params = std::make_shared<analysis::dvvp::message::ProfileParams>();
+
+    EXPECT_EQ(PROFILING_SUCCESS,
+        Analysis::Dvvp::Host::Adapter::ProfParamsAdapter::instance()->CheckApiConfigSupport(ACL_PROF_NTS_METRICS));
+    EXPECT_EQ(PROFILING_SUCCESS,
+        Analysis::Dvvp::Host::Adapter::ProfParamsAdapter::instance()->CheckApiConfigIsValid(params,
+            ACL_PROF_NTS_METRICS, "PipeUtilization"));
+    EXPECT_EQ("PipeUtilization", params->ntsMetrics);
+    EXPECT_TRUE(params->ntsPmuEvents.empty());
+
+    params->ntsMetrics.clear();
+    EXPECT_EQ(PROFILING_FAILED,
+        Analysis::Dvvp::Host::Adapter::ProfParamsAdapter::instance()->CheckApiConfigIsValid(params,
+            ACL_PROF_NTS_METRICS, "TaskTime"));
+    EXPECT_TRUE(params->ntsMetrics.empty());
+
+    EXPECT_EQ(PROFILING_FAILED,
+        Analysis::Dvvp::Host::Adapter::ProfParamsAdapter::instance()->CheckApiConfigIsValid(params,
+            ACL_PROF_NTS_METRICS, "Custom:0x301"));
+    EXPECT_TRUE(params->ntsMetrics.empty());
 }
 
 TEST_F(MSPROF_ACL_CORE_UTEST, ProfSetConfigWillReturnInvalidConfigWhenPlatformNotSupported)

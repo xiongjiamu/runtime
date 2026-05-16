@@ -154,6 +154,11 @@ std::string PlatformInterface::GetMemoryAccessMetrics()
     return INTERFACE_MEMORYACCESS;
 }
 
+std::string PlatformInterface::GetNtsPipeUtilizationMetrics()
+{
+    return INTERFACE_NTS_PIPEUTILIZATION;
+}
+
 PlatformFeature PlatformInterface::PmuMetricsToFeature(const std::string &key) const
 {
     const auto it = METRIC_FEATURE_MAP.find(key);
