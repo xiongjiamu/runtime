@@ -1166,7 +1166,7 @@ profiling_manager.cpp:
 
 ### 11.12 已办项
 
-- [x] `ConvertSimtHostArgsToArgsEx` 中临时 `rtHostInputInfo_t` 数组的内存管理方式 → 用 ThreadLocalContainer 连续分配
-- [x] **David 路径（PCIe/UB）的 args 加载策略** → 新增 `LoadSimtHostArgs` 虚函数，各平台独立实现
-- [x] ACL 层 Doxygen 注释内容
-- [x] API 参考文档更新（docs/03_api_ref/14_Kernel加载与执行.md）
+- [√] `ConvertSimtHostArgsToArgsEx` 中临时 `rtHostInputInfo_t` 数组的内存管理方式 → 用 ThreadLocalContainer 连续分配
+- [√] **David 路径（PCIe/UB）的 args 加载策略** → 新增 `LoadSimtHostArgs` 虚函数，各平台独立实现
+- [√] ACL 层 Doxygen 注释内容
+- [√] API 参考文档更新（docs/03_api_ref/14_Kernel加载与执行.md）
