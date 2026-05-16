@@ -14,6 +14,7 @@
 #include "stars_arg_manager.hpp"
 #include "kernel.hpp"
 #include "kernel_utils.hpp"
+#include "thread_local_container.hpp"
 
 namespace cce {
 namespace runtime {

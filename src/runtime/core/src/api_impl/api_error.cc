@@ -233,6 +233,9 @@ static rtError_t CheckCpuArgsInfo(const rtCpuKernelArgs_t * const argsInfo)
     return RT_ERROR_NONE;
 }
 
+static rtError_t CheckSimtArgsArray(const Kernel* kernel, const RtArgsWithType* const argsWithType);
+static rtError_t CheckSimtArgsHost(const Kernel* kernel, const RtArgsWithType* const argsWithType);
+
 rtError_t ApiErrorDecorator::CheckArgsWithType(const Kernel *kernel, const RtArgsWithType * const argsWithType) const
 {
     NULL_PTR_RETURN_MSG_OUTER(argsWithType, RT_ERROR_INVALID_VALUE);
