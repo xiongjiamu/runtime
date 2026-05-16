@@ -492,29 +492,17 @@ void AicTaskInitByExtendAgrs(TaskInfo *kernelTask, const rtKernelAttrType kernel
 }
 
 static rtError_t LoadArgsForStreamLaunchV2(
-    const rtStreamLaunchKernelV2ExtendArgs_t *extendAgrs,
-    const Kernel *kernel,
-    Stream *dstStm,
-    const rtArgsEx_t *argsInfo,
-    bool &useArgPool,
-    StarsArgLoaderResult &result,
-    Stream *stm)
+    const rtStreamLaunchKernelV2ExtendArgs_t *extendAgrs, const Kernel *kernel,
+    Stream *dstStm, const rtArgsEx_t *argsInfo, bool useArgPool, StarsArgLoaderResult &result)
 {
-    UNUSED(stm);
     rtError_t error = RT_ERROR_NONE;
     if (extendAgrs->simtArgsArray != nullptr) {
-        uint32_t totalArgsSize = argsInfo->argsSize;
-        useArgPool = useArgPool && (totalArgsSize <= STM_ARG_POOL_COPY_SIZE);
         error = static_cast<DavidStream *>(dstStm)->LoadSimtArgsFromArray(
             useArgPool, kernel, extendAgrs->simtArgsArray, &result);
     } else if (extendAgrs->simtArgsHost != nullptr) {
-        uint32_t totalArgsSize = argsInfo->argsSize;
-        useArgPool = useArgPool && (totalArgsSize <= STM_ARG_POOL_COPY_SIZE);
         error = static_cast<DavidStream *>(dstStm)->LoadSimtHostArgs(
             useArgPool, kernel, extendAgrs->simtArgsHost, &result);
     } else if (extendAgrs->argsArray != nullptr) {
-        uint64_t paramTotalSize = kernel->GetParamTotalSize();
-        useArgPool = useArgPool && (paramTotalSize <= STM_ARG_POOL_COPY_SIZE);
         error = static_cast<DavidStream *>(dstStm)->LoadArgsFromArray(
             useArgPool, kernel, extendAgrs->argsArray, &result);
     } else {
@@ -578,7 +566,8 @@ rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *s
     error = CheckDynSizeValid(kernelTask, kernel);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to check SIMT shared memory size, stream_id=%d, kernel_name=%s, retCode=%#x.",
         stm->Id_(), kernel->Name_().c_str(), static_cast<uint32_t>(error));
-    error = LoadArgsForStreamLaunchV2(extendAgrs, kernel, dstStm, argsInfo, useArgPool, result, stm);
+    useArgPool = useArgPool && (argsInfo->argsSize <= STM_ARG_POOL_COPY_SIZE);
+    error = LoadArgsForStreamLaunchV2(extendAgrs, kernel, dstStm, argsInfo, useArgPool, result);
     ERROR_RETURN_MSG_INNER(error, "Failed to load args, stream_id=%d, useArgPool=%u, retCode=%#x.",
         stm->Id_(), useArgPool, static_cast<uint32_t>(error));
     AicTaskInfo *aicTask = &(kernelTask->u.aicTaskInfo);
