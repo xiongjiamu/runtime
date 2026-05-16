@@ -157,7 +157,7 @@ static rtError_t UpdateKernelTaskInfoWithArgsAndCfg(
         stm->Id_(), taskInfo->id);
     rtKernelAttrType kernelAttrType = kernel->GetKernelAttrType();
     StarsArgLoaderResult result = {};
-    error = stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_NO_MIX);
+    error = LoadKernelArgs(stm, argsInfo, result);
     ERROR_RETURN(
         error, "failed to load args, retCode=%#x, device_id=%u, stream_id=%d, task_id=%hu.", error, dev->Id_(),
         stm->Id_(), taskInfo->id);
