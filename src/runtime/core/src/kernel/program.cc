@@ -23,6 +23,7 @@
 #include "runtime/elf_base.h"
 #include "osal.hpp"
 #include "stream_factory.hpp"
+#include "kernel/symbol_table.hpp"
 
 namespace cce {
 namespace runtime {
@@ -64,6 +65,8 @@ Program::Program(const rtKernelAttrType kernelAttrType)
 
 Program::~Program()
 {
+    SymbolTable::Instance()->RemoveByBinHandle(static_cast<void *>(this));
+
     kernelMapLock_.Lock();
     std::vector<const Kernel *> deletedKernels;
     for (uint32_t i = 0U; i < kernelPos_; i++) {

@@ -61,6 +61,7 @@ extern "C" {
 #define  ACL_ERROR_RT_MODEL_UPDATE_FAILED        107040 // the model update failed
 #define  ACL_ERROR_RT_CAPTURE_MODE_BLOCK_ASYNC   107041 // async oper convert to sync oper, stream is captured, not support current oper
 #define  ACL_ERROR_RT_SYMBOL_NOT_FOUND           107042 // symbol not found
+#define  ACL_ERROR_RT_INVALID_SYMBOL             107043 // symbol not found in registered table
 
 #define  ACL_ERROR_RT_FEATURE_NOT_SUPPORT        207000 // feature not support
 #define  ACL_ERROR_RT_MEMORY_ALLOCATION          207001 // memory allocation error, only used by out of memory

@@ -284,6 +284,7 @@ public:
     virtual rtError_t rtsFuncGetByName(const rtBinHandle binHandle, const char_t *kernelName,
                                        rtFuncHandle *funcHandle);
     virtual rtError_t rtBinaryGetGlobal(const rtBinHandle binHandle, const char_t *name, void **dptr, size_t *size);
+    virtual rtError_t rtSymbolLookup(const void *hostVar, void **devPtr, size_t *size);
     virtual rtError_t rtCreateLaunchArgs(size_t argsSize, size_t hostInfoTotalSize, size_t hostInfoNum,
                                          void *argsData, rtLaunchArgsHandle *argsHandle);
     virtual rtError_t rtDestroyLaunchArgs(rtLaunchArgsHandle argsHandle);
@@ -1053,5 +1054,8 @@ public:
     MOCK_METHOD2(mmAlignMalloc, void *(mmSize mallocSize, mmSize alignSize));
     MOCK_METHOD2(mmAccess2, INT32(const CHAR *pathName, INT32 mode));
     MOCK_METHOD2(mmDladdr, INT32(VOID *addr, mmDlInfo *info));
+
+    // symbol function stub
+    MOCK_METHOD3(rtSymbolLookup, rtError_t(const void *hostVar, void **devPtr, size_t *size));
 
 };

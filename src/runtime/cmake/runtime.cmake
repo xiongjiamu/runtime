@@ -112,6 +112,7 @@ set(common_src_files
     ${RUNTIME_CORE_DIR}/src/common/global_state_manager.cc
     ${RUNTIME_CORE_DIR}/src/common/runtime_handle_guard.cc
     ${RUNTIME_CORE_DIR}/src/common/register_memory.cc
+    ${RUNTIME_CORE_DIR}/src/kernel/symbol_table.cpp
 )
 
 set(libruntime_context_src_files

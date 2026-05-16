@@ -226,6 +226,7 @@ constexpr int32_t RT_ERROR_PROGRAM_SIZE             = 0x07090004;
 constexpr int32_t RT_ERROR_PROGRAM_MEM_TYPE         = 0x07090005;
 constexpr int32_t RT_ERROR_PROGRAM_MACHINE_TYPE     = 0x07090006;
 constexpr int32_t RT_ERROR_PROGRAM_USEOUT           = 0x07090007;
+constexpr int32_t RT_ERROR_INVALID_SYMBOL          = 0x07090008;
 
 constexpr int32_t RT_ERROR_MODULE_BASE              = 0x070A0000;
 constexpr int32_t RT_ERROR_MODULE_NULL              = 0x070A0001;

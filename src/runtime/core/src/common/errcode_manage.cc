@@ -232,6 +232,7 @@ void ErrorcodeManage::InitRtErrCodeMap()
     rtErrMap_[RT_ERROR_PROGRAM_MEM_TYPE] = {ACL_ERROR_RT_INTERNAL_ERROR, "program mem type error"};
     rtErrMap_[RT_ERROR_PROGRAM_MACHINE_TYPE] = {ACL_ERROR_RT_INTERNAL_ERROR, "program machine type error"};
     rtErrMap_[RT_ERROR_PROGRAM_USEOUT] = {ACL_ERROR_RT_PROGRAM_USE_OUT, "program register num out of use"};
+    rtErrMap_[RT_ERROR_INVALID_SYMBOL] = {ACL_ERROR_RT_INVALID_SYMBOL, "symbol not found"};
 
     // module error
     rtErrMap_[RT_ERROR_MODULE_BASE] = {ACL_ERROR_RT_INTERNAL_ERROR, "module error base"};
