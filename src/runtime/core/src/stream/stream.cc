@@ -794,6 +794,8 @@ rtError_t Stream::Setup()
            streamId_, static_cast<int32_t>(IsTaskSink()), sqId_, cqId_, device_->Id_(), streamResId);
     InitEmbeddedInnerHandle<Stream>(this);
     StreamStateCallbackManager::Instance().Notify(this, true);
+    // report create streamId_/sqId_
+    ReportStreamSqInfoForProfiling(0U);
     return RT_ERROR_NONE;
 }
 
@@ -1437,6 +1439,9 @@ rtError_t Stream::TearDown(const bool terminal, bool flag)
     uint16_t sqTail = 0;
     bool sqEnable = true;
     rtError_t errorReason;
+
+    // report destroy streamId_/sqId_
+    ReportStreamSqInfoForProfiling(1U);
 
     if (fusioning_) {
         RT_LOG(RT_LOG_WARNING, "fusion is not match, stream_id=%d", stmId);
@@ -2243,6 +2248,44 @@ void Stream::InsertCacheStream()
     if (profilerPtr != nullptr) {
         profilerPtr->InsertStream(this);
     }
+}
+
+void Stream::ReportStreamSqInfoForProfiling(uint16_t streamStatus) const
+{
+    Profiler * const profilerPtr = Runtime::Instance()->Profiler_();
+    if ((profilerPtr == nullptr) || (!profilerPtr->GetTrackProfEnable())) {
+        return;
+    }
+    if (!device_->IsSupportFeature(RtOptionalFeatureType::RT_FEATURE_PROFILING_STREAM_SQ_INFO)) {
+        return;
+    }
+    
+    MsprofCompactInfo compactInfo;
+    compactInfo.level = MSPROF_REPORT_RUNTIME_LEVEL;
+    compactInfo.type = RT_PROFILE_TYPE_STREAM_SQ_INFO;
+    compactInfo.timeStamp = MsprofSysCycleTime();
+    compactInfo.threadId = GetCurrentTid();
+    compactInfo.dataLen = static_cast<uint32_t>(sizeof(MsprofStreamSqInfo));
+    compactInfo.data.streamSqInfo.streamStatus = streamStatus;
+    compactInfo.data.streamSqInfo.streamId = static_cast<uint16_t>(streamId_);
+    compactInfo.data.streamSqInfo.rtsqId = static_cast<uint16_t>(sqId_);
+    compactInfo.data.streamSqInfo.deviceId = static_cast<uint16_t>(device_->Id_());
+    compactInfo.data.streamSqInfo.tsId = static_cast<uint16_t>(device_->DevGetTsId());
+    
+    const auto error = MsprofReportCompactInfo(0, &compactInfo, static_cast<uint32_t>(sizeof(MsprofCompactInfo)));
+    if (error != MSPROF_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "Report stream sq info for profiling failed, ret=%d.", error);
+        return;
+    }
+    
+    RT_LOG(RT_LOG_DEBUG, 
+        "Report stream sq info for profiling successfully, streamStatus=%hu, streamId=%hu, "
+        "rtsqId=%hu, deviceId=%hu, tsId=%hu.",
+        compactInfo.data.streamSqInfo.streamStatus,
+        compactInfo.data.streamSqInfo.streamId,
+        compactInfo.data.streamSqInfo.rtsqId,
+        compactInfo.data.streamSqInfo.deviceId,
+        compactInfo.data.streamSqInfo.tsId);
 }
 
 const std::list<uint16_t> &Stream::GetCacheTrackTaskList() const
