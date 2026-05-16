@@ -186,22 +186,22 @@ TEST_F(CliDavidV121Stest, CliSysCpuProfiling)
 TEST_F(CliDavidV121Stest, CliScale)
 {
     // david: scale normal
-    const char* argv[] = {DAVID_V121_OUTPUT_DIR, "--scale=opType:MatMulV3,Index;opName:aclnnMatmul_MatMulV3Common_MatMulV3,aclnnIndex_IndexAiCore_Index"};
+    const char* argv[] = {DAVID_V121_OUTPUT_DIR, "--optype=MatMulV3,Index"};
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
 }
 
-TEST_F(CliDavidV121Stest, CliScaleEmptyName)
+TEST_F(CliDavidV121Stest, CliScaleEmptyItem)
 {
-    // david: scale empty name
-    const char* argv[] = {DAVID_V121_OUTPUT_DIR, "--scale=opType:MatMulV3,Index;opName:aclnnMatmul_MatMulV3Common_MatMulV3,,,,"};
-    EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
+    // david: scale empty item
+    const char* argv[] = {DAVID_V121_OUTPUT_DIR, "--optype=MatMulV3,,Index"};
+    EXPECT_EQ(PROFILING_FAILED, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
 }
 
 TEST_F(CliDavidV121Stest, CliScaleOverFlow)
 {
     // david: scale overflow
-    std::string opName(512, 't');
-    std::string scaleCmd = "--scale=opType:MatMulV3;opName:" + opName;
+    std::string opType(257, 't');
+    std::string scaleCmd = "--optype=" + opType;
     const char* argv[] = {DAVID_V121_OUTPUT_DIR, scaleCmd.c_str()};
     EXPECT_EQ(PROFILING_FAILED, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
 }
@@ -209,8 +209,8 @@ TEST_F(CliDavidV121Stest, CliScaleOverFlow)
 TEST_F(CliDavidV121Stest, CliScaleCritical)
 {
     // david: scale critical
-    std::string opName(511, 't');
-    std::string scaleCmd = "--scale=opType:MatMulV3;opName:" + opName;
+    std::string opType(256, 't');
+    std::string scaleCmd = "--optype=" + opType;
     const char* argv[] = {DAVID_V121_OUTPUT_DIR, scaleCmd.c_str()};
     EXPECT_EQ(PROFILING_SUCCESS, MsprofMgr().MsprofStartByAppMode(sizeof(argv) / sizeof(char *), argv));
 }
@@ -218,10 +218,10 @@ TEST_F(CliDavidV121Stest, CliScaleCritical)
 TEST_F(CliDavidV121Stest, CliScaleDuplicate)
 {
     // david: scale duplicate
-    std::string opName = "aclnnIndex_IndexAiCore_Index";
-    std::string scaleCmd = "--scale=opType:MatMulV3;opName:";
+    std::string opType = "MatMulV3";
+    std::string scaleCmd = "--optype=";
     for (auto i = 0; i < 20; ++i) {
-        scaleCmd += opName;
+        scaleCmd += opType;
         scaleCmd += ",";
     }
     scaleCmd.pop_back();

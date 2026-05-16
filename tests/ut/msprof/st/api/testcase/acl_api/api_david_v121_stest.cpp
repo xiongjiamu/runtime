@@ -94,16 +94,16 @@ TEST_F(AclApiDavidV121Stest, AclApiSetConfigError)
     ret = aclprofSetConfig(configType, setConfig.c_str(), setConfig.size());
     EXPECT_EQ(ACL_ERROR_INVALID_PROFILING_CONFIG, ret);
 
-    configType = ACL_PROF_SCALE;
-    std::string opName(256, 't'); // unkonwn type
-    setConfig = opName;
-    ret = aclprofSetConfig(configType, setConfig.c_str(), setConfig.size());
-    EXPECT_EQ(ACL_ERROR_INVALID_PROFILING_CONFIG, ret);
-
-    configType = ACL_PROF_SCALE;
-    setConfig = opName + "x"; // overflow
+    configType = ACL_PROF_OPTYPE;
+    std::string opType(256, 't'); // overflow
+    setConfig = opType;
     ret = aclprofSetConfig(configType, setConfig.c_str(), setConfig.size());
     EXPECT_EQ(ACL_ERROR_INVALID_PARAM, ret);
+
+    configType = ACL_PROF_OPTYPE;
+    setConfig = "MatMulV3,Index"; // valid
+    ret = aclprofSetConfig(configType, setConfig.c_str(), setConfig.size());
+    EXPECT_EQ(ACL_ERROR_INVALID_PROFILING_CONFIG, ret);
 
     aclprofFinalize();
     aclFinalize();
@@ -166,9 +166,9 @@ TEST_F(AclApiDavidV121Stest, AclApiSetConfig)
     ret = aclprofSetConfig(configType, setConfig.c_str(), setConfig.size());
     EXPECT_EQ(ACL_SUCCESS, ret);
 
-    configType = ACL_PROF_SCALE;
-    std::string opName(200, 't');
-    setConfig = "opType:MatMulV3;opName:" + opName;
+    configType = ACL_PROF_OPTYPE;
+    std::string opType(200, 't');
+    setConfig = opType;
     ret = aclprofSetConfig(configType, setConfig.c_str(), setConfig.size());
     EXPECT_EQ(ACL_SUCCESS, ret);
 

@@ -1489,9 +1489,9 @@ int32_t ProfAclMgr::MsprofAclJsonParamConstructTwo(NanoJson::Json &acljsonCfg)
         return MSPROF_ERROR_CONFIG_INVALID;
     }
     std::string errInfo = "";
-    std::string scaleInput = GetJsonStringParam(acljsonCfg, "scale", MSVP_PROF_EMPTY_STRING);
-    if (!scaleInput.empty() &&
-        !ParamValidation::instance()->CheckScaleIsValid(scaleInput, params_->scaleType, params_->scaleName, errInfo)) {
+    std::string opTypeInput = GetJsonStringParam(acljsonCfg, "optype", MSVP_PROF_EMPTY_STRING);
+    if (!opTypeInput.empty() &&
+        !ParamValidation::instance()->CheckOpTypeIsValid(opTypeInput, params_->scaleType, errInfo)) {
         return MSPROF_ERROR_CONFIG_INVALID;
     }
     return MSPROF_ERROR_NONE;
@@ -1515,7 +1515,7 @@ int32_t ProfAclMgr::CheckAclJsonConfigInvalid(const NanoJson::Json &acljsonCfg) 
             aclJsonSwitch = true;
         }
         if (iter->first == "output" || iter->first == "storage_limit" ||
-            iter->first == "instr_profiling_freq" || iter->first == "scale") {
+            iter->first == "instr_profiling_freq" || iter->first == "optype") {
             continue;
         } else {
             if (!ProfParamsAdapter::instance()->CheckJsonConfig(iter->first, iter->second)) {
@@ -1710,9 +1710,9 @@ int32_t ProfAclMgr::MsprofGeOptionsParamConstruct(const std::string &jobInfo,
 
     AddLowPowerConf(geoptionCfg);
     std::string errInfo = "";
-    std::string scaleInput = GetJsonStringParam(geoptionCfg, "scale", MSVP_PROF_EMPTY_STRING);
-    if (!scaleInput.empty() &&
-        !ParamValidation::instance()->CheckScaleIsValid(scaleInput, params_->scaleType, params_->scaleName, errInfo)) {
+    std::string opTypeInput = GetJsonStringParam(geoptionCfg, "optype", MSVP_PROF_EMPTY_STRING);
+    if (!opTypeInput.empty() &&
+        !ParamValidation::instance()->CheckOpTypeIsValid(opTypeInput, params_->scaleType, errInfo)) {
         return MSPROF_ERROR_CONFIG_INVALID;
     }
     ret = MsprofGeOptionMetricsConstruct(geoptionCfg);
@@ -1767,7 +1767,7 @@ int32_t ProfAclMgr::CheckGeOptionConfigInvalid(const NanoJson::Json &geoptionCfg
         }
         if (iter->first == "output" || iter->first == "storage_limit" ||
             iter->first == "fp_point" || iter->first == "bp_point" ||
-            iter->first == "instr_profiling_freq" || iter->first == "scale") {
+            iter->first == "instr_profiling_freq" || iter->first == "optype") {
             continue;
         } else {
             if (!ProfParamsAdapter::instance()->CheckJsonConfig(iter->first, iter->second)) {
