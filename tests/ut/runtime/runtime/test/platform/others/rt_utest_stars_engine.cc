@@ -36,6 +36,7 @@
 #include "rt_stars_define.h"
 #include "thread_local_container.hpp"
 #include "../../rt_utest_config_define.hpp"
+#include "../../common/rt_utest_context_reset_helper.hpp"
 #include "model_execute_task.h"
 #include "rt_unwrap.h"
 
@@ -64,15 +65,17 @@ protected:
     {
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
         std::cout << "StarsTaskTest SetUP" << std::endl;
-        rtInstance->SetDisableThread(true);
         originType_ = rtInstance->GetChipType();
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
+        rtInstance->SetDisableThread(true);
         rtInstance->SetChipType(CHIP_910_B_93);
-    GlobalContainer::SetRtChipType(CHIP_910_B_93);
+        GlobalContainer::SetRtChipType(CHIP_910_B_93);
     }
 
     static void TearDownTestCase()
     {
         Runtime *rtInstance = (Runtime *)Runtime::Instance();
+        ut::ResetPrimaryDeviceIfActiveWithDeviceDown();
         rtInstance->SetChipType(originType_);
         GlobalContainer::SetRtChipType(originType_);
         rtInstance->SetDisableThread(false);
@@ -163,7 +166,7 @@ TEST_F(OthersStarsEngineTest, MonitorForWatchDog_02)
     rtError_t error;
     uint16_t streamId;
     Runtime *rtInstance = (Runtime *)Runtime::Instance();
-    originType_ = rtInstance->GetChipType();
+    const rtChipType_t testOriginType = rtInstance->GetChipType();
     rtInstance->SetChipType(CHIP_MINI_V3);
     GlobalContainer::SetRtChipType(CHIP_MINI_V3);
     StarsEngine engine(device_);
@@ -174,6 +177,6 @@ TEST_F(OthersStarsEngineTest, MonitorForWatchDog_02)
     EXPECT_EQ(error, RT_ERROR_TASK_MONITOR);
     engine.MonitorForWatchDog(device_);
     delete errorProc;
-    rtInstance->SetChipType(originType_);
-        GlobalContainer::SetRtChipType(originType_);
+    rtInstance->SetChipType(testOriginType);
+    GlobalContainer::SetRtChipType(testOriginType);
 }

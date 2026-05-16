@@ -10,6 +10,7 @@
 #include "memory_c.hpp"
 
 #include "common/inner_thread_local.hpp"
+#include "context_guard.hpp"
 #include "context/context.hpp"
 #include "device.hpp"
 #include "memory_task.h"
@@ -75,7 +76,7 @@ rtError_t InitReduceTask(TaskInfo * const task, const void * const src, void * c
     return RT_ERROR_NONE;
 }
 
-rtError_t SubmitReduceTask(void * const dst, const void * const src, const uint64_t cpySize,
+rtError_t SubmitReduceTask(Context * const ctx, void * const dst, const void * const src, const uint64_t cpySize,
     const rtRecudeKind_t kind, const rtDataType_t type, Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo)
 {
     TaskInfo submitTask = {};
@@ -83,12 +84,12 @@ rtError_t SubmitReduceTask(void * const dst, const void * const src, const uint6
     TaskInfo *rtMemcpyAsyncTask = stm->AllocTask(&submitTask, TS_TASK_TYPE_MEMCPY, errorReason);
     NULL_PTR_RETURN_MSG(rtMemcpyAsyncTask, errorReason);
 
-    Device * const dev = stm->Device_();
+    Device * const dev = ctx->Device_();
     rtError_t error = InitReduceTask(rtMemcpyAsyncTask, src, dst, cpySize, kind, type, cfgInfo);
     ERROR_GOTO(error, ERROR_RECYCLE, "reduce task init failed, retCode=%#x.", static_cast<uint32_t>(error));
-    error = stm->Context_()->CheckMemAlign(src, type);
+    error = ctx->CheckMemAlign(src, type);
     ERROR_GOTO(error, ERROR_RECYCLE, "invoke src CheckMemAlign error code:%#x", static_cast<uint32_t>(error));
-    error = stm->Context_()->CheckMemAlign(dst, type);
+    error = ctx->CheckMemAlign(dst, type);
     ERROR_GOTO(error, ERROR_RECYCLE, "invoke dst CheckMemAlign error code:%#x", static_cast<uint32_t>(error));
     error = dev->SubmitTask(rtMemcpyAsyncTask);
     ERROR_GOTO(error, ERROR_RECYCLE, "reduce task submit failed, retCode=%#x.", static_cast<uint32_t>(error));
@@ -105,8 +106,12 @@ ERROR_RECYCLE:
 rtError_t MemWriteValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm)
 {
     UNUSED(flag);
+    ACQUIRE_STREAM_CTX_OR_RETURN(ctxGuard, ctx, stm, ContextAccessMode::USER,
+        "Mem write value failed, stream context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
     const int32_t streamId = stm->Id_();
     rtError_t errorReason;
+    Device * const dev = ctx->Device_();
 
     TaskInfo taskSubmit = {};
     TaskInfo *rtMemWriteValueTask = stm->AllocTask(&taskSubmit, TS_TASK_TYPE_MEM_WRITE_VALUE, errorReason);
@@ -119,20 +124,24 @@ rtError_t MemWriteValue(const void * const devAddr, const uint64_t value, const 
     rtMemWriteValueTask->typeName = "MEM_WRITE_VALUE";
     rtMemWriteValueTask->type = TS_TASK_TYPE_MEM_WRITE_VALUE;
     memWriteValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_64BIT;
-    error = stm->Device_()->SubmitTask(rtMemWriteValueTask, stm->Context_()->TaskGenCallback_());
+    error = dev->SubmitTask(rtMemWriteValueTask, ctx->TaskGenCallback_());
     ERROR_GOTO(error, ERROR_RECYCLE, "mem write value task submit failed, retCode=%#x", static_cast<uint32_t>(error));
 
     GET_THREAD_TASKID_AND_STREAMID(rtMemWriteValueTask, stm->AllocTaskStreamId());
     return error;
 ERROR_RECYCLE:
-    (void)stm->Device_()->GetTaskFactory()->Recycle(rtMemWriteValueTask);
+    (void)dev->GetTaskFactory()->Recycle(rtMemWriteValueTask);
     return error;
 }
 
 rtError_t MemWaitValue(const void * const devAddr, const uint64_t value, const uint32_t flag, Stream * const stm)
 {
+    ACQUIRE_STREAM_CTX_OR_RETURN(ctxGuard, ctx, stm, ContextAccessMode::USER,
+        "Mem wait value failed, stream context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
     const int32_t streamId = stm->Id_();
     rtError_t errorReason;
+    Device * const dev = ctx->Device_();
 
     TaskInfo taskSubmit = {};
     TaskInfo *rtMemWaitValueTask = stm->AllocTask(&taskSubmit, TS_TASK_TYPE_MEM_WAIT_VALUE, errorReason, MEM_WAIT_SQE_NUM);
@@ -145,13 +154,13 @@ rtError_t MemWaitValue(const void * const devAddr, const uint64_t value, const u
     ERROR_GOTO(error, ERROR_RECYCLE, "mem wait value init failed, stream_id=%d, task_id=%hu, retCode=%#x.",
         streamId, rtMemWaitValueTask->id, static_cast<uint32_t>(error));
     memWaitValueTask->awSize = RT_STARS_WRITE_VALUE_SIZE_TYPE_64BIT;
-    error = stm->Device_()->SubmitTask(rtMemWaitValueTask, stm->Context_()->TaskGenCallback_());
+    error = dev->SubmitTask(rtMemWaitValueTask, ctx->TaskGenCallback_());
     ERROR_GOTO(error, ERROR_RECYCLE, "mem wait value task submit failed, retCode=%#x", static_cast<uint32_t>(error));
 
     GET_THREAD_TASKID_AND_STREAMID(rtMemWaitValueTask, stm->AllocTaskStreamId());
     return error;
 ERROR_RECYCLE:
-    (void)stm->Device_()->GetTaskFactory()->Recycle(rtMemWaitValueTask);
+    (void)dev->GetTaskFactory()->Recycle(rtMemWaitValueTask);
     return error;
 }
 
@@ -159,8 +168,11 @@ rtError_t ReduceAsync(void * const dst, const void * const src, const uint64_t c
     const rtRecudeKind_t kind, const rtDataType_t type, Stream * const stm,
     const rtTaskCfgInfo_t * const cfgInfo)
 {
+    ACQUIRE_STREAM_CTX_OR_RETURN(ctxGuard, ctx, stm, ContextAccessMode::USER,
+        "Reduce async failed, stream context is invalid, retCode=%#x.",
+        static_cast<uint32_t>(ctxGuard.error()));
     TIMESTAMP_BEGIN(rtReduceAsync_part1);
-    Device * const dev = stm->Device_();
+    Device * const dev = ctx->Device_();
     rtError_t error = CheckReduceCapability(dev, kind, type);
     if (error != RT_ERROR_NONE) {
         return error;
@@ -168,7 +180,7 @@ rtError_t ReduceAsync(void * const dst, const void * const src, const uint64_t c
     TIMESTAMP_END(rtReduceAsync_part1);
 
     TIMESTAMP_BEGIN(rtReduceAsync_part2);
-    error = SubmitReduceTask(dst, src, cpySize, kind, type, stm, cfgInfo);
+    error = SubmitReduceTask(ctx, dst, src, cpySize, kind, type, stm, cfgInfo);
     TIMESTAMP_END(rtReduceAsync_part2);
     return error;
 }
