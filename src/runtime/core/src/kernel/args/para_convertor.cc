@@ -14,14 +14,14 @@
 #include "kernel.hpp"
 #include "thread_local_container.hpp"
 #include "kernel_utils.hpp"
+#include "args/args_inner.h"
 
 using namespace cce::runtime;
 
 namespace cce {
 namespace runtime {
-rtError_t ConvertArgsByArgsHandle(
-    rtArgsEx_t &oldArgs, const RtArgsHandle* const argsHandle, rtHostInputInfo_t specialArgsInfos[],
-    const uint8_t arrayArgsNum)
+rtError_t ConvertArgsByArgsHandle(rtArgsEx_t &oldArgs, const RtArgsHandle *const argsHandle,
+    rtHostInputInfo_t specialArgsInfos[], const uint8_t arrayArgsNum)
 {
     oldArgs.args = argsHandle->buffer;
     oldArgs.argsSize = static_cast<uint32_t>(argsHandle->argsSize);
@@ -36,12 +36,9 @@ rtError_t ConvertArgsByArgsHandle(
         if (argsHandle->para[idx].type == 0U) { // 0 is Common param, 1 is place holder param
             continue;
         }
-        COND_RETURN_AND_MSG_OUTER(
-            phIndex >= arrayArgsNum, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017, "Launch kernel",
-            "argsWithType->args.argHandle",
-            "The number (" + std::to_string(phIndex) +
-                ") of parameters whose para.type is place holder in argHandle must be less than " +
-                std::to_string(arrayArgsNum));
+        COND_RETURN_AND_MSG_OUTER(phIndex >= arrayArgsNum, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017,
+            "Launch kernel", "argsWithType->args.argHandle", "The number (" + std::to_string(phIndex) +
+            ") of parameters whose para.type is place holder in argHandle must be less than " + std::to_string(arrayArgsNum));
         specialArgsInfos[phIndex].dataOffset = static_cast<uint32_t>(argsHandle->para[idx].dataOffset);
         specialArgsInfos[phIndex].addrOffset = argsHandle->para[idx].paraOffset;
         phIndex++;
@@ -52,9 +49,8 @@ rtError_t ConvertArgsByArgsHandle(
     return RT_ERROR_NONE;
 }
 
-rtError_t ConvertCpuArgsByArgsHandle(
-    rtCpuKernelArgs_t &oldArgs, const RtArgsHandle* const argsHandle, rtHostInputInfo_t specialArgsInfos[],
-    const uint8_t arrayArgsNum)
+rtError_t ConvertCpuArgsByArgsHandle(rtCpuKernelArgs_t &oldArgs, const RtArgsHandle *const argsHandle,
+    rtHostInputInfo_t specialArgsInfos[], const uint8_t arrayArgsNum)
 {
     rtAicpuArgsEx_t &cpuKernelArgs = oldArgs.baseArgs;
     cpuKernelArgs.args = argsHandle->buffer;
@@ -71,9 +67,7 @@ rtError_t ConvertCpuArgsByArgsHandle(
     cpuKernelArgs.soNameAddrOffset = cpuInfo.soNameOffset;
     const size_t headOffset = cpuInfo.soNameOffset + cpuInfo.soNameSize;
     oldArgs.cpuParamHeadOffset = headOffset;
-    RT_LOG(
-        RT_LOG_DEBUG, "cpuParamHeadOffset=%zu, soNameOffset=%zu, soNameSize=%zu", headOffset, cpuInfo.soNameOffset,
-        cpuInfo.soNameSize);
+    RT_LOG(RT_LOG_DEBUG, "cpuParamHeadOffset=%zu, soNameOffset=%zu, soNameSize=%zu", headOffset, cpuInfo.soNameOffset, cpuInfo.soNameSize);
 
     COND_RETURN_WITH_NOLOG(argsHandle->placeHolderNum == 0U, RT_ERROR_NONE);
 
@@ -82,12 +76,9 @@ rtError_t ConvertCpuArgsByArgsHandle(
         if (argsHandle->para[idx].type == 0U) { // 0 is Common param, 1 is place holder param
             continue;
         }
-        COND_RETURN_AND_MSG_OUTER(
-            phIndex >= arrayArgsNum, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017, "Launch kernel",
-            "argsWithType->args.argHandle",
-            "The number (" + std::to_string(phIndex) +
-                ") of parameters whose para.type is place holder in argHandle must be less than " +
-                std::to_string(arrayArgsNum));
+        COND_RETURN_AND_MSG_OUTER(phIndex >= arrayArgsNum, RT_ERROR_INVALID_VALUE, ErrorCode::EE1017,
+            "Launch kernel", "argsWithType->args.argHandle", "The number (" + std::to_string(phIndex) +
+            ") of parameters whose para.type is place holder in argHandle must be less than " + std::to_string(arrayArgsNum));
         specialArgsInfos[phIndex].dataOffset = argsHandle->para[idx].dataOffset;
         specialArgsInfos[phIndex].addrOffset = argsHandle->para[idx].paraOffset;
         phIndex++;
@@ -109,9 +100,8 @@ rtError_t ConvertArgsArrayToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel, voi
         NULL_PTR_RETURN_MSG(argsBuffer, RT_ERROR_MEMORY_ALLOCATION);
 
         rtError_t error = CopyKernelParamsToBuffer(kernel, argsArray, argsBuffer);
-        COND_RETURN_ERROR(
-            error != RT_ERROR_NONE, error, "CopyKernelParamsToBuffer failed, retCode=%#x.",
-            static_cast<uint32_t>(error));
+        COND_RETURN_ERROR(error != RT_ERROR_NONE, error,
+                          "CopyKernelParamsToBuffer failed, retCode=%#x.", static_cast<uint32_t>(error));
     }
 
     argsEx.args = argsBuffer;
@@ -141,7 +131,8 @@ static inline bool IsCpuKernelSupportTimeout(const uint32_t flag)
     return ((flag & RT_KERNEL_USE_SPECIAL_TIMEOUT) != 0U);
 }
 
-uint64_t ConvertAicpuTimeout(const rtAicpuArgsEx_t* const argsInfo, const TaskCfg* taskCfg, const uint32_t flag)
+uint64_t ConvertAicpuTimeout(const rtAicpuArgsEx_t * const argsInfo, const TaskCfg *taskCfg,
+    const uint32_t flag)
 {
     if ((taskCfg != nullptr) && (taskCfg->isExtendValid == 1U) && (taskCfg->extend.timeout != 0U)) {
         return taskCfg->extend.timeout;
@@ -183,129 +174,120 @@ rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg &taskCfg, const rtKernelLaunchCfg_t*
                 taskCfg.base.blockDimOffset = cfg->attrs[idx].value.blockDimOffset;
                 break;
             case RT_LAUNCH_KERNEL_ATTR_BLOCK_TASK_PREFETCH:
-                taskCfg.extend.blockTaskPrefetch = (cfg->attrs[idx].value.isBlockTaskPrefetch == BLOCK_PREFETCH_ENABLE);
+                taskCfg.extend.blockTaskPrefetch =
+                    (cfg->attrs[idx].value.isBlockTaskPrefetch == BLOCK_PREFETCH_ENABLE);
                 break;
             case RT_LAUNCH_KERNEL_ATTR_DATA_DUMP:
-                taskCfg.base.dumpflag =
-                    (cfg->attrs[idx].value.isDataDump == DATA_DUMP_ENABLE) ? RT_KERNEL_DUMPFLAG : RT_KERNEL_DEFAULT;
+                taskCfg.base.dumpflag = (cfg->attrs[idx].value.isDataDump == DATA_DUMP_ENABLE) ?
+                    RT_KERNEL_DUMPFLAG : RT_KERNEL_DEFAULT;
                 break;
             case RT_LAUNCH_KERNEL_ATTR_TIMEOUT:
-                taskCfg.extend.timeout =
-                    ConvertTimeoutToInner(static_cast<uint64_t>(cfg->attrs[idx].value.timeout) * RT_TIMEOUT_S_TO_US);
+                taskCfg.extend.timeout = ConvertTimeoutToInner(
+                        static_cast<uint64_t>(cfg->attrs[idx].value.timeout) * RT_TIMEOUT_S_TO_US);
                 break;
             case RT_LAUNCH_KERNEL_ATTR_TIMEOUT_US:
                 timeoutUs = static_cast<uint64_t>(cfg->attrs[idx].value.timeoutUs.timeoutHigh) << 32U |
-                            static_cast<uint64_t>(cfg->attrs[idx].value.timeoutUs.timeoutLow);
+                    static_cast<uint64_t>(cfg->attrs[idx].value.timeoutUs.timeoutLow);
                 taskCfg.extend.timeout = ConvertTimeoutToInner(timeoutUs);
                 break;
             default:
-                RT_LOG(
-                    RT_LOG_ERROR, "Launch kernel attr type[%u] is invalid, should be [1, %u)", cfg->attrs[idx].id,
-                    RT_LAUNCH_KERNEL_ATTR_MAX);
+                RT_LOG(RT_LOG_ERROR, "Launch kernel attr type[%u] is invalid, should be [1, %u)",
+                    cfg->attrs[idx].id, RT_LAUNCH_KERNEL_ATTR_MAX);
                 return RT_ERROR_INVALID_VALUE;
         }
     }
 
     return RT_ERROR_NONE;
 }
-rtError_t ConvertSimtArgsArrayToArgsEx(rtArgsEx_t& argsEx, const Kernel* kernel, SimtArgsArray* simtArgs)
+
+rtError_t ConvertSimtArgsArrayToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel, SimtArgsArray *simtArgs)
 {
     const uint64_t paramTotalSize = kernel->GetParamTotalSize();
     const uint64_t combinedSize = static_cast<uint64_t>(SIMT_IMPLICIT_PARAM_SIZE) + paramTotalSize;
 
-    void* argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(combinedSize);
+    void *argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(combinedSize);
     if (argsBuffer == nullptr) {
         RT_LOG(RT_LOG_ERROR, "GetOrCreateArgsBuffer failed, combinedSize=%lu.", combinedSize);
         return RT_ERROR_MEMORY_ALLOCATION;
     }
 
     uint32_t implicitData[SIMT_IMPLICIT_PARAM_COUNT] = {simtArgs->blockDim.z, simtArgs->blockDim.y,
-                                                        simtArgs->blockDim.x, simtArgs->gridDim.z,
-                                                        simtArgs->gridDim.y,  simtArgs->gridDim.x};
-    const errno_t ret = memcpy_s(argsBuffer, static_cast<size_t>(combinedSize), implicitData, SIMT_IMPLICIT_PARAM_SIZE);
+        simtArgs->blockDim.x, simtArgs->gridDim.z, simtArgs->gridDim.y, simtArgs->gridDim.x};
+    errno_t ret = memcpy_s(argsBuffer, combinedSize, implicitData, SIMT_IMPLICIT_PARAM_SIZE);
     if (ret != EOK) {
         RT_LOG(RT_LOG_ERROR, "memcpy_s implicit params failed, ret=%d.", ret);
-        return RT_ERROR_SEC_HANDLE;
+        return RT_ERROR_INTERNAL;
     }
 
-    const uint32_t paramCount = kernel->GetParamCount();
-    for (uint32_t i = 0U; i < paramCount; i++) {
-        uint32_t offset = 0U;
-        uint32_t size = 0U;
-        rtError_t error = kernel->GetParamInfo(i, &offset, &size);
-        if (error != RT_ERROR_NONE) {
-            RT_LOG(RT_LOG_ERROR, "GetParamInfo failed, index=%u, ret=%#x.", i, static_cast<uint32_t>(error));
-            return error;
-        }
-
-        void* src = simtArgs->argsArrayInfo[i];
-        if (src == nullptr) {
-            RT_LOG(RT_LOG_ERROR, "argsArrayInfo[%u] is null.", i);
-            return RT_ERROR_INVALID_VALUE;
-        }
-
-        void* destAddr = static_cast<char*>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE + offset;
-        const errno_t ret2 = memcpy_s(destAddr, static_cast<size_t>(size), src, static_cast<size_t>(size));
-        if (ret2 != EOK) {
-            RT_LOG(RT_LOG_ERROR, "memcpy_s kernel param[%u] failed, ret=%d.", i, ret2);
-            return RT_ERROR_SEC_HANDLE;
-        }
+    void * const argsStart = static_cast<uint8_t *>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE;
+    rtError_t error = CopyKernelParamsToBuffer(static_cast<uint8_t *>(argsStart),
+        paramTotalSize, kernel, simtArgs->argsArrayInfo);
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "CopyKernelParamsToBuffer failed, error=%#x.",
+            static_cast<uint32_t>(error));
+        return error;
     }
 
     argsEx.args = argsBuffer;
     argsEx.argsSize = static_cast<uint32_t>(combinedSize);
-    argsEx.isNoNeedH2DCopy = 0U;
     return RT_ERROR_NONE;
 }
 
-rtError_t ConvertSimtHostArgsToArgsEx(rtArgsEx_t& argsEx, const Kernel* kernel, SimtArgsHost* simtArgs)
+rtError_t ConvertSimtHostArgsToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel, SimtArgsHost *simtArgs)
 {
-    UNUSED(kernel);
-    const uint64_t combinedSize = static_cast<uint64_t>(SIMT_IMPLICIT_PARAM_SIZE) + simtArgs->argsSize;
-    const size_t infoSize = sizeof(rtHostInputInfo_t) * simtArgs->placeHolderNum;
-    const uint64_t totalSize = combinedSize + static_cast<uint64_t>(infoSize);
+    const uint64_t paramTotalSize = kernel->GetParamTotalSize();
+    if (paramTotalSize == 0) {
+        return RT_ERROR_NONE;
+    }
 
-    void* argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(totalSize);
+    const uint32_t paramOffsetNum = (simtArgs->placeHolderArray == nullptr) ? 0 : simtArgs->placeHolderNum;
+    const uint64_t adjustedHostInputSize = sizeof(rtHostInputInfo_t) * static_cast<uint64_t>(paramOffsetNum);
+    const uint64_t combinedSize = static_cast<uint64_t>(SIMT_IMPLICIT_PARAM_SIZE) + simtArgs->argsSize + adjustedHostInputSize;
+    const uint64_t adjustedArgsSize = static_cast<uint64_t>(SIMT_IMPLICIT_PARAM_SIZE) + simtArgs->argsSize;
+
+    void *argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(combinedSize);
     if (argsBuffer == nullptr) {
         RT_LOG(RT_LOG_ERROR, "GetOrCreateArgsBuffer failed, combinedSize=%lu.", combinedSize);
         return RT_ERROR_MEMORY_ALLOCATION;
     }
 
     uint32_t implicitData[SIMT_IMPLICIT_PARAM_COUNT] = {simtArgs->blockDim.z, simtArgs->blockDim.y,
-                                                        simtArgs->blockDim.x, simtArgs->gridDim.z,
-                                                        simtArgs->gridDim.y,  simtArgs->gridDim.x};
-    errno_t ret = memcpy_s(argsBuffer, static_cast<size_t>(combinedSize), implicitData, SIMT_IMPLICIT_PARAM_SIZE);
+        simtArgs->blockDim.x, simtArgs->gridDim.z, simtArgs->gridDim.y, simtArgs->gridDim.x};
+    uint8_t *writePtr = static_cast<uint8_t *>(argsBuffer);
+    errno_t ret = memcpy_s(writePtr, combinedSize, implicitData, SIMT_IMPLICIT_PARAM_SIZE);
     if (ret != EOK) {
         RT_LOG(RT_LOG_ERROR, "memcpy_s implicit params failed, ret=%d.", ret);
-        return RT_ERROR_SEC_HANDLE;
+        return RT_ERROR_INTERNAL;
+    }
+    writePtr += SIMT_IMPLICIT_PARAM_SIZE;
+
+    ret = memcpy_s(writePtr, combinedSize - SIMT_IMPLICIT_PARAM_SIZE, simtArgs->hostArgs, simtArgs->argsSize);
+    if (ret != EOK) {
+        RT_LOG(RT_LOG_ERROR, "memcpy_s hostArgs failed, ret=%d.", ret);
+        return RT_ERROR_INTERNAL;
     }
 
-    if (simtArgs->hostArgs != nullptr && simtArgs->argsSize > 0U) {
-        ret = memcpy_s(
-            static_cast<char*>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE, simtArgs->argsSize, simtArgs->hostArgs,
-            simtArgs->argsSize);
-        if (ret != EOK) {
-            RT_LOG(RT_LOG_ERROR, "memcpy_s hostArgs failed, ret=%d.", ret);
-            return RT_ERROR_SEC_HANDLE;
-        }
+    for (uint32_t i = 0; i < paramOffsetNum; i++) {
+        simtArgs->placeHolderArray[i].addrOffset += SIMT_IMPLICIT_PARAM_SIZE;
+        simtArgs->placeHolderArray[i].dataOffset += SIMT_IMPLICIT_PARAM_SIZE;
     }
 
     argsEx.args = argsBuffer;
-    argsEx.argsSize = static_cast<uint32_t>(combinedSize);
-    argsEx.isNoNeedH2DCopy = 0U;
+    argsEx.argsSize = static_cast<uint32_t>(adjustedArgsSize);
 
-    if (simtArgs->placeHolderNum > 0U && simtArgs->placeHolderArray != nullptr) {
-        rtHostInputInfo_t* adjustedInfo =
-            reinterpret_cast<rtHostInputInfo_t*>(static_cast<char*>(argsBuffer) + combinedSize);
-        for (uint32_t i = 0U; i < simtArgs->placeHolderNum; i++) {
-            adjustedInfo[i].addrOffset = simtArgs->placeHolderArray[i].addrOffset + SIMT_IMPLICIT_PARAM_SIZE;
-            adjustedInfo[i].dataOffset = simtArgs->placeHolderArray[i].dataOffset + SIMT_IMPLICIT_PARAM_SIZE;
+    if (paramOffsetNum > 0) {
+        argsEx.hostInputInfoNum = paramOffsetNum;
+        writePtr = static_cast<uint8_t *>(argsBuffer) + adjustedArgsSize;
+        ret = memcpy_s(writePtr, combinedSize - adjustedArgsSize, simtArgs->placeHolderArray,
+            adjustedHostInputSize);
+        if (ret != EOK) {
+            RT_LOG(RT_LOG_ERROR, "memcpy_s placeHolderArray failed, ret=%d.", ret);
+            return RT_ERROR_INTERNAL;
         }
-        argsEx.hostInputInfoPtr = adjustedInfo;
-        argsEx.hostInputInfoNum = simtArgs->placeHolderNum;
+        argsEx.hostInputInfo = reinterpret_cast<rtHostInputInfo_t *>(writePtr);
     }
 
     return RT_ERROR_NONE;
 }
-} // namespace runtime
-} // namespace cce
+}  // namespace runtime
+}  // namespace cce
