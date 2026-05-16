@@ -20,7 +20,7 @@ using namespace cce::runtime;
 namespace cce {
 namespace runtime {
 rtError_t ConvertArgsByArgsHandle(
-    rtArgsEx_t& oldArgs, const RtArgsHandle* const argsHandle, rtHostInputInfo_t specialArgsInfos[],
+    rtArgsEx_t &oldArgs, const RtArgsHandle* const argsHandle, rtHostInputInfo_t specialArgsInfos[],
     const uint8_t arrayArgsNum)
 {
     oldArgs.args = argsHandle->buffer;
@@ -53,10 +53,10 @@ rtError_t ConvertArgsByArgsHandle(
 }
 
 rtError_t ConvertCpuArgsByArgsHandle(
-    rtCpuKernelArgs_t& oldArgs, const RtArgsHandle* const argsHandle, rtHostInputInfo_t specialArgsInfos[],
+    rtCpuKernelArgs_t &oldArgs, const RtArgsHandle* const argsHandle, rtHostInputInfo_t specialArgsInfos[],
     const uint8_t arrayArgsNum)
 {
-    rtAicpuArgsEx_t& cpuKernelArgs = oldArgs.baseArgs;
+    rtAicpuArgsEx_t &cpuKernelArgs = oldArgs.baseArgs;
     cpuKernelArgs.args = argsHandle->buffer;
     cpuKernelArgs.argsSize = argsHandle->argsSize;
     cpuKernelArgs.isNoNeedH2DCopy = false;
@@ -99,11 +99,11 @@ rtError_t ConvertCpuArgsByArgsHandle(
     return RT_ERROR_NONE;
 }
 
-rtError_t ConvertArgsArrayToArgsEx(rtArgsEx_t& argsEx, const Kernel* kernel, void** argsArray)
+rtError_t ConvertArgsArrayToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel, void **argsArray)
 {
     uint64_t paramTotalSize = kernel->GetParamTotalSize();
 
-    void* argsBuffer = nullptr;
+    void *argsBuffer = nullptr;
     if (paramTotalSize > 0ULL) {
         argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(paramTotalSize);
         NULL_PTR_RETURN_MSG(argsBuffer, RT_ERROR_MEMORY_ALLOCATION);
@@ -157,7 +157,7 @@ uint64_t ConvertAicpuTimeout(const rtAicpuArgsEx_t* const argsInfo, const TaskCf
     return 0UL;
 }
 
-rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg& taskCfg, const rtKernelLaunchCfg_t* const cfg)
+rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg &taskCfg, const rtKernelLaunchCfg_t* const cfg)
 {
     uint64_t timeoutUs;
     taskCfg.isBaseValid = 1U;
