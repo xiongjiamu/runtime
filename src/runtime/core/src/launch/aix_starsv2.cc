@@ -546,11 +546,16 @@ rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *s
     error = CheckDynSizeValid(kernelTask, kernel);
     COND_RETURN_ERROR(error != RT_ERROR_NONE, error, "Failed to check SIMT shared memory size, stream_id=%d, kernel_name=%s, retCode=%#x.",
         stm->Id_(), kernel->Name_().c_str(), static_cast<uint32_t>(error));
-    if (extendAgrs->simtArgs != nullptr) {
+    if (extendAgrs->simtArgsArray != nullptr) {
         uint32_t totalArgsSize = argsInfo->argsSize;
         useArgPool = useArgPool && (totalArgsSize <= STM_ARG_POOL_COPY_SIZE);
         error = static_cast<DavidStream *>(dstStm)->LoadSimtArgsFromArray(
-            useArgPool, kernel, extendAgrs->simtArgs, &result);
+            useArgPool, kernel, extendAgrs->simtArgsArray, &result);
+    } else if (extendAgrs->simtArgsHost != nullptr) {
+        uint32_t totalArgsSize = argsInfo->argsSize;
+        useArgPool = useArgPool && (totalArgsSize <= STM_ARG_POOL_COPY_SIZE);
+        error = static_cast<DavidStream *>(dstStm)->LoadSimtHostArgs(
+            useArgPool, kernel, extendAgrs->simtArgsHost, &result);
     } else if (extendAgrs->argsArray != nullptr) {
         uint64_t paramTotalSize = kernel->GetParamTotalSize();
         useArgPool = useArgPool && (paramTotalSize <= STM_ARG_POOL_COPY_SIZE);
@@ -568,7 +573,7 @@ rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *s
     aicTask->funcAddr1 = kernelPc2;
     SetArgsAix(stm, argsInfo, kernelTask, &result);
     aicTask->comm.argsSize = argsInfo->argsSize;
-    if (extendAgrs->simtArgs != nullptr) {
+    if (extendAgrs->simtArgsArray != nullptr || extendAgrs->simtArgsHost != nullptr) {
         aicTask->simtParamOffset = SIMT_IMPLICIT_PARAM_SIZE;
     }
     RT_LOG(RT_LOG_INFO, "stream_id=%d, kernel_name=%s, kernelAttrType=%d, funcType=%u, arg_size=%u, mixType=%hhu, "

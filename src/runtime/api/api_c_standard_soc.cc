@@ -43,6 +43,48 @@ TIMESTAMP_EXTERN(rtMemsetD32);
 TIMESTAMP_EXTERN(rtMemsetD32Async);
 }
 }
+VISIBILITY_DEFAULT
+rtError_t rtLaunchSIMTKernelWithHostArgs(void *func, rtDim3 gridDim, rtDim3 blockDim,
+                                          rtStream_t stm, rtKernelLaunchCfg_t *cfg, void *hostArgs,
+                                          uint32_t argsSize, rtPlaceHolderInfo_t *placeHolderArray,
+                                          uint32_t placeHolderNum)
+{
+    NULL_PTR_RETURN_MSG_OUTER(func, ACL_ERROR_RT_INVALID_HANDLE);
+    const Runtime * const rtInstance = Runtime::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+    if (IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(), RtOptionalFeatureType::RT_FEATURE_XPU)) {
+        RT_LOG(RT_LOG_WARNING, "XPU not support rtLaunchSIMTKernelWithHostArgs");
+        return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+    }
+
+    Kernel * const kernel = RtPtrToPtr<Kernel *>(func);
+    const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
+    (void)AwdStartThreadWatchdog(watchDogHandle);
+
+    SimtArgsHost simtArgsHost = {};
+    simtArgsHost.gridDim = gridDim;
+    simtArgsHost.blockDim = blockDim;
+    simtArgsHost.hostArgs = hostArgs;
+    simtArgsHost.argsSize = argsSize;
+    simtArgsHost.placeHolderArray = placeHolderArray;
+    simtArgsHost.placeHolderNum = placeHolderNum;
+
+    RtArgsWithType argsWithType = {};
+    argsWithType.type = RT_SIMT_ARGS_HOST;
+    argsWithType.args.simtArgsHost = &simtArgsHost;
+
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const rtError_t ret = apiInstance->LaunchKernelV2(kernel, 0U, &argsWithType, exeStream, cfg);
+
+    (void)AwdStopThreadWatchdog(watchDogHandle);
+    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
+    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    return ACL_RT_SUCCESS;
+}
+
 
 #ifdef __cplusplus
 extern "C" {
@@ -1706,14 +1748,14 @@ rtError_t rtLaunchSIMTKernelWithArgsArray(void *func, rtDim3 gridDim, rtDim3 blo
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
 
-    SimtArgs simtArgs = {};
-    simtArgs.gridDim = gridDim;
-    simtArgs.blockDim = blockDim;
-    simtArgs.argsArrayInfo = args;
+    SimtArgsArray simtArgsArray = {};
+    simtArgsArray.gridDim = gridDim;
+    simtArgsArray.blockDim = blockDim;
+    simtArgsArray.argsArrayInfo = args;
 
     RtArgsWithType argsWithType = {};
     argsWithType.type = RT_SIMT_ARGS_ARRAY;
-    argsWithType.args.simtArgs = &simtArgs;
+    argsWithType.args.simtArgsArray = &simtArgsArray;
 
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     const rtError_t ret = apiInstance->LaunchKernelV2(kernel, 0U, &argsWithType, exeStream, cfg);

@@ -224,6 +224,7 @@ namespace acl {
         {AclProfType::AclrtLaunchKernelWithArgsArray,            "aclrtLaunchKernelWithArgsArray"},
         {AclProfType::AclrtLaunchSIMTKernelWithArgsArray,       "aclrtLaunchSIMTKernelWithArgsArray"},
         {AclProfType::AclrtCtxGetFloatOverflowAddr,             "aclrtCtxGetFloatOverflowAddr"},
+        {AclProfType::AclrtLaunchSIMTKernelWithHostArgs,        "aclrtLaunchSIMTKernelWithHostArgs"},
         {AclProfType::AclrtGetFloatOverflowStatus,              "aclrtGetFloatOverflowStatus"},
         {AclProfType::AclrtResetFloatOverflowStatus,            "aclrtResetFloatOverflowStatus"},
         {AclProfType::AclrtNpuGetFloatOverFlowStatus,           "aclrtNpuGetFloatOverFlowStatus"},

@@ -92,10 +92,20 @@ public:
     void ArgReleaseStmPool(TaskInfo* const taskInfo) const override;
     void ArgReleaseMultipleTask(TaskInfo* const taskInfo) override;
     rtError_t LoadSimtArgsFromArray(const bool useArgPool,
-        const Kernel *kernel, SimtArgs *simtArgs, StarsArgLoaderResult *result)
+        const Kernel *kernel, SimtArgsArray *simtArgsArray, StarsArgLoaderResult *result)
     {
         if (argManage_ != nullptr) {
-            return argManage_->LoadSimtArgsFromArray(useArgPool, kernel, simtArgs, result);
+            return argManage_->LoadSimtArgsFromArray(useArgPool, kernel, simtArgsArray, result);
+        }
+        result->kerArgs = nullptr;
+        return RT_ERROR_NONE;
+    }
+
+    rtError_t LoadSimtHostArgs(const bool useArgPool,
+        const Kernel *kernel, SimtArgsHost *simtArgsHost, StarsArgLoaderResult *result)
+    {
+        if (argManage_ != nullptr) {
+            return argManage_->LoadSimtHostArgs(useArgPool, kernel, simtArgsHost, result);
         }
         result->kerArgs = nullptr;
         return RT_ERROR_NONE;
