@@ -1164,7 +1164,7 @@ profiling_manager.cpp:
 {AclProfType::AclrtLaunchSIMTKernelWithHostArgs, "aclrtLaunchSIMTKernelWithHostArgs"},
 ```
 
-### 11.12 未完成设计项
+### 11.12 已办项
 
 - [x] `ConvertSimtHostArgsToArgsEx` 中临时 `rtHostInputInfo_t` 数组的内存管理方式 → 用 ThreadLocalContainer 连续分配
 - [x] **David 路径（PCIe/UB）的 args 加载策略** → 新增 `LoadSimtHostArgs` 虚函数，各平台独立实现
