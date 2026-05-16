@@ -52,8 +52,13 @@ DavidStream::~DavidStream()
     }
     if (device_ != nullptr) {
         if ((device_->GetDevStatus() != RT_ERROR_NONE) && (this->GetBindFlag())) {
-            RT_LOG(RT_LOG_WARNING, "Device fault and the model binds this stream, device_id=%u, stream_id=%d, "
-                "can not delete.", device_->Id_(), streamId_);
+            RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_RES_LEAK] david stream destructor skip delete because device fault "
+                "and model binds this stream, device_id=%u, ts_id=%u, stream_id=%d, sq_id=%u, cq_id=%u, "
+                "bind_flag=%d, ts_bind=%d, model_num=%u, dev_state=%u, dev_status=%#x.",
+                device_->Id_(), device_->DevGetTsId(), streamId_, sqId_, cqId_,
+                static_cast<int32_t>(GetBindFlag()), static_cast<int32_t>(IsTsBind()),
+                static_cast<uint32_t>(GetModelNum()), device_->GetDevRunningState(),
+                static_cast<uint32_t>(device_->GetDevStatus()));
             return;
         }
         (void)FreeExecutedTimesSvm();

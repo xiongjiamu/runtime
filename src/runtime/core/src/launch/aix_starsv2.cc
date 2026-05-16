@@ -28,6 +28,16 @@ TIMESTAMP_EXTERN(rtKernelLaunch_ArgLoad);
 TIMESTAMP_EXTERN(rtKernelLaunchWithHandle_SubMit);
 TIMESTAMP_EXTERN(rtLaunchKernel_SubMit);
 
+namespace {
+bool NeedAclGraphUpdateDiagLog(const uint32_t taskId)
+{
+    constexpr uint32_t diagLowTaskId = 8U;
+    constexpr uint32_t diagSampleInterval = 512U;
+    return (taskId <= diagLowTaskId) ||
+        ((diagSampleInterval != 0U) && ((taskId % diagSampleInterval) == 0U));
+}
+}
+
 rtError_t CheckAndGetTotalShareMemorySize(const Kernel * const kernel, uint32_t dynamicShareMemSize, uint32_t &simtDcuSmSize)
 {
     /*
@@ -199,6 +209,20 @@ rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * cons
         error = ConvertAsyncDma(rtMemcpyAsyncTask, updateTask, true);
         ERROR_RETURN_MSG_INNER(error, "Failed to convert async DMA, retCode=%#x.", static_cast<uint32_t>(error));
     }
+    if (NeedAclGraphUpdateDiagLog(updateTask->id)) {
+        RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_UPDATE_DIAG] submit david update h2d task prepared, device_id=%u, "
+            "update_stream_id=%d, update_task_id=%hu, update_task_pos=%u, update_sq_id=%u, target_stream_id=%d, "
+            "target_task_id=%hu, target_sq_id=%u, target_cq_id=%u, target_pos=%u, target_sq_base=0x%llx, "
+            "target_sq_tail=%u, target_pending=%u, src=%p, size=%llu, dma_fixed_size=%llu, "
+            "is_sqe_update_h2d=%u, copy_type=%u.",
+            stm->Device_()->Id_(), stm->Id_(), rtMemcpyAsyncTask->id, rtMemcpyAsyncTask->pos, stm->GetSqId(),
+            updateTask->stream->Id_(), updateTask->id, updateTask->stream->GetSqId(), updateTask->stream->GetCqId(),
+            updateTask->pos, static_cast<unsigned long long>(updateTask->stream->GetSqBaseAddr()),
+            updateTask->stream->GetCurSqPos(), updateTask->stream->GetPendingNum(), memcpyAsyncTaskInfo->src,
+            static_cast<unsigned long long>(memcpyAsyncTaskInfo->size),
+            static_cast<unsigned long long>(memcpyAsyncTaskInfo->dmaAddr.fixed_size),
+            static_cast<uint32_t>(memcpyAsyncTaskInfo->isSqeUpdateH2D), memcpyAsyncTaskInfo->copyType);
+    }
     rtMemcpyAsyncTask->needPostProc = true;
     if (updateTask->type == TS_TASK_TYPE_FUSION_KERNEL) {
         memcpyAsyncTaskInfo->releaseArgHandle = updateTask->u.fusionKernelTask.oldArgHandle;
@@ -208,6 +232,14 @@ rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * cons
         updateTask->u.aicTaskInfo.oldArgHandle = nullptr;
     }
     error = DavidSendTask(rtMemcpyAsyncTask, stm);
+    if (NeedAclGraphUpdateDiagLog(updateTask->id) || (error != RT_ERROR_NONE)) {
+        RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_UPDATE_DIAG] submit david update h2d task result, device_id=%u, "
+            "update_stream_id=%d, update_task_id=%hu, update_task_pos=%u, update_sq_id=%u, target_stream_id=%d, "
+            "target_task_id=%hu, target_sq_id=%u, target_cq_id=%u, target_pos=%u, send_ret=%#x.",
+            stm->Device_()->Id_(), stm->Id_(), rtMemcpyAsyncTask->id, rtMemcpyAsyncTask->pos, stm->GetSqId(),
+            updateTask->stream->Id_(), updateTask->id, updateTask->stream->GetSqId(), updateTask->stream->GetCqId(),
+            updateTask->pos, static_cast<uint32_t>(error));
+    }
     ERROR_RETURN_MSG_INNER(error, "Failed to submit task, stream_id=%d, pos=%u, retCode=%#x.",
         stm->Id_(), pos, static_cast<uint32_t>(error));
     tskErrRecycle.ReleaseGuard();

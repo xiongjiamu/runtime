@@ -51,13 +51,22 @@ rtError_t Stream::AllocCascadeCaptureStream(Stream *&newCaptureStream, const Str
 }
 
 void Stream::UpdateCascadeCaptureStreamInfo(Stream *newCaptureStream, Stream *curCaptureStream)
-{        
+{
+    CaptureModel *captureModel = static_cast<CaptureModel *>(curCaptureStream->Model_());
+    RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_UPDATE_DIAG] cascade capture stream switch, device_id=%u, "
+        "origin_stream_id=%d, old_capture_stream_id=%d, new_capture_stream_id=%d, model_id=%u, "
+        "old_sq_id=%u, new_sq_id=%u, old_capture_sqe_num=%u, old_sq_tail=%u, new_sq_tail=%u, "
+        "old_sq_depth=%u, new_sq_depth=%u, old_is_orig=%u.",
+        device_->Id_(), Id_(), curCaptureStream->Id_(), newCaptureStream->Id_(),
+        (captureModel == nullptr) ? UINT32_MAX : captureModel->Id_(), curCaptureStream->GetSqId(),
+        newCaptureStream->GetSqId(), curCaptureStream->GetCaptureSqeNum(), curCaptureStream->GetCurSqPos(),
+        newCaptureStream->GetCurSqPos(), curCaptureStream->GetSqDepth(), newCaptureStream->GetSqDepth(),
+        static_cast<uint32_t>(curCaptureStream->IsOrigCaptureStream()));
     curCaptureStream->CancelLastLevelCaptureStream();
     newCaptureStream->MarkOrigCaptureStream(curCaptureStream->IsOrigCaptureStream());
     newCaptureStream->UpdateCurrentTaskGroup(curCaptureStream->GetCurrentTaskGroup());
     newCaptureStream->SetParentCaptureStream(curCaptureStream);
     curCaptureStream->ResetTaskGroup();
-    CaptureModel *captureModel = static_cast<CaptureModel *>(curCaptureStream->Model_());
     if (captureModel != nullptr) {
         captureModel->ReplaceTaskGroupStreamId(
             static_cast<uint16_t>(curCaptureStream->Id_()),

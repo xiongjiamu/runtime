@@ -617,6 +617,17 @@ rtError_t MdlUnBindTaskSubmit(Model * const mdl, Stream * const streamIn,
         COND_PROC((error != RT_ERROR_NONE) ||
             (streamIn->Device_()->GetDevRunningState() == static_cast<uint32_t>(DEV_RUNNING_DOWN)), break);
     } while (static_cast<uint16_t>(tail) != devTail);
+    if ((error != RT_ERROR_NONE) ||
+        (streamIn->Device_()->GetDevRunningState() == static_cast<uint32_t>(DEV_RUNNING_DOWN))) {
+        RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_RES_LEAK] model unbind wait sq tail stopped, device_id=%u, ts_id=%u, "
+            "model_id=%u, stream_id=%d, sq_id=%u, cq_id=%u, tail=%u, dev_tail=%u, force=%d, bind_flag=%d, "
+            "ts_bind=%d, model_num=%u, dev_state=%u, retCode=%#x.",
+            devId, tsId, mdl->Id_(), streamIn->Id_(), sqId, streamIn->GetCqId(), tail,
+            static_cast<uint32_t>(devTail), static_cast<int32_t>(force),
+            static_cast<int32_t>(streamIn->GetBindFlag()), static_cast<int32_t>(streamIn->IsTsBind()),
+            static_cast<uint32_t>(streamIn->GetModelNum()), streamIn->Device_()->GetDevRunningState(),
+            static_cast<uint32_t>(error));
+    }
 
     if (!(streamIn->IsSoftwareSqEnable())) {
         mdl->ModelRemoveStream(streamIn);
@@ -643,6 +654,15 @@ rtError_t MdlUnBindTaskSubmit(Model * const mdl, Stream * const streamIn,
     SaveTaskCommonInfo(maintainceTask, defaultStream, pos);
     (void)DavidModelMaintainceTaskInit(maintainceTask, MMT_STREAM_DEL, mdl, streamIn, RT_MODEL_HEAD_STREAM, 0U);
     error = DavidSendTask(maintainceTask, defaultStream);
+    if ((force) && (error != RT_ERROR_NONE)) {
+        RT_LOG(RT_LOG_ERROR, "[ACLGRAPH_RES_LEAK] force model unbind submit failed but continue, device_id=%u, "
+            "ts_id=%u, model_id=%u, stream_id=%d, sq_id=%u, cq_id=%u, ctrl_stream_id=%d, bind_flag=%d, "
+            "ts_bind=%d, model_num=%u, dev_state=%u, retCode=%#x.",
+            devId, tsId, mdl->Id_(), streamIn->Id_(), sqId, streamIn->GetCqId(), defaultStream->Id_(),
+            static_cast<int32_t>(streamIn->GetBindFlag()), static_cast<int32_t>(streamIn->IsTsBind()),
+            static_cast<uint32_t>(streamIn->GetModelNum()), streamIn->Device_()->GetDevRunningState(),
+            static_cast<uint32_t>(error));
+    }
     if ((!force) && (error != RT_ERROR_NONE)) {
         TaskUnInitProc(maintainceTask);
         TaskRollBack(defaultStream, pos);
@@ -652,7 +672,22 @@ rtError_t MdlUnBindTaskSubmit(Model * const mdl, Stream * const streamIn,
         return error;
     }
     defaultStream->StreamUnLock();
-    defaultStream->Synchronize();
+    const rtError_t syncRet = defaultStream->Synchronize();
+    if (syncRet != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "[ACLGRAPH_RES_LEAK] model unbind sync failed but continue, device_id=%u, ts_id=%u, "
+            "model_id=%u, stream_id=%d, sq_id=%u, cq_id=%u, ctrl_stream_id=%d, force=%d, bind_flag=%d, "
+            "ts_bind=%d, model_num=%u, dev_state=%u, retCode=%#x.",
+            devId, tsId, mdl->Id_(), streamIn->Id_(), sqId, streamIn->GetCqId(), defaultStream->Id_(),
+            static_cast<int32_t>(force), static_cast<int32_t>(streamIn->GetBindFlag()),
+            static_cast<int32_t>(streamIn->IsTsBind()), static_cast<uint32_t>(streamIn->GetModelNum()),
+            streamIn->Device_()->GetDevRunningState(), static_cast<uint32_t>(syncRet));
+    }
+    if ((error != RT_ERROR_NONE) || (syncRet != RT_ERROR_NONE)) {
+        RT_LOG(RT_LOG_ERROR, "[ACLGRAPH_RES_LEAK] mark stream ts unbound after failed model unbind, device_id=%u, "
+            "ts_id=%u, model_id=%u, stream_id=%d, sq_id=%u, cq_id=%u, force=%d, submitRet=%#x, syncRet=%#x.",
+            devId, tsId, mdl->Id_(), streamIn->Id_(), sqId, streamIn->GetCqId(), static_cast<int32_t>(force),
+            static_cast<uint32_t>(error), static_cast<uint32_t>(syncRet));
+    }
     streamIn->SetIsTsBind(false);
     return RT_ERROR_NONE;
 }
