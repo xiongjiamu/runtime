@@ -653,10 +653,6 @@ void TaskFailCallBack(const uint32_t streamId, const uint32_t taskId,
     COND_RETURN_DEBUG(((retCode == static_cast<uint32_t>(RT_ERROR_NONE)) || (retCode == TS_ERROR_END_OF_SEQUENCE) ||
                        (retCode == TS_MODEL_ABORT_NORMAL)), ,
                       "task ok, stream_id=%u, task_id=%u, retCode=%#x.", streamId, taskId, retCode);
-    if (dev->GetDeviceStatus() == RT_ERROR_DEVICE_TASK_ABORT) {
-        RT_LOG(RT_LOG_EVENT, "Do not call task fail callback in task abort status!");
-        return;
-    }
 
     rtExceptionInfo_t exceptionInfo;
     (void)memset_s(&exceptionInfo, sizeof(rtExceptionInfo_t), 0, sizeof(rtExceptionInfo_t));

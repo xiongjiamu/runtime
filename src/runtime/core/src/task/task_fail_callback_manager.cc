@@ -40,11 +40,16 @@ void TriggerMemoryCorruptionCheck(rtExceptionInfo_t *const exceptionInfo, const 
 void TaskFailCallBackNotify(rtExceptionInfo_t *const exceptionInfo)
 {
     const uint32_t realDeviceId = exceptionInfo->deviceid;
+    Device *dev = Runtime::Instance()->GetDevice(realDeviceId, 0, false);
+    if ((dev != nullptr) && (dev->GetDeviceStatus() == RT_ERROR_DEVICE_TASK_ABORT)) {
+        RT_LOG(RT_LOG_EVENT, "Do not call task fail callback in task abort status!");
+        return;
+    }
+
     (void)Runtime::Instance()->GetUserDevIdByDeviceId(realDeviceId, &exceptionInfo->deviceid);
     TaskFailCallBackManager::Instance().Notify(exceptionInfo);
     OpTaskFailCallbackNotify(exceptionInfo);
 
-    Device *dev = Runtime::Instance()->GetDevice(realDeviceId, 0, false);
     COND_RETURN_VOID(dev == nullptr, "dev is nullptr");
 
     uint32_t timeout = 0U;
