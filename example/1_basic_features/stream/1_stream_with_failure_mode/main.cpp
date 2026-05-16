@@ -158,6 +158,14 @@ int main()
     ErrorOP(blockDim, stream);
     EasyOP(blockDim, stream, numDevice);
     CHECK_ERROR_WITHOUT_RETURN(aclrtSynchronizeStream(stream));
+    
+    const char *errMsg = aclGetRecentErrMsg();
+    if (errMsg != nullptr && errMsg[0] != '\0') {
+        INFO_LOG("=== aclGetRecentErrMsg (after first ErrorOP) ===");
+        printf("%s\n", errMsg);
+        INFO_LOG("=== End of error message ===");
+    }
+    
     CHECK_ERROR(aclrtMemcpy(&num, size, numDevice, size, ACL_MEMCPY_DEVICE_TO_HOST));
     INFO_LOG("Without failure mode, the result is %d.", num);
 
