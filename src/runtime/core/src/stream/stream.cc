@@ -55,6 +55,15 @@
 namespace cce {
 namespace runtime {
 namespace {
+bool NeedAclGraphUpdateDiagLog(const uint32_t taskIndex, const uint32_t taskId)
+{
+    constexpr uint32_t diagFrontTaskNum = 8U;
+    constexpr uint32_t diagLowTaskId = 8U;
+    constexpr uint32_t diagSampleInterval = 512U;
+    return (taskIndex < diagFrontTaskNum) || (taskId <= diagLowTaskId) ||
+        ((diagSampleInterval != 0U) && ((taskIndex % diagSampleInterval) == 0U));
+}
+
 void CheckAndPrintPlaceHolder(const LaunchParam &launchParam, const uint32_t offset, std::stringstream &ss)
 {
     for (uint16_t i = 0; i < launchParam.placeHoderNum; i++) {
@@ -180,8 +189,13 @@ Stream::~Stream()
     ResetEmbeddedInnerHandle<Stream>(this);
     if (device_ != nullptr) {
         if ((device_->GetDevStatus() != RT_ERROR_NONE) && (this->GetBindFlag())) {
-            RT_LOG(RT_LOG_WARNING, "Device fault and the model binds this stream, device_id=%u, stream_id=%d, "
-                "can not delete.", device_->Id_(), streamId_);
+            RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_RES_LEAK] stream destructor skip delete because device fault and "
+                "model binds this stream, device_id=%u, ts_id=%u, stream_id=%d, sq_id=%u, cq_id=%u, "
+                "bind_flag=%d, ts_bind=%d, model_num=%u, dev_state=%u, dev_status=%#x.",
+                device_->Id_(), device_->DevGetTsId(), streamId_, sqId_, cqId_,
+                static_cast<int32_t>(GetBindFlag()), static_cast<int32_t>(IsTsBind()),
+                static_cast<uint32_t>(GetModelNum()), device_->GetDevRunningState(),
+                static_cast<uint32_t>(device_->GetDevStatus()));
             return;
         }
 
@@ -4531,6 +4545,22 @@ rtError_t Stream::UpdateTask(TaskInfo** updateTask)
     taskInfo->isUpdateSinkSqe = 1U;
     *updateTask = taskInfo;
     UpdateTaskIndex(taskIndex + 1U);
+    Stream * const targetStream = taskInfo->stream;
+    if ((targetStream != nullptr) && NeedAclGraphUpdateDiagLog(taskIndex, taskId)) {
+        Model * const targetModel = targetStream->Model_();
+        RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_UPDATE_DIAG] pick update target, device_id=%u, update_stream_id=%d, "
+            "target_stream_id=%hu, task_id=%hu, task_index=%u, task_group_size=%zu, target_sq_id=%u, "
+            "target_cq_id=%u, target_pos=%u, target_sq_tail=%u, target_task_pos_tail=%u, target_pending=%u, "
+            "target_sq_depth=%u, target_sq_base=0x%llx, target_model_id=%u, task_type=%u, sqe_num=%u, "
+            "bind_flag=%u, is_update_sink=%u.",
+            device_->Id_(), Id_(), streamId, taskId, taskIndex, updateTaskGroup->taskIds.size(),
+            targetStream->GetSqId(), targetStream->GetCqId(), taskInfo->pos, targetStream->GetCurSqPos(),
+            targetStream->GetTaskPosTail(), targetStream->GetPendingNum(), targetStream->GetSqDepth(),
+            static_cast<unsigned long long>(targetStream->GetSqBaseAddr()),
+            (targetModel == nullptr) ? UINT32_MAX : targetModel->Id_(), static_cast<uint32_t>(taskInfo->type),
+            static_cast<uint32_t>(taskInfo->sqeNum), static_cast<uint32_t>(taskInfo->bindFlag),
+            static_cast<uint32_t>(taskInfo->isUpdateSinkSqe));
+    }
     RT_LOG(RT_LOG_DEBUG, "stream_id=%hu, task_id=%hu, current task index=%u, task group size=%u",
         streamId, taskId, taskIndex, updateTaskGroup->taskIds.size());
     return RT_ERROR_NONE;

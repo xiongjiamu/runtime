@@ -228,6 +228,11 @@ rtError_t DeviceSqCqPool::FreeSqCqToDrv(const uint32_t sqId, const uint32_t cqId
 
         const rtError_t error = device_->Driver_()->NormalSqCqFree(device_->Id_(), device_->DevGetTsId(), drvFlag, sqId, cqId);
         ERROR_RETURN(error, "Failed to free sq cq, retCode=0x%#x.", static_cast<uint32_t>(error));
+    } else {
+        RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_RES_LEAK] skip free SqCq because device running down, device_id=%u, "
+            "ts_id=%u, sq_id=%u, cq_id=%u, dev_state=%u, dev_status=%#x.",
+            device_->Id_(), device_->DevGetTsId(), sqId, cqId, device_->GetDevRunningState(),
+            static_cast<uint32_t>(device_->GetDevStatus()));
     }
 
     return RT_ERROR_NONE;

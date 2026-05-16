@@ -52,8 +52,27 @@ CaptureModel::~CaptureModel() noexcept
     const std::list<Stream *> streamsCpy(StreamList_());
     // all stream need unbind first
     for (Stream * const streamObj : streamsCpy) {
-        (void)UnBindSqPerStream(streamObj);
-        (void)DelStream(streamObj);
+        const rtError_t unbindRet = UnBindSqPerStream(streamObj);
+        if (unbindRet != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "[ACLGRAPH_RES_LEAK] CaptureModel destructor unbind failed but continue "
+                "del/insert/destroy, device_id=%u, ts_id=%u, model_id=%u, stream_id=%d, sq_id=%u, cq_id=%u, "
+                "bind_flag=%d, ts_bind=%d, model_num=%u, dev_state=%u, dev_status=%#x, retCode=%#x.",
+                Context_()->Device_()->Id_(), Context_()->Device_()->DevGetTsId(), Id_(), streamObj->Id_(),
+                streamObj->GetSqId(), streamObj->GetCqId(), static_cast<int32_t>(streamObj->GetBindFlag()),
+                static_cast<int32_t>(streamObj->IsTsBind()), static_cast<uint32_t>(streamObj->GetModelNum()),
+                Context_()->Device_()->GetDevRunningState(),
+                static_cast<uint32_t>(Context_()->Device_()->GetDevStatus()), static_cast<uint32_t>(unbindRet));
+        }
+        const rtError_t delRet = DelStream(streamObj);
+        if (delRet != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "[ACLGRAPH_RES_LEAK] CaptureModel destructor del stream failed but continue "
+                "insert/destroy, device_id=%u, ts_id=%u, model_id=%u, stream_id=%d, sq_id=%u, cq_id=%u, "
+                "bind_flag=%d, ts_bind=%d, model_num=%u, retCode=%#x.",
+                Context_()->Device_()->Id_(), Context_()->Device_()->DevGetTsId(), Id_(), streamObj->Id_(),
+                streamObj->GetSqId(), streamObj->GetCqId(), static_cast<int32_t>(streamObj->GetBindFlag()),
+                static_cast<int32_t>(streamObj->IsTsBind()), static_cast<uint32_t>(streamObj->GetModelNum()),
+                static_cast<uint32_t>(delRet));
+        }
         Context_()->InsertStreamList(streamObj);
     }
 
@@ -483,6 +502,14 @@ rtError_t CaptureModel::BuildSqCq(Stream * const exeStream)
     const uint32_t streamNum = static_cast<uint32_t>(StreamList_().size());
     COND_RETURN_AND_MSG_OUTER(streamNum == 0U, RT_ERROR_INVALID_VALUE, ErrorCode::EE1009, std::to_string(Id_()),
         "The current aclgraph model running instance neither contains any executable task nor contains any executable stream");
+    RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_UPDATE_DIAG] build sqcq begin, device_id=%u, ts_id=%u, model_id=%u, "
+        "exe_stream_id=%d, stream_num=%u, is_load_complete=%u, is_need_update_end_graph=%u, "
+        "free_sqcq=%u, total_sqcq=%u.",
+        Context_()->Device_()->Id_(), Context_()->Device_()->DevGetTsId(), Id_(),
+        (exeStream == nullptr) ? -1 : exeStream->Id_(), streamNum, static_cast<uint32_t>(IsModelLoadComplete()),
+        static_cast<uint32_t>(isNeedUpdateEndGraph_),
+        Context_()->Device_()->GetDeviceSqCqManage()->GetSqCqPoolFreeResNum(),
+        Context_()->Device_()->GetDeviceSqCqManage()->GetSqCqPoolTotalResNum());
 
     if (!IsModelLoadComplete()) {
         Stream *origCaptureStream = GetOriginalCaptureStream();
@@ -518,6 +545,12 @@ rtError_t CaptureModel::BuildSqCq(Stream * const exeStream)
         Id_(), streamNum, Context_()->Device_()->GetDeviceSqCqManage()->GetSqCqPoolFreeResNum(),
         Context_()->Device_()->GetDeviceSqCqManage()->GetSqCqPoolTotalResNum(),
         static_cast<uint32_t>(error));
+    for (uint32_t index = 0U; index < streamNum; index++) {
+        RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_UPDATE_DIAG] build sqcq alloc result, device_id=%u, ts_id=%u, "
+            "model_id=%u, index=%u, sq_id=%u, cq_id=%u, sq_depth=%u.",
+            Context_()->Device_()->Id_(), Context_()->Device_()->DevGetTsId(), Id_(), index,
+            sqCqArray_[index].sqId, sqCqArray_[index].cqId, Context_()->Device_()->GetDevProperties().rtsqDepth);
+    }
 
     /* assign streamNum to sqCqNum_ after sq cq is allocated successfully */
     sqCqNum_ = streamNum;
@@ -533,6 +566,9 @@ rtError_t CaptureModel::BuildSqCq(Stream * const exeStream)
         DELETE_A(sqCqArray_);
         sqCqNum_ = 0U;,
         "bind sq cq failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+    RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_UPDATE_DIAG] build sqcq bind success, device_id=%u, ts_id=%u, "
+        "model_id=%u, stream_num=%u, sqCqNum=%u.",
+        Context_()->Device_()->Id_(), Context_()->Device_()->DevGetTsId(), Id_(), streamNum, sqCqNum_);
 
     /* reconstruct the model execute instr */
     SetFirstExecute(true);
@@ -570,7 +606,15 @@ void CaptureModel::DeconstructSqCq(void)
     uint32_t releaseNum = 0U;
     const std::unique_lock<std::mutex> lk(sqBindMutex_);
 
-    (void)ReleaseSqCq(releaseNum);
+    const rtError_t releaseRet = ReleaseSqCq(releaseNum);
+    if (releaseRet != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "[ACLGRAPH_RES_LEAK] CaptureModel deconstruct sqcq failed but destructor continues, "
+            "device_id=%u, ts_id=%u, model_id=%u, sqCqNum=%u, refCount=%u, releaseNum=%u, dev_state=%u, "
+            "dev_status=%#x, retCode=%#x.",
+            Context_()->Device_()->Id_(), Context_()->Device_()->DevGetTsId(), Id_(), sqCqNum_, refCount_,
+            releaseNum, Context_()->Device_()->GetDevRunningState(),
+            static_cast<uint32_t>(Context_()->Device_()->GetDevStatus()), static_cast<uint32_t>(releaseRet));
+    }
     return;
 }
 rtError_t CaptureModel::ReleaseSqCq(uint32_t &releaseNum)
@@ -589,6 +633,11 @@ rtError_t CaptureModel::ReleaseSqCq(uint32_t &releaseNum)
     error = Context_()->Device_()->GetDeviceSqCqManage()->FreeSqCqLazy(sqCqArray_, sqCqNum_);
     COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
                 "free sq cq failed, model_id=%u, retCode=%#x.", Id_(), static_cast<uint32_t>(error));
+    RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_UPDATE_DIAG] release sqcq success, device_id=%u, ts_id=%u, "
+        "model_id=%u, release_num=%u, free_sqcq=%u, total_sqcq=%u.",
+        Context_()->Device_()->Id_(), Context_()->Device_()->DevGetTsId(), Id_(), sqCqNum_,
+        Context_()->Device_()->GetDeviceSqCqManage()->GetSqCqPoolFreeResNum(),
+        Context_()->Device_()->GetDeviceSqCqManage()->GetSqCqPoolTotalResNum());
 
     releaseNum = sqCqNum_;
     DELETE_A(sqCqArray_);
@@ -652,6 +701,14 @@ rtError_t CaptureModel::BindSqCq(void)
         index++;
         RT_LOG(RT_LOG_INFO, "stream bind sq, device_id=%u, model_id=%u, stream_id=%d, sqId=%u, sqTail=%u, sqDepth=%u.",
             dev->Id_(), Id_(), stm->Id_(), stm->GetSqId(), stm->GetCurSqPos(), stm->GetSqDepth());
+        RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_UPDATE_DIAG] bind sqcq stream map, device_id=%u, ts_id=%u, "
+            "model_id=%u, stream_id=%d, sq_id=%u, cq_id=%u, sq_tail=%u, task_pos_tail=%u, pending=%u, "
+            "sq_depth=%u, sq_base=0x%llx, capture_sqe_num=%u, is_orig_capture=%u, bind_flag=%u, model_num=%u.",
+            dev->Id_(), dev->DevGetTsId(), Id_(), stm->Id_(), stm->GetSqId(), stm->GetCqId(),
+            stm->GetCurSqPos(), stm->GetTaskPosTail(), stm->GetPendingNum(), stm->GetSqDepth(),
+            static_cast<unsigned long long>(stm->GetSqBaseAddr()), stm->GetCaptureSqeNum(),
+            static_cast<uint32_t>(stm->IsOrigCaptureStream()), static_cast<uint32_t>(stm->GetBindFlag()),
+            static_cast<uint32_t>(stm->GetModelNum()));
     }
 
     /* switch stream to sq */
@@ -675,9 +732,18 @@ rtError_t CaptureModel::UnBindSqCq(void)
     /* unbind stream from model */
     for (auto stm : StreamList_()) {
         error = UnBindSqPerStream(stm);
-        COND_RETURN_ERROR((error != RT_ERROR_NONE), error,
-            "model unbind stream failed, device_id=%u, model_id=%u, stream_id=%d, retCode=%#x.",
-            dev->Id_(), Id_(), stm->Id_(), static_cast<uint32_t>(error));
+        if (error != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "[ACLGRAPH_RES_LEAK] CaptureModel unbind sqcq stream failed, device_id=%u, "
+                "ts_id=%u, model_id=%u, stream_id=%d, sq_id=%u, cq_id=%u, bind_flag=%d, ts_bind=%d, "
+                "model_num=%u, dev_state=%u, dev_status=%#x, retCode=%#x.",
+                dev->Id_(), dev->DevGetTsId(), Id_(), stm->Id_(), stm->GetSqId(), stm->GetCqId(),
+                static_cast<int32_t>(stm->GetBindFlag()), static_cast<int32_t>(stm->IsTsBind()),
+                static_cast<uint32_t>(stm->GetModelNum()), dev->GetDevRunningState(),
+                static_cast<uint32_t>(dev->GetDevStatus()), static_cast<uint32_t>(error));
+            COND_RETURN_ERROR(true, error,
+                "model unbind stream failed, device_id=%u, model_id=%u, stream_id=%d, retCode=%#x.",
+                dev->Id_(), Id_(), stm->Id_(), static_cast<uint32_t>(error));
+        }
     }
 
     for (uint32_t index = 0U; index < sqCqNum_; index++) {
@@ -697,6 +763,13 @@ rtError_t CaptureModel::UnBindSqCq(void)
 
     /* stream reset sq cq info */
     for (auto stm : StreamList_()) {
+        RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_UPDATE_DIAG] unbind sqcq reset stream, device_id=%u, ts_id=%u, "
+            "model_id=%u, stream_id=%d, old_sq_id=%u, old_cq_id=%u, old_sq_tail=%u, old_task_pos_tail=%u, "
+            "old_pending=%u, bind_flag=%u, ts_bind=%u, model_num=%u.",
+            dev->Id_(), dev->DevGetTsId(), Id_(), stm->Id_(), stm->GetSqId(), stm->GetCqId(),
+            stm->GetCurSqPos(), stm->GetTaskPosTail(), stm->GetPendingNum(),
+            static_cast<uint32_t>(stm->GetBindFlag()), static_cast<uint32_t>(stm->IsTsBind()),
+            static_cast<uint32_t>(stm->GetModelNum()));
         stm->ResetSqCq();
     }
 

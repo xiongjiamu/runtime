@@ -554,6 +554,15 @@ rtError_t Context::TearDownStream(Stream *stm, bool flag) const
     NULL_PTR_RETURN_MSG(stm, RT_ERROR_STREAM_NULL);
     bool isDelSelfStream = false;
 
+    if (stm->Model_() != nullptr) {
+        RT_LOG(RT_LOG_ERROR, "[ACLGRAPH_RES_LEAK] stream teardown blocked because stream is still bound, "
+            "device_id=%u, ts_id=%u, stream_id=%d, model_id=%u, sq_id=%u, cq_id=%u, bind_flag=%d, "
+            "ts_bind=%d, model_num=%u, dev_state=%u, dev_status=%#x.",
+            device_->Id_(), device_->DevGetTsId(), stm->Id_(), stm->Model_()->Id_(), stm->GetSqId(),
+            stm->GetCqId(), static_cast<int32_t>(stm->GetBindFlag()), static_cast<int32_t>(stm->IsTsBind()),
+            static_cast<uint32_t>(stm->GetModelNum()), device_->GetDevRunningState(),
+            static_cast<uint32_t>(device_->GetDevStatus()));
+    }
     COND_RETURN_ERROR_MSG_INNER(stm->Model_() != nullptr, RT_ERROR_STREAM_MODEL,
         "Tear down stream failed, stream is bound, stream_id=%d, model_id=%u, retCode=%#x.",
         stm->Id_(), stm->Model_()->Id_(), RT_ERROR_STREAM_INVALID);
@@ -1328,6 +1337,15 @@ ERROR_RETURN:
 rtError_t Context::StreamDestroy(Stream * const stm, bool flag)
 {
     rtError_t error;
+    if ((stm != nullptr) && (stm->GetBindFlag() || stm->IsTsBind() || (stm->GetModelNum() != 0U))) {
+        RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_RES_LEAK] StreamDestroy called with model binding state, device_id=%u, "
+            "ts_id=%u, stream_id=%d, sq_id=%u, cq_id=%u, bind_flag=%d, ts_bind=%d, model_num=%u, "
+            "dev_state=%u, dev_status=%#x, force_flag=%d.",
+            device_->Id_(), device_->DevGetTsId(), stm->Id_(), stm->GetSqId(), stm->GetCqId(),
+            static_cast<int32_t>(stm->GetBindFlag()), static_cast<int32_t>(stm->IsTsBind()),
+            static_cast<uint32_t>(stm->GetModelNum()), device_->GetDevRunningState(),
+            static_cast<uint32_t>(device_->GetDevStatus()), static_cast<int32_t>(flag));
+    }
     std::unique_lock<std::mutex> taskLock(streamLock_);
     streams_.remove(stm);
     taskLock.unlock();
@@ -1613,7 +1631,13 @@ rtError_t Context::ModelDestroy(Model *mdl)
 
     modelLock_.Lock();
     ResetEmbeddedInnerHandle<Model>(mdl);
-    (void)mdl->TearDown();
+    const rtError_t teardownRet = mdl->TearDown();
+    if (teardownRet != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "[ACLGRAPH_RES_LEAK] ModelDestroy teardown failed but delete model, device_id=%u, "
+            "ts_id=%u, model_id=%u, model_type=%u, retCode=%#x.",
+            device_->Id_(), device_->DevGetTsId(), mdl->Id_(), static_cast<uint32_t>(mdl->GetModelType()),
+            static_cast<uint32_t>(teardownRet));
+    }
     models_.remove(mdl);
     modelLock_.Unlock();
     DELETE_O(mdl);

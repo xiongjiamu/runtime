@@ -693,6 +693,7 @@ rtError_t Context::StreamBeginTaskUpdate(Stream * const stm, TaskGroup * handle)
     COND_RETURN_OUT_ERROR_MSG_CALL(stm->GetTaskGroupStatus() != StreamTaskGroupStatus::NONE,
         RT_ERROR_STREAM_TASKGRP_STATUS, "Unable to start update tasks because the stream is busy.");
 
+    NULL_PTR_RETURN_MSG(handle, RT_ERROR_INVALID_VALUE);
     COND_RETURN_ERROR_MSG_INNER(handle->isUpdate,
         RT_ERROR_STREAM_TASKGRP_STATUS, "The handle only can be updated by one stream.");
 
@@ -701,6 +702,14 @@ rtError_t Context::StreamBeginTaskUpdate(Stream * const stm, TaskGroup * handle)
         static_cast<uint32_t>(ret), stm->GetTaskGroupStatus());
 
     stm->SetUpdateTaskGroup(handle);
+    const uint16_t firstStreamId = handle->taskIds.empty() ? UINT16_MAX : handle->taskIds.front().first;
+    const uint16_t firstTaskId = handle->taskIds.empty() ? UINT16_MAX : handle->taskIds.front().second;
+    const uint16_t lastStreamId = handle->taskIds.empty() ? UINT16_MAX : handle->taskIds.back().first;
+    const uint16_t lastTaskId = handle->taskIds.empty() ? UINT16_MAX : handle->taskIds.back().second;
+    RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_UPDATE_DIAG] begin task update, device_id=%u, update_stream_id=%d, "
+        "task_group=%p, total=%zu, first=(%hu,%hu), last=(%hu,%hu).",
+        stm->Device_()->Id_(), stm->Id_(), handle, handle->taskIds.size(),
+        firstStreamId, firstTaskId, lastStreamId, lastTaskId);
     RT_LOG(RT_LOG_INFO, "Success to begin update tasks, stream_id=%d.", stm->Id_());
     return RT_ERROR_NONE;
 }
@@ -721,6 +730,9 @@ rtError_t Context::StreamEndTaskUpdate(Stream * const stm) const
         "Update tasks failed, stream_id=%d, total=%zu, success=%zu, failed=%zu.",
         stm->Id_(), updateTaskGroup->taskIds.size(), taskIndex, (updateTaskGroup->taskIds.size() - taskIndex));
 
+    RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_UPDATE_DIAG] end task update, device_id=%u, update_stream_id=%d, "
+        "task_group=%p, total=%zu, success=%zu.",
+        stm->Device_()->Id_(), stm->Id_(), updateTaskGroup, updateTaskGroup->taskIds.size(), taskIndex);
     stm->ResetUpdateTaskGroup();
     RT_LOG(RT_LOG_INFO, "stream_id=%d update tasks result: total=%zu, success=%zu, remain=%zu",
         stm->Id_(), updateTaskGroup->taskIds.size(), taskIndex, (updateTaskGroup->taskIds.size() - taskIndex));

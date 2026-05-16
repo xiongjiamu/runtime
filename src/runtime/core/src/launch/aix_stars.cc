@@ -42,6 +42,14 @@ TIMESTAMP_EXTERN(rtKernelLaunchWithHandle_SubMit);
 TIMESTAMP_EXTERN(rtLaunchKernel_SubMit);
 
 namespace {
+bool NeedAclGraphUpdateDiagLog(const uint32_t taskId)
+{
+    constexpr uint32_t diagLowTaskId = 8U;
+    constexpr uint32_t diagSampleInterval = 512U;
+    return (taskId <= diagLowTaskId) ||
+        ((diagSampleInterval != 0U) && ((taskId % diagSampleInterval) == 0U));
+}
+
 rtError_t InternalLaunchKernelPrepare(Context * const ctx, Kernel *&registeredKernel, Program *&prog,
     rtKernelAttrType &kernelAttrType, Module *&mdl, const void * const stubFunc, uint64_t &addr1, uint64_t &addr2,
     void * const progHandle, const uint64_t tilingKey, uint32_t &prefetchCnt1, uint32_t &prefetchCnt2)
@@ -164,6 +172,22 @@ rtError_t InternalUpdateTaskPrepare(const Context * const ctx, TaskInfo * const 
         updateTask->u.aicTaskInfo.updateSqeOffset = 0U;
     }
 
+    if (NeedAclGraphUpdateDiagLog(updateTask->id)) {
+        RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_UPDATE_DIAG] prepare update kernel, device_id=%u, update_stream_id=%d, "
+            "target_stream_id=%d, target_task_id=%hu, target_sq_id=%u, target_cq_id=%u, target_pos=%u, "
+            "target_sq_tail=%u, target_task_pos_tail=%u, target_pending=%u, target_sq_depth=%u, "
+            "target_sq_base=0x%llx, update_sqe_offset=%u, target_model_id=%u, mix_type=%u, func_type=%u, "
+            "kernel_attr=%d.",
+            device->Id_(), stm->Id_(), updateTask->stream->Id_(), updateTask->id,
+            updateTask->stream->GetSqId(), updateTask->stream->GetCqId(), updateTask->pos,
+            updateTask->stream->GetCurSqPos(), updateTask->stream->GetTaskPosTail(),
+            updateTask->stream->GetPendingNum(), updateTask->stream->GetSqDepth(),
+            static_cast<unsigned long long>(updateTask->stream->GetSqBaseAddr()),
+            updateTask->u.aicTaskInfo.updateSqeOffset, updateTask->stream->Model_()->Id_(),
+            static_cast<uint32_t>(updateTask->u.aicTaskInfo.kernel->GetMixType()),
+            updateTask->u.aicTaskInfo.kernel->GetFuncType(),
+            updateTask->u.aicTaskInfo.kernel->GetKernelAttrType());
+    }
     return RT_ERROR_NONE;
 }
 
@@ -203,6 +227,15 @@ rtError_t InternalUpdateMixKernelTask(const Context * const ctx, TaskInfo * cons
     aicTaskInfo->oldArgHandle = nullptr;
 
     error = device->SubmitTask(rtMemcpyAsyncTask, ctx->TaskGenCallback_());
+    if (NeedAclGraphUpdateDiagLog(updateTask->id) || (error != RT_ERROR_NONE)) {
+        RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_UPDATE_DIAG] submit mix update h2d task, device_id=%u, "
+            "update_stream_id=%d, update_task_id=%hu, update_task_pos=%u, update_sq_id=%u, "
+            "target_stream_id=%d, target_task_id=%hu, target_sq_id=%u, target_cq_id=%u, target_pos=%u, "
+            "target_addr=%p, copy_size=%llu, submit_ret=%#x.",
+            device->Id_(), stm->Id_(), rtMemcpyAsyncTask->id, rtMemcpyAsyncTask->pos, stm->GetSqId(),
+            updateTask->stream->Id_(), updateTask->id, updateTask->stream->GetSqId(), updateTask->stream->GetCqId(),
+            updateTask->pos, dstContextAddr, copySize, static_cast<uint32_t>(error));
+    }
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "device_id=%u, stream_id=%d, allocSize=%u, retCode=%#x.",
             device->Id_(), stm->Id_(), copySize, error);
@@ -252,6 +285,15 @@ rtError_t InternalUpdateNormalKernelTaskH2DSubmitComm(const Context * const ctx,
     aicTaskInfo->oldArgHandle = nullptr;
 
     error = device->SubmitTask(rtMemcpyAsyncTask, ctx->TaskGenCallback_());
+    if (NeedAclGraphUpdateDiagLog(updateTask->id) || (error != RT_ERROR_NONE)) {
+        RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_UPDATE_DIAG] submit normal update h2d task, device_id=%u, "
+            "update_stream_id=%d, update_task_id=%hu, update_task_pos=%u, update_sq_id=%u, "
+            "target_stream_id=%d, target_task_id=%hu, target_sq_id=%u, target_cq_id=%u, target_pos=%u, "
+            "target_addr=%p, copy_size=%llu, submit_ret=%#x.",
+            device->Id_(), stm->Id_(), rtMemcpyAsyncTask->id, rtMemcpyAsyncTask->pos, stm->GetSqId(),
+            updateTask->stream->Id_(), updateTask->id, updateTask->stream->GetSqId(), updateTask->stream->GetCqId(),
+            updateTask->pos, targetAddrOfUpdatedSqe, allocSize, static_cast<uint32_t>(error));
+    }
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "device_id=%u, stream_id=%d, allocSize=%u, retCode=%#x.",
             device->Id_(), stm->Id_(), allocSize, error);
@@ -299,6 +341,15 @@ rtError_t InternalUpdateNormalKernelTaskD2HSubmit(const Context * const ctx, Tas
     }
 
     error = device->SubmitTask(rtMemcpyAsyncTask, ctx->TaskGenCallback_());
+    if (NeedAclGraphUpdateDiagLog(updateTask->id) || (error != RT_ERROR_NONE)) {
+        RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_UPDATE_DIAG] submit normal update d2h task, device_id=%u, "
+            "update_stream_id=%d, update_task_id=%hu, update_task_pos=%u, update_sq_id=%u, "
+            "target_stream_id=%d, target_task_id=%hu, target_sq_id=%u, target_cq_id=%u, target_pos=%u, "
+            "sqe_dev_buf=%p, copy_size=%zu, submit_ret=%#x.",
+            device->Id_(), stm->Id_(), rtMemcpyAsyncTask->id, rtMemcpyAsyncTask->pos, stm->GetSqId(),
+            updateTask->stream->Id_(), updateTask->id, updateTask->stream->GetSqId(), updateTask->stream->GetCqId(),
+            updateTask->pos, sqeDevBuf, copySize, static_cast<uint32_t>(error));
+    }
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "device_id=%u, stream_id=%d, allocSize=%u, retCode=%#x.",
             device->Id_(), stm->Id_(), allocSize, error);
@@ -415,6 +466,16 @@ rtError_t InternalLaunchUpdateKernelSubmit(Context * const ctx, TaskInfo * const
         SetArgs(updateTask, result.kerArgs, argsInfo->argsSize, nullptr);
         model->ReplaceArgHandle(static_cast<uint32_t>(updateTask->stream->Id_()), updateTask->id, result.handle);
         result.handle = nullptr;
+    }
+
+    if (NeedAclGraphUpdateDiagLog(updateTask->id)) {
+        RT_LOG(RT_LOG_WARNING, "[ACLGRAPH_UPDATE_DIAG] launch update submit, device_id=%u, update_stream_id=%d, "
+            "target_stream_id=%d, target_task_id=%hu, target_sq_id=%u, target_cq_id=%u, target_pos=%u, "
+            "target_sq_tail=%u, target_pending=%u, target_model_id=%u, update_arg_handle=%p, old_arg_handle=%p.",
+            ctx->Device_()->Id_(), stm->Id_(), updateTask->stream->Id_(), updateTask->id,
+            updateTask->stream->GetSqId(), updateTask->stream->GetCqId(), updateTask->pos,
+            updateTask->stream->GetCurSqPos(), updateTask->stream->GetPendingNum(), model->Id_(),
+            updateArgHandle, updateTask->u.aicTaskInfo.oldArgHandle);
     }
 
     rtError_t error = RT_ERROR_NONE;

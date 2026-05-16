@@ -91,7 +91,17 @@ Model::~Model() noexcept
 
     const std::list<Stream *> streamsCpy(streams_);
     for (Stream * const streamObj : streamsCpy) {
-        (void)UnbindStream(streamObj, false);
+        const rtError_t unbindRet = UnbindStream(streamObj, true);
+        if (unbindRet != RT_ERROR_NONE) {
+            RT_LOG(RT_LOG_ERROR, "[ACLGRAPH_RES_LEAK] Model destructor force unbind failed but continue, "
+                "device_id=%u, ts_id=%u, model_id=%u, stream_id=%d, sq_id=%u, cq_id=%u, bind_flag=%d, "
+                "ts_bind=%d, model_num=%u, dev_state=%u, dev_status=%#x, retCode=%#x.",
+                context_->Device_()->Id_(), context_->Device_()->DevGetTsId(), Id_(), streamObj->Id_(),
+                streamObj->GetSqId(), streamObj->GetCqId(), static_cast<int32_t>(streamObj->GetBindFlag()),
+                static_cast<int32_t>(streamObj->IsTsBind()), static_cast<uint32_t>(streamObj->GetModelNum()),
+                context_->Device_()->GetDevRunningState(), static_cast<uint32_t>(context_->Device_()->GetDevStatus()),
+                static_cast<uint32_t>(unbindRet));
+        }
         if (streamObj->GetModelNum() == 0 && !(streamObj->IsAutoSplitSq() && streamObj->IsSlaveStream())) {
             context_->InsertStreamList(streamObj);
         }
@@ -553,6 +563,15 @@ rtError_t Model::ModelUnBindTaskSubmit(Stream * const streamIn, const bool force
     (void)ModelMaintainceTaskInit(maintainceTask, MMT_STREAM_DEL, this, streamIn, RT_MODEL_HEAD_STREAM, 0U);
 
     rtError_t error = context_->Device_()->SubmitTask(maintainceTask);
+    if ((force) && (error != RT_ERROR_NONE)) {
+        RT_LOG(RT_LOG_ERROR, "[ACLGRAPH_RES_LEAK] force model unbind submit failed but continue, device_id=%u, "
+            "ts_id=%u, model_id=%u, stream_id=%d, sq_id=%u, cq_id=%u, ctrl_stream_id=%d, bind_flag=%d, "
+            "ts_bind=%d, model_num=%u, dev_state=%u, dev_status=%#x, retCode=%#x.",
+            dev->Id_(), dev->DevGetTsId(), Id_(), streamIn->Id_(), streamIn->GetSqId(), streamIn->GetCqId(),
+            defaultStream->Id_(), static_cast<int32_t>(streamIn->GetBindFlag()),
+            static_cast<int32_t>(streamIn->IsTsBind()), static_cast<uint32_t>(streamIn->GetModelNum()),
+            dev->GetDevRunningState(), static_cast<uint32_t>(dev->GetDevStatus()), static_cast<uint32_t>(error));
+    }
     if ((!force) && (error != RT_ERROR_NONE)) {
         (void)devTaskFactory->Recycle(maintainceTask);
         streams_.push_front(streamIn);
@@ -562,6 +581,13 @@ rtError_t Model::ModelUnBindTaskSubmit(Stream * const streamIn, const bool force
     }
     error = (context_->DefaultStream_())->Synchronize();
     if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "[ACLGRAPH_RES_LEAK] model unbind sync failed, device_id=%u, ts_id=%u, "
+            "model_id=%u, stream_id=%d, sq_id=%u, cq_id=%u, ctrl_stream_id=%d, force=%d, bind_flag=%d, "
+            "ts_bind=%d, model_num=%u, dev_state=%u, dev_status=%#x, retCode=%#x.",
+            dev->Id_(), dev->DevGetTsId(), Id_(), streamIn->Id_(), streamIn->GetSqId(), streamIn->GetCqId(),
+            defaultStream->Id_(), static_cast<int32_t>(force), static_cast<int32_t>(streamIn->GetBindFlag()),
+            static_cast<int32_t>(streamIn->IsTsBind()), static_cast<uint32_t>(streamIn->GetModelNum()),
+            dev->GetDevRunningState(), static_cast<uint32_t>(dev->GetDevStatus()), static_cast<uint32_t>(error));
         streams_.push_front(streamIn);
         return error;
     }

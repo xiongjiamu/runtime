@@ -188,15 +188,39 @@ rtError_t CtrlSQ::SendModelUnbindMsg(Model * const mdl, Stream * const streamIn,
     param.taskType = TS_TASK_TYPE_MODEL_MAINTAINCE;
     param.modelMaintenanceParam = { MMT_STREAM_DEL, mdl, streamIn, RT_MODEL_HEAD_STREAM, 0U };
     rtError_t error = CreateCtrlMsg(RtCtrlMsgType::RT_CTRL_MSG_MODEL_UNBIND_STREAM, param);
+    if ((force) && (error != RT_ERROR_NONE)) {
+        RT_LOG(RT_LOG_ERROR, "[ACLGRAPH_RES_LEAK] force ctrlsq model unbind send failed but continue, "
+            "device_id=%u, ts_id=%u, model_id=%u, stream_id=%d, sq_id=%u, cq_id=%u, bind_flag=%d, "
+            "ts_bind=%d, model_num=%u, dev_state=%u, dev_status=%#x, retCode=%#x.",
+            device_->Id_(), device_->DevGetTsId(), mdl->Id_(), streamIn->Id_(), streamIn->GetSqId(),
+            streamIn->GetCqId(), static_cast<int32_t>(streamIn->GetBindFlag()),
+            static_cast<int32_t>(streamIn->IsTsBind()), static_cast<uint32_t>(streamIn->GetModelNum()),
+            device_->GetDevRunningState(), static_cast<uint32_t>(device_->GetDevStatus()),
+            static_cast<uint32_t>(error));
+    }
     if ((!force) && (error != RT_ERROR_NONE)) {
         mdl->ModelPushFrontStream(streamIn);
         ERROR_RETURN_MSG_INNER(error, "Ctrl msg send failed, retCode=%#x", static_cast<uint32_t>(error));
         return error;
     }
-    error = WaitComplete();
-    if (error != RT_ERROR_NONE) {
+    const rtError_t waitRet = WaitComplete();
+    if (waitRet != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "[ACLGRAPH_RES_LEAK] ctrlsq model unbind wait failed, device_id=%u, ts_id=%u, "
+            "model_id=%u, stream_id=%d, sq_id=%u, cq_id=%u, force=%d, bind_flag=%d, ts_bind=%d, "
+            "model_num=%u, dev_state=%u, dev_status=%#x, retCode=%#x.",
+            device_->Id_(), device_->DevGetTsId(), mdl->Id_(), streamIn->Id_(), streamIn->GetSqId(),
+            streamIn->GetCqId(), static_cast<int32_t>(force), static_cast<int32_t>(streamIn->GetBindFlag()),
+            static_cast<int32_t>(streamIn->IsTsBind()), static_cast<uint32_t>(streamIn->GetModelNum()),
+            device_->GetDevRunningState(), static_cast<uint32_t>(device_->GetDevStatus()),
+            static_cast<uint32_t>(waitRet));
         mdl->ModelPushFrontStream(streamIn);
-        ERROR_RETURN_MSG_INNER(error, "Ctrl msg wait failed, retCode=%#x", static_cast<uint32_t>(error));
+        ERROR_RETURN_MSG_INNER(waitRet, "Ctrl msg wait failed, retCode=%#x", static_cast<uint32_t>(waitRet));
+    }
+    if (error != RT_ERROR_NONE) {
+        RT_LOG(RT_LOG_ERROR, "[ACLGRAPH_RES_LEAK] mark stream ts unbound after failed ctrlsq model unbind, "
+            "device_id=%u, ts_id=%u, model_id=%u, stream_id=%d, sq_id=%u, cq_id=%u, force=%d, sendRet=%#x.",
+            device_->Id_(), device_->DevGetTsId(), mdl->Id_(), streamIn->Id_(), streamIn->GetSqId(),
+            streamIn->GetCqId(), static_cast<int32_t>(force), static_cast<uint32_t>(error));
     }
     streamIn->SetIsTsBind(false);
     return RT_ERROR_NONE;
