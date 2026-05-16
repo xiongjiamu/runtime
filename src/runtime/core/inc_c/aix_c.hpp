@@ -16,21 +16,19 @@ namespace cce {
 namespace runtime {
     struct rtStreamLaunchKernelV2ExtendArgs_t {
         const rtArgsEx_t *argsInfo;
-        const rtTaskCfgInfo_t *cfgInfo;
-        const LaunchTaskCfgInfo_t *launchTaskCfg;
         const TaskCfg *taskCfg;
     };
 
-    rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreDim, const rtArgsEx_t *argsInfo,
-        Stream *stm, const uint32_t flag, const rtTaskCfgInfo_t * const cfgInfo);
+rtError_t StreamLaunchKernelV1(const void * const stubFunc, const uint32_t coreDim, const rtArgsEx_t *argsInfo,
+        Stream *stm, const TaskCfg * const taskCfg, const bool isLaunchVec);
     rtError_t StreamLaunchKernelWithHandle(void * const progHandle, const uint64_t tilingKey, const uint32_t coreDim,
-        const rtArgsEx_t *argsInfo, Stream *stm, const uint32_t flag, const rtTaskCfgInfo_t * const cfgInfo = nullptr);
+        const rtArgsEx_t *argsInfo, Stream *stm, const TaskCfg * const taskCfg = nullptr, const bool isLaunchVec = false);
     rtError_t StreamLaunchKernelV2(Kernel * const kernel, const uint32_t coreDim, Stream *stm,
-        const rtStreamLaunchKernelV2ExtendArgs_t * const extendAgrs);
+        const rtStreamLaunchKernelV2ExtendArgs_t * const extendAgrs, const bool isLaunchVec = false);
+    rtError_t UpdateTaskPrepare(Context *ctx, TaskInfo *updateTask, const Kernel *kernel, const Stream *stm);
+    rtError_t LaunchUpdateKernelSubmit(Context *ctx, TaskInfo *updateTask, Stream *stm, const rtArgsEx_t *argsInfo,
+        StarsArgLoaderResult &result);
     rtError_t UpdateDavidKernelTaskSubmit(TaskInfo * const updateTask, Stream * const stm, uint32_t sqeLen = 1U);
-    rtError_t ConstructStreamLaunchKernelV2ExtendArgs(const rtArgsEx_t *argsInfo,
-        const rtTaskCfgInfo_t * const cfgInfo, const LaunchTaskCfgInfo_t * const launchTaskCfg,
-        const TaskCfg * const taskCfg, rtStreamLaunchKernelV2ExtendArgs_t *extendArgs);
     rtError_t CheckAndGetTotalShareMemorySize(const Kernel * const kernel, uint32_t dynamicShareMemSize, uint32_t &simtDcuSmSize);
 
 }  // namespace runtime

@@ -313,7 +313,9 @@ rtError_t rtKernelLaunch(const void *stubFunc, uint32_t numBlocks, void *args, u
     argsInfo.isNoNeedH2DCopy = (curStm->NonSupportModelCompile()) || (curStm->GetModelNum() == 0U) ? 0U : 1U;
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    const rtError_t ret = apiInstance->KernelLaunch(stubFunc, numBlocks, &argsInfo,exeStream, 0U, nullptr);
+    TaskCfg taskCfg = {};
+    (void)ConvertTaskCfgInfoToTaskCfg(taskCfg, nullptr);
+    const rtError_t ret = apiInstance->KernelLaunch(stubFunc, numBlocks, &argsInfo, exeStream, &taskCfg);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunch);
     launchArg.argCount = 0U;
@@ -400,7 +402,14 @@ rtError_t rtKernelLaunchWithFlag(const void *stubFunc, uint32_t numBlocks, rtArg
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks, argsInfo, exeStream, flags, nullptr);
+    TaskCfg taskCfg = {};
+    rtTaskCfgInfo_t mergedCfg = {};
+    if (cfgInfo != nullptr) {
+        mergedCfg = *cfgInfo;
+    }
+    mergedCfg.dumpflag = static_cast<uint8_t>(flags);
+    (void)ConvertTaskCfgInfoToTaskCfg(taskCfg, &mergedCfg);
+    const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks, argsInfo, exeStream, &taskCfg);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunch);
     launchArg.argCount = 0U;
@@ -428,7 +437,14 @@ rtError_t rtKernelLaunchWithFlagV2(const void *stubFunc, uint32_t numBlocks, rtA
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
-    const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks, argsInfo, exeStream, flags, cfgInfo);
+    TaskCfg taskCfg = {};
+    rtTaskCfgInfo_t mergedCfg = {};
+    if (cfgInfo != nullptr) {
+        mergedCfg = *cfgInfo;
+    }
+    mergedCfg.dumpflag = static_cast<uint8_t>(flags);
+    (void)ConvertTaskCfgInfoToTaskCfg(taskCfg, &mergedCfg);
+    const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks, argsInfo, exeStream, &taskCfg);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunchWithFlagV2);
     launchArg.argCount = 0U;
@@ -3931,10 +3947,15 @@ rtError_t rtVectorCoreKernelLaunch(const void *stubFunc, uint32_t numBlocks, rtA
 
     TIMESTAMP_BEGIN(rtKernelLaunch);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
+    rtTaskCfgInfo_t mergedCfg = {};
+    if (cfgInfo != nullptr) {
+        mergedCfg = *cfgInfo;
+    }
+    mergedCfg.dumpflag = static_cast<uint8_t>(flags);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
     const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks,
-        argsInfo, exeStream, flags, cfgInfo, true);
+        argsInfo, exeStream, &mergedCfg, true);
     (void)AwdStopThreadWatchdog(watchDogHandle);
     TIMESTAMP_END(rtKernelLaunch);
     launchArg.argCount = 0U;

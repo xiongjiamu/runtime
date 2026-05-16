@@ -488,37 +488,6 @@ rtError_t ApiImpl::QueryFunctionRegistered(const char_t * const stubName)
 }
 
 rtError_t ApiImpl::KernelLaunch(const void * const stubFunc, const uint32_t coreDim,
-    const rtArgsEx_t * const argsInfo, Stream * const stm, const uint32_t flag,
-    const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
-{
-    Context * const curCtx = CurrentContext();
-    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
-
-    Stream *curStm = stm;
-    if (curStm == nullptr) {
-        curStm = curCtx->DefaultStream_();
-        NULL_STREAM_PTR_RETURN_MSG(curStm);
-    }
-    COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
-        "stream " + std::to_string(curStm->Id_()));
-
-    if ((flag & RT_KERNEL_DUMPFLAG) != 0U) {
-        // adc: kernel dump depend on aicpu sd
-        ERROR_RETURN_MSG_INNER(Runtime::Instance()->StartAicpuSd(curCtx->Device_()),
-            "kernel launch with kernel dump flag failed, check and start tsd open aicpu sd error.");
-    }
-
-    TaskCfg taskCfg = {};
-
-    if (cfgInfo != nullptr) {
-        taskCfg.isBaseValid = 1U;
-        taskCfg.base = *cfgInfo;
-    }
-
-    return curCtx->LaunchKernel(stubFunc, coreDim, argsInfo, curStm, flag, &taskCfg, isLaunchVec);
-}
-
-rtError_t ApiImpl::KernelLaunchWithHandle(void * const hdl, const uint64_t tilingKey, const uint32_t coreDim,
     const rtArgsEx_t * const argsInfo, Stream * const stm,
     const rtTaskCfgInfo_t * const cfgInfo, const bool isLaunchVec)
 {
@@ -533,13 +502,15 @@ rtError_t ApiImpl::KernelLaunchWithHandle(void * const hdl, const uint64_t tilin
     COND_RETURN_AND_MSG_INVALID_CONTEXT(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT, 
         "stream " + std::to_string(curStm->Id_()));
 
-    uint32_t flag = RT_KERNEL_DEFAULT;
-    if ((cfgInfo != nullptr) &&
-        ((cfgInfo->dumpflag == RT_KERNEL_DUMPFLAG) || (cfgInfo->dumpflag == RT_FUSION_KERNEL_DUMPFLAG))) {
-        flag = static_cast<uint32_t>(cfgInfo->dumpflag);
-        RT_LOG(RT_LOG_WARNING, "dumpflag set %u.", flag);
+    if ((cfgInfo != nullptr) && ((cfgInfo->dumpflag & RT_KERNEL_DUMPFLAG) != 0U)) {
+        // adc: kernel dump depend on aicpu sd
+        ERROR_RETURN_MSG_INNER(Runtime::Instance()->StartAicpuSd(curCtx->Device_()),
+            "kernel launch with kernel dump flag failed, check and start tsd open aicpu sd error.");
     }
-    return curCtx->LaunchKernelWithHandle(hdl, tilingKey, coreDim, argsInfo, curStm, flag, cfgInfo, isLaunchVec);
+
+    TaskCfg taskCfg = {};
+    (void)ConvertTaskCfgInfoToTaskCfg(taskCfg, cfgInfo);
+    return StreamLaunchKernelV1(stubFunc, coreDim, argsInfo, curStm, &taskCfg, isLaunchVec);
 }
 
 rtError_t ApiImpl::KernelLaunchEx(const char_t * const opName, const void * const args, const uint32_t argsSize,
@@ -1266,21 +1237,19 @@ rtError_t ApiImpl::LaunchKernel(Kernel * const kernel, uint32_t blockDim, const 
         return RT_ERROR_KERNEL_INVALID;
     }
     TaskCfg taskCfg = {};
+<<<<<<< HEAD
     if (cfgInfo != nullptr) {
         taskCfg.isBaseValid = 1U;
         taskCfg.base = *cfgInfo;
     }
     return curCtx->LaunchKernel(kernel, blockDim, argsInfo, curStm, &taskCfg);
-}
-
-rtError_t ApiImpl::LaunchKernelV3(Kernel * const kernel, const rtArgsEx_t * const argsInfo,
-    Stream * const stm, const rtLaunchConfig_t * const launchConfig)
-{
-    UNUSED(kernel);
-    UNUSED(argsInfo);
-    UNUSED(stm);
-    UNUSED(launchConfig);
-    return RT_ERROR_NONE;
+=======
+    (void)ConvertTaskCfgInfoToTaskCfg(taskCfg, cfgInfo);
+    rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+    launchKernelExtendArgs.argsInfo = argsInfo;
+    launchKernelExtendArgs.taskCfg = &taskCfg;
+    return StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs);
+>>>>>>> a0822004 (refactor: 统一 KernelLaunch/AicTaskInit 参数传递机制)
 }
 
 rtError_t ApiImpl::DatadumpInfoLoad(const void * const dumpInfo, const uint32_t length, const uint32_t flag)
