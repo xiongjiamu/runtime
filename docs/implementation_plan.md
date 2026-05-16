@@ -2,7 +2,7 @@
 
 ## 1. 需求背景
 
-新增 `aclrtLaunchSIMTKernelWithArgsArray` 接口，与 `aclrtLaunchKernelWithArgsArray` 功能类似，但隐式地在核函数参数左侧插入 6 个 uint32_t 参数（blockDim.z, blockDim.y, blockDim.x, gridDim.z, gridDim.y, gridDim.x）。
+新增 `aclrtLaunchSIMTKernelWithArgsArray` 和 `aclrtLaunchSIMTKernelWithHostArgs` 两个接口，与 `aclrtLaunchKernelWithArgsArray` 功能类似，但隐式地在核函数参数左侧插入 6 个 uint32_t 参数（blockDim.z, blockDim.y, blockDim.x, gridDim.z, gridDim.y, gridDim.x）。
 
 
 ## 2. 类型定义
