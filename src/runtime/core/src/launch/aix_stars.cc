@@ -592,7 +592,7 @@ rtError_t StreamLaunchKernelV2(Kernel *kernel, const uint32_t coreDim, Stream *s
     kernel->SetPrefetchCnt1_(prefetchCnt1);
     kernel->SetPrefetchCnt2_(prefetchCnt2);
 
-    if (extendAgrs->simtArgs != nullptr) {
+    if (extendAgrs->simtArgsArray != nullptr || extendAgrs->simtArgsHost != nullptr) {
         aicTask->simtParamOffset = SIMT_IMPLICIT_PARAM_SIZE;
     }
 

@@ -258,7 +258,8 @@ rtError_t ApiErrorDecorator::CheckArgsWithType(const Kernel *kernel, const RtArg
             }
             break;
         }
-        case RT_SIMT_ARGS_ARRAY: {
+        case RT_SIMT_ARGS_ARRAY: // fall through
+        case RT_SIMT_ARGS_HOST: {
             COND_RETURN_WARN(kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU,
                 RT_ERROR_FEATURE_NOT_SUPPORT, "aicpu kernel not support.");
             COND_RETURN_AND_MSG_OUTER(!kernel->HasParamSummary(), RT_ERROR_INVALID_VALUE,

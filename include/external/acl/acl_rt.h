@@ -4949,6 +4949,28 @@ ACL_FUNC_VISIBILITY aclError aclrtLaunchSIMTKernelWithArgsArray(
 
 /**
  * @ingroup AscendCL
+ * @brief launch SIMT kernel with host args
+ *
+ * @param [in] func  kernel handle
+ * @param [in] gridDim  grid dimensions
+ * @param [in] blockDim  block dimensions
+ * @param [in] stream  associated stream
+ * @param [in] cfg  configuration information
+ * @param [in] hostArgs  host args data pointer
+ * @param [in] argsSize  size of host args
+ * @param [in] placeHolderArray  place holder info array
+ * @param [in] placeHolderNum  number of place holders
+ * @retval ACL_SUCCESS The function is successfully executed.
+ * @retval OtherValues Failure
+ */
+ACL_FUNC_VISIBILITY aclError aclrtLaunchSIMTKernelWithHostArgs(
+    void *func, dim3 gridDim, dim3 blockDim,
+    aclrtStream stream, aclrtLaunchKernelCfg *cfg,
+    void *hostArgs, size_t argsSize,
+    aclrtPlaceHolderInfo *placeHolderArray, size_t placeHolderNum);
+
+/**
+ * @ingroup AscendCL
  * @brief get context overflowAddr
  * @param [out] overflowAddr  current ctx's overflowAddr to be get
  * @retval ACL_SUCCESS The function is successfully executed.

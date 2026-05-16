@@ -1,4 +1,4 @@
-# aclrtLaunchSIMTKernelWithArgsArray 接口实现方案
+# SIMT Kernel Launch 接口实现方案
 
 ## 1. 需求背景
 
@@ -28,18 +28,26 @@ typedef struct {
 
 ### 2.3 扩展 RtArgsWithType — `src/runtime/core/inc/args/args_inner.h`
 
-新增枚举值 + 扩展结构体，同时定义隐式参数常量供全局复用：
-
 ```c
 // SIMT 隐式参数常量
 constexpr uint32_t SIMT_IMPLICIT_PARAM_COUNT = 6;
 constexpr uint32_t SIMT_IMPLICIT_PARAM_SIZE = SIMT_IMPLICIT_PARAM_COUNT * sizeof(uint32_t);
 
-// 新增：SIMT kernel参数描述
-struct SimtArgs {
+// SIMT kernel参数描述（args array 模式）
+struct SimtArgsArray {
     rtDim3 gridDim;
     rtDim3 blockDim;
-    void **argsArrayInfo;  // 用户传入的原始args（不含隐式参数）
+    void **argsArrayInfo;
+};
+
+// SIMT kernel参数描述（host args 模式，新增）
+struct SimtArgsHost {
+    rtDim3 gridDim;
+    rtDim3 blockDim;
+    void *hostArgs;
+    uint32_t argsSize;
+    rtPlaceHolderInfo_t *placeHolderArray;
+    uint32_t placeHolderNum;
 };
 
 enum ArgsType : int32_t {
@@ -47,7 +55,8 @@ enum ArgsType : int32_t {
     RT_ARGS_CPU_EX,
     RT_ARGS_HANDLE,
     RT_ARGS_ARRAY,
-    RT_SIMT_ARGS_ARRAY,   // 新增
+    RT_SIMT_ARGS_ARRAY,   // args array 模式
+    RT_SIMT_ARGS_HOST,    // host args 模式（新增）
     RT_ARGS_MAX
 };
 
@@ -58,7 +67,8 @@ struct RtArgsWithType {
         rtCpuKernelArgs_t *cpuArgsInfo;
         RtArgsHandle *argHandle;
         void **argsArrayInfo;
-        SimtArgs *simtArgs;  // 新增，仅RT_SIMT_ARGS_ARRAY时有效
+        SimtArgsArray *simtArgsArray;  // 原名 simtArgs，仅 RT_SIMT_ARGS_ARRAY 时有效
+        SimtArgsHost *simtArgsHost;    // 新增，仅 RT_SIMT_ARGS_HOST 时有效
     } args;
 };
 ```
@@ -256,7 +266,7 @@ case RT_SIMT_ARGS_ARRAY: {
     rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
     launchKernelExtendArgs.argsInfo = &argsEx;
     launchKernelExtendArgs.taskCfg = &taskCfg;
-    launchKernelExtendArgs.simtArgs = argsWithType->args.simtArgs;
+    launchKernelExtendArgs.simtArgsArray = argsWithType->args.simtArgsArray;
     error = StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs, isVecLaunch);
     break;
 }
@@ -273,7 +283,7 @@ case RT_SIMT_ARGS_ARRAY: {
     rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
     ConstructStreamLaunchKernelV2ExtendArgs(&nonCpuArgsInfo, nullptr, nullptr,
         &taskCfg, &launchKernelExtendArgs);
-    launchKernelExtendArgs.simtArgs = argsWithType->args.simtArgs;
+    launchKernelExtendArgs.simtArgsArray = argsWithType->args.simtArgsArray;
     error = StreamLaunchKernelV2(kernel, coreDim, stm, &launchKernelExtendArgs);
     break;
 }
@@ -296,7 +306,7 @@ case RT_ARGS_ARRAY: {
 
 ### 4.6 扩展 David 层 — `aix_c.hpp` / `aix_c.cc`
 
-在 `rtStreamLaunchKernelV2ExtendArgs_t` 中新增 `simtArgs` 字段：
+在 `rtStreamLaunchKernelV2ExtendArgs_t` 中新增 `simtArgsArray` 和 `simtArgsHost` 字段：
 
 ```cpp
 struct rtStreamLaunchKernelV2ExtendArgs_t {
@@ -305,19 +315,20 @@ struct rtStreamLaunchKernelV2ExtendArgs_t {
     const LaunchTaskCfgInfo_t *launchTaskCfg;
     const TaskCfg *taskCfg;
     void **argsArray;
-    SimtArgs *simtArgs;  // 新增，non-null时代表SIMT kernel启动
+    SimtArgsArray *simtArgsArray;  // 原名 simtArgs，non-null时代表SIMT args array模式
+    SimtArgsHost *simtArgsHost;    // 新增，non-null时代表SIMT host args模式
 };
 ```
 
-在 `StreamLaunchKernelV2`（`aix_c.cc:527`）中新增分支，优先走 `simtArgs` 路径（`argsSize` 已在调用方 `ApiImplDavid::LaunchKernelV2` 中预填到 `argsInfo`，此处直接复用）：
+在 `StreamLaunchKernelV2`（`aix_c.cc:527`）中新增分支，优先走 `simtArgsArray` 路径（`argsSize` 已在调用方 `ApiImplDavid::LaunchKernelV2` 中预填到 `argsInfo`，此处直接复用）：
 
 ```cpp
-if (extendAgrs->simtArgs != nullptr) {
-    // SIMT路径：调用重载的LoadArgsFromArray
+if (extendAgrs->simtArgsArray != nullptr) {
+    // SIMT args array路径：调用重载的LoadArgsFromArray
     uint32_t totalArgsSize = argsInfo->argsSize;
     useArgPool = useArgPool && (totalArgsSize <= STM_ARG_POOL_COPY_SIZE);
     error = static_cast<DavidStream *>(dstStm)->LoadSimtArgsFromArray(
-        useArgPool, kernel, extendAgrs->simtArgs, &result);
+        useArgPool, kernel, extendAgrs->simtArgsArray, &result);
 } else if (extendAgrs->argsArray != nullptr) {
 ```
 
@@ -458,7 +469,8 @@ rtError_t LoadSimtArgsFromArray(const bool useArgPool,
 ### 4.8 ApiErrorDecorator::CheckArgsWithType 新增 case — `api_error.cc`
 
 ```cpp
-case RT_SIMT_ARGS_ARRAY: {
+case RT_SIMT_ARGS_ARRAY:
+case RT_SIMT_ARGS_HOST: {
     COND_RETURN_WARN(kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU,
         RT_ERROR_FEATURE_NOT_SUPPORT, "aicpu kernel not support.");
     COND_RETURN_AND_MSG_OUTER(!kernel->HasParamSummary(), RT_ERROR_INVALID_VALUE,
@@ -494,11 +506,11 @@ static rtError_t LoadArgsForStreamLaunchV2(
     Stream *stm)
 {
     rtError_t error = RT_ERROR_NONE;
-    if (extendAgrs->simtArgs != nullptr) {
+    if (extendAgrs->simtArgsArray != nullptr) {
         uint32_t totalArgsSize = argsInfo->argsSize;
         useArgPool = useArgPool && (totalArgsSize <= STM_ARG_POOL_COPY_SIZE);
         error = static_cast<DavidStream *>(dstStm)->LoadSimtArgsFromArray(
-            useArgPool, kernel, extendAgrs->simtArgs, &result);
+            useArgPool, kernel, extendAgrs->simtArgsArray, &result);
     } else if (extendAgrs->argsArray != nullptr) {
         uint64_t paramTotalSize = kernel->GetParamTotalSize();
         useArgPool = useArgPool && (paramTotalSize <= STM_ARG_POOL_COPY_SIZE);
@@ -543,7 +555,7 @@ struct AicTaskInfo {
 ```cpp
     SetArgsAix(stm, argsInfo, kernelTask, &result);
     aicTask->comm.argsSize = argsInfo->argsSize;
-    if (extendAgrs->simtArgs != nullptr) {
+    if (extendAgrs->simtArgsArray != nullptr) {
         aicTask->simtParamOffset = SIMT_IMPLICIT_PARAM_SIZE;
     }
 ```
@@ -557,12 +569,12 @@ struct AicTaskInfo {
     kernel->SetPrefetchCnt1_(prefetchCnt1);
     kernel->SetPrefetchCnt2_(prefetchCnt2);
 
-    if (extendAgrs->simtArgs != nullptr) {
+    if (extendAgrs->simtArgsArray != nullptr) {
         aicTask->simtParamOffset = SIMT_IMPLICIT_PARAM_SIZE;
     }
 ```
 
-对应的调用方（`api_impl.cc` `RT_SIMT_ARGS_ARRAY` case）需将 `simtArgs` 传入 `launchKernelExtendArgs`，并改用 `StreamLaunchKernelV2` 直调（而非通过 `curCtx->LaunchKernel`），见 4.4 更新。
+对应的调用方（`api_impl.cc` `RT_SIMT_ARGS_ARRAY` case）需将 `simtArgsArray` 传入 `launchKernelExtendArgs`，并改用 `StreamLaunchKernelV2` 直调（而非通过 `curCtx->LaunchKernel`），见 4.4 更新。
 
 **Step 3：Stars V1 (AICore) 路径 SQE 构造**（`davinci_kernel_task.cc`，`ConstructAICoreSqeForDavinciTask` 中 L730）
 
@@ -629,16 +641,60 @@ const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args) + aicTaskInfo->simtPa
 | 24 | `src/runtime/core/src/task/task_info/davinci/davinci_kernel_task_v200_base.cc` | David V200 SQE param_addr 加 `simtParamOffset` 补偿（含 AICore/AIV/Mix 三路径）|
 | 25 | `src/runtime/core/src/launch/aix_stars.cc` | 标准路径 `StreamLaunchKernelV2` 设 `simtParamOffset`（4.11 Step 2b）|
 
+**`aclrtLaunchSIMTKernelWithHostArgs` 新增文件清单（Section 11）：**
+
+| 序号 | 文件 | 修改类型 |
+|------|------|----------|
+| 28 | `src/runtime/core/inc/args/args_inner.h` | 新增 `SimtArgsHost`、`RT_SIMT_ARGS_HOST` |
+| 29 | `src/runtime/core/inc_c/aix_c.hpp` | 新增 `simtArgsHost` 字段 |
+| 30 | `src/runtime/core/src/kernel/args/para_convertor.hpp` | 新增 `ConvertSimtHostArgsToArgsEx` 声明 |
+| 31 | `src/runtime/core/src/kernel/args/para_convertor.cc` | 实现 `ConvertSimtHostArgsToArgsEx` |
+| 32 | `src/runtime/api/api_c_standard_soc.cc` | 新增 `rtLaunchSIMTKernelWithHostArgs` |
+| 33 | `src/runtime/api/api_c_tiny_stub.cc` | 新增存根 |
+| 34 | `src/inc/runtime/rt_inner_task.h` | 新增 `rtLaunchSIMTKernelWithHostArgs` 声明 |
+| 35 | `src/runtime/core/src/api_impl/api_impl.cc` | 新增 `RT_SIMT_ARGS_HOST` case |
+| 36 | `src/runtime/core/src/api_impl/api_impl_david.cc` | 新增 `RT_SIMT_ARGS_HOST` case |
+| 37 | `src/runtime/core/src/api_impl/api_error.cc` | 合并 `RT_SIMT_ARGS_ARRAY`/`RT_SIMT_ARGS_HOST` case |
+| 38 | `src/runtime/core/src/launch/aix_stars.cc` | simtParamOffset 新增 `simtArgsHost` 检查 |
+| 39 | `src/runtime/core/src/launch/aix_starsv2.cc` | args load 路径和 simtParamOffset 新增 `simtArgsHost` 检查 |
+| 40 | `src/runtime/core/src/kernel/arg_loader/stars_arg_manager.hpp` | 新增 `LoadSimtHostArgs` 纯虚函数 |
+| 41 | `src/runtime/core/src/kernel/arg_loader/arg_manage_pcie.cc` | 新增 `PcieArgManage::LoadSimtHostArgs` |
+| 42 | `src/runtime/core/src/kernel/arg_loader/arg_manage_ub.cc` | 新增 `UbArgManage::LoadSimtHostArgs` |
+| 43 | `src/runtime/feature/xpu/arg_manage_xpu.cc` | 新增 `XpuArgManage::LoadSimtHostArgs` 存根 |
+| 44 | `src/runtime/core/src/stream/stream_david.hpp` | 新增 `LoadSimtHostArgs` 转发函数 |
+| 40 | `src/acl/aclrt_impl/kernel.cpp` | 新增 `aclrtLaunchSIMTKernelWithHostArgsImpl` |
+| 41 | `src/acl/aclrt_impl/acl_rt_wrapper.h` | 新增 wrapper 条目 |
+| 42 | `include/external/acl/acl_rt.h` | 新增 Doxygen 声明 |
+| 43 | `src/acl/common/prof_reporter.h` | 新增 `AclrtLaunchSIMTKernelWithHostArgs` |
+| 44 | `src/acl/aclrt_impl/toolchain/profiling_manager.cpp` | 新增 name 映射 |
+
 **不修改 UT 文件。**
 
 ## 8. 编码格式规范
 
 - **行宽**：不超过 120 字符。超长时换行，换行后缩进 4 个空格，或按入参对齐。
+- **一行一语句**：禁止一行写多条语句。每条语句独占一行。
+- **数字字面量类型后缀**：所有数字字面量必须带类型后缀，按实际语义选择：
+  - `uint32_t` 常量 → `0U`（而非 `0`）
+  - `uint64_t` 常量 → `0ULL`
+  - `float` 常量 → `0.0f`
+  - `int32_t` 常量 → `0`
 - **注释**：`//` 后紧跟一个空格再写注释内容，禁止多余空格。
 - **空行**：调用函数与判断该函数返回值之间不允许空行；连贯逻辑中间不得随意空行。
 - **历史代码**：禁止修改已有代码的格式、缩进、换行等历史问题。仅修改本次新增功能所需的代码行。
 - 使用仓库根目录 `.clang-format` 格式化本次修改的代码行。
 - 禁止引入与本次需求无关的纯格式化噪声。
+- **安全函数返回值检查**：所有安全函数（`memcpy_s`、`sprintf_s` 等）的返回值**必须**检查并处理，不允许直接 `(void)` 忽略。示例如下：
+  ```cpp
+  // 正确
+  errno_t ret = memcpy_s(dst, dstSize, src, srcSize);
+  if (ret != EOK) {
+      // 错误处理
+  }
+  
+  // 错误 —— 禁止
+  (void)memcpy_s(dst, dstSize, src, srcSize);
+  ```
 
 ## 9. 风险与待确认
 
@@ -668,3 +724,447 @@ const uint64_t addr = RtPtrToValue(aicTaskInfo->comm.args) + aicTaskInfo->simtPa
 |------|------|----------|
 | 26 | `docs/03_api_ref/14_Kernel加载与执行.md` | 新增 `aclrtLaunchSIMTKernelWithArgsArray` API 参考文档 |
 | 27 | `docs/03_api_ref/25_数据类型及其操作接口.md` | 新增 `dim3` 数据类型参考文档 |
+
+## 11. aclrtLaunchSIMTKernelWithHostArgs 接口设计
+
+### 11.1 概述
+
+新增 ACL 接口 `aclrtLaunchSIMTKernelWithHostArgs`，支持以 hostArgs 方式启动 SIMT kernel。
+
+### 11.2 接口签名
+
+#### ACL 层
+
+```c
+aclError aclrtLaunchSIMTKernelWithHostArgs(
+    aclrtFuncHandle funcHandle, dim3 gridDim, dim3 blockDim,
+    aclrtStream stream, aclrtLaunchKernelCfg *cfg,
+    void *hostArgs, size_t argsSize,
+    aclrtPlaceHolderInfo *placeHolderArray, size_t placeHolderNum);
+```
+
+#### RTS 层
+
+```c
+rtError_t rtLaunchSIMTKernelWithHostArgs(
+    void *func, rtDim3 gridDim, rtDim3 blockDim,
+    rtStream_t stm, rtKernelLaunchCfg_t *cfg,
+    void *hostArgs, uint32_t argsSize,
+    rtPlaceHolderInfo_t *placeHolderArray, uint32_t placeHolderNum);
+```
+
+### 11.3 架构图
+
+```
+ACL Layer:
+  aclrtLaunchSIMTKernelWithHostArgs (用户入口)
+    └─ aclrtLaunchSIMTKernelWithHostArgsImpl
+          └─ rtLaunchSIMTKernelWithHostArgs (RTS)
+
+RTS Layer:
+  rtLaunchSIMTKernelWithHostArgs (api_c_standard_soc.cc)
+    └─ SimtArgsHost + RtArgsWithType { type = RT_SIMT_ARGS_HOST }
+          └─ apiInstance->LaunchKernelV2
+
+Impl Layer:
+  ApiImpl::LaunchKernelV2 (api_impl.cc / api_impl_david.cc)
+    ├─ RT_SIMT_ARGS_HOST case
+    │   ├─ ConvertSimtHostArgsToArgsEx → rtArgsEx_t (含隐式参数 + hostArgs)
+    │   └─ StreamLaunchKernelV2
+    └─ aix_stars.cc / aix_starsv2.cc 中根据 simtArgsHost 设置 simtParamOffset
+```
+
+### 11.4 转换函数 ConvertSimtHostArgsToArgsEx
+
+位置：`src/runtime/core/src/kernel/args/para_convertor.{hpp,cc}`
+
+#### 声明 (para_convertor.hpp)
+
+```cpp
+rtError_t ConvertSimtHostArgsToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel, SimtArgsHost *simtArgs);
+```
+
+#### 实现逻辑 (para_convertor.cc)
+
+```
+1. combinedSize = SIMT_IMPLICIT_PARAM_SIZE + simtArgs->argsSize
+2. infoArraySize = sizeof(rtHostInputInfo_t) * simtArgs->placeHolderNum
+3. totalSize = combinedSize + infoArraySize
+4. buffer = ThreadLocalContainer::GetOrCreateArgsBuffer(totalSize)
+5. 写入 6 个隐式参数到 buffer[0..23]:
+   [blockDim.z, blockDim.y, blockDim.x, gridDim.z, gridDim.y, gridDim.x]
+6. memcpy hostArgs 到 buffer + SIMT_IMPLICIT_PARAM_SIZE
+7. argsEx.args = buffer
+8. argsEx.argsSize = combinedSize
+9. 若 placeHolderNum > 0:
+   - adjustedInfo = reinterpret_cast<rtHostInputInfo_t *>(buffer + combinedSize)
+   - 遍历 placeHolderArray，将调整后的条目写入 adjustedInfo:
+       adjustedInfo[i].addrOffset = placeHolderArray[i].addrOffset + SIMT_IMPLICIT_PARAM_SIZE
+       adjustedInfo[i].dataOffset = placeHolderArray[i].dataOffset + SIMT_IMPLICIT_PARAM_SIZE
+   - argsEx.hostInputInfoPtr = adjustedInfo
+   - argsEx.hostInputInfoNum = placeHolderNum
+10. argsEx.isNoNeedH2DCopy = 0
+```
+
+调整后的 `placeHolderArray` 紧跟在 args buffer 之后，共用一个 `ThreadLocalContainer` 分配，无需额外堆分配。
+
+### 11.5 RTS 层实现 — `api_c_standard_soc.cc`
+
+```cpp
+VISIBILITY_DEFAULT
+rtError_t rtLaunchSIMTKernelWithHostArgs(void *func, rtDim3 gridDim, rtDim3 blockDim,
+                                          rtStream_t stm, rtKernelLaunchCfg_t *cfg,
+                                          void *hostArgs, uint32_t argsSize,
+                                          rtPlaceHolderInfo_t *placeHolderArray,
+                                          uint32_t placeHolderNum)
+{
+    GLOBAL_STATE_WAIT_IF_LOCKED();
+    Api * const apiInstance = Api::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(apiInstance);
+    const Runtime * const rtInstance = Runtime::Instance();
+    NULL_RETURN_ERROR_WITH_EXT_ERRCODE(rtInstance);
+    if (IS_SUPPORT_CHIP_FEATURE(rtInstance->GetChipType(),
+            RtOptionalFeatureType::RT_FEATURE_XPU)) {
+        RT_LOG(RT_LOG_WARNING, "XPU not support rtLaunchSIMTKernelWithHostArgs");
+        return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+    }
+
+    Kernel * const kernel = RtPtrToPtr<Kernel *>(func);
+    const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
+    (void)AwdStartThreadWatchdog(watchDogHandle);
+
+    SimtArgsHost simtArgs = {};
+    simtArgs.gridDim = gridDim;
+    simtArgs.blockDim = blockDim;
+    simtArgs.hostArgs = hostArgs;
+    simtArgs.argsSize = argsSize;
+    simtArgs.placeHolderArray = placeHolderArray;
+    simtArgs.placeHolderNum = placeHolderNum;
+
+    RtArgsWithType argsWithType = {};
+    argsWithType.type = RT_SIMT_ARGS_HOST;
+    argsWithType.args.simtArgsHost = &simtArgs;
+
+    RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
+    const rtError_t ret = apiInstance->LaunchKernelV2(kernel, 0U, &argsWithType, exeStream, cfg);
+
+    (void)AwdStopThreadWatchdog(watchDogHandle);
+    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_KERNEL_INVALID, ACL_ERROR_RT_INVALID_HANDLE);
+    COND_RETURN_WITH_NOLOG(ret == RT_ERROR_FEATURE_NOT_SUPPORT, ACL_ERROR_RT_FEATURE_NOT_SUPPORT);
+    ERROR_RETURN_WITH_EXT_ERRCODE(ret);
+    return ACL_RT_SUCCESS;
+}
+```
+
+### 11.6 api_impl.cc / api_impl_david.cc 新增 RT_SIMT_ARGS_HOST case
+
+#### api_impl.cc (Stars 路径，方案已确认)
+
+```cpp
+case RT_SIMT_ARGS_HOST: {
+    rtArgsEx_t argsEx = {};
+    error = ConvertSimtHostArgsToArgsEx(argsEx, kernel, argsWithType->args.simtArgsHost);
+    if (error != RT_ERROR_NONE) {
+        break;
+    }
+    const bool isVecLaunch = (taskCfg.isExtendValid == 1U) &&
+        (taskCfg.extend.engineType == RT_ENGINE_TYPE_AIV);
+    rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+    launchKernelExtendArgs.argsInfo = &argsEx;
+    launchKernelExtendArgs.taskCfg = &taskCfg;
+    launchKernelExtendArgs.simtArgsHost = argsWithType->args.simtArgsHost;
+    error = StreamLaunchKernelV2(kernel, blockDim, curStm, &launchKernelExtendArgs, isVecLaunch);
+    break;
+}
+```
+
+#### api_impl_david.cc (David 路径，方案已确认)
+
+```cpp
+case RT_SIMT_ARGS_HOST: {
+    rtArgsEx_t nonCpuArgsInfo = {};
+    nonCpuArgsInfo.argsSize = static_cast<uint32_t>(kernel->GetParamTotalSize()) + SIMT_IMPLICIT_PARAM_SIZE;
+    rtStreamLaunchKernelV2ExtendArgs_t launchKernelExtendArgs = {};
+    ConstructStreamLaunchKernelV2ExtendArgs(&nonCpuArgsInfo, nullptr, nullptr,
+        &taskCfg, &launchKernelExtendArgs);
+    launchKernelExtendArgs.simtArgsHost = argsWithType->args.simtArgsHost;
+    error = StreamLaunchKernelV2(kernel, coreDim, stm, &launchKernelExtendArgs);
+    break;
+}
+```
+
+### 11.7 aix_stars.cc / aix_starsv2.cc 改动
+
+#### aix_stars.cc (Stars 路径)
+
+```cpp
+// simtParamOffset 判断
+if (extendAgrs->simtArgsArray != nullptr || extendAgrs->simtArgsHost != nullptr) {
+    aicTask->simtParamOffset = SIMT_IMPLICIT_PARAM_SIZE;
+}
+```
+
+#### aix_starsv2.cc (David 路径)
+
+```cpp
+// args load 路径判断
+if (extendAgrs->simtArgsArray != nullptr) {
+    error = LoadSimtArgsFromArray(useArgPool, kernel, extendAgrs->simtArgsArray, &result);
+} else if (extendAgrs->simtArgsHost != nullptr) {
+    error = LoadSimtHostArgs(useArgPool, kernel, extendAgrs->simtArgsHost, &result);
+} else if (extendAgrs->argsArray != nullptr) {
+    error = LoadArgsFromArray(useArgPool, kernel, extendAgrs->argsArray, &result);
+} else {
+    error = LoadArgsInfo(argsInfo, useArgPool, &result);
+}
+
+// simtParamOffset 判断
+if (extendAgrs->simtArgsArray != nullptr || extendAgrs->simtArgsHost != nullptr) {
+    aicTask->simtParamOffset = SIMT_IMPLICIT_PARAM_SIZE;
+}
+```
+
+### 11.8 LoadSimtHostArgs 各平台实现
+
+#### PcieArgManage — arg_manage_pcie.cc
+
+```cpp
+rtError_t PcieArgManage::LoadSimtHostArgs(const bool useArgPool,
+    const Kernel *kernel, SimtArgsHost *simtArgs, StarsArgLoaderResult *result)
+{
+    uint32_t totalArgsSize = SIMT_IMPLICIT_PARAM_SIZE + simtArgs->argsSize;
+
+    rtError_t error = AllocCopyPtr(totalArgsSize, useArgPool, LoadPolicy::LP_GENERIC, result);
+    if (error != RT_ERROR_NONE) {
+        return error;
+    }
+
+    size_t infoSize = sizeof(rtHostInputInfo_t) * simtArgs->placeHolderNum;
+    void *argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(
+        static_cast<uint64_t>(totalArgsSize + infoSize));
+    if (argsBuffer == nullptr) {
+        FreeFail(result);
+        return RT_ERROR_MEMORY_ALLOCATION;
+    }
+
+    uint32_t implicitData[SIMT_IMPLICIT_PARAM_COUNT] = {
+        simtArgs->blockDim.z, simtArgs->blockDim.y, simtArgs->blockDim.x,
+        simtArgs->gridDim.z,  simtArgs->gridDim.y,  simtArgs->gridDim.x
+    };
+    errno_t ret = memcpy_s(argsBuffer, totalArgsSize, implicitData, SIMT_IMPLICIT_PARAM_SIZE);
+    if (ret != EOK) {
+        FreeFail(result);
+        return RT_ERROR_SEC_HANDLE;
+    }
+    ret = memcpy_s(static_cast<char *>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE,
+                   simtArgs->argsSize, simtArgs->hostArgs, simtArgs->argsSize);
+    if (ret != EOK) {
+        FreeFail(result);
+        return RT_ERROR_SEC_HANDLE;
+    }
+
+    if (simtArgs->placeHolderNum > 0) {
+        rtHostInputInfo_t *adjustedInfo = reinterpret_cast<rtHostInputInfo_t *>(
+            static_cast<char *>(argsBuffer) + totalArgsSize);
+        for (uint32_t i = 0; i < simtArgs->placeHolderNum; i++) {
+            adjustedInfo[i].addrOffset = simtArgs->placeHolderArray[i].addrOffset
+                                         + SIMT_IMPLICIT_PARAM_SIZE;
+            adjustedInfo[i].dataOffset = simtArgs->placeHolderArray[i].dataOffset
+                                         + SIMT_IMPLICIT_PARAM_SIZE;
+        }
+        UpdateAddrField(result->kerArgs, argsBuffer,
+                        simtArgs->placeHolderNum, adjustedInfo);
+    }
+
+    return H2DArgCopy(result, argsBuffer, totalArgsSize);
+}
+```
+
+#### UbArgManage — arg_manage_ub.cc
+
+```cpp
+rtError_t UbArgManage::LoadSimtHostArgs(const bool useArgPool,
+    const Kernel *kernel, SimtArgsHost *simtArgs, StarsArgLoaderResult *result)
+{
+    uint32_t totalArgsSize = SIMT_IMPLICIT_PARAM_SIZE + simtArgs->argsSize;
+
+    rtError_t error = AllocCopyPtr(totalArgsSize, useArgPool, LoadPolicy::LP_GENERIC, result);
+    if (error != RT_ERROR_NONE) {
+        return error;
+    }
+
+    void *argsBuffer = result->hostAddr;
+
+    uint32_t implicitData[SIMT_IMPLICIT_PARAM_COUNT] = {
+        simtArgs->blockDim.z, simtArgs->blockDim.y, simtArgs->blockDim.x,
+        simtArgs->gridDim.z,  simtArgs->gridDim.y,  simtArgs->gridDim.x
+    };
+    errno_t ret = memcpy_s(argsBuffer, totalArgsSize, implicitData, SIMT_IMPLICIT_PARAM_SIZE);
+    if (ret != EOK) {
+        FreeFail(result);
+        return RT_ERROR_SEC_HANDLE;
+    }
+    ret = memcpy_s(static_cast<char *>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE,
+                   simtArgs->argsSize, simtArgs->hostArgs, simtArgs->argsSize);
+    if (ret != EOK) {
+        FreeFail(result);
+        return RT_ERROR_SEC_HANDLE;
+    }
+
+    if (simtArgs->placeHolderNum > 0) {
+        size_t infoSize = sizeof(rtHostInputInfo_t) * simtArgs->placeHolderNum;
+        rtHostInputInfo_t *adjustedInfo = static_cast<rtHostInputInfo_t *>(
+            ThreadLocalContainer::GetOrCreateArgsBuffer(infoSize));
+        for (uint32_t i = 0; i < simtArgs->placeHolderNum; i++) {
+            adjustedInfo[i].addrOffset = simtArgs->placeHolderArray[i].addrOffset
+                                         + SIMT_IMPLICIT_PARAM_SIZE;
+            adjustedInfo[i].dataOffset = simtArgs->placeHolderArray[i].dataOffset
+                                         + SIMT_IMPLICIT_PARAM_SIZE;
+        }
+        UpdateAddrField(result->kerArgs, argsBuffer,
+                        simtArgs->placeHolderNum, adjustedInfo);
+    }
+
+    return ParseArgsCpyWqe(result, totalArgsSize);
+}
+```
+
+#### XpuArgManage — arg_manage_xpu.cc
+
+```cpp
+rtError_t XpuArgManage::LoadSimtHostArgs(const bool useArgPool,
+    const Kernel *kernel, SimtArgsHost *simtArgs, StarsArgLoaderResult *result)
+{
+    UNUSED(useArgPool); UNUSED(kernel); UNUSED(simtArgs); UNUSED(result);
+    return RT_ERROR_FEATURE_NOT_SUPPORT;
+}
+```
+
+#### DavidStream 转发函数 — stream_david.hpp
+
+```cpp
+rtError_t LoadSimtHostArgs(const bool useArgPool,
+    const Kernel *kernel, SimtArgsHost *simtArgs, StarsArgLoaderResult *result)
+{
+    if (argManage_ != nullptr) {
+        return argManage_->LoadSimtHostArgs(useArgPool, kernel, simtArgs, result);
+    }
+    result->kerArgs = nullptr;
+    return RT_ERROR_NONE;
+}
+```
+
+#### StarsArgManager 基类 — stars_arg_manager.hpp
+
+```cpp
+virtual rtError_t LoadSimtHostArgs(
+    const bool useArgPool, const Kernel* kernel, SimtArgsHost* simtArgs,
+    StarsArgLoaderResult* result) = 0;
+```
+
+### 11.9 TinyStub
+
+位置：`src/runtime/api/api_c_tiny_stub.cc`
+
+```cpp
+VISIBILITY_DEFAULT
+rtError_t rtLaunchSIMTKernelWithHostArgs(void *func, rtDim3 gridDim, rtDim3 blockDim,
+                                          rtStream_t stm, rtKernelLaunchCfg_t *cfg,
+                                          void *hostArgs, uint32_t argsSize,
+                                          rtPlaceHolderInfo_t *placeHolderArray,
+                                          uint32_t placeHolderNum)
+{
+    UNUSED(func); UNUSED(gridDim); UNUSED(blockDim);
+    UNUSED(stm); UNUSED(cfg);
+    UNUSED(hostArgs); UNUSED(argsSize);
+    UNUSED(placeHolderArray); UNUSED(placeHolderNum);
+    return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+}
+```
+
+### 11.10 RT 头文件声明
+
+位置：`src/inc/runtime/rt_inner_task.h`（在 `rtLaunchSIMTKernelWithArgsArray` 下方）
+
+```cpp
+RTS_API rtError_t rtLaunchSIMTKernelWithHostArgs(void *func, rtDim3 gridDim, rtDim3 blockDim,
+                                                  rtStream_t stm, rtKernelLaunchCfg_t *cfg,
+                                                  void *hostArgs, uint32_t argsSize,
+                                                  rtPlaceHolderInfo_t *placeHolderArray,
+                                                  uint32_t placeHolderNum);
+```
+
+### 11.11 ACL 层封装
+
+#### kernel.cpp — 实现函数
+
+位置：`src/acl/aclrt_impl/kernel.cpp`
+
+```cpp
+aclError aclrtLaunchSIMTKernelWithHostArgsImpl(aclrtFuncHandle funcHandle, dim3 gridDim, dim3 blockDim,
+                                                aclrtStream stream, aclrtLaunchKernelCfg *cfg,
+                                                void *hostArgs, size_t argsSize,
+                                                aclrtPlaceHolderInfo *placeHolderArray,
+                                                size_t placeHolderNum)
+{
+    ACL_PROFILING_REG(acl::AclProfType::AclrtLaunchSIMTKernelWithHostArgs);
+    ACL_LOG_INFO("Start to execute aclrtLaunchSIMTKernelWithHostArgs");
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(funcHandle);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(hostArgs);
+
+    rtDim3 rtGridDim = {gridDim.x, gridDim.y, gridDim.z};
+    rtDim3 rtBlockDim = {blockDim.x, blockDim.y, blockDim.z};
+
+    const rtError_t rtErr = rtLaunchSIMTKernelWithHostArgs(
+        funcHandle, rtGridDim, rtBlockDim, stream,
+        reinterpret_cast<rtKernelLaunchCfg_t *>(cfg),
+        hostArgs, static_cast<uint32_t>(argsSize),
+        reinterpret_cast<rtPlaceHolderInfo_t *>(placeHolderArray),
+        static_cast<uint32_t>(placeHolderNum));
+    if (rtErr != ACL_RT_SUCCESS) {
+        if (rtErr == ACL_ERROR_RT_INVALID_HANDLE) {
+            ACL_LOG_WARN("rtLaunchSIMTKernelWithHostArgs func is invalid, runtime result = %d.", rtErr);
+            return ACL_ERROR_RT_INVALID_HANDLE;
+        } else if (rtErr == ACL_ERROR_RT_FEATURE_NOT_SUPPORT) {
+            ACL_LOG_WARN("rtLaunchSIMTKernelWithHostArgs not support, runtime result = %d.", rtErr);
+            return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
+        } else {
+            ACL_LOG_CALL_ERROR("rtLaunchSIMTKernelWithHostArgs failed, runtime result = %d.", rtErr);
+            return ACL_GET_ERRCODE_RTS(rtErr);
+        }
+    }
+    return ACL_SUCCESS;
+}
+```
+
+#### acl_rt_wrapper.h
+
+```cpp
+_(aclError, aclrtLaunchSIMTKernelWithHostArgs,
+  (void * func, dim3 gridDim, dim3 blockDim, aclrtStream stream, aclrtLaunchKernelCfg * cfg,
+   void * hostArgs, size_t argsSize, aclrtPlaceHolderInfo * placeHolderArray, size_t placeHolderNum),
+  (func, gridDim, blockDim, stream, cfg, hostArgs, argsSize, placeHolderArray, placeHolderNum)) \
+```
+
+#### acl_rt.h
+
+Doxygen 声明（参考 `aclrtLaunchSIMTKernelWithArgsArray` 风格），位置在 `aclrtLaunchSIMTKernelWithArgsArray` 下方。
+
+#### prof_reporter.h + profiling_manager.cpp
+
+prof_reporter.h:
+```cpp
+AclrtLaunchSIMTKernelWithHostArgs,
+```
+
+profiling_manager.cpp:
+```cpp
+{AclProfType::AclrtLaunchSIMTKernelWithHostArgs, "aclrtLaunchSIMTKernelWithHostArgs"},
+```
+
+### 11.12 未完成设计项
+
+- [x] `ConvertSimtHostArgsToArgsEx` 中临时 `rtHostInputInfo_t` 数组的内存管理方式 → 用 ThreadLocalContainer 连续分配
+- [x] **David 路径（PCIe/UB）的 args 加载策略** → 新增 `LoadSimtHostArgs` 虚函数，各平台独立实现
+- [ ] ACL 层 Doxygen 注释内容
+- [ ] API 参考文档更新（docs/03_api_ref/14_Kernel加载与执行.md）

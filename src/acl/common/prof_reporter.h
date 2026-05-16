@@ -311,6 +311,8 @@ namespace acl {
         AclrtLaunchKernelWithArgsArray,
         AclrtLaunchSIMTKernelWithArgsArray,
         AclrtFunctionGetParamCount,
+        AclrtLaunchSIMTKernelWithHostArgs,
+
         AclrtFunctionGetParamInfo,
         AclrtMemsetD32,      
         AclrtMemsetD32Async, 
