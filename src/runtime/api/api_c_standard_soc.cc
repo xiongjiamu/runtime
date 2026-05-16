@@ -44,8 +44,6 @@ TIMESTAMP_EXTERN(rtMemsetD32Async);
 }
 }
 
-
-
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus

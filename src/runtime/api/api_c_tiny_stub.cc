@@ -1277,8 +1277,12 @@ VISIBILITY_DEFAULT
 rtError_t rtLaunchSIMTKernelWithArgsArray(void *func, rtDim3 gridDim, rtDim3 blockDim,
                                           rtStream_t stm, rtKernelLaunchCfg_t *cfg, void **args)
 {
-    UNUSED(func); UNUSED(gridDim); UNUSED(blockDim);
-    UNUSED(stm); UNUSED(cfg); UNUSED(args);
+    UNUSED(func);
+    UNUSED(gridDim);
+    UNUSED(blockDim);
+    UNUSED(stm);
+    UNUSED(cfg);
+    UNUSED(args);
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 
@@ -1288,9 +1292,15 @@ rtError_t rtLaunchSIMTKernelWithHostArgs(void *func, rtDim3 gridDim, rtDim3 bloc
                                           uint32_t argsSize, rtPlaceHolderInfo_t *placeHolderArray,
                                           uint32_t placeHolderNum)
 {
-    UNUSED(func); UNUSED(gridDim); UNUSED(blockDim);
-    UNUSED(stm); UNUSED(cfg);
-    UNUSED(hostArgs); UNUSED(argsSize); UNUSED(placeHolderArray); UNUSED(placeHolderNum);
+    UNUSED(func);
+    UNUSED(gridDim);
+    UNUSED(blockDim);
+    UNUSED(stm);
+    UNUSED(cfg);
+    UNUSED(hostArgs);
+    UNUSED(argsSize);
+    UNUSED(placeHolderArray);
+    UNUSED(placeHolderNum);
     return ACL_ERROR_RT_FEATURE_NOT_SUPPORT;
 }
 #ifdef __cplusplus
