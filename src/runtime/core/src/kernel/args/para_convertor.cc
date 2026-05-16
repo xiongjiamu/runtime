@@ -216,12 +216,11 @@ rtError_t ConvertSimtArgsArrayToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel,
     errno_t ret = memcpy_s(argsBuffer, combinedSize, implicitData, SIMT_IMPLICIT_PARAM_SIZE);
     if (ret != EOK) {
         RT_LOG(RT_LOG_ERROR, "memcpy_s implicit params failed, ret=%d.", ret);
-        return RT_ERROR_INTERNAL;
+        return RT_ERROR_SEC_HANDLE;
     }
 
     void * const argsStart = static_cast<uint8_t *>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE;
-    rtError_t error = CopyKernelParamsToBuffer(static_cast<uint8_t *>(argsStart),
-        paramTotalSize, kernel, simtArgs->argsArrayInfo);
+    rtError_t error = CopyKernelParamsToBuffer(kernel, simtArgs->argsArrayInfo, argsStart);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "CopyKernelParamsToBuffer failed, error=%#x.",
             static_cast<uint32_t>(error));
@@ -257,14 +256,14 @@ rtError_t ConvertSimtHostArgsToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel, 
     errno_t ret = memcpy_s(writePtr, combinedSize, implicitData, SIMT_IMPLICIT_PARAM_SIZE);
     if (ret != EOK) {
         RT_LOG(RT_LOG_ERROR, "memcpy_s implicit params failed, ret=%d.", ret);
-        return RT_ERROR_INTERNAL;
+        return RT_ERROR_SEC_HANDLE;
     }
     writePtr += SIMT_IMPLICIT_PARAM_SIZE;
 
     ret = memcpy_s(writePtr, combinedSize - SIMT_IMPLICIT_PARAM_SIZE, simtArgs->hostArgs, simtArgs->argsSize);
     if (ret != EOK) {
         RT_LOG(RT_LOG_ERROR, "memcpy_s hostArgs failed, ret=%d.", ret);
-        return RT_ERROR_INTERNAL;
+        return RT_ERROR_SEC_HANDLE;
     }
 
     for (uint32_t i = 0; i < paramOffsetNum; i++) {
@@ -282,9 +281,9 @@ rtError_t ConvertSimtHostArgsToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel, 
             adjustedHostInputSize);
         if (ret != EOK) {
             RT_LOG(RT_LOG_ERROR, "memcpy_s placeHolderArray failed, ret=%d.", ret);
-            return RT_ERROR_INTERNAL;
+            return RT_ERROR_SEC_HANDLE;
         }
-        argsEx.hostInputInfo = reinterpret_cast<rtHostInputInfo_t *>(writePtr);
+        argsEx.hostInputInfoPtr = reinterpret_cast<rtHostInputInfo_t *>(writePtr);
     }
 
     return RT_ERROR_NONE;
