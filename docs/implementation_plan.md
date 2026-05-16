@@ -469,15 +469,27 @@ rtError_t LoadSimtArgsFromArray(const bool useArgPool,
 ### 4.8 ApiErrorDecorator::CheckArgsWithType 新增 case — `api_error.cc`
 
 ```cpp
-case RT_SIMT_ARGS_ARRAY:
-case RT_SIMT_ARGS_HOST: {
-    COND_RETURN_WARN(kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU,
-        RT_ERROR_FEATURE_NOT_SUPPORT, "aicpu kernel not support.");
-    COND_RETURN_AND_MSG_OUTER(!kernel->HasParamSummary(), RT_ERROR_INVALID_VALUE,
-        ErrorCode::EE1001, "kernel does not have param info.");
-    break;
-}
+        case RT_SIMT_ARGS_ARRAY: {
+            COND_RETURN_WARN(kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT,
+                "aicpu kernel not support.");
+            COND_RETURN_AND_MSG_OUTER(!kernel->HasParamSummary(), RT_ERROR_INVALID_VALUE, ErrorCode::EE1001,
+                "kernel does not have param info.");
+            error = CheckSimtArgsArray(kernel, argsWithType);
+            break;
+        }
+        case RT_SIMT_ARGS_HOST: {
+            COND_RETURN_WARN(kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT,
+                "aicpu kernel not support.");
+            error = CheckSimtArgsHost(argsWithType);
+            break;
+        }
 ```
+```
+
+类型专用校验提取为 `static` 函数，实现在 `api_error.cc`，不再需要头文件声明：
+
+- **`CheckSimtArgsArray`**：封装 `GetKernelRegisterType()`、`HasParamSummary()`、`GetParamCount()` 全部校验，与 `RT_ARGS_ARRAY` 对齐
+- **`CheckSimtArgsHost`**：封装 `GetKernelRegisterType()` 校验 + 参考 `CheckArgs`（`isNoNeedH2DCopy=0, hasTiling=0`）的 args 内容校验（`hostArgs`/`argsSize`/`placeHolderArray`）
 
 ### 4.9 RT 层 tiny stub（`api_c_tiny_stub.cc`）
 
@@ -1207,3 +1219,19 @@ profiling_manager.cpp:
   - 将 `addrOffset`/`dataOffset` 加上 `SIMT_IMPLICIT_PARAM_SIZE` 写入
   - 调用 `UpdateAddrField` 将 device 地址回填到 host buffer
   - 之后 `H2DArgCopy`/`ParseArgsCpyWqe` 将已回填的 buffer 拷贝到 device
+
+#### 问题 5：`CheckArgsWithType` 校验不完整 + PCIe/UB 路径多余 null 检查
+
+- **文件**：
+  - `src/runtime/core/src/api_impl/api_error.cc`
+  - `src/runtime/core/src/kernel/arg_loader/arg_manage_pcie.cc`
+  - `src/runtime/core/src/kernel/arg_loader/arg_manage_ub.cc`
+- **背景**：`RT_SIMT_ARGS_ARRAY` 和 `RT_SIMT_ARGS_HOST` 共享 fallthrough，校验逻辑过于简单
+  - `RT_SIMT_ARGS_ARRAY` 缺少与 `RT_ARGS_ARRAY` 一致的 `kernel->GetParamCount() > 0` → `argsArrayInfo` 非空检查
+  - `RT_SIMT_ARGS_HOST` 缺少对 `hostArgs`、`argsSize`、`placeHolderArray` 的完整校验
+  - PCIe/UB 路径的 `LoadSimtHostArgs` 自行做了 `hostArgs != nullptr && argsSize > 0U` 检查，属冗余防御
+- **修复**：
+  1. `CheckArgsWithType` 中拆分为独立 case，类型专用校验提取为 `static` 函数 `CheckSimtArgsArray`/`CheckSimtArgsHost`，switch case 中仅保留函数调用：
+     - `RT_SIMT_ARGS_ARRAY`：封装 `GetKernelRegisterType`/`HasParamSummary`/`GetParamCount` 全部校验，与 `RT_ARGS_ARRAY` 对齐
+     - `RT_SIMT_ARGS_HOST`：封装 `GetKernelRegisterType` 校验 + 参考 `CheckArgs`（默认 `isNoNeedH2DCopy=0, hasTiling=0`）的 args 内容校验（`hostArgs`/`argsSize`/`placeHolderArray`）
+  2. 删除 `PcieArgManage::LoadSimtHostArgs` 和 `UbArgManage::LoadSimtHostArgs` 中的 `hostArgs != nullptr && argsSize > 0U` 检查（API 层已校验）

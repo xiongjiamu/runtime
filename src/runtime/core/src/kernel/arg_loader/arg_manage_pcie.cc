@@ -223,14 +223,12 @@ rtError_t PcieArgManage::LoadSimtHostArgs(const bool useArgPool,
         return RT_ERROR_SEC_HANDLE;
     }
 
-    if (simtArgsHost->hostArgs != nullptr && simtArgsHost->argsSize > 0U) {
-        void *kernelArgsStart = static_cast<char *>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE;
-        ret = memcpy_s(kernelArgsStart, simtArgsHost->argsSize,
-                       simtArgsHost->hostArgs, simtArgsHost->argsSize);
-        if (ret != EOK) {
-            FreeFail(result);
-            return RT_ERROR_SEC_HANDLE;
-        }
+    void *kernelArgsStart = static_cast<char *>(argsBuffer) + SIMT_IMPLICIT_PARAM_SIZE;
+    ret = memcpy_s(kernelArgsStart, simtArgsHost->argsSize,
+                   simtArgsHost->hostArgs, simtArgsHost->argsSize);
+    if (ret != EOK) {
+        FreeFail(result);
+        return RT_ERROR_SEC_HANDLE;
     }
 
     if (simtArgsHost->placeHolderNum > 0) {
