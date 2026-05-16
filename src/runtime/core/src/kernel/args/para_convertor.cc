@@ -229,6 +229,7 @@ rtError_t ConvertSimtArgsArrayToArgsEx(rtArgsEx_t &argsEx, const Kernel *kernel,
 
     argsEx.args = argsBuffer;
     argsEx.argsSize = static_cast<uint32_t>(combinedSize);
+    argsEx.isNoNeedH2DCopy = 0U;
     return RT_ERROR_NONE;
 }
 

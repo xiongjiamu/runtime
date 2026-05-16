@@ -1317,7 +1317,7 @@ aclError aclrtLaunchKernelWithHostArgs(aclrtFuncHandle funcHandle, uint32_t numB
 | cfg | 输入 | 任务下发的配置信息。类型定义请参见[aclrtLaunchKernelCfg](25_数据类型及其操作接口.md#aclrtLaunchKernelCfg)。<br>不指定配置时，此处可传NULL。 |
 | hostArgs | 输入 | 存放核函数所有入参数据的Host内存地址指针。 |
 | argsSize | 输入 | hostArgs参数值的大小，单位为Byte。 |
-| placeHolderArray | 输入 | placeholder参数数组。<br>aclrtPlaceHolderInfo定义如下：<br>typedef struct {<br>   uint32_t addrOffset;<br>   uint32_t dataOffset;<br>} aclrtPlaceHolderInfo;<br>成员变量说明如下：<br><br>  - addrOffset：placeholder指向的数据区拷贝到Device后，其真实Device内存地址在launch时需要刷新到hostArgs中，该参数用于指定需刷新的位置偏移<br>  - dataOffset：placeholder指向的数据区需拷贝到Device侧，该参数用于指定数据区基于hostArgs的地址偏移 |
+| placeHolderArray | 输入 | placeholder参数数组。类型定义请参见[aclrtPlaceHolderInfo](25_数据类型及其操作接口.md#aclrtPlaceHolderInfo)。 |
 | placeHolderNum | 输入 | placeholder参数数组的大小。 |
 
 ### 返回值说明
@@ -1777,7 +1777,7 @@ aclError aclrtLaunchSIMTKernelWithHostArgs(void *func, dim3 gridDim, dim3 blockD
 | cfg | 输入 | 任务下发的配置信息。类型定义请参见[aclrtLaunchKernelCfg](25_数据类型及其操作接口.md#aclrtLaunchKernelCfg)。<br>不指定配置时，此处可传NULL。 |
 | hostArgs | 输入 | 存放核函数所有入参数据的Host内存地址指针。 |
 | argsSize | 输入 | hostArgs参数值的大小，单位为Byte。 |
-| placeHolderArray | 输入 | placeholder参数数组。<br>aclrtPlaceHolderInfo定义如下：<br>typedef struct {<br>   uint32_t addrOffset;<br>   uint32_t dataOffset;<br>} aclrtPlaceHolderInfo;<br>成员变量说明如下：<br><br>  - addrOffset：placeholder指向的数据区拷贝到Device后，其真实Device内存地址在launch时需要刷新到hostArgs中，该参数用于指定需刷新的位置偏移<br>  - dataOffset：placeholder指向的数据区需拷贝到Device侧，该参数用于指定数据区基于hostArgs的地址偏移 |
+| placeHolderArray | 输入 | placeholder参数数组。类型定义请参见[aclrtPlaceHolderInfo](25_数据类型及其操作接口.md#aclrtPlaceHolderInfo)。 |
 | placeHolderNum | 输入 | placeholder参数数组的大小。 |
 
 ### 返回值说明

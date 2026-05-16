@@ -496,6 +496,7 @@ typedef struct {
     uint32_t y;
     uint32_t z;
 } dim3;
+
 typedef enum aclrtLaunchKernelAttrId {
     ACL_RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE = 1,
     ACL_RT_LAUNCH_KERNEL_ATTR_LOCAL_MEMORY_SIZE 

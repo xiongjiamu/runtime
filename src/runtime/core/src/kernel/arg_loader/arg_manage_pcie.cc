@@ -209,7 +209,7 @@ rtError_t PcieArgManage::LoadSimtHostArgs(const bool useArgPool,
     void *argsBuffer = ThreadLocalContainer::GetOrCreateArgsBuffer(static_cast<uint64_t>(totalArgsSize) + infoSize);
     if (argsBuffer == nullptr) {
         FreeFail(result);
-        RT_LOG(RT_LOG_ERROR, "GetOrCreateArgsBuffer failed, size=%u.", totalArgsSize);
+        RT_LOG(RT_LOG_ERROR, "GetOrCreateArgsBuffer failed, size=%u.", totalArgsSize + infoSize);
         return RT_ERROR_MEMORY_ALLOCATION;
     }
 
