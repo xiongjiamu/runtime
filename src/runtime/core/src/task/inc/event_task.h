@@ -43,6 +43,9 @@ void SetStarsResultForEventWaitTask(TaskInfo *taskInfo, const rtLogicCqReport_t 
 rtError_t GetEventRecordTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params);
 rtError_t GetEventWaitTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params);
 rtError_t GetEventResetTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params);
+rtError_t GetDavidEventRecordTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params);
+rtError_t GetDavidEventWaitTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params);
+rtError_t GetDavidEventResetTaskParams(const TaskInfo* const taskInfo, rtTaskParams* const params);
 }  // namespace runtime
 }  // namespace cce
 #endif
