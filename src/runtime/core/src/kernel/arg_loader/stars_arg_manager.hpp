@@ -79,7 +79,7 @@ public:
     virtual rtError_t LoadSimtArgsFromArray(
         const bool useArgPool, const Kernel* kernel, SimtArgsArray* simtArgsArray, StarsArgLoaderResult* result) = 0;
     virtual rtError_t LoadSimtHostArgs(
-        const bool useArgPool, const Kernel* kernel, SimtArgsHost* simtArgsHost, StarsArgLoaderResult* result) = 0;
+        const bool useArgPool, SimtArgsHost* simtArgsHost, StarsArgLoaderResult* result) = 0;
 
     uint32_t argPoolSize_{0U};
     void* devArgResBaseAddr_{nullptr};
@@ -177,7 +177,7 @@ public:
     rtError_t LoadSimtArgsFromArray(
         const bool useArgPool, const Kernel* kernel, SimtArgsArray* simtArgsArray, StarsArgLoaderResult* result) override;
     rtError_t LoadSimtHostArgs(
-        const bool useArgPool, const Kernel* kernel, SimtArgsHost* simtArgsHost, StarsArgLoaderResult* result) override;
+        const bool useArgPool, SimtArgsHost* simtArgsHost, StarsArgLoaderResult* result) override;
 private:
     struct memTsegInfo memTsegInfo_;
     rtError_t ParseArgsCpyWqe(const StarsArgLoaderResult* const result, const uint32_t size) const;
@@ -200,7 +200,7 @@ public:
     rtError_t LoadSimtArgsFromArray(
         const bool useArgPool, const Kernel* kernel, SimtArgsArray* simtArgsArray, StarsArgLoaderResult* result) override;
     rtError_t LoadSimtHostArgs(
-        const bool useArgPool, const Kernel* kernel, SimtArgsHost* simtArgsHost, StarsArgLoaderResult* result) override;
+        const bool useArgPool, SimtArgsHost* simtArgsHost, StarsArgLoaderResult* result) override;
 };
 
 } // namespace runtime

@@ -146,10 +146,9 @@ rtError_t XpuArgManage::LoadSimtArgsFromArray(const bool useArgPool,
 }
 
 rtError_t XpuArgManage::LoadSimtHostArgs(const bool useArgPool,
-    const Kernel *kernel, SimtArgsHost *simtArgsHost, StarsArgLoaderResult *result)
+    SimtArgsHost *simtArgsHost, StarsArgLoaderResult *result)
 {
     UNUSED(useArgPool);
-    UNUSED(kernel);
     UNUSED(simtArgsHost);
     UNUSED(result);
     return RT_ERROR_FEATURE_NOT_SUPPORT;

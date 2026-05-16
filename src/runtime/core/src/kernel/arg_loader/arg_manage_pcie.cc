@@ -174,8 +174,7 @@ rtError_t PcieArgManage::LoadSimtArgsFromArray(const bool useArgPool,
 
     uint32_t implicitData[SIMT_IMPLICIT_PARAM_COUNT] = {
         simtArgsArray->blockDim.z, simtArgsArray->blockDim.y, simtArgsArray->blockDim.x,
-        simtArgsArray->gridDim.z,  simtArgsArray->gridDim.y,  simtArgsArray->gridDim.x
-    };
+        simtArgsArray->gridDim.z,  simtArgsArray->gridDim.y,  simtArgsArray->gridDim.x};
     errno_t ret = memcpy_s(argsBuffer, totalArgsSize, implicitData, SIMT_IMPLICIT_PARAM_SIZE);
     if (ret != EOK) {
         FreeFail(result);
@@ -193,12 +192,10 @@ rtError_t PcieArgManage::LoadSimtArgsFromArray(const bool useArgPool,
 }
 
 rtError_t PcieArgManage::LoadSimtHostArgs(const bool useArgPool,
-    const Kernel *kernel, SimtArgsHost *simtArgsHost, StarsArgLoaderResult *result)
+    SimtArgsHost *simtArgsHost, StarsArgLoaderResult *result)
 {
-    UNUSED(kernel);
     uint32_t totalArgsSize = simtArgsHost->argsSize + SIMT_IMPLICIT_PARAM_SIZE;
     const uint32_t infoSize = static_cast<uint32_t>(sizeof(rtHostInputInfo_t)) * simtArgsHost->placeHolderNum;
-
     rtError_t error = AllocCopyPtr(totalArgsSize, useArgPool, LoadPolicy::LP_GENERIC, result);
     if (error != RT_ERROR_NONE) {
         RT_LOG(RT_LOG_ERROR, "Alloc args copy ptr failed, size=%u, device_id=%u, stream_id=%d.",
@@ -215,8 +212,7 @@ rtError_t PcieArgManage::LoadSimtHostArgs(const bool useArgPool,
 
     uint32_t implicitData[SIMT_IMPLICIT_PARAM_COUNT] = {
         simtArgsHost->blockDim.z, simtArgsHost->blockDim.y, simtArgsHost->blockDim.x,
-        simtArgsHost->gridDim.z,  simtArgsHost->gridDim.y,  simtArgsHost->gridDim.x
-    };
+        simtArgsHost->gridDim.z,  simtArgsHost->gridDim.y,  simtArgsHost->gridDim.x};
     errno_t ret = memcpy_s(argsBuffer, totalArgsSize, implicitData, SIMT_IMPLICIT_PARAM_SIZE);
     if (ret != EOK) {
         FreeFail(result);

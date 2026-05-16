@@ -44,7 +44,7 @@ public:
         const bool useArgPool, const Kernel* kernel, SimtArgsArray* simtArgsArray,
         StarsArgLoaderResult* result) override;
     rtError_t LoadSimtHostArgs(
-        const bool useArgPool, const Kernel* kernel, SimtArgsHost* simtArgsHost, StarsArgLoaderResult* result) override;
+        const bool useArgPool, SimtArgsHost* simtArgsHost, StarsArgLoaderResult* result) override;
 };
 
 }  // namespace runtime

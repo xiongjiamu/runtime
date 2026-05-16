@@ -102,10 +102,10 @@ public:
     }
 
     rtError_t LoadSimtHostArgs(const bool useArgPool,
-        const Kernel *kernel, SimtArgsHost *simtArgsHost, StarsArgLoaderResult *result)
+        SimtArgsHost *simtArgsHost, StarsArgLoaderResult *result)
     {
         if (argManage_ != nullptr) {
-            return argManage_->LoadSimtHostArgs(useArgPool, kernel, simtArgsHost, result);
+            return argManage_->LoadSimtHostArgs(useArgPool, simtArgsHost, result);
         }
         result->kerArgs = nullptr;
         return RT_ERROR_NONE;

@@ -501,7 +501,7 @@ static rtError_t LoadArgsForStreamLaunchV2(
             useArgPool, kernel, extendAgrs->simtArgsArray, &result);
     } else if (extendAgrs->simtArgsHost != nullptr) {
         error = static_cast<DavidStream *>(dstStm)->LoadSimtHostArgs(
-            useArgPool, kernel, extendAgrs->simtArgsHost, &result);
+            useArgPool, extendAgrs->simtArgsHost, &result);
     } else if (extendAgrs->argsArray != nullptr) {
         error = static_cast<DavidStream *>(dstStm)->LoadArgsFromArray(
             useArgPool, kernel, extendAgrs->argsArray, &result);
