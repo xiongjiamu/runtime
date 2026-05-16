@@ -695,6 +695,7 @@ aclError aclrtLaunchSIMTKernelWithHostArgsImpl(
     ACL_PROFILING_REG(acl::AclProfType::AclrtLaunchSIMTKernelWithHostArgs);
     ACL_LOG_INFO("Start to execute aclrtLaunchSIMTKernelWithHostArgs");
     ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(func);
+    ACL_REQUIRES_NOT_NULL_WITH_INPUT_REPORT(hostArgs);
 
     rtDim3 rtGridDim = {gridDim.x, gridDim.y, gridDim.z};
     rtDim3 rtBlockDim = {blockDim.x, blockDim.y, blockDim.z};

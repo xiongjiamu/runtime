@@ -164,14 +164,14 @@ rtError_t rtLaunchSIMTKernelWithArgsArray(void *func, rtDim3 gridDim, rtDim3 blo
     (void)AwdStartThreadWatchdog(watchDogHandle);
 
     // SimtArgs在栈上分配，生命周期覆盖LaunchKernelV2调用
-    SimtArgs simtArgs = {};
+    SimtArgsArray simtArgs = {};
     simtArgs.gridDim = gridDim;
     simtArgs.blockDim = blockDim;
     simtArgs.argsArrayInfo = args;
 
     RtArgsWithType argsWithType = {};
     argsWithType.type = RT_SIMT_ARGS_ARRAY;
-    argsWithType.args.simtArgs = &simtArgs;
+    argsWithType.args.simtArgsArray = argsWithType.args.simtArgs = &simtArgssimtArgs;
 
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     const rtError_t ret = apiInstance->LaunchKernelV2(kernel, 0U, &argsWithType, exeStream, cfg);
@@ -342,7 +342,7 @@ if (extendAgrs->simtArgsArray != nullptr) {
 
 ### 4.7 新增 LoadSimtArgsFromArray — `arg_manage_david.hpp`
 
-在 `DavidArgManage` 中新增虚函数：
+在 `StarsArgManager` 中新增虚函数：
 
 ```cpp
 virtual rtError_t LoadSimtArgsFromArray(const bool useArgPool,
@@ -480,7 +480,7 @@ rtError_t LoadSimtArgsFromArray(const bool useArgPool,
         case RT_SIMT_ARGS_HOST: {
             COND_RETURN_WARN(kernel->GetKernelRegisterType() == RT_KERNEL_REG_TYPE_CPU, RT_ERROR_FEATURE_NOT_SUPPORT,
                 "aicpu kernel not support.");
-            error = CheckSimtArgsHost(argsWithType);
+            error = CheckSimtArgsHost(kernel, argsWithType);
             break;
         }
 ```
