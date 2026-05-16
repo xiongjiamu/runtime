@@ -496,28 +496,23 @@ TEST_F(INPUT_PARSER_UTEST, CheckBaseInfo) {
         .will(returnValue(Analysis::Dvvp::Common::Config::PlatformType::CHIP_CLOUD_V4));
     Platform::instance()->Uninit();
     Platform::instance()->Init();
-    // Failed to check scale, please check if input duplicate type
-    cmdInfo.args[ARGS_SCALE] = "opType:Index;opType:aclnn_matmul_index";
+    // Failed to check duplicate opType
+    cmdInfo.args[ARGS_OPTYPE] = "Index,Index";
     EXPECT_EQ(PROFILING_FAILED, parser.CheckCmdScaleIsValid(cmdInfo));
-    // Failed to check empty scale
-    cmdInfo.args[ARGS_SCALE] = "opType:;opName:aclnn_matmul_index";
+    // Failed to check empty opType
+    cmdInfo.args[ARGS_OPTYPE] = ",";
     EXPECT_EQ(PROFILING_FAILED, parser.CheckCmdScaleIsValid(cmdInfo));
-    // Failed to check unkown scale type
-    cmdInfo.args[ARGS_SCALE] = "op type:Index;opName:aclnn_matmul_index";
+    // Failed to check empty opType item
+    cmdInfo.args[ARGS_OPTYPE] = "Index,,MatMul";
     EXPECT_EQ(PROFILING_FAILED, parser.CheckCmdScaleIsValid(cmdInfo));
-    cmdInfo.args[ARGS_SCALE] = "Index";
-    EXPECT_EQ(PROFILING_FAILED, parser.CheckCmdScaleIsValid(cmdInfo));
-    // Failed to check overflow scale
-    std::string opName(4096, 't');
-    std::string scaleOpName = "opName:" + opName;
-    cmdInfo.args[ARGS_SCALE] = const_cast<char *>(scaleOpName.c_str());
+    // Failed to check overflow opType
+    std::string opType(257, 't');
+    cmdInfo.args[ARGS_OPTYPE] = const_cast<char *>(opType.c_str());
     EXPECT_EQ(PROFILING_FAILED, parser.CheckCmdScaleIsValid(cmdInfo));
     // pass check function
-    cmdInfo.args[ARGS_SCALE] = "opType:Index;opName:aclnn_matmul_index,,";
+    cmdInfo.args[ARGS_OPTYPE] = "Index,MatMul";
     EXPECT_EQ(PROFILING_SUCCESS, parser.CheckCmdScaleIsValid(cmdInfo));
-    cmdInfo.args[ARGS_SCALE] = "opType:Index";
-    EXPECT_EQ(PROFILING_SUCCESS, parser.CheckCmdScaleIsValid(cmdInfo));
-    cmdInfo.args[ARGS_SCALE] = "opName:aclnn_matmul_index,,";
+    cmdInfo.args[ARGS_OPTYPE] = "Index";
     EXPECT_EQ(PROFILING_SUCCESS, parser.CheckCmdScaleIsValid(cmdInfo));
 
     GlobalMockObject::verify();

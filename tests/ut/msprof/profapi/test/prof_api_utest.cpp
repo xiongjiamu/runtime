@@ -298,3 +298,12 @@ TEST_F(PROF_API_UTTEST, PROF_PROFSETPROFCOMMAND)
   auto data = reinterpret_cast<void *>(&command);
   EXPECT_EQ(PROFILING_FAILED, profSetProfCommand(data, 0));
 }
+
+TEST_F(PROF_API_UTTEST, PROF_MSPROFCHECKOPSWITCH)
+{
+  EXPECT_EQ(false, MsprofCheckOpSwitch(0, nullptr, 0));
+  EXPECT_EQ(false, MsprofCheckOpSwitch(1, "MatMul", 6));
+  EXPECT_EQ(false, MsprofCheckOpSwitch(0, "MatMul", 0));
+  const char *op = "MatMul";
+  EXPECT_EQ(false, MsprofCheckOpSwitch(0, op, 6));
+}

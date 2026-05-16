@@ -290,7 +290,7 @@ struct ProfileParams : public BaseInfo {
                     ss << "us";
                 }
                 static size_t scalePrintLen = 128;
-                if (iter->first.find("scale") != std::string::npos &&
+                if (iter->first.find("optype") != std::string::npos &&
                     ss.str().size() > scalePrintLen) {
                     MSPROF_LOGI("[PrintAllFields] %s...", ss.str().substr(0, scalePrintLen).c_str());
                     ss.str("");

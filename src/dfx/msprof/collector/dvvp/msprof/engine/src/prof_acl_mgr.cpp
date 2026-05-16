@@ -775,6 +775,15 @@ uint64_t ProfAclMgr::GetCmdModeDataTypeConfig()
     return dataTypeConfig_;
 }
 
+std::string ProfAclMgr::GetOpTypeConfig()
+{
+    std::lock_guard<std::mutex> lk(mtx_);
+    if (params_ == nullptr) {
+        return "";
+    }
+    return params_->scaleType;
+}
+
 std::string ProfAclMgr::GetParamJsonStr()
 {
     if (params_ == nullptr) {
@@ -1349,6 +1358,9 @@ void ProfAclMgr::ProfDataTypeConfigHandle(SHARED_PTR_ALIA<analysis::dvvp::messag
     if (params->geApi == MSVP_PROF_L1) {
         dataTypeConfig_ |= PROF_GE_API_L0 | PROF_GE_API_L1;
     }
+    if (!params->scaleType.empty()) {
+        dataTypeConfig_ |= PROF_OP_MASK;
+    }
     UpdateDataTypeConfigBySwitch(params->taskMemory, PROF_TASK_MEMORY);
     UpdateDataTypeConfigBySwitch(params->acl, PROF_ACL_API);
     UpdateDataTypeConfigBySwitch(params->stars_acsq_task, PROF_TASK_TIME);
@@ -1494,9 +1506,9 @@ int32_t ProfAclMgr::MsprofAclJsonParamConstructTwo(NanoJson::Json &acljsonCfg)
         return MSPROF_ERROR_CONFIG_INVALID;
     }
     std::string errInfo = "";
-    std::string scaleInput = GetJsonStringParam(acljsonCfg, "scale", MSVP_PROF_EMPTY_STRING);
-    if (!scaleInput.empty() &&
-        !ParamValidation::instance()->CheckScaleIsValid(scaleInput, params_->scaleType, params_->scaleName, errInfo)) {
+    std::string opTypeInput = GetJsonStringParam(acljsonCfg, "optype", MSVP_PROF_EMPTY_STRING);
+    if (!opTypeInput.empty() &&
+        !ParamValidation::instance()->CheckOpTypeIsValid(opTypeInput, params_->scaleType, errInfo)) {
         return MSPROF_ERROR_CONFIG_INVALID;
     }
     return MSPROF_ERROR_NONE;
@@ -1520,7 +1532,7 @@ int32_t ProfAclMgr::CheckAclJsonConfigInvalid(const NanoJson::Json &acljsonCfg) 
             aclJsonSwitch = true;
         }
         if (iter->first == "output" || iter->first == "storage_limit" ||
-            iter->first == "instr_profiling_freq" || iter->first == "scale") {
+            iter->first == "instr_profiling_freq" || iter->first == "optype") {
             continue;
         } else {
             if (!ProfParamsAdapter::instance()->CheckJsonConfig(iter->first, iter->second)) {
@@ -1715,9 +1727,9 @@ int32_t ProfAclMgr::MsprofGeOptionsParamConstruct(const std::string &jobInfo,
 
     AddLowPowerConf(geoptionCfg);
     std::string errInfo = "";
-    std::string scaleInput = GetJsonStringParam(geoptionCfg, "scale", MSVP_PROF_EMPTY_STRING);
-    if (!scaleInput.empty() &&
-        !ParamValidation::instance()->CheckScaleIsValid(scaleInput, params_->scaleType, params_->scaleName, errInfo)) {
+    std::string opTypeInput = GetJsonStringParam(geoptionCfg, "optype", MSVP_PROF_EMPTY_STRING);
+    if (!opTypeInput.empty() &&
+        !ParamValidation::instance()->CheckOpTypeIsValid(opTypeInput, params_->scaleType, errInfo)) {
         return MSPROF_ERROR_CONFIG_INVALID;
     }
     ret = MsprofGeOptionMetricsConstruct(geoptionCfg);
@@ -1772,7 +1784,7 @@ int32_t ProfAclMgr::CheckGeOptionConfigInvalid(const NanoJson::Json &geoptionCfg
         }
         if (iter->first == "output" || iter->first == "storage_limit" ||
             iter->first == "fp_point" || iter->first == "bp_point" ||
-            iter->first == "instr_profiling_freq" || iter->first == "scale") {
+            iter->first == "instr_profiling_freq" || iter->first == "optype") {
             continue;
         } else {
             if (!ProfParamsAdapter::instance()->CheckJsonConfig(iter->first, iter->second)) {
