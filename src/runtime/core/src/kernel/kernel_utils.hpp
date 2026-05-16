@@ -24,6 +24,10 @@ namespace runtime {
     rtError_t GetOpExecuteMsTimeout(uint32_t *const timeout, uint64_t *customTimeout=nullptr);
     void SetKernelLaunchParams(const Stream *const stm, const rtArgsEx_t *const argsInfo, TaskInfo &task);
     rtError_t CopyKernelParamsToBuffer(const Kernel *kernel, void **argsArray, void *dest);
+    // 平台差异点函数：参数加载，在不同目录下实现不同策略
+    rtError_t LoadKernelArgs(Stream* stm, const rtArgsEx_t* argsInfo, StarsArgLoaderResult& result);
+    // 平台差异点函数：参数更新后的后置处理
+    rtError_t PostUpdateKernelParams(TaskInfo* taskInfo);
 }  // namespace runtime
 }  // namespace cce
 #endif  // __CCE_RUNTIME_KERNEL_UTILS_HPP__

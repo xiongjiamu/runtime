@@ -10,6 +10,9 @@
 
 #include "kernel.hpp"
 #include "program.hpp"
+#include "stream.hpp"
+#include "load_policy.hpp"
+#include "task_info.hpp"
 
 namespace cce {
 namespace runtime {
@@ -18,6 +21,16 @@ rtError_t GetPrefetchCnt(Kernel * const kernel)
 {
     UNUSED(kernel);
     return RT_ERROR_NONE;
+}
+
+rtError_t LoadKernelArgs(Stream* stm, const rtArgsEx_t* argsInfo, StarsArgLoaderResult& result)
+{
+    return stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_NO_MIX);
+}
+
+rtError_t PostUpdateKernelParams(TaskInfo* taskInfo)
+{
+    return WaitAsyncCopyComplete(taskInfo);
 }
 
 }  // namespace runtime
