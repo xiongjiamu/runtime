@@ -11,6 +11,7 @@
 #include "kernel.hpp"
 #include "program.hpp"
 #include "runtime.hpp"
+#include "load_policy.hpp"
 
 namespace cce {
 namespace runtime {
@@ -67,6 +68,17 @@ rtError_t GetPrefetchCnt(Kernel * const kernel)
     kernel->SetPrefetchCnt2_(icachePrefetchCnt2);
     RT_LOG(RT_LOG_DEBUG, "get prefetch cnt success, kernel_name=%s, prefetchCnt1=%u, prefetchCnt2=%u, mixtype=%hu.",
            kernel->Name_().c_str(), kernel->PrefetchCnt1_(), kernel->PrefetchCnt2_(), mixtype);
+    return RT_ERROR_NONE;
+}
+
+rtError_t LoadKernelArgs(Stream* stm, const rtArgsEx_t* argsInfo, StarsArgLoaderResult& result)
+{
+    return stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_GENERIC);
+}
+
+rtError_t PostUpdateKernelParams(TaskInfo* taskInfo)
+{
+    UNUSED(taskInfo);
     return RT_ERROR_NONE;
 }
 
