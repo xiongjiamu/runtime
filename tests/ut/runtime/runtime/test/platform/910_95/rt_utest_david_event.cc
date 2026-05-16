@@ -1175,3 +1175,58 @@ TEST_F(EventTestDavid, TestEventSynchronizeWithEventInModel)
     error = rtStreamDestroy(stream);
     EXPECT_EQ(error, ACL_RT_SUCCESS);
 }
+
+TEST_F(EventTestDavid, TestGetDavidEventTaskParamsStarsV2)
+{
+    rtError_t error;
+    rtEvent_t event;
+    rtStream_t stream;
+
+    error = rtEventCreate(&event);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamCreate(&stream, 0);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    DavidEvent* evt = static_cast<DavidEvent *>(rt_ut::UnwrapOrNull<Event>(event));
+    Stream* stm = rt_ut::UnwrapOrNull<Stream>(stream);
+
+    TaskInfo taskRecord = {};
+    taskRecord.type = TS_TASK_TYPE_DAVID_EVENT_RECORD;
+    taskRecord.stream = stm;
+    taskRecord.u.davidEventRecordTaskInfo.event = evt;
+
+    rtTaskParams params = {};
+    error = GetEventRecordTaskParamsStarsV2(&taskRecord, &params);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(params.type, RT_TASK_EVENT_RECORD);
+    EXPECT_EQ(params.eventRecordTaskParams.event, evt);
+
+    TaskInfo taskWait = {};
+    taskWait.type = TS_TASK_TYPE_DAVID_EVENT_WAIT;
+    taskWait.stream = stm;
+    taskWait.u.davidEventWaitTaskInfo.event = evt;
+
+    (void)memset_s(&params, sizeof(rtTaskParams), 0, sizeof(rtTaskParams));
+    error = GetEventWaitTaskParamsStarsV2(&taskWait, &params);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(params.type, RT_TASK_EVENT_WAIT);
+    EXPECT_EQ(params.eventWaitTaskParams.event, evt);
+
+    TaskInfo taskReset = {};
+    taskReset.type = TS_TASK_TYPE_DAVID_EVENT_RESET;
+    taskReset.stream = stm;
+    taskReset.u.davidEventResetTaskInfo.event = evt;
+
+    (void)memset_s(&params, sizeof(rtTaskParams), 0, sizeof(rtTaskParams));
+    error = GetEventResetTaskParamsStarsV2(&taskReset, &params);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(params.type, RT_TASK_EVENT_RESET);
+    EXPECT_EQ(params.eventResetTaskParams.event, evt);
+
+    error = rtEventDestroy(event);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+
+    error = rtStreamDestroy(stream);
+    EXPECT_EQ(error, RT_ERROR_NONE);
+}

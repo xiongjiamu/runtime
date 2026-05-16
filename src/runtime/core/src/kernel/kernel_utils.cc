@@ -84,6 +84,7 @@ rtError_t ConvertTaskType(const TaskInfo * const task, rtTaskType *type)
             break;
         case TS_TASK_TYPE_CAPTURE_WAIT:
         case TS_TASK_TYPE_STREAM_WAIT_EVENT:
+        case TS_TASK_TYPE_DAVID_EVENT_WAIT:
             taskType = RT_TASK_EVENT_WAIT;
             break;
         case TS_TASK_TYPE_MEM_WAIT_VALUE: 
@@ -91,9 +92,11 @@ rtError_t ConvertTaskType(const TaskInfo * const task, rtTaskType *type)
             break;
         case TS_TASK_TYPE_EVENT_RECORD:
         case TS_TASK_TYPE_CAPTURE_RECORD:
+        case TS_TASK_TYPE_DAVID_EVENT_RECORD:
             taskType = RT_TASK_EVENT_RECORD;
             break;
         case TS_TASK_TYPE_EVENT_RESET:
+        case TS_TASK_TYPE_DAVID_EVENT_RESET:
             taskType = RT_TASK_EVENT_RESET;
             break;
         case TS_TASK_TYPE_MEM_WRITE_VALUE:
@@ -157,7 +160,7 @@ static rtError_t UpdateKernelTaskInfoWithArgsAndCfg(
         stm->Id_(), taskInfo->id);
     rtKernelAttrType kernelAttrType = kernel->GetKernelAttrType();
     StarsArgLoaderResult result = {};
-    error = stm->LoadArgsInfo(argsInfo, false, &result, LoadPolicy::LP_NO_MIX);
+    error = LoadKernelArgs(stm, argsInfo, result);
     ERROR_RETURN(
         error, "failed to load args, retCode=%#x, device_id=%u, stream_id=%d, task_id=%hu.", error, dev->Id_(),
         stm->Id_(), taskInfo->id);
@@ -225,8 +228,8 @@ rtError_t UpdateKernelParams(TaskInfo* const taskInfo, rtTaskParams* const param
     argsInfo.isNoNeedH2DCopy = (kernelTaskParams->isHostArgs == 0U) ? 1U : 0U;
     error = UpdateKernelTaskInfoWithArgsAndCfg(taskInfo, kernel, &argsInfo, &taskCfg, kernelTaskParams->numBlocks);
     ERROR_RETURN(error, "update task info failed, retCode=%#x.", error);
-    error = WaitAsyncCopyComplete(taskInfo);
-    ERROR_RETURN(error, "WaitAsyncCopyComplete Failed");
+    error = PostUpdateKernelParams(taskInfo);
+    ERROR_RETURN(error, "PostUpdateKernelParams Failed");
 
     Stream* stm = taskInfo->stream;
     Model* mdl = stm->Model_();
