@@ -682,6 +682,60 @@ rtError_t ApiImplDavid::SetMemcpyDesc(rtMemcpyDesc_t desc, const void * const sr
     return RT_ERROR_NONE;
 }
 
+rtError_t ApiImplDavid::MemCopy2DAsync(void * const dst, const uint64_t dstPitch, const void * const src,
+    const uint64_t srcPitch, const uint64_t width, const uint64_t height, Stream * const stm,
+    const rtMemcpyKind_t kind, const rtMemcpyKind newKind)
+{
+    UNUSED(newKind);
+    RT_LOG(RT_LOG_DEBUG, "Sync memcpy2d, dstPitch=%" PRIu64 ", srcPitch=%" PRIu64 ", width=%" PRIu64
+           ", height=%" PRIu64 ", kind=%d.", dstPitch, srcPitch, width, height, kind);
+
+    rtError_t error = RT_ERROR_NONE;
+    uint64_t remainSize = width * height;
+    const uint64_t totalSize = remainSize;
+    uint64_t realSize = 0UL;
+    uint64_t fixedSize = 0UL;
+    uint64_t srcoffset = 0UL;
+    uint64_t dstoffset = 0UL;
+    Context * const curCtx = CurrentContext();
+    CHECK_CONTEXT_VALID_WITH_RETURN(curCtx, RT_ERROR_CONTEXT_NULL);
+
+    Stream *curStm = stm;
+    if (curStm == nullptr) {
+        curStm = curCtx->DefaultStream_();
+        NULL_PTR_RETURN_MSG(curStm, RT_ERROR_STREAM_NULL);
+    }
+    COND_RETURN_AND_MSG_OUTER(curStm->Context_() != curCtx, RT_ERROR_STREAM_CONTEXT,
+        ErrorCode::EE1010, __func__, "stream");
+
+    while (remainSize > 0UL) {
+        if (kind == RT_MEMCPY_DEVICE_TO_DEVICE) {
+            error = Memcpy2DAsync((static_cast<char_t *>(dst)) + dstoffset, dstPitch,
+                (static_cast<const char_t *>(src)) + srcoffset, srcPitch, width, height, kind,
+                &realSize, curStm, fixedSize);
+            dstoffset += dstPitch;
+            srcoffset += srcPitch;
+        } else {
+            error = Memcpy2DAsync(dst, dstPitch, src, srcPitch, width, height, kind, &realSize, curStm, fixedSize);
+        }
+        COND_RETURN_WITH_NOLOG((error != RT_ERROR_NONE), error);
+        if (Runtime::Instance()->GetConnectUbFlag() && !curStm->GetBindFlag() &&
+            (kind != RT_MEMCPY_DEVICE_TO_DEVICE)) {
+            fixedSize = realSize;
+            remainSize = totalSize - fixedSize;
+            if (remainSize > 0UL) {
+                error = curStm->Synchronize();
+                ERROR_RETURN_MSG_INNER(error, "Failed to synchronize stream, retCode=%#x.",
+                    static_cast<uint32_t>(error));
+            }
+        } else {
+            fixedSize += realSize;
+            remainSize -= realSize;
+        }
+    }
+    return error;
+}
+
 rtError_t ApiImplDavid::BatchMemcpyAsync(void** const dsts, const size_t* const destMaxs, void** const srcs, const size_t* const sizes,
     const size_t count, const rtMemcpyBatchAttr* const attrs, const size_t* const attrsIdxs, const size_t numAttrs,
     size_t* const failIdx, Stream* const stm)

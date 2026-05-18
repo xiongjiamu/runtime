@@ -3266,6 +3266,58 @@ TEST_F(ContextTest, GetSatStatusForStars_test)
     GlobalMockObject::verify();
 }
 
+TEST_F(ContextTest, MemSetAsync_HostMemory_Test)
+{
+    GlobalMockObject::verify();
+    rtError_t error;
+    RawDevice *device = new RawDevice(0);
+    EXPECT_NE(device, nullptr);
+    device->Init();
+    Stream *stream = new Stream(device, 0);
+    EXPECT_NE(stream, nullptr);
+
+    uint8_t data[16] = {};
+    rtPtrAttributes_t attributes = {};
+    attributes.location.type = RT_MEMORY_LOC_HOST;
+    MOCKER_CPP_VIRTUAL(device->Driver_(), &Driver::PtrGetAttributes)
+        .stubs()
+        .with(mockcpp::any(), outBoundP(&attributes, sizeof(attributes)))
+        .will(returnValue(RT_ERROR_NONE));
+
+    error = MemSetAsync(stream, data, sizeof(data), 0x5AU, sizeof(data));
+    EXPECT_EQ(error, RT_ERROR_NONE);
+    EXPECT_EQ(data[0], static_cast<uint8_t>(0x5A));
+    EXPECT_EQ(data[sizeof(data) - 1U], static_cast<uint8_t>(0x5A));
+
+    delete stream;
+    delete device;
+    GlobalMockObject::verify();
+}
+
+TEST_F(ContextTest, MemSetAsync_PtrGetAttributesFail_Test)
+{
+    GlobalMockObject::verify();
+    rtError_t error;
+    RawDevice *device = new RawDevice(0);
+    EXPECT_NE(device, nullptr);
+    device->Init();
+    Stream *stream = new Stream(device, 0);
+    EXPECT_NE(stream, nullptr);
+
+    uint8_t data[16] = {};
+    MOCKER_CPP_VIRTUAL(device->Driver_(), &Driver::PtrGetAttributes)
+        .stubs()
+        .with(mockcpp::any(), mockcpp::any())
+        .will(returnValue(RT_ERROR_DRV_ERR));
+
+    error = MemSetAsync(stream, data, sizeof(data), 0U, sizeof(data));
+    EXPECT_EQ(error, RT_ERROR_DRV_ERR);
+
+    delete stream;
+    delete device;
+    GlobalMockObject::verify();
+}
+
 TEST_F(ContextTest, SetUpdateAddrTask_test)
 {
     GlobalMockObject::verify();
