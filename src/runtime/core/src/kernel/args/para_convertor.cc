@@ -149,7 +149,6 @@ uint64_t ConvertAicpuTimeout(const rtAicpuArgsEx_t * const argsInfo, const TaskC
 
 rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg &taskCfg, const rtKernelLaunchCfg_t* const cfg)
 {
-    taskCfg.isBaseValid = 1U;
     NULL_PTR_RETURN_NOLOG(cfg, RT_ERROR_NONE);
     NULL_PTR_RETURN_MSG_OUTER(cfg->attrs, RT_ERROR_INVALID_VALUE);
     uint64_t timeoutUs;
@@ -157,9 +156,11 @@ rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg &taskCfg, const rtKernelLaunchCfg_t*
         switch (cfg->attrs[idx].id) {
             case RT_LAUNCH_KERNEL_ATTR_SCHEM_MODE:
                 taskCfg.base.schemMode = cfg->attrs[idx].value.schemMode;
+                taskCfg.isBaseValid = 1U;
                 break;
             case RT_LAUNCH_KERNEL_ATTR_DYN_UBUF_SIZE:
                 taskCfg.base.localMemorySize = cfg->attrs[idx].value.dynUBufSize;
+                taskCfg.isBaseValid = 1U;
                 break;
             case RT_LAUNCH_KERNEL_ATTR_ENGINE_TYPE:
                 taskCfg.extend.engineType = cfg->attrs[idx].value.engineType;
@@ -167,6 +168,7 @@ rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg &taskCfg, const rtKernelLaunchCfg_t*
                 break;
             case RT_LAUNCH_KERNEL_ATTR_BLOCKDIM_OFFSET:
                 taskCfg.base.blockDimOffset = cfg->attrs[idx].value.blockDimOffset;
+                taskCfg.isBaseValid = 1U;
                 break;
             case RT_LAUNCH_KERNEL_ATTR_BLOCK_TASK_PREFETCH:
                 taskCfg.extend.blockTaskPrefetch =
@@ -176,6 +178,7 @@ rtError_t ConvertLaunchCfgToTaskCfg(TaskCfg &taskCfg, const rtKernelLaunchCfg_t*
             case RT_LAUNCH_KERNEL_ATTR_DATA_DUMP:
                 taskCfg.base.dumpflag = (cfg->attrs[idx].value.isDataDump == DATA_DUMP_ENABLE) ?
                     RT_KERNEL_DUMPFLAG : RT_KERNEL_DEFAULT;
+                taskCfg.isBaseValid = 1U;
                 break;
             case RT_LAUNCH_KERNEL_ATTR_TIMEOUT:
                 taskCfg.extend.timeout = ConvertTimeoutToInner(
@@ -208,7 +211,7 @@ rtError_t ConvertTaskCfgInfoToTaskCfg(TaskCfg &taskCfg, const rtTaskCfgInfo_t* c
         taskCfg.base = *cfgInfo;
     }
     
-return RT_ERROR_NONE;
+    return RT_ERROR_NONE;
 }
 
 } // namespace runtime

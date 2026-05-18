@@ -38,7 +38,7 @@ public:
     rtError_t BinaryUnLoad(Program * const binHandle) override;
     rtError_t LaunchKernel(Kernel * const kernel, uint32_t blockDim, const rtArgsEx_t * const argsInfo,
                            Stream * const stm, const rtTaskCfgInfo_t * const cfgInfo = nullptr) override;
-rtError_t LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, const RtArgsWithType * const argsWithType,
+    rtError_t LaunchKernelV2(Kernel * const kernel, uint32_t blockDim, const RtArgsWithType * const argsWithType,
         Stream * const stm, const rtKernelLaunchCfg_t * const cfg) override;
     rtError_t MetadataRegister(Program * const prog, const char_t * const metadata) override;
     rtError_t DependencyRegister(Program * const mProgram, Program * const sProgram) override;
