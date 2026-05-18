@@ -22,6 +22,10 @@
 #include "device_sq_cq_pool.hpp"
 #include "sq_addr_memory_pool.hpp"
 #include "inner_thread_local.hpp"
+#include "stream_capture_jetty_handler.hpp"
+#include "jetty_manager.h"
+#include "jetty_pool.h"
+#include "drv/driver.hpp"
 
 namespace cce {
 namespace runtime {
@@ -42,8 +46,8 @@ CaptureModel::~CaptureModel() noexcept
         TryToFreeEventIdAndDestroyEvent(&evt, evt->EventId_(), true, true);
     }
     captureEvents_.clear();
-
     refCount_ = 0U;
+    ReleaseAllJetty();
     DeconstructSqCq();
     ClearStreamActiveTask();
     DELETE_A(switchInfo_);
@@ -190,14 +194,17 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
     }
 
     rtError_t error;
-    // begin execute
     error = SetNotifyBeforeExecute(stm, this);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "before model execute set notify failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());
 
+    error = BindJettyForUbdma();
+    COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
+        "bind jettys for streams failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());
+
     error = BuildSqCq(stm);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
-        "build sq cq failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());  
+        "build sq cq failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());
 
     ReportCacheTrackData();
     if (executeMode == RT_MODEL_CAPTURE_EXECUTE_DEFAULT) {
@@ -209,10 +216,12 @@ rtError_t CaptureModel::ExecuteCommon(Stream * const stm, int32_t timeout, const
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "model execute failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());
 
-    // after execute
     error = SetNotifyAfterExecute(stm, this);
     COND_RETURN_ERROR_MSG_INNER(error != RT_ERROR_NONE, error,
         "after model execute set notify failed, stream_id=%d, model_id=%u", stm->Id_(), Id_());
+
+    RT_LOG(RT_LOG_INFO, "Capture model execute success, model_id=%u", Id_());
+
     return RT_ERROR_NONE;
 }
 rtError_t CaptureModel::Execute(Stream * const stm, int32_t timeout)
@@ -743,14 +752,18 @@ void CaptureModel::ClearStreamActiveTask(void)
     const std::unique_lock<std::mutex> lk(streamActiveTaskListMutex_);
     streamActiveTaskList_.clear();
 }
+
 void CaptureModel::CaptureModelExecuteFinish(void)
 {
     const std::unique_lock<std::mutex> lk(sqBindMutex_);
     COND_PROC(refCount_ < 1U, return);
     refCount_--;
-
+    if (refCount_ == 0) {
+        ReleaseAllLargeJetty();
+    }
     return;
 }
+
 rtError_t CaptureModel::AllocSqAddr(void) const
 {
     const uint32_t deviceId = Context_()->Device_()->Id_();
@@ -948,6 +961,150 @@ rtError_t CaptureModel::RestoreForSoftwareSq(Device * const dev)
     DELETE_A(switchInfo_);
     SetIsSendSqe(false);
     refCount_ = 0;
+    return RT_ERROR_NONE;
+}
+
+rtError_t CaptureModel::BindJetty(Stream * const stm, JettyType type)
+{
+    int32_t streamId = static_cast<int32_t>(stm->Id_());
+    StreamCaptureJettyContext *context =
+        Context_()->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, type);
+    if (context == nullptr || context->validWqeCount == 0) {
+        RT_LOG(RT_LOG_INFO, "no ub dma task, stream_id=%u, jetty_type=%d",
+            streamId, static_cast<int32_t>(type));
+        return RT_ERROR_NONE;
+    }
+
+    rtError_t error = Context_()->Device_()->GetJettyManager()->BindJettyForStream(streamId, this, type);
+    ERROR_RETURN_MSG_INNER(error, "BindJettyForStream failed, stream_id=%u, ret=%d", streamId, error);
+
+    JettyInfo jettyInfo = {};
+    error = Context_()->Device_()->GetJettyManager()->GetJettyInfoForStream(streamId, type, jettyInfo);
+    ERROR_RETURN_MSG_INNER(error, "GetJettyInfoForStream failed, stream_id=%u, ret=%d", streamId, error);
+
+    error = StreamCaptureJettyHandler::SyncWqeBufferToDevice(stm, context, jettyInfo);
+    ERROR_RETURN_MSG_INNER(error, "SyncWqeBufferToDevice failed, stream_id=%u, ret=%d", streamId, error);
+
+    error = StreamCaptureJettyHandler::UpdateUbdmaSqeWithJettyInfo(stm, context, jettyInfo);
+    ERROR_RETURN_MSG_INNER(error, "UpdateUbdmaSqeWithJettyInfo failed, stream_id=%u, ret=%d", streamId, error);
+    return error;
+}
+
+rtError_t CaptureModel::BindJettyForUbdma()
+{
+    COND_PROC((!IsSoftwareSqEnable()) || (!Runtime::Instance()->GetConnectUbFlag()), return RT_ERROR_NONE);
+    RT_LOG(RT_LOG_INFO, "BindJettyForUbdma, model_id=%u.", Id_());
+    const std::unique_lock<std::mutex> lk(jettyMutex_);
+
+    for (Stream *stm : StreamList_()) {
+        (void)BindJetty(stm, JettyType::JETTY_TYPE_H2D);
+        (void)BindJetty(stm, JettyType::JETTY_TYPE_D2D);
+    }
+
+    return RT_ERROR_NONE;
+}
+
+rtError_t CaptureModel::RecycleJetty(int32_t streamId, JettyType type, uint32_t &count)
+{
+    StreamCaptureJettyContext *context =
+        Context_()->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, type);
+    if (context == nullptr) {
+        return RT_ERROR_NONE;
+    }
+
+    bool isReleased = false;
+    (void)Context_()->Device_()->GetJettyManager()->UnbindJettyForStream(streamId, type, isReleased);
+    if (isReleased) {
+        count++;
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t CaptureModel::RecycleAllJetty(uint32_t &h2dCount, uint32_t &d2dCount)
+{
+    const std::unique_lock<std::mutex> lk(jettyMutex_);
+    h2dCount = 0;
+    d2dCount = 0;
+    for (Stream *stm : StreamList_()) {
+        int32_t streamId = static_cast<int32_t>(stm->Id_());
+        (void)RecycleJetty(streamId, JettyType::JETTY_TYPE_H2D, h2dCount);
+        (void)RecycleJetty(streamId, JettyType::JETTY_TYPE_D2D, d2dCount);
+    }
+
+    RT_LOG(RT_LOG_INFO, "RecycleAllJetty completed, model_id=%u, h2d_count=%u, d2d_count=%u.",
+        Id_(), h2dCount, d2dCount);
+    return RT_ERROR_NONE;
+}
+
+rtError_t CaptureModel::ReleaseJetty(int32_t streamId, JettyType type)
+{
+    StreamCaptureJettyContext* context =
+        Context_()->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, type);
+    if (context == nullptr) {
+        return RT_ERROR_NONE;
+    }
+
+    bool isReleased = false;
+    rtError_t error = Context_()->Device_()->GetJettyManager()->UnbindJettyForStream(streamId, type, isReleased);
+    ERROR_RETURN_MSG_INNER(error, "UnbindJettyForStream failed, stream_id=%u, ret=%d", streamId, error);
+
+    if (isReleased) {
+        error = Context_()->Device_()->GetJettyManager()->ReleaseJettyForStream(streamId, type);
+        ERROR_RETURN_MSG_INNER(error, "ReleaseJettyForStream failed, stream_id=%u, ret=%d", streamId, error);
+    }
+    Driver* driver = context->validWqeCount > 0 ? Context_()->Device_()->Driver_() : nullptr;
+    if (driver != nullptr) {
+        context->ReleaseBuffers(driver);
+    }
+
+    Context_()->Device_()->GetJettyManager()->DestroyCaptureJettyContext(streamId, type);
+    return RT_ERROR_NONE;
+}
+
+// CaptureModel析构调用时,refCount 一定为0, 会释放jetty ctx所有资源
+rtError_t CaptureModel::ReleaseAllJetty()
+{
+    COND_PROC((!IsSoftwareSqEnable()) || (!Runtime::Instance()->GetConnectUbFlag()), return RT_ERROR_NONE);
+    RT_LOG(RT_LOG_INFO, "ReleaseAllJetty, model_id=%u.", Id_());
+    const std::unique_lock<std::mutex> lk(jettyMutex_);
+    for (Stream *stm : StreamList_()) {
+        int32_t streamId = static_cast<int32_t>(stm->Id_());
+        (void)ReleaseJetty(streamId, JettyType::JETTY_TYPE_H2D);
+        (void)ReleaseJetty(streamId, JettyType::JETTY_TYPE_D2D);
+    }
+
+    RT_LOG(RT_LOG_INFO, "ReleaseAllJetty completed, model_id=%u.", Id_());
+    return RT_ERROR_NONE;
+}
+
+rtError_t CaptureModel::ReleaseLargeJetty(int32_t streamId, JettyType type)
+{
+    StreamCaptureJettyContext* context =
+        Context_()->Device_()->GetJettyManager()->GetCaptureJettyContext(streamId, type);
+    if (context == nullptr) {
+        return RT_ERROR_NONE;
+    }
+    bool isReleased = false;
+    if (context->isLargeDepth && context->jettyHandle != 0) {
+        // 对于large jetty, unbind时会释放jetty handle
+        (void)Context_()->Device_()->GetJettyManager()->UnbindJettyForStream(streamId, type, isReleased);
+    }
+    return RT_ERROR_NONE;
+}
+
+rtError_t CaptureModel::ReleaseAllLargeJetty()
+{
+    const std::unique_lock<std::mutex> lk(jettyMutex_);
+    COND_PROC((!IsSoftwareSqEnable()) || (!Runtime::Instance()->GetConnectUbFlag()), return RT_ERROR_NONE);
+    RT_LOG(RT_LOG_INFO, "release all large jetty, model_id=%u.", Id_());
+
+    for (Stream *stm : StreamList_()) {
+        int32_t streamId = static_cast<int32_t>(stm->Id_());
+        (void)ReleaseLargeJetty(streamId, JettyType::JETTY_TYPE_H2D);
+        (void)ReleaseLargeJetty(streamId, JettyType::JETTY_TYPE_D2D);
+    }
+
+    RT_LOG(RT_LOG_INFO, "release all large jetty completed, model_id=%u.", Id_());
     return RT_ERROR_NONE;
 }
 

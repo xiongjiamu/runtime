@@ -172,6 +172,10 @@ set(libruntime_v200_stream_common_src_files
     ${RUNTIME_CORE_DIR}/src/stream/engine_stream_observer.cc
     ${RUNTIME_CORE_DIR}/src/stream/stream.cc
     ${RUNTIME_FEATURE_DIR}/aclgraph/stream_capture.cc
+    ${RUNTIME_FEATURE_DIR}/aclgraph/jetty_manager.cc
+    ${RUNTIME_FEATURE_DIR}/aclgraph/jetty_pool.cc
+    ${RUNTIME_FEATURE_DIR}/aclgraph/stream_capture_jetty_context.cc
+    ${RUNTIME_FEATURE_DIR}/aclgraph/stream_capture_jetty_handler.cc
     ${RUNTIME_CORE_DIR}/src/stream/ctrl_stream.cc
     ${RUNTIME_CORE_DIR}/src/stream/coprocessor_stream.cc
     ${RUNTIME_CORE_DIR}/src/stream/tsch_stream.cc

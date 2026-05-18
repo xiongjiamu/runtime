@@ -12,6 +12,11 @@
 #include "runtime.hpp"
 #include "context.hpp"
 #include "capture_model.hpp"
+#include "stream_capture_jetty_handler.hpp"
+#include "jetty_manager.h"
+#include "jetty_pool.h"
+#include "task_base.hpp"
+#include "task_info.hpp"
 
 namespace cce {
 namespace runtime {
@@ -118,6 +123,21 @@ rtError_t Stream::AllocCaptureTaskWithoutLock(tsTaskType_t taskType, uint32_t sq
         Model *m = curCaptureStream->Model_();
         if ((m != nullptr) && (m->GetModelType() == RT_MODEL_CAPTURE_MODEL)) {
             (*task)->modelSeqId = dynamic_cast<CaptureModel *>(m)->GenerateSeqId();
+        }
+
+        rtError_t jettyError = RT_ERROR_NONE;
+        CaptureModel *captureMdl = dynamic_cast<CaptureModel *>(m);
+        if (captureMdl != nullptr && captureMdl->IsSoftwareSqEnable() &&
+            StreamCaptureJettyHandler::IsUbDmaTaskType(taskType)) {
+            JettyType jettyType = StreamCaptureJettyHandler::GetJettyTypeFromTask(*task);
+            jettyError = StreamCaptureJettyHandler::HandleCaptureBegin(
+                curCaptureStream, *task, jettyType);
+            if (jettyError != RT_ERROR_NONE) {
+                RT_LOG(RT_LOG_ERROR,
+                    "HandleCaptureBegin failed, device_id=%u, origin stream_id=%d, capture stream_id=%d, "
+                    "task_type=%u, ret=%d.",
+                    device_->Id_(), Id_(), curCaptureStream->Id_(), taskType, jettyError);
+            }
         }
     } else {
         SingleStreamTerminateCapture();
