@@ -136,7 +136,7 @@ int32_t DumpStreamCreate(DumpStreamInfo** ptr)
         IDE_LOGE("get current context failed, ret: %d", ret);
         rtEventDestroy(dumpPtr->mainStmEvt);
         rtEventDestroy(dumpPtr->dumpStmEvt);
-        delete dumpPtr;
+        delete dumpPtr;    // stm 尚未创建无需释放
         return ret;
     }
 
@@ -180,9 +180,12 @@ void DumpStreamFree(DumpStreamInfo* ptr)
             rtError_t ret = rtCtxSetCurrent(ptr->ctx);
             if (ret != RT_ERROR_NONE) {
                 IDE_LOGE("set context failed before stream destroy, ret: %d", ret);
+                return;
             }
         }
         rtStreamDestroy(ptr->stm);
+        ptr->stm = nullptr;
+        ptr->ctx = nullptr; // 防止悬空
     }
     ptr->inputTensors.clear();
     ptr->outputTensors.clear();
