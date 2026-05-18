@@ -3926,10 +3926,11 @@ rtError_t rtVectorCoreKernelLaunch(const void *stubFunc, uint32_t numBlocks, rtA
     TIMESTAMP_BEGIN(rtKernelLaunch);
     RT_VALIDATE_AND_UNWRAP_OBJECT(stm, Stream, exeStream);
     rtTaskCfgInfo_t mergedCfg = {};
+    mergedCfg.schemMode = RT_SCHEM_MODE_END;
+    mergedCfg.dumpflag = static_cast<uint8_t>(flags);
     if (cfgInfo != nullptr) {
         mergedCfg = *cfgInfo;
     }
-    mergedCfg.dumpflag = static_cast<uint8_t>(flags);
     const auto watchDogHandle = ThreadLocalContainer::GetOrCreateWatchDogHandle();
     (void)AwdStartThreadWatchdog(watchDogHandle);
     const rtError_t err = apiInstance->KernelLaunch(stubFunc, numBlocks,
